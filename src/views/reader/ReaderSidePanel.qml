@@ -28,6 +28,13 @@ Rectangle {
     border.width: Theme.readerSidePanelStrokeWidth
     border.color: Theme.readerSidePanelStroke
 
+    // Content scrolls first; wheel input it cannot use stops at the panel.
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.NoButton
+        onWheel: event => event.accepted = true
+    }
+
     Item {
         id: contentItem
         anchors.fill: parent

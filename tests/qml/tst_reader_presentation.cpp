@@ -72,17 +72,21 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QQmlApplicationEngine>
 #include <QQmlComponent>
 #include <QQmlEngine>
+#include <QPointingDevice>
 #include <QQuickItem>
 #include <QQuickStyle>
 #include <QQuickWindow>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QUrl>
 #include <QUrlQuery>
 #include <QUuid>
 #include <QVariantMap>
 #include <QWebEngineProfile>
+#include <QWheelEvent>
 #include <QTest>
 #include <QtWebEngineQuick/QtWebEngineQuick>
 
@@ -506,6 +510,8 @@ class ReaderPresentationTest : public QObject {
     void go_to_highlight_jumps_and_deletes();
     void go_to_jump_dialog();
     void appearance_panel_hosts_the_settings_form();
+    void side_panel_contains_wheel_input_data();
+    void side_panel_contains_wheel_input();
     void stored_padding_reaches_the_reader_document();
     void padding_setters_use_swift_ranges();
     void statistics_panel_keeps_the_tracking_context();
@@ -1482,6 +1488,80 @@ void ReaderPresentationTest::appearance_panel_hosts_the_settings_form() {
 
     saved_.reset();
     QVERIFY(apply_settings(base_settings()));
+}
+
+void ReaderPresentationTest::side_panel_contains_wheel_input_data() {
+    QTest::addColumn<bool>("touchpad");
+    QTest::newRow("mouse") << false;
+    QTest::newRow("touchpad") << true;
+}
+
+void ReaderPresentationTest::side_panel_contains_wheel_input() {
+    QFETCH(bool, touchpad);
+    auto* profile = QWebEngineProfile::defaultProfile();
+    niratan::ui::ReaderSchemeHandler handler;
+    handler.set_view_model(reader_);
+    profile->installUrlSchemeHandler(QByteArrayLiteral("reader"), &handler);
+    const auto remove_handler = qScopeGuard([&] { profile->removeUrlSchemeHandler(&handler); });
+
+    object_.reset();
+    window_.reset();
+    page_ = nullptr;
+    QQmlApplicationEngine engine;
+    engine.loadFromModule(QStringLiteral("Niratan"), QStringLiteral("ReaderWindow"));
+    auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().value(0));
+    QVERIFY(window != nullptr);
+    window->resize(800, 550);
+    window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+    QVERIFY(reader_->openBook(folder_));
+    QTRY_VERIFY(!reader_->restoring());
+
+    auto* button = item_named(window->contentItem(), QStringLiteral("readerAppearanceButton"));
+    QVERIFY(shown(button));
+    QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
+                      button->mapToScene(button->boundingRect().center()).toPoint());
+    auto* panel = item_named(window->contentItem(), QStringLiteral("readerTrailingPanel"));
+    QVERIFY(panel != nullptr);
+    auto* form = item_named(panel, QStringLiteral("settings-appearance"));
+    QVERIFY(form != nullptr);
+    auto* flick = form->property("flickable").value<QQuickItem*>();
+    QVERIFY(flick != nullptr);
+    QTRY_VERIFY(panel->opacity() == 1);
+    QTRY_VERIFY(flick->property("contentHeight").toReal() > flick->height());
+    const QPointF over_form = flick->mapToScene(QPointF(flick->width() / 2, flick->height() / 2));
+    const QPointF over_book(100, window->height() / 2);
+
+    static const QPointingDevice trackpad(
+        QStringLiteral("test touchpad"), 9002, QInputDevice::DeviceType::TouchPad,
+        QPointingDevice::PointerType::Finger, QInputDevice::Capability::Position, 1, 0);
+    const auto* device = touchpad ? &trackpad : QPointingDevice::primaryPointingDevice();
+    ulong stamp = 100000;
+    const auto wheel = [&](const QPointF& pos, int delta) {
+        QWheelEvent event(pos, window->mapToGlobal(pos), touchpad ? QPoint(0, delta) : QPoint(),
+                          QPoint(0, delta), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false,
+                          Qt::MouseEventNotSynthesized, device);
+        event.setTimestamp(stamp += 120);
+        QCoreApplication::sendEvent(window, &event);
+    };
+
+    QSignalSpy turns(reader_, &ReaderViewModel::pageTurnRequested);
+    wheel(over_book, -120);
+    QTRY_COMPARE(turns.count(), 1);
+    QTest::qWait(200);
+    turns.clear();
+
+    wheel(over_form, -120);
+    QTRY_VERIFY(flick->property("contentY").toReal() > 0);
+    // Exercise both boundaries without depending on how many rows the form has.
+    for (const bool bottom : {false, true}) {
+        const qreal end = flick->property("contentHeight").toReal() - flick->height();
+        flick->setProperty("contentY", bottom ? end : 0.0);
+        QTRY_VERIFY(flick->property(bottom ? "atYEnd" : "atYBeginning").toBool());
+        wheel(over_form, bottom ? -120 : 120);
+        QTest::qWait(220);
+        QCOMPARE(turns.count(), 0);
+    }
 }
 
 // AppearanceView's Horizontal/Vertical Padding Steppers reach
