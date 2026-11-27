@@ -513,7 +513,8 @@ class ReaderViewModel : public QObject {
     std::unique_ptr<State> state_;
 
     void handle_text_selected(const QJsonObject& data);
-    void load_chapter(int index, double progress, const QString& fragment = {});
+    void load_chapter(int index, double progress, const QString& fragment = {},
+                      bool report_restored_page = false);
     void clear_gallery();
     void scan_gallery_chapter(int index, std::size_t revision, const QString& route);
     void reload_document(bool reflow = false);

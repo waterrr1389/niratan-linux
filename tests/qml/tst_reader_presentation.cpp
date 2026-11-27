@@ -522,8 +522,8 @@ class ReaderPresentationTest : public QObject {
     void disabled_tools_are_hidden();
     void reading_progress_ignores_script_and_style_data();
     void reading_progress_ignores_script_and_style();
-    void backward_wheel_reveals_illustration_data();
-    void backward_wheel_reveals_illustration();
+    void backward_wheel_restores_last_page_data();
+    void backward_wheel_restores_last_page();
     void history_link_wiring();
 
    private:
@@ -2064,14 +2064,19 @@ void ReaderPresentationTest::reading_progress_ignores_script_and_style() {
     window->close();
 }
 
-void ReaderPresentationTest::backward_wheel_reveals_illustration_data() {
+void ReaderPresentationTest::backward_wheel_restores_last_page_data() {
     QTest::addColumn<bool>("touchpad");
-    QTest::newRow("mouse") << false;
-    QTest::newRow("touchpad") << true;
+    QTest::addColumn<bool>("illustration");
+    QTest::newRow("illustration-mouse") << false << true;
+    QTest::newRow("illustration-touchpad") << true << true;
+    QTest::newRow("prose-mouse") << false << false;
+    QTest::newRow("prose-touchpad") << true << false;
 }
 
-void ReaderPresentationTest::backward_wheel_reveals_illustration() {
+void ReaderPresentationTest::backward_wheel_restores_last_page() {
     QFETCH(bool, touchpad);
+    QFETCH(bool, illustration);
+    QVERIFY(write_global_settings(true, true));
     auto settings = base_settings();
     settings.vertical_writing = true;
     settings.horizontal_padding = 10;
@@ -2083,12 +2088,19 @@ void ReaderPresentationTest::backward_wheel_reveals_illustration() {
     const auto art = QByteArrayLiteral("<svg xmlns='http://www.w3.org/2000/svg' width='1127' "
                                        "height='1600'><rect width='1127' height='1600'/></svg>")
                          .toBase64();
-    const auto first = "</p><img id='illustration' src='data:image/svg+xml;base64," +
-        art.toStdString() +
+    auto first = "</p><img id='illustration' src='data:image/svg+xml;base64," + art.toStdString() +
         "'/><div style='break-before:column; inline-size:10px; block-size:10px'></div><p>";
-    const auto source = niratan::storage::data_root() / "illustration.epub";
-    QVERIFY(niratan::test::write_epub(
-        source, std::string("Illustration ") + QTest::currentDataTag(), first, "本文"));
+    if (!illustration) {
+        first = "</p>";
+        const auto prose = QString(45, QChar(u'あ')).toStdString();
+        for (int paragraph = 0; paragraph < 24; ++paragraph) {
+            first += "<p>" + prose + "</p>";
+        }
+        first += "<p>";
+    }
+    const auto source = niratan::storage::data_root() / "last-page.epub";
+    QVERIFY(niratan::test::write_epub(source, std::string("Last page ") + QTest::currentDataTag(),
+                                      first, "本文"));
 
     auto* profile = QWebEngineProfile::defaultProfile();
     niratan::ui::ReaderSchemeHandler handler;
@@ -2106,7 +2118,8 @@ void ReaderPresentationTest::backward_wheel_reveals_illustration() {
     QVERIFY(reader_->importAndOpen(QUrl::fromLocalFile(QString::fromStdString(source.string()))));
     window->resize(1100, 760);
     window->show();
-    QVERIFY(QTest::qWaitForWindowExposed(window));
+    window->requestActivate();
+    QVERIFY(QTest::qWaitForWindowActive(window));
     auto* web = item_named(window->contentItem(), QStringLiteral("readerWeb"));
     QVERIFY(web != nullptr);
     QQmlEngine::setObjectOwnership(&js_receiver_, QQmlEngine::CppOwnership);
@@ -2125,14 +2138,10 @@ void ReaderPresentationTest::backward_wheel_reveals_illustration() {
             .toBool();
     };
     QTRY_VERIFY(!reader_->restoring());
-    QVERIFY(illustration_visible());
     QVERIFY(run_reader_javascript(web,
                                   QStringLiteral("const c = window.hoshiReader.getScrollContext();"
                                                  "c.maxScroll >= c.pageSize"))
                 .toBool());
-    reader_->goToChapter(1);
-    QCOMPARE(reader_->chapter_index(), 1);
-    QTRY_VERIFY(!reader_->restoring());
 
     static const QPointingDevice trackpad(
         QStringLiteral("test touchpad"), 9004, QInputDevice::DeviceType::TouchPad,
@@ -2147,10 +2156,38 @@ void ReaderPresentationTest::backward_wheel_reveals_illustration() {
         event.setTimestamp(timestamp += 250);
         QCoreApplication::sendEvent(window, &event);
     };
+    int last_offset = 0;
+    if (illustration) {
+        QVERIFY(illustration_visible());
+        reader_->goToChapter(1);
+    } else {
+        reader_->toggleTracking();
+        QVERIFY(reader_->tracking());
+        QTest::qWait(20);
+        for (int page = 0; page < 10 && reader_->chapter_index() == 0; ++page) {
+            last_offset = reader_->character_offset();
+            wheel(-120);
+            QTRY_VERIFY(reader_->chapter_index() == 1 || reader_->character_offset() > last_offset);
+            QTest::qWait(180);
+        }
+        QVERIFY(last_offset > 0);
+    }
+    QTRY_COMPARE(reader_->chapter_index(), 1);
+    QTRY_VERIFY(!reader_->restoring());
     wheel(120);
     QTRY_COMPARE(reader_->chapter_index(), 0);
     QTRY_VERIFY(!reader_->restoring());
-    QVERIFY(illustration_visible());
+    if (illustration) {
+        QVERIFY(illustration_visible());
+    } else {
+        QCOMPARE(reader_->statistics_today_characters(), last_offset);
+        const auto bookmark = niratan::books::BookStorage(niratan::storage::data_root())
+                                  .load_bookmark(reader_->book_folder().toStdString());
+        QVERIFY(bookmark.has_value());
+        QCOMPARE(bookmark->chapter_index, 0);
+        QCOMPARE(bookmark->character_count, last_offset);
+    }
+    QCOMPARE(reader_->character_offset(), last_offset);
 }
 
 // jumpToLink wiring through the WebKit coordinator's link policy: anchors in

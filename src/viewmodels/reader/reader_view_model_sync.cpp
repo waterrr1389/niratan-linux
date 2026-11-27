@@ -33,6 +33,7 @@ void ReaderViewModel::reloadBookmark() {
         state_->tracker->reset_position(character_offset(), now);
     }
     state_->fragment.clear();
+    state_->report_restored_page = false;
     state_->reveal_cue_after_restore = true;
     reload_document(true);
     emit chapterChanged();

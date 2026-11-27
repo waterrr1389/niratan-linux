@@ -374,6 +374,7 @@ void ReaderViewModel::revealAfterLoadFailure(const QString& url) {
     }
     state_->restoring = false;
     state_->jump_pending = false;
+    state_->report_restored_page = false;
     state_->reveal_cue_after_restore = false;
     emit restoreStateChanged();
 }
@@ -473,6 +474,7 @@ bool ReaderViewModel::openBook(const QString& folder) {
     state_->back_history.clear();
     state_->forward_history.clear();
     state_->bookmark_edited = false;
+    state_->report_restored_page = false;
     setProperty("internalJumpInProgress", false);
     emit bookmarkEditedChanged();
     emit errorChanged();
@@ -558,6 +560,7 @@ void ReaderViewModel::closeBook() {
     setProperty("internalJumpInProgress", false);
     state_->restoring = false;
     state_->jump_pending = false;
+    state_->report_restored_page = false;
     emit restoreStateChanged();
     emit historyChanged();
     if (was_edited) {
@@ -654,6 +657,7 @@ void ReaderViewModel::message(const QString& name, const QString& payload) {
         start_tracking_on_navigation();
         emit pageTurnRequested(direction);
     } else if (name == QStringLiteral("restoreCompleted") && state_->restoring) {
+        const bool report_restored_page = std::exchange(state_->report_restored_page, false);
         state_->restoring = false;
         emit restoreStateChanged();
         if (!state_->fragment.isNull()) {
@@ -662,6 +666,11 @@ void ReaderViewModel::message(const QString& name, const QString& payload) {
             state_->chapter_progress =
                 clamp_progress(data.value(QStringLiteral("fragmentProgress")).toDouble());
             emit progressChanged();
+        } else if (report_restored_page) {
+            const auto progress = data.value(QStringLiteral("pageProgress"));
+            if (progress.isDouble()) {
+                updateChapterProgress(progress.toDouble());
+            }
         }
         if (std::exchange(state_->jump_pending, false)) {
             persist_bookmark();
@@ -737,17 +746,6 @@ std::string ReaderViewModel::document_for(const std::string& path) {
         }
     }
     return {};
-}
-
-void ReaderViewModel::load_chapter(int index, double progress, const QString& fragment) {
-    state_->chapter_index = index;
-    state_->chapter_progress = clamp_progress(progress);
-    state_->fragment = fragment;
-    state_->reveal_cue_after_restore = fragment.isEmpty();
-    reload_document();
-    emit chapterChanged();
-    emit progressChanged();
-    refresh_statistics();
 }
 
 void ReaderViewModel::reload_document(bool reflow) {
@@ -879,9 +877,9 @@ std::string ReaderViewModel::shell_document(const std::string& path) {
         input.initial_restore_expression =
             "window.hoshiReader.jumpToFragment(" + script_string(state_->fragment) + ")";
     } else {
-        input.initial_restore_expression =
-            "window.hoshiReader.restoreProgress(" +
-            QString::number(state_->chapter_progress, 'g', 17).toStdString() + ")";
+        input.initial_restore_expression = "window.hoshiReader.restoreProgress(" +
+            QString::number(state_->chapter_progress, 'g', 17).toStdString() +
+            (state_->report_restored_page ? ", true)" : ")");
     }
 
     for (int index = 0; index < state_->session->spine_count(); ++index) {

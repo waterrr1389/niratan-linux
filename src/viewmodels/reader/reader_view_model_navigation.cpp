@@ -239,6 +239,19 @@ void ReaderViewModel::syncProgressAfterProgrammaticJump(double progress) {
     refresh_statistics();
 }
 
+void ReaderViewModel::load_chapter(int index, double progress, const QString& fragment,
+                                   bool report_restored_page) {
+    state_->chapter_index = index;
+    state_->chapter_progress = clamp_progress(progress);
+    state_->fragment = fragment;
+    state_->reveal_cue_after_restore = fragment.isEmpty();
+    state_->report_restored_page = report_restored_page;
+    reload_document();
+    emit chapterChanged();
+    emit progressChanged();
+    refresh_statistics();
+}
+
 void ReaderViewModel::goToChapter(int index) {
     if (!state_->session.has_value()) {
         return;
@@ -380,7 +393,9 @@ void ReaderViewModel::handlePageTurnResult(bool forward, const QVariant& result)
             }
             persist_bookmark();
             save_statistics();
-            load_chapter(state_->chapter_index - 1, 1.0);
+            // End-of-chapter selects the last page; its displayed progress is
+            // the same position a regular turn within that chapter reports.
+            load_chapter(state_->chapter_index - 1, 1.0, {}, !state_->settings.continuous_mode);
         }
     }
 }

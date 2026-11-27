@@ -254,10 +254,11 @@ window.hoshiReader = {
         return window.hoshiSelection?.selection?.text?.trim() || '';
     },
     
-    notifyRestoreComplete(fragmentFound = false) {
+    notifyRestoreComplete(fragmentFound = false, reportPageProgress = false) {
         window.webkit?.messageHandlers?.restoreCompleted?.postMessage({
             token: window.hoshiReaderRestoreToken,
-            fragmentProgress: fragmentFound ? this.calculateProgress() : 0
+            fragmentProgress: fragmentFound ? this.calculateProgress() : 0,
+            pageProgress: reportPageProgress ? this.calculateProgress() : undefined
         });
         this.registerPageTracking();
     },
@@ -848,7 +849,7 @@ window.hoshiReader = {
         });
     },
     
-    async restoreProgress(progress) {
+    async restoreProgress(progress, reportPageProgress = false) {
         await document.fonts.ready;
         this.measurePageStartsIfNeeded();
         this.horizontalTerminalPageTarget = null;
@@ -884,7 +885,7 @@ window.hoshiReader = {
                     actualLastPage = this.setScrollOffset(context, actualLastPage - context.pageSize);
                 }
                 this.registerSnapScroll(actualLastPage);
-                requestAnimationFrame(() => this.notifyRestoreComplete());
+                requestAnimationFrame(() => this.notifyRestoreComplete(false, reportPageProgress));
             });
             return;
         }

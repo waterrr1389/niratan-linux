@@ -103,6 +103,7 @@ struct ReaderViewModel::State {
     int spine_page_offset = 0;
     int revision = 0;
     bool restoring = false;
+    bool report_restored_page = false;
     bool reveal_cue_after_restore = false;
     QString fragment;
     QString error;
