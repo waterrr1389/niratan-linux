@@ -3,6 +3,9 @@
 #include "reader_shell.h"
 
 #include <QFile>
+#include <QString>
+#include <QStringView>
+#include <QXmlStreamReader>
 
 #include <algorithm>
 #include <array>
@@ -97,6 +100,48 @@ std::size_t find_last_ci(const std::string& text, const std::string& needle) {
         found = position;
         from = position + 1;
     }
+}
+
+// In HTML, these elements keep consuming text until an explicit end tag.
+std::string expand_empty_text_elements(const std::string& chapter) {
+    if (find_ci(chapter, "<script") == std::string::npos &&
+        find_ci(chapter, "<style") == std::string::npos &&
+        find_ci(chapter, "<title") == std::string::npos) {
+        return chapter;
+    }
+
+    // The XML reader omits a leading BOM from its character offsets.
+    QString source = QString::fromStdString(chapter);
+    if (source.startsWith(QChar::ByteOrderMark)) {
+        source.remove(0, 1);
+    }
+    const QStringView text(source);
+    QXmlStreamReader xml(source);
+    xml.setNamespaceProcessing(false);
+    QString expanded;
+    qsizetype copied = 0;
+    while (!xml.atEnd()) {
+        if (xml.readNext() != QXmlStreamReader::StartElement) {
+            continue;
+        }
+        const QString name = xml.qualifiedName().toString().toLower();
+        if (name != QLatin1StringView("script") && name != QLatin1StringView("style") &&
+            name != QLatin1StringView("title")) {
+            continue;
+        }
+        const qsizetype end = xml.characterOffset();
+        if (end <= text.size() && end >= copied + 2 &&
+            text.sliced(end - 2, 2) == QLatin1StringView("/>")) {
+            expanded += text.sliced(copied, end - 2 - copied);
+            expanded += QStringLiteral("></") + name + QLatin1Char('>');
+            copied = end;
+        }
+    }
+    if (copied == 0) {
+        return chapter;
+    }
+    expanded += text.sliced(copied);
+    return expanded.toStdString();
 }
 
 // window.webkit.messageHandlers as the upstream scripts know it from WKWebView.
@@ -194,7 +239,7 @@ std::string reader_document(const std::string& chapter_html, const ShellInput& i
     const std::string style = reader_style_block(input);
     const std::string script = reader_script_block(input, scripts);
 
-    std::string document = chapter_html;
+    std::string document = expand_empty_text_elements(chapter_html);
 
     // The stylesheet belongs in the head. A chapter without markers still gets
     // it, prepended so it applies to everything that follows.

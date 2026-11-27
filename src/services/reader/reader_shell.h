@@ -4,7 +4,11 @@
 // NativeMac/NativeReaderView.swift (injectReader) and the Reader/ScrollReader
 // web view controllers.
 //
-// The chapter's own XHTML is kept as it is; this module inserts two blocks:
+// NativeReaderView loads the chapter as an XHTML file. The port serves HTML to
+// WebEngine, so empty XHTML script, title and style tags get explicit end tags
+// to prevent the HTML parser from consuming following markup as text.
+//
+// This module inserts two blocks:
 // the stylesheet from services/reader/reader_css.h before </head>, and one
 // script before </body> that sets the reader variables, installs the page
 // viewport, appends the padding spacer, and then evaluates the original

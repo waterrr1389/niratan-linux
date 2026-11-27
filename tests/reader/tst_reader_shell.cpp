@@ -55,6 +55,7 @@ class ReaderShellTest : public QObject {
 
    private slots:
     void the_document_keeps_the_chapter_and_inserts_both_blocks();
+    void empty_xhtml_text_elements_keep_the_following_markup();
     void missing_head_and_body_markers_still_receive_the_blocks();
     void the_page_size_and_viewport_are_set();
     void the_spread_size_applies_only_to_two_columns();
@@ -67,6 +68,19 @@ class ReaderShellTest : public QObject {
     void illustrations_are_promoted_regardless_of_blur();
     void illustration_blur_wraps_and_reveals();
 };
+
+void ReaderShellTest::empty_xhtml_text_elements_keep_the_following_markup() {
+    const std::string document =
+        reader_document("\xEF\xBB\xBF"
+                        "<html><head><title/><style/><script src=\"a.js\" />"
+                        "<script src=\"b.js\"></script><!-- <script src=\"c.js\"/> --></head>"
+                        "<body><p>めぐみん</p><script src=\"d.js\"/></body></html>",
+                        input(), scripts());
+    QVERIFY(has(document, "<title></title><style></style>"));
+    QVERIFY(has(document, "<script src=\"a.js\" ></script>"));
+    QVERIFY(has(document, "<script src=\"b.js\"></script><!-- <script src=\"c.js\"/> -->"));
+    QVERIFY(has(document, "<p>めぐみん</p><script src=\"d.js\"></script>"));
+}
 
 void ReaderShellTest::the_document_keeps_the_chapter_and_inserts_both_blocks() {
     const std::string document =

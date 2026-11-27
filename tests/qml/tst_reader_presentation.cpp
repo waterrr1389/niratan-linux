@@ -205,7 +205,11 @@ bool write_link_book(const std::filesystem::path& path) {
 <li><a href="chapter.xhtml">Deep</a></li>
 <li><a href="second.xhtml">Second</a></li>
 </ol></nav></body></html>)XML";
-    std::string first = "<html><body><p id=\"links\">"
+    // XHTML permits an empty external script; HTML would swallow the chapter
+    // and the injected reader up to the next script end tag.
+    std::string first = "<html xmlns=\"http://www.w3.org/1999/xhtml\">"
+                        "<head><title>章</title><script src=\"publisher.js\"/></head>"
+                        "<body><p id=\"links\">"
                         "<a id=\"link-target\" href=\"reader://book/chapter.xhtml#target\">one</a>"
                         "<a id=\"link-plain\" href=\"reader://book/chapter.xhtml\">two</a>"
                         "<a id=\"link-empty\" href=\"reader://book/chapter.xhtml#\">three</a>"
