@@ -77,7 +77,9 @@ window.hoshiReader = {
         const root = rootNode || document.body;
         
         return document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-            acceptNode: (n) => this.isFurigana(n) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+            // Linux injects the reader as a body script; only prose counts toward progress.
+            acceptNode: (n) => this.isFurigana(n) || n.parentElement?.closest('script, style')
+                ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
         });
     },
     

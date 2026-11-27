@@ -520,6 +520,8 @@ class ReaderPresentationTest : public QObject {
     void sasayaki_button_opens_its_inspector();
     void playback_toggle_follows_audio();
     void disabled_tools_are_hidden();
+    void reading_progress_ignores_script_and_style_data();
+    void reading_progress_ignores_script_and_style();
     void history_link_wiring();
 
    private:
@@ -533,6 +535,7 @@ class ReaderPresentationTest : public QObject {
     QQuickItem* open_panel(const char* name) const;
     void open_lookup();
     QObject* find_object(const char* name) const;
+    QVariant run_reader_javascript(QQuickItem* web, const QString& script);
 
     niratan::test::TempDataRoot data_root_;
     ReaderViewModel* reader_ = nullptr;
@@ -1908,6 +1911,157 @@ void ReaderPresentationTest::disabled_tools_are_hidden() {
     QVERIFY(shown(find("readerGalleryButton")));
 }
 
+QVariant ReaderPresentationTest::run_reader_javascript(QQuickItem* web, const QString& script) {
+    js_receiver_.value = QVariant();
+    const int id = ++js_receiver_.request_id;
+    const QJSValue callback = qmlEngine(web)->evaluate(
+        QStringLiteral("(function(result) { hoshiTestReceiver.receive(%1, result); })").arg(id));
+    if (!QMetaObject::invokeMethod(web, "runJavaScript", Q_ARG(QString, script),
+                                   Q_ARG(QJSValue, callback))) {
+        return QVariant();
+    }
+    for (int waited = 0; waited < 5000; waited += 20) {
+        QTest::qWait(20);
+        if (js_receiver_.value.isValid()) {
+            return js_receiver_.value;
+        }
+    }
+    return QVariant();
+}
+
+void ReaderPresentationTest::reading_progress_ignores_script_and_style_data() {
+    QTest::addColumn<bool>("continuous");
+    QTest::addColumn<bool>("touchpad");
+    QTest::newRow("paged-mouse") << false << false;
+    QTest::newRow("paged-touchpad") << false << true;
+    QTest::newRow("continuous-mouse") << true << false;
+    QTest::newRow("continuous-touchpad") << true << true;
+}
+
+void ReaderPresentationTest::reading_progress_ignores_script_and_style() {
+    QFETCH(bool, continuous);
+    QFETCH(bool, touchpad);
+    QVERIFY(write_global_settings(true, true));
+    auto settings = base_settings();
+    settings.continuous_mode = continuous;
+    settings.vertical_writing = false;
+    QVERIFY(apply_settings(settings));
+
+    constexpr int paragraph_count = 32;
+    constexpr int paragraph_length = 128;
+    std::string chapter =
+        "</p><script>/* publisher script */</script><style>/* publisher style */</style>";
+    const auto text = QString(paragraph_length, QChar(u'あ')).toStdString();
+    for (int index = 0; index < paragraph_count; ++index) {
+        chapter += "<p class='prose'>" + text + "</p>";
+    }
+    chapter += "<p>";
+    const auto source = niratan::storage::data_root() / "progress.epub";
+    const auto title = std::string("Reading progress ") + QTest::currentDataTag();
+    QVERIFY(niratan::test::write_epub(source, title, chapter, "次"));
+
+    auto* profile = QWebEngineProfile::defaultProfile();
+    niratan::ui::ReaderSchemeHandler handler;
+    handler.set_view_model(reader_);
+    profile->installUrlSchemeHandler(QByteArrayLiteral("reader"), &handler);
+    const auto remove_handler = qScopeGuard([&] { profile->removeUrlSchemeHandler(&handler); });
+    object_.reset();
+    window_.reset();
+    page_ = nullptr;
+
+    QQmlApplicationEngine window_engine;
+    window_engine.loadFromModule(QStringLiteral("Niratan"), QStringLiteral("ReaderWindow"));
+    auto* window = qobject_cast<QQuickWindow*>(window_engine.rootObjects().value(0));
+    QVERIFY(window != nullptr);
+    QVERIFY(reader_->importAndOpen(QUrl::fromLocalFile(QString::fromStdString(source.string()))));
+    const QString folder = reader_->book_folder();
+    window->resize(800, 550);
+    window->show();
+    window->requestActivate();
+    QVERIFY(QTest::qWaitForWindowActive(window));
+    QTRY_VERIFY(!reader_->restoring());
+
+    auto* web = item_named(window->contentItem(), QStringLiteral("readerWeb"));
+    QVERIFY(web != nullptr);
+    QQmlEngine::setObjectOwnership(&js_receiver_, QQmlEngine::CppOwnership);
+    window_engine.globalObject().setProperty(QStringLiteral("hoshiTestReceiver"),
+                                             window_engine.newQObject(&js_receiver_));
+    QTRY_COMPARE(
+        run_reader_javascript(web, QStringLiteral("document.querySelectorAll('.prose').length"))
+            .toInt(),
+        paragraph_count);
+    const auto body_position = [&] {
+        return run_reader_javascript(
+                   web,
+                   QStringLiteral("Math.round(Math.abs(window.scrollY || window.scrollX || "
+                                  "document.body.scrollTop || document.body.scrollLeft))"))
+            .toInt();
+    };
+    reader_->toggleTracking();
+    QVERIFY(reader_->tracking());
+    QTest::qWait(20);
+    const QPointF point(100, 250);
+    static const QPointingDevice trackpad(
+        QStringLiteral("test touchpad"), 9003, QInputDevice::DeviceType::TouchPad,
+        QPointingDevice::PointerType::Finger, QInputDevice::Capability::Position, 1, 0);
+    const int delta = continuous ? -720 : -120;
+    const auto* device = touchpad ? &trackpad : QPointingDevice::primaryPointingDevice();
+    QWheelEvent wheel(point, window->mapToGlobal(point), touchpad ? QPoint(0, delta) : QPoint(),
+                      QPoint(0, delta), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false,
+                      Qt::MouseEventNotSynthesized, device);
+    wheel.setTimestamp(100000);
+    QCoreApplication::sendEvent(window, &wheel);
+    QTRY_VERIFY(body_position() > 0);
+    if (continuous) {
+        QTest::qWait(300);
+    }
+    QTRY_VERIFY(reader_->chapter_progress() > 0.0);
+
+    // Each prose paragraph has one readable text node. Count the paragraphs
+    // the reader treats as explored without using its walker.
+    const int read = paragraph_length *
+        run_reader_javascript(
+            web,
+            QStringLiteral("Array.from(document.querySelectorAll('.prose')).filter(p => {"
+                           " const range = document.createRange();"
+                           " range.selectNodeContents(p);"
+                           " const rect = range.getBoundingClientRect();"
+                           " return rect.%1 < 0; }).length")
+                .arg(continuous ? QStringLiteral("bottom") : QStringLiteral("left")))
+            .toInt();
+    QVERIFY(read > 0);
+    QCOMPARE(reader_->chapter_progress(),
+             static_cast<double>(read) / (paragraph_count * paragraph_length));
+    QCOMPARE(reader_->statistics_today_characters(), read);
+    const int position = body_position();
+    const auto bookmark = niratan::books::BookStorage(niratan::storage::data_root())
+                              .load_bookmark(folder.toStdString());
+    QVERIFY(bookmark.has_value());
+    QCOMPARE(bookmark->character_count, read);
+
+    window->close();
+    reader_->closeBook();
+    QVERIFY(reader_->openBook(folder));
+    window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+    QTRY_VERIFY(!reader_->restoring());
+    if (continuous) {
+        const QVariant top = run_reader_javascript(
+            web,
+            QStringLiteral("const p = document.querySelectorAll('.prose')[%1];"
+                           "const range = document.createRange();"
+                           "range.setStart(p.firstChild, 0); range.setEnd(p.firstChild, 1);"
+                           "Math.round(range.getBoundingClientRect().top)")
+                .arg(read / paragraph_length));
+        QVERIFY(top.isValid());
+        QVERIFY(qAbs(top.toInt()) <= 1);
+    } else {
+        QCOMPARE(body_position(), position);
+    }
+    QCOMPARE(reader_->statistics_today_characters(), read);
+    window->close();
+}
+
 // jumpToLink wiring through the WebKit coordinator's link policy: anchors in
 // the rendered document are clicked, so interception, lookup dismissal and the
 // browser-side jump all run. A same-spine destination below the first viewport
@@ -1939,22 +2093,7 @@ void ReaderPresentationTest::history_link_wiring() {
 
     // Runs a script in the chapter and returns the callback's value.
     const auto run_js = [this, web](const QString& script) {
-        js_receiver_.value = QVariant();
-        const int id = ++js_receiver_.request_id;
-        const QJSValue callback = engine_.evaluate(
-            QStringLiteral("(function(result) { hoshiTestReceiver.receive(%1, result); })")
-                .arg(id));
-        if (!QMetaObject::invokeMethod(web, "runJavaScript", Q_ARG(QString, script),
-                                       Q_ARG(QJSValue, callback))) {
-            return QVariant();
-        }
-        for (int waited = 0; waited < 5000; waited += 20) {
-            QTest::qWait(20);
-            if (js_receiver_.value.isValid()) {
-                return js_receiver_.value;
-            }
-        }
-        return QVariant();
+        return run_reader_javascript(web, script);
     };
 
     // create_page can complete the model restore before Chromium loads the chapter.
