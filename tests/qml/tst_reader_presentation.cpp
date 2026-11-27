@@ -522,6 +522,8 @@ class ReaderPresentationTest : public QObject {
     void disabled_tools_are_hidden();
     void reading_progress_ignores_script_and_style_data();
     void reading_progress_ignores_script_and_style();
+    void backward_wheel_reveals_illustration_data();
+    void backward_wheel_reveals_illustration();
     void history_link_wiring();
 
    private:
@@ -2060,6 +2062,95 @@ void ReaderPresentationTest::reading_progress_ignores_script_and_style() {
     }
     QCOMPARE(reader_->statistics_today_characters(), read);
     window->close();
+}
+
+void ReaderPresentationTest::backward_wheel_reveals_illustration_data() {
+    QTest::addColumn<bool>("touchpad");
+    QTest::newRow("mouse") << false;
+    QTest::newRow("touchpad") << true;
+}
+
+void ReaderPresentationTest::backward_wheel_reveals_illustration() {
+    QFETCH(bool, touchpad);
+    auto settings = base_settings();
+    settings.vertical_writing = true;
+    settings.horizontal_padding = 10;
+    settings.vertical_padding = 15;
+    QVERIFY(apply_settings(settings));
+
+    // Some illustration pages have a trailing empty column from the
+    // publisher's layout. Keep that column free of any rendered text or art.
+    const auto art = QByteArrayLiteral("<svg xmlns='http://www.w3.org/2000/svg' width='1127' "
+                                       "height='1600'><rect width='1127' height='1600'/></svg>")
+                         .toBase64();
+    const auto first = "</p><img id='illustration' src='data:image/svg+xml;base64," +
+        art.toStdString() +
+        "'/><div style='break-before:column; inline-size:10px; block-size:10px'></div><p>";
+    const auto source = niratan::storage::data_root() / "illustration.epub";
+    QVERIFY(niratan::test::write_epub(
+        source, std::string("Illustration ") + QTest::currentDataTag(), first, "本文"));
+
+    auto* profile = QWebEngineProfile::defaultProfile();
+    niratan::ui::ReaderSchemeHandler handler;
+    handler.set_view_model(reader_);
+    profile->installUrlSchemeHandler(QByteArrayLiteral("reader"), &handler);
+    const auto remove_handler = qScopeGuard([&] { profile->removeUrlSchemeHandler(&handler); });
+    object_.reset();
+    window_.reset();
+    page_ = nullptr;
+
+    QQmlApplicationEngine engine;
+    engine.loadFromModule(QStringLiteral("Niratan"), QStringLiteral("ReaderWindow"));
+    auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().value(0));
+    QVERIFY(window != nullptr);
+    QVERIFY(reader_->importAndOpen(QUrl::fromLocalFile(QString::fromStdString(source.string()))));
+    window->resize(1100, 760);
+    window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+    auto* web = item_named(window->contentItem(), QStringLiteral("readerWeb"));
+    QVERIFY(web != nullptr);
+    QQmlEngine::setObjectOwnership(&js_receiver_, QQmlEngine::CppOwnership);
+    engine.globalObject().setProperty(QStringLiteral("hoshiTestReceiver"),
+                                      engine.newQObject(&js_receiver_));
+    const auto illustration_visible = [&] {
+        return run_reader_javascript(web, QStringLiteral(R"JS(
+            (() => {
+                const img = document.getElementById('illustration');
+                if (!img?.naturalWidth) return false;
+                const rect = img.getBoundingClientRect();
+                return rect.bottom > 0 && rect.top < innerHeight &&
+                    rect.right > 0 && rect.left < innerWidth;
+            })()
+        )JS"))
+            .toBool();
+    };
+    QTRY_VERIFY(!reader_->restoring());
+    QVERIFY(illustration_visible());
+    QVERIFY(run_reader_javascript(web,
+                                  QStringLiteral("const c = window.hoshiReader.getScrollContext();"
+                                                 "c.maxScroll >= c.pageSize"))
+                .toBool());
+    reader_->goToChapter(1);
+    QCOMPARE(reader_->chapter_index(), 1);
+    QTRY_VERIFY(!reader_->restoring());
+
+    static const QPointingDevice trackpad(
+        QStringLiteral("test touchpad"), 9004, QInputDevice::DeviceType::TouchPad,
+        QPointingDevice::PointerType::Finger, QInputDevice::Capability::Position, 1, 0);
+    const auto* device = touchpad ? &trackpad : QPointingDevice::primaryPointingDevice();
+    const QPointF point(250, 300);
+    ulong timestamp = 100000;
+    const auto wheel = [&](int delta) {
+        QWheelEvent event(point, window->mapToGlobal(point), touchpad ? QPoint(0, delta) : QPoint(),
+                          QPoint(0, delta), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false,
+                          Qt::MouseEventNotSynthesized, device);
+        event.setTimestamp(timestamp += 250);
+        QCoreApplication::sendEvent(window, &event);
+    };
+    wheel(120);
+    QTRY_COMPARE(reader_->chapter_index(), 0);
+    QTRY_VERIFY(!reader_->restoring());
+    QVERIFY(illustration_visible());
 }
 
 // jumpToLink wiring through the WebKit coordinator's link policy: anchors in

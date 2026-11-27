@@ -879,10 +879,9 @@ window.hoshiReader = {
             this.setScrollOffset(context, lastPage);
             requestAnimationFrame(() => {
                 let actualLastPage = this.setScrollOffset(context, lastPage);
-                if (this.horizontalPageColumns > 1 && !context.vertical) {
-                    while (actualLastPage > 0 && !this.hasVisibleContentInViewport(context)) {
-                        actualLastPage = this.setScrollOffset(context, actualLastPage - context.pageSize);
-                    }
+                // Publisher layout can leave a blank column after the last illustration.
+                while (actualLastPage > 0 && !this.hasVisibleContentInViewport(context)) {
+                    actualLastPage = this.setScrollOffset(context, actualLastPage - context.pageSize);
                 }
                 this.registerSnapScroll(actualLastPage);
                 requestAnimationFrame(() => this.notifyRestoreComplete());
