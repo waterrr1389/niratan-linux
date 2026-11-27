@@ -410,7 +410,11 @@ Item {
         WebChannel.id: "readerBridge"
 
         function message(name: string, payload: string): void {
-            ReaderViewModel.message(name, payload)
+            if (name === "restoreFailed") {
+                const failure = JSON.parse(payload)
+                ReaderViewModel.revealAfterLoadFailure(failure.url, failure.token)
+            } else
+                ReaderViewModel.message(name, payload)
         }
     }
 
@@ -444,7 +448,6 @@ Item {
         onViewportSizeChanged: ReaderViewModel.setPageSize(viewportSize.width, viewportSize.height)
         anchors.fill: parent
         visible: ReaderViewModel.hasBook
-        opacity: ReaderViewModel.restoring ? 0 : 1
         url: ReaderViewModel.chapterUrl
         backgroundColor: ReaderViewModel.pageBackground
         zoomFactor: 1.0

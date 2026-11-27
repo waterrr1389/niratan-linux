@@ -166,7 +166,11 @@ window.webkit = {
         pageStarts: { postMessage: function(payload) { window.hoshiSend('pageStarts', JSON.stringify(payload)); } },
         restoreCompleted: { postMessage: function(payload) {
             clearTimeout(window.hoshiRestoreTimeout);
-            window.hoshiSend('restoreCompleted', JSON.stringify(payload));
+            document.documentElement.setAttribute('data-niratan-restored', '');
+            if (window.hoshiRestoreFailed)
+                window.hoshiSend('restoreFailed', JSON.stringify({ ...payload, url: location.href }));
+            else
+                window.hoshiSend('restoreCompleted', JSON.stringify(payload));
         } },
         wheelNavigation: { postMessage: function(payload) { window.hoshiSend('wheelNavigation', JSON.stringify(payload)); } },
         tapOutside: { postMessage: function() {
@@ -265,8 +269,11 @@ std::string reader_document(const std::string& chapter_html, const ShellInput& i
 }
 
 std::string reader_style_block(const ShellInput& input) {
-    const std::string css =
-        reader_css(input.appearance, input.page, input.colors, input.font_face_css);
+    std::string css = reader_css(input.appearance, input.page, input.colors, input.font_face_css);
+    // Keep the chapter measurable without painting its unrestored first page.
+    if (!input.initial_restore_expression.empty()) {
+        css += ":root:not([data-niratan-restored]) { opacity: 0 !important; }\n";
+    }
     return "<style>\n" + css + "\n</style>";
 }
 
@@ -454,16 +461,16 @@ std::string reader_script_block(const ShellInput& input, const ReaderScripts& sc
     }
 
     if (!input.initial_restore_expression.empty()) {
-        script += R"js(    let timedOut = false;
+        script += R"js(    window.hoshiRestoreFailed = false;
     const revealFallback = () => {
-        timedOut = true;
+        window.hoshiRestoreFailed = true;
         window.hoshiReader.notifyRestoreComplete();
     };
     window.hoshiRestoreTimeout = setTimeout(revealFallback, 2500);
     const readyImages = Array.from(document.images, image =>
         image.complete ? Promise.resolve() : image.decode().catch(() => {}));
     Promise.all([document.fonts.ready, ...readyImages]).then(() => {
-        if (timedOut) { return; }
+        if (window.hoshiRestoreFailed) { return; }
 )js";
         if (paragraph_mode) {
             script += "        window.hoshiParagraph.layoutParagraphs();\n";
