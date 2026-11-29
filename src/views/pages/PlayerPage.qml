@@ -996,41 +996,19 @@ Item {
         onExited: page.scheduleHide()
     }
 
-    // VideoSurfaceScrollMonitorView: the wheel sets the volume except over the
-    // bar or Inspector. It sits on the stage: a handler makes its parent take
-    // every button, so in the hover area it would eat the subtitles' clicks.
-    WheelHandler {
-        id: volumeWheel
-        parent: stage
-        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-        onWheel: function (event) {
-            const pixel = event.pixelDelta
-            const precise = pixel.x !== 0 || pixel.y !== 0
-            const deltaX = precise ? pixel.x : event.angleDelta.x
-            const deltaY = precise ? pixel.y : event.angleDelta.y
-            event.accepted = page.handleVolumeScroll(volumeWheel.point.position.x,
-                                                     volumeWheel.point.position.y,
-                                                     deltaX, deltaY, precise)
+    PlayerStageInput {
+        surface: stage
+        inspector: inspectorPanel
+        inspectorOpen: page.inspectorOpen
+        tapsEnabled: page.playbackReady
+        volumeScroll: page.handleVolumeScroll
+        onCloseInspectorRequested: {
+            page.inspectorOpen = false
+            page.forceActiveFocus()
+            page.notePointerMovement()
         }
-    }
-
-    TapHandler {
-        parent: stage
-        enabled: mpv.loaded
-        exclusiveSignals: TapHandler.SingleTap | TapHandler.DoubleTap
-        onSingleTapped: {
-            if (page.inspectorOpen) {
-                page.inspectorOpen = false
-                page.forceActiveFocus()
-                page.notePointerMovement()
-                return
-            }
-            page.togglePause()
-        }
-        onDoubleTapped: {
-            if (!page.inspectorOpen)
-                page.toggleFullScreen()
-        }
+        onPauseToggleRequested: page.togglePause()
+        onFullScreenToggleRequested: page.toggleFullScreen()
     }
 
     PlayerEmptyState {

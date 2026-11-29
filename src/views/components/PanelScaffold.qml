@@ -41,8 +41,10 @@ Item {
                                              : Theme.formPaddingHorizontal
     property real spacing: compact ? Theme.panelSpacing : Theme.formSpacing
     readonly property bool showsHeader: compact && header !== null
+    // Sized for the hovered thumb, so the content does not reflow when the
+    // pointer reaches the bar and the thumb widens.
     readonly property real scrollBarGutter: persistentScrollBar && bar.visible
-                                            ? bar.width + Theme.spacingXs : 0
+        ? Theme.scrollThumbHoverWidth + bar.leftPadding + bar.rightPadding + Theme.spacingXs : 0
 
     function attachHeader() {
         if (header) {

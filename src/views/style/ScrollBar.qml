@@ -19,8 +19,10 @@ T.ScrollBar {
     minimumSize: orientation === Qt.Horizontal ? height / width : width / height
 
     contentItem: Rectangle {
-        implicitWidth: control.interactive ? (control.hovered || control.pressed ? 9 : 7) : 3
-        implicitHeight: control.interactive ? (control.hovered || control.pressed ? 9 : 7) : 3
+        implicitWidth: !control.interactive ? Theme.scrollThumbThinWidth
+                       : control.hovered || control.pressed ? Theme.scrollThumbHoverWidth
+                                                            : Theme.scrollThumbWidth
+        implicitHeight: implicitWidth
         radius: width / 2
         color: Theme.textSecondary
         opacity: 0.0

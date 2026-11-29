@@ -25,6 +25,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QStyleHints>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMetaObject>
@@ -269,6 +270,7 @@ class VideoInspectorTest : public QObject {
    private slots:
     void inspector_button_toggles_the_panel();
     void tabs_list_four_and_swap_content();
+    void tab_clicks_keep_the_panel_open();
     void header_shows_title_caption_and_closes();
     void episodes_list_and_selection();
     void video_tab_speed();
@@ -369,6 +371,41 @@ void VideoInspectorTest::tabs_list_four_and_swap_content() {
     click(tab_item(panel, QStringLiteral("episodes")));
     QTRY_COMPARE(panel->property("selectedTab").toInt(), 0);
     QVERIFY(panel_visible(panel));
+}
+
+// The owner's report: clicking a tab closed the Inspector. Real mouse clicks
+// on each tab switch it and leave the panel open, as VideoInspectorTabBar
+// does.
+void VideoInspectorTest::tab_clicks_keep_the_panel_open() {
+    niratan::test::TempDataRoot root;
+    QVERIFY(root.isValid());
+    const QString video = make_video(root.path(), QStringLiteral("Alpha.mkv"));
+
+    QQmlApplicationEngine engine;
+    QQuickWindow* window = nullptr;
+    QQuickItem* player = open_player(engine, video, &window);
+    QVERIFY2(player != nullptr, "the Video window did not open the player");
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+    // The stage answers taps only while a video plays.
+    QVERIFY(player->setProperty("playbackReady", true));
+    QVERIFY2(show_inspector(window), "the Inspector did not open");
+    QQuickItem* panel = panel_of(window);
+
+    const QStringList tabs{QStringLiteral("episodes"), QStringLiteral("video"),
+                           QStringLiteral("audio"), QStringLiteral("subtitles")};
+    for (int index = 0; index < tabs.size(); ++index) {
+        QQuickItem* tab = tab_item(panel, tabs.at(index));
+        QVERIFY(tab != nullptr);
+        const QPoint centre = tab->mapToScene(tab->boundingRect().center()).toPoint();
+        QTest::mouseMove(window, centre);
+        QTest::mouseClick(window, Qt::LeftButton, {}, centre);
+        QTRY_COMPARE(panel->property("selectedTab").toInt(), index);
+        // A leaked canvas tap reports only after the double-click interval.
+        QTest::qWait(QGuiApplication::styleHints()->mouseDoubleClickInterval() + 50);
+        QVERIFY2(
+            player->property("inspectorOpen").toBool(),
+            qPrintable(QStringLiteral("a click on %1 closed the Inspector").arg(tabs.at(index))));
+    }
 }
 
 void VideoInspectorTest::header_shows_title_caption_and_closes() {

@@ -122,6 +122,11 @@ ThemeMetrics {
     readonly property color fieldBackground: dark ? "#1FFFFFFF" : "#FFFFFF"
     readonly property color hoverTint: dark ? "#14FFFFFF" : "#0F000000"
     readonly property color pressTint: dark ? "#24FFFFFF" : "#1F000000"
+    // Overlay scroll bar thumb: resting, hovered or pressed, and the thin
+    // non-interactive indicator.
+    readonly property int scrollThumbWidth: 7
+    readonly property int scrollThumbHoverWidth: 9
+    readonly property int scrollThumbThinWidth: 3
     // A link's text while held down.
     readonly property real linkPressedOpacity: 0.6
     readonly property color inactiveSelection: dark ? "#1FFFFFFF" : "#14000000"
