@@ -44,7 +44,9 @@ Item {
 
     GlassCapsule {
         anchors.fill: parent
-        anchors.leftMargin: searchBar.showSubmitButton ? Theme.panelHeaderPaddingHorizontal : 20
+        // A toolbar item starts at its own x, like the button groups beside it.
+        anchors.leftMargin: searchBar.inToolbar ? 0
+                            : searchBar.showSubmitButton ? Theme.panelHeaderPaddingHorizontal : 20
         anchors.rightMargin: anchors.leftMargin
 
         RowLayout {
