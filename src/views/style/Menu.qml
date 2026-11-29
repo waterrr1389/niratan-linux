@@ -37,6 +37,21 @@ T.Menu {
         implicitHeight: 24
     }
 
+    // A menu fades in briefly, with no scale so the rows stay under the
+    // pointer that opened it. It closes at once: a closing menu that lingers
+    // would delay the chosen action's result and overlap the next menu.
+    enter: Transition {
+        NumberAnimation {
+            property: "opacity"
+            from: 0
+            to: 1
+            duration: Theme.motionPress
+            easing.type: Theme.easingStandard
+        }
+    }
+
+    exit: null
+
     T.Overlay.modal: Rectangle {
         color: Theme.shadow
     }
