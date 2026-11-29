@@ -55,21 +55,18 @@ Rectangle {
         return minutes + ":" + secondLabel
     }
 
-    // Whether the page shows the sidebar. It stays visible while it slides
-    // out, so refresh and following key on this instead of `visible`.
+    // Whether the page shows the sidebar; refresh and transcript following
+    // key on it.
     property bool open: true
     // The width the page lays out while open. VideoPlayerScreen.playerSurface
     // also moves the sidebar in from the trailing edge, but the window widens
     // at once to make room, so a slide after the jump read as two steps; the
-    // sidebar only fades. A closing sidebar keeps its last width while it
-    // fades and takes no input.
+    // sidebar only fades in. It hides at once on close: the window shrinks
+    // at once too, so a fade would play over the video.
     property real layoutWidth: implicitWidth
-    property real shownWidth: 0
 
-    width: open ? layoutWidth : shownWidth
-    onWidthChanged: if (open) shownWidth = width
-    visible: open || opacity > 0
-    enabled: open
+    width: layoutWidth
+    visible: open
     opacity: open ? 1 : 0
     Behavior on opacity {
         NumberAnimation { duration: Theme.motionSlow; easing.type: Theme.easingStandard }
