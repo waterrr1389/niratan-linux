@@ -36,8 +36,8 @@ StatisticsCard {
     function trendMaximum() {
         var points = StatisticsViewModel.trend
         var value = 0
-        for (var index = 0; index < points.length; ++index) {
-            var point = card.trendValue(points[index])
+        for (let index = 0; index < points.length; ++index) {
+            let point = card.trendValue(points[index])
             if (point !== null && isFinite(point) && point > value)
                 value = point
         }
@@ -96,7 +96,7 @@ StatisticsCard {
             qsTr("Speed: %1").arg(card.host.formatSpeed(point.speed))]
         if (point.books.length > 0) {
             description.push(qsTr("Books"))
-            for (var i = 0; i < point.books.length; ++i) {
+            for (let i = 0; i < point.books.length; ++i) {
                 description.push(qsTr("%1: %2").arg(point.books[i].title)
                     .arg(card.host.formatCharacters(point.books[i].characters)))
             }
@@ -266,14 +266,14 @@ StatisticsCard {
                         var points = StatisticsViewModel.trend
                         var connected = false
                         ctx.beginPath()
-                        for (var i = 0; i < points.length; ++i) {
-                            var value = card.trendValue(points[i])
+                        for (let i = 0; i < points.length; ++i) {
+                            let value = card.trendValue(points[i])
                             if (value === null) {
                                 connected = false
                                 continue
                             }
-                            var x = (i + 0.5) * card.slotWidth
-                            var y = Math.min(height - Theme.trendPointSize / 2,
+                            let x = (i + 0.5) * card.slotWidth
+                            let y = Math.min(height - Theme.trendPointSize / 2,
                                              height * (1 - value / card.maximum))
                             if (connected)
                                 ctx.lineTo(x, y)

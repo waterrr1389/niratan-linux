@@ -35,7 +35,7 @@ import QtQuick
 import Niratan
 
 Item {
-    id: layer
+    id: lookupLayer
 
     required property MpvItem engine
     required property MiningViewModel miningModel
@@ -48,7 +48,7 @@ Item {
     property real subtitleBottomInset: 0
 
     readonly property bool hasPopup: playerLookup.hasPopup
-    readonly property bool textDocumentLoaded: layer.externalText || layer.embeddedText
+    readonly property bool textDocumentLoaded: lookupLayer.externalText || lookupLayer.embeddedText
     // PlayerLookupViewModel's popupModel is a QObject; the surface needs the
     // concrete DictionaryPopupModel it holds.
     readonly property var popupSurfaceModel: playerLookup.popupModel
@@ -62,32 +62,32 @@ Item {
 
     function closeLookup() {
         playerLookup.closeLookup()
-        layer.clearHighlight()
+        lookupLayer.clearHighlight()
     }
 
     function clearHighlight() {
-        layer.highlightedCueId = ""
-        layer.lookupHighlight = null
+        lookupLayer.highlightedCueId = ""
+        lookupLayer.lookupHighlight = null
     }
 
     function applyLookupSettings() {
-        playerLookup.setLookupSettings(layer.engine.videoSettings.videoAutoPauseOnLookup === true,
-                                      layer.engine.videoSettings.desktopLookupHoverDelayMs)
+        playerLookup.setLookupSettings(lookupLayer.engine.videoSettings.videoAutoPauseOnLookup === true,
+                                      lookupLayer.engine.videoSettings.desktopLookupHoverDelayMs)
     }
 
     function performLookup(cueId, offset, anchor) {
         const result = playerLookup.lookupAt(cueId, offset)
         if (!result || Object.keys(result).length === 0) {
-            layer.clearHighlight()
+            lookupLayer.clearHighlight()
             return
         }
-        layer.lookupAnchor = anchor
-        layer.highlightedCueId = cueId
-        layer.lookupHighlight = result
+        lookupLayer.lookupAnchor = anchor
+        lookupLayer.highlightedCueId = cueId
+        lookupLayer.lookupHighlight = result
     }
 
     function setShiftPressed(pressed) {
-        layer.shiftPressed = pressed
+        lookupLayer.shiftPressed = pressed
         playerLookup.setShiftPressed(pressed)
         if (!pressed)
             playerLookup.cancelShiftHover()
@@ -120,7 +120,7 @@ Item {
     }
 
     function selectedAudioStreamIndex() {
-        const tracks = layer.engine.tracks
+        const tracks = lookupLayer.engine.tracks
         for (let i = 0; i < tracks.length; ++i) {
             const track = tracks[i]
             if (track.type === "audio" && track.isSelected)
@@ -132,47 +132,47 @@ Item {
     function updateVideoMiningContext() {
         const selection = playerLookup.miningSelection()
         if (!selection || Object.keys(selection).length === 0) {
-            layer.miningModel.clearVideoContext()
+            lookupLayer.miningModel.clearVideoContext()
             return
         }
         const context = {
-            "path": layer.localPath(layer.videoFile),
-            "title": layer.videoTitle(layer.localPath(layer.videoFile)),
-            "audioStreamIndex": layer.selectedAudioStreamIndex(),
+            "path": lookupLayer.localPath(lookupLayer.videoFile),
+            "title": lookupLayer.videoTitle(lookupLayer.localPath(lookupLayer.videoFile)),
+            "audioStreamIndex": lookupLayer.selectedAudioStreamIndex(),
             "cueText": selection.cueText,
             "cueStart": selection.cueStart,
             "cueEnd": selection.cueEnd,
-            "subtitleDelay": layer.engine.subtitleDelay,
-            "duration": layer.engine.duration
+            "subtitleDelay": lookupLayer.engine.subtitleDelay,
+            "duration": lookupLayer.engine.duration
         }
         if (selection.previousCueText !== undefined)
             context.previousCueText = selection.previousCueText
         if (selection.nextCueText !== undefined)
             context.nextCueText = selection.nextCueText
-        layer.miningModel.setVideoContext(context)
+        lookupLayer.miningModel.setVideoContext(context)
     }
 
     PlayerLookupViewModel {
         id: playerLookup
 
         onPauseRequested: {
-            if (layer.engine.loaded)
-                layer.engine.paused = true
+            if (lookupLayer.engine.loaded)
+                lookupLayer.engine.paused = true
         }
         onPlayRequested: {
-            if (layer.engine.loaded)
-                layer.engine.paused = false
+            if (lookupLayer.engine.loaded)
+                lookupLayer.engine.paused = false
         }
     }
 
     function syncPlayback() {
-        playerLookup.updatePlayback(layer.engine.position, layer.engine.subtitleDelay)
+        playerLookup.updatePlayback(lookupLayer.engine.position, lookupLayer.engine.subtitleDelay)
     }
 
     Binding {
-        target: layer.engine
+        target: lookupLayer.engine
         property: "nativeSubtitleRendering"
-        value: !layer.textDocumentLoaded
+        value: !lookupLayer.textDocumentLoaded
     }
 
     Connections {
@@ -180,127 +180,127 @@ Item {
 
         function onPopupChanged() {
             if (!playerLookup.hasPopup) {
-                layer.clearHighlight()
+                lookupLayer.clearHighlight()
                 // The shared mining view model must not carry video fields
                 // into a later reader or dictionary mine.
-                layer.miningModel.clearVideoContext()
+                lookupLayer.miningModel.clearVideoContext()
             } else {
-                layer.updateVideoMiningContext()
+                lookupLayer.updateVideoMiningContext()
             }
         }
         function onActiveCueChanged() {
             if (playerLookup.hasPopup)
-                layer.updateVideoMiningContext()
+                lookupLayer.updateVideoMiningContext()
         }
     }
 
     // ReaderPage.qml gives its DictionaryPopupModel the theme colours; the
     // video popup model is created by the view model, so bind them here.
     Binding {
-        target: layer.popupSurfaceModel
+        target: lookupLayer.popupSurfaceModel
         property: "dark"
         value: Theme.dark
     }
     Binding {
-        target: layer.popupSurfaceModel
+        target: lookupLayer.popupSurfaceModel
         property: "background"
         value: Theme.popupBackground
     }
     Binding {
-        target: layer.popupSurfaceModel
+        target: lookupLayer.popupSurfaceModel
         property: "textColor"
         value: Theme.popupText
     }
 
     Connections {
-        target: layer.popupSurfaceModel
+        target: lookupLayer.popupSurfaceModel
 
         function onHtmlChanged() {
-            if (layer.popupSurfaceModel.hasResults)
-                lookupSurface.showResults(layer.popupSurfaceModel.html)
+            if (lookupLayer.popupSurfaceModel.hasResults)
+                lookupSurface.showResults(lookupLayer.popupSurfaceModel.html)
         }
     }
 
     Connections {
-        target: layer.engine
+        target: lookupLayer.engine
 
         function onVideoSettingsChanged() {
-            layer.applyLookupSettings()
+            lookupLayer.applyLookupSettings()
         }
         function onPositionChanged() {
-            layer.syncPlayback()
+            lookupLayer.syncPlayback()
         }
         function onSubtitleDelayChanged() {
-            layer.syncPlayback()
+            lookupLayer.syncPlayback()
         }
         function onPausedChanged() {
-            playerLookup.setPlaying(!layer.engine.paused)
+            playerLookup.setPlaying(!lookupLayer.engine.paused)
         }
         function onSubtitleDocumentChanged(file, bytes, readable) {
-            layer.externalText = file.toString().length > 0 && readable
-            if (layer.externalText)
-                layer.embeddedText = false
+            lookupLayer.externalText = file.toString().length > 0 && readable
+            if (lookupLayer.externalText)
+                lookupLayer.embeddedText = false
             playerLookup.setSubtitleDocument(file, bytes, readable)
-            layer.syncPlayback()
+            lookupLayer.syncPlayback()
         }
         // The transcript arrives as an ArrayBuffer, which has byteLength and
         // no length.
         function onEmbeddedTranscriptChanged(bytes, error) {
-            layer.embeddedText = error.length === 0 && bytes.byteLength > 0
-            if (layer.embeddedText) {
-                layer.externalText = false
+            lookupLayer.embeddedText = error.length === 0 && bytes.byteLength > 0
+            if (lookupLayer.embeddedText) {
+                lookupLayer.externalText = false
                 playerLookup.setEmbeddedSubtitle(bytes)
             } else {
                 playerLookup.setSubtitleDocument("", "", false)
             }
-            layer.syncPlayback()
+            lookupLayer.syncPlayback()
         }
     }
 
     Connections {
-        target: layer.miningModel
+        target: lookupLayer.miningModel
 
         // The capture is answered when mpv has written the file, not when the
         // request is queued: the mining capture moves the file right away.
         function onScreenshotRequested(path) {
-            const file = layer.fileUrl(path)
-            layer.pendingScreenshot = file
-            if (!layer.engine.screenshot(file)) {
-                layer.pendingScreenshot = ""
-                layer.miningModel.screenshotFinished(false)
+            const file = lookupLayer.fileUrl(path)
+            lookupLayer.pendingScreenshot = file
+            if (!lookupLayer.engine.screenshot(file)) {
+                lookupLayer.pendingScreenshot = ""
+                lookupLayer.miningModel.screenshotFinished(false)
             }
         }
     }
 
     Connections {
-        target: layer.engine
+        target: lookupLayer.engine
 
         function onScreenshotSaved(file, ok) {
-            if (layer.pendingScreenshot.toString() === ""
-                    || file.toString() !== layer.pendingScreenshot.toString())
+            if (lookupLayer.pendingScreenshot.toString() === ""
+                    || file.toString() !== lookupLayer.pendingScreenshot.toString())
                 return
-            layer.pendingScreenshot = ""
-            layer.miningModel.screenshotFinished(ok)
+            lookupLayer.pendingScreenshot = ""
+            lookupLayer.miningModel.screenshotFinished(ok)
         }
     }
 
     Component.onCompleted: {
-        layer.applyLookupSettings()
-        playerLookup.setPlaying(!layer.engine.paused)
+        lookupLayer.applyLookupSettings()
+        playerLookup.setPlaying(!lookupLayer.engine.paused)
     }
 
     VideoSubtitleOverlay {
         anchors.fill: parent
-        bottomObstruction: layer.subtitleBottomInset
-        visible: layer.textDocumentLoaded && layer.engine.subtitlesVisible
-        engine: layer.engine
+        bottomObstruction: lookupLayer.subtitleBottomInset
+        visible: lookupLayer.textDocumentLoaded && lookupLayer.engine.subtitlesVisible
+        engine: lookupLayer.engine
         lookupModel: playerLookup
-        paused: layer.paused
-        shiftPressed: layer.shiftPressed
-        highlightedCueId: layer.highlightedCueId
-        lookupHighlight: layer.lookupHighlight
+        paused: lookupLayer.paused
+        shiftPressed: lookupLayer.shiftPressed
+        highlightedCueId: lookupLayer.highlightedCueId
+        lookupHighlight: lookupLayer.lookupHighlight
         onLookupRequested: function(cueId, offset, anchor) {
-            layer.performLookup(cueId, offset, anchor)
+            lookupLayer.performLookup(cueId, offset, anchor)
         }
     }
 
@@ -312,17 +312,17 @@ Item {
         anchors.fill: parent
         enabled: playerLookup.hasPopup
         acceptedButtons: Qt.LeftButton
-        onClicked: layer.closeLookup()
+        onClicked: lookupLayer.closeLookup()
     }
 
     VideoLookupSurface {
         id: lookupSurface
         visible: playerLookup.hasPopup
-        popupModel: layer.popupSurfaceModel
-        miningModel: layer.miningModel
-        bottomInset: layer.bottomInset
-        selectionAnchor: layer.lookupAnchor
-        prepareMining: layer.updateVideoMiningContext
-        onDismissRequested: layer.closeLookup()
+        popupModel: lookupLayer.popupSurfaceModel
+        miningModel: lookupLayer.miningModel
+        bottomInset: lookupLayer.bottomInset
+        selectionAnchor: lookupLayer.lookupAnchor
+        prepareMining: lookupLayer.updateVideoMiningContext
+        onDismissRequested: lookupLayer.closeLookup()
     }
 }

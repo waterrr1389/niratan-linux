@@ -19,7 +19,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
 import Niratan
 
@@ -47,7 +46,7 @@ Item {
         if (id < 0)
             return "";
         const chapters = player.chapters;
-        for (var index = 0; index < chapters.length; ++index) {
+        for (let index = 0; index < chapters.length; ++index) {
             if (chapters[index].id === id)
                 return chapters[index].title;
         }

@@ -15,7 +15,6 @@
 // Object names: playerDropArea.
 
 import QtQuick
-import Niratan
 
 Item {
     id: handler

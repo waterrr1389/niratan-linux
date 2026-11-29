@@ -22,7 +22,7 @@ StatisticsCard {
     readonly property real maximum: {
         var rows = StatisticsViewModel.ranking
         var value = 1
-        for (var index = 0; index < rows.length; ++index)
+        for (let index = 0; index < rows.length; ++index)
             value = Math.max(value, rows[index].value)
         return value
     }

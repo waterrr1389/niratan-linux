@@ -41,7 +41,7 @@ Item {
     property bool compact: section ? (section as FormSection).compact : false
 
     readonly property Item labelItem: labelText
-    readonly property Item valueLabel: valueText
+    readonly property Item valueLabel: valueLabelText
     readonly property Item slider: control
     // The slider is the control the row aligns on the trailing column.
     readonly property Item trailingItem: slider
@@ -60,7 +60,7 @@ Item {
     readonly property bool showsGlyph: compact && glyph !== ""
 
     width: parent ? parent.width : implicitWidth
-    implicitWidth: 2 * padding + labelText.implicitWidth + Theme.rowMinGap + valueText.implicitWidth
+    implicitWidth: 2 * padding + labelText.implicitWidth + Theme.rowMinGap + valueLabelText.implicitWidth
     implicitHeight: content.implicitHeight + 2 * Theme.sliderRowPaddingVertical
     opacity: enabled ? 1 : Theme.disabledOpacity
 
@@ -74,7 +74,7 @@ Item {
 
         Item {
             width: content.width
-            implicitHeight: Math.max(labelText.implicitHeight, valueText.implicitHeight)
+            implicitHeight: Math.max(labelText.implicitHeight, valueLabelText.implicitHeight)
 
             Item {
                 visible: row.showsGlyph
@@ -92,7 +92,7 @@ Item {
             Row {
                 id: extras
 
-                x: valueText.x - (width > 0 ? width + Theme.compactRowMinGap : 0)
+                x: valueLabelText.x - (width > 0 ? width + Theme.compactRowMinGap : 0)
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Theme.spacingXs
             }
@@ -101,7 +101,7 @@ Item {
                 id: labelText
 
                 x: row.showsGlyph ? Theme.glyphColumnWidth + Theme.glyphSpacing : 0
-                width: Math.max(0, (extras.width > 0 ? extras.x : valueText.x) - Theme.compactRowMinGap - x)
+                width: Math.max(0, (extras.width > 0 ? extras.x : valueLabelText.x) - Theme.compactRowMinGap - x)
                 anchors.verticalCenter: parent.verticalCenter
                 text: row.label
                 textStyle: row.compact ? Theme.calloutFont : Theme.bodyFont
@@ -110,7 +110,7 @@ Item {
             }
 
             StyledLabel {
-                id: valueText
+                id: valueLabelText
 
                 x: parent.width - width
                 anchors.baseline: labelText.baseline

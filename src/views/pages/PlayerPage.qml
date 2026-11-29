@@ -25,7 +25,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Layouts
 import QtQuick.Window
 import Niratan
 
@@ -168,7 +167,7 @@ Item {
         var remainder = total % 60
         var secondsText = remainder < 10 ? "0" + remainder : String(remainder)
         if (hours > 0) {
-            var minutesText = minutes < 10 ? "0" + minutes : String(minutes)
+            let minutesText = minutes < 10 ? "0" + minutes : String(minutes)
             return hours + ":" + minutesText + ":" + secondsText
         }
         return minutes + ":" + secondsText

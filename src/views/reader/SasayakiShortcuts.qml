@@ -17,7 +17,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Niratan
 
 QtObject {
     id: shortcuts

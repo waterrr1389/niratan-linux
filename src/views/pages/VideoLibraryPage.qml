@@ -81,7 +81,7 @@ Item {
     readonly property int sectionCount: {
         var count = 0
         var list = page.sections
-        for (var i = 0; i < list.length; ++i)
+        for (let i = 0; i < list.length; ++i)
             count += list[i].rows.length
         return count
     }
@@ -166,8 +166,8 @@ Item {
         model: video
         onFoldersChosen: function (folders) {
             var paths = []
-            for (var i = 0; i < folders.length; ++i) {
-                var path = page.folderPath(folders[i])
+            for (let i = 0; i < folders.length; ++i) {
+                let path = page.folderPath(folders[i])
                 if (path.length > 0)
                     paths.push(path)
             }
