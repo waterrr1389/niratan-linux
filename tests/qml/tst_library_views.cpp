@@ -28,6 +28,7 @@
 #include <QQuickItem>
 #include <QQuickStyle>
 #include <QQuickWindow>
+#include <QStandardPaths>
 #include <QUrlQuery>
 #include <QVariantMap>
 #include <QTest>
@@ -121,6 +122,7 @@ class LibraryViewsTest : public QObject {
     void no_results_names_the_query();
     void inline_rename_commits_and_cancels();
     void focus_key_toggles_and_skips_a_text_field();
+    void export_starts_in_downloads();
 
    private:
     bool show_page(const QUrl& url, int width, int height);
@@ -446,6 +448,27 @@ int main(int argc, char* argv[]) {
     QQuickStyle::setStyle(QStringLiteral("NiratanStyle"));
     LibraryViewsTest test;
     return QTest::qExec(&test, argc, argv);
+}
+
+// NovelLibraryPageViewModel.ExportNovelAsync: the export save dialog starts
+// in Downloads with the book's base name and the .epub extension, as one
+// well-formed file URL.
+void LibraryViewsTest::export_starts_in_downloads() {
+    QVERIFY(show_page(QUrl(QStringLiteral("qrc:/qt/qml/Niratan/src/views/pages/LibraryPage.qml")),
+                      1100, 720));
+    auto* dialogs = page_->findChild<QObject*>(QStringLiteral("libraryDialogs"));
+    QVERIFY(dialogs != nullptr);
+    auto* model = qvariant_cast<QObject*>(dialogs->property("model"));
+    QVERIFY(model != nullptr);
+    QString base;
+    QVERIFY(QMetaObject::invokeMethod(model, "exportBaseName", Q_RETURN_ARG(QString, base),
+                                      Q_ARG(QString, QStringLiteral("beta"))));
+    QVERIFY(!base.isEmpty());
+    QVariant path;
+    QVERIFY(QMetaObject::invokeMethod(dialogs, "exportPath", Q_RETURN_ARG(QVariant, path),
+                                      Q_ARG(QVariant, QStringLiteral("beta"))));
+    const QString downloads = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
+    QCOMPARE(QUrl(path.toString()), QUrl::fromLocalFile(downloads + "/" + base + ".epub"));
 }
 
 #include "tst_library_views.moc"

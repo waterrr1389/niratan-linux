@@ -119,12 +119,14 @@ Item {
 
     // NovelLibraryPageViewModel.ExportNovelAsync: the save dialog starts in
     // Downloads with the display title's base name and the .epub extension.
+    // writableLocation already returns a file URL; the name is encoded so a
+    // title holding '#' or '?' stays part of the path.
     function exportPath(folder) {
-        const downloads = StandardPaths.writableLocation(StandardPaths.DownloadsLocation)
+        const downloads = StandardPaths.writableLocation(StandardPaths.DownloadLocation).toString()
         const directory = downloads.length > 0
             ? downloads
-            : StandardPaths.writableLocation(StandardPaths.HomeLocation)
-        return "file://" + directory + "/" + dialogs.model.exportBaseName(folder) + ".epub"
+            : StandardPaths.writableLocation(StandardPaths.HomeLocation).toString()
+        return directory + "/" + encodeURIComponent(dialogs.model.exportBaseName(folder) + ".epub")
     }
 
     Component {
