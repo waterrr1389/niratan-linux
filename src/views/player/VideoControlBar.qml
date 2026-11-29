@@ -127,8 +127,8 @@ Item {
 
     Behavior on opacity {
         NumberAnimation {
-            duration: 180
-            easing.type: Easing.OutCubic
+            duration: Theme.motionFast
+            easing.type: Theme.easingStandard
         }
     }
 

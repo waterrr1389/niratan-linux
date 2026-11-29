@@ -598,11 +598,19 @@ Item {
         transform: Translate {
             x: page.leadingPanelRequested ? 0 : -(leadingPanel.width + Theme.readerPanelInset)
             Behavior on x {
-                NumberAnimation { duration: Theme.motionSlow; easing.type: Easing.OutCubic }
+                NumberAnimation {
+                    duration: Theme.motionSlow
+                    easing.type: Theme.easingEmphasis
+                }
             }
         }
 
-        Behavior on opacity { NumberAnimation { duration: Theme.motionSlow } }
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Theme.motionFast
+                easing.type: Theme.easingStandard
+            }
+        }
 
         // A reopen during the exit starts from fresh content, as a new sheet
         // does on the Mac, instead of reusing the outgoing item's state.
@@ -633,11 +641,19 @@ Item {
         transform: Translate {
             x: page.trailingPanelRequested ? 0 : trailingPanel.width + Theme.readerPanelInset
             Behavior on x {
-                NumberAnimation { duration: Theme.motionSlow; easing.type: Easing.OutCubic }
+                NumberAnimation {
+                    duration: Theme.motionSlow
+                    easing.type: Theme.easingEmphasis
+                }
             }
         }
 
-        Behavior on opacity { NumberAnimation { duration: Theme.motionSlow } }
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Theme.motionFast
+                easing.type: Theme.easingStandard
+            }
+        }
 
         Connections {
             target: page

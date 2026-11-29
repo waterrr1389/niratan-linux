@@ -150,10 +150,25 @@ ThemeMetrics {
     readonly property int spacingLg: 16
     readonly property int spacingXl: 24
 
-    // Transition durations, in milliseconds.
-    readonly property int motionFast: 120
-    readonly property int motionNormal: 180
-    readonly property int motionSlow: 220
+    // Motion durations, in milliseconds. A view names a purpose, never a
+    // curve or a number, so the same gesture moves the same way on every page.
+    readonly property int motionPress: 90           // press and release feedback
+    readonly property int motionFast: 120           // small state changes, chrome fades
+    readonly property int motionNormal: 180         // dialogs and other large surfaces
+    readonly property int motionSlow: 220           // panels, sidebars and page slides
+    readonly property int motionScrollFade: 200     // scroll thumb fade-out
+    readonly property int motionScrollDwell: 600    // how long the scroll thumb stays up
+    readonly property int motionSpin: 1000          // one spinner revolution
+    readonly property int motionIndeterminate: 1200 // one indeterminate sweep
+
+    // Easing curves, as QtQuick's Easing enum. A Behavior uses one curve for
+    // both directions, so easingStandard carries anything that moves or
+    // appears; easingExit is only for an exit an explicit Transition selects.
+    readonly property int easingStandard: Easing.OutCubic
+    readonly property int easingExit: Easing.InCubic
+    readonly property int easingState: Easing.InOutQuad
+    readonly property int easingEmphasis: Easing.OutQuint
+    readonly property int easingLoop: Easing.Linear
 
     // Text sizes, in pixels, at the macOS text style sizes. Pages drawn
     // before the control kit use them; a page moves to the text style tokens

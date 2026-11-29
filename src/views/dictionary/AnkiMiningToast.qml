@@ -64,8 +64,6 @@ Item {
         default: return "\u27a4"
         }
     }
-    readonly property int motionDuration: Math.round(Theme.motionNormal / 1.4)
-
     anchors.top: parent.top
     anchors.horizontalCenter: parent.horizontalCenter
     anchors.topMargin: Math.max(Theme.toastInset, topInset + Theme.toastInset)
@@ -77,12 +75,18 @@ Item {
     opacity: status.length ? 1 : 0
 
     Behavior on opacity {
-        NumberAnimation { duration: toast.motionDuration; easing.type: Easing.InOutQuad }
+        NumberAnimation {
+            duration: Theme.motionFast
+            easing.type: Theme.easingStandard
+        }
     }
     transform: Translate {
         y: toast.status.length ? 0 : -(toast.height + toast.anchors.topMargin)
         Behavior on y {
-            NumberAnimation { duration: toast.motionDuration; easing.type: Easing.InOutQuad }
+            NumberAnimation {
+                duration: Theme.motionFast
+                easing.type: Theme.easingStandard
+            }
         }
     }
 

@@ -306,7 +306,6 @@ QtObject {
     readonly property int bookDragLift: 3
     readonly property real bookDragSourceScale: 1.035
     readonly property int bookDragShadowBlur: 12
-    readonly property int bookDragDuration: 220
     readonly property int shelfHeaderTopInset: 14
     readonly property int shelfHeaderHeight: 36
     readonly property int shelfEmptyMinimumHeight: 280

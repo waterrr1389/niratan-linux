@@ -44,8 +44,18 @@ Item {
     y: dragSource ? -Theme.bookDragLift : 0
     scale: dragSource ? Theme.bookDragSourceScale : 1
 
-    Behavior on y { NumberAnimation { duration: Theme.bookDragDuration } }
-    Behavior on scale { NumberAnimation { duration: Theme.bookDragDuration } }
+    Behavior on y {
+        NumberAnimation {
+            duration: Theme.motionFast
+            easing.type: Theme.easingStandard
+        }
+    }
+    Behavior on scale {
+        NumberAnimation {
+            duration: Theme.motionFast
+            easing.type: Theme.easingStandard
+        }
+    }
 
     Accessible.role: Accessible.Button
     Accessible.name: card.title
@@ -66,7 +76,12 @@ Item {
         color: Theme.bookDragShadow
         opacity: card.dragSource ? 1 : 0
         visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: Theme.bookDragDuration } }
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Theme.motionFast
+                easing.type: Theme.easingStandard
+            }
+        }
     }
 
     Rectangle {

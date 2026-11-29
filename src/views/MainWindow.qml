@@ -183,6 +183,44 @@ ApplicationWindow {
             // Both sliding pages stay inside the detail pane during navigation.
             clip: true
 
+            // The Basic style's 400 ms default is twice the slowest motion
+            // token; push and pop take the panel pair instead, keeping the
+            // default's directions.
+            readonly property int slide: (bookshelfStack.mirrored ? -1 : 1) * bookshelfStack.width
+
+            pushEnter: Transition {
+                XAnimator {
+                    from: bookshelfStack.slide
+                    to: 0
+                    duration: Theme.motionSlow
+                    easing.type: Theme.easingEmphasis
+                }
+            }
+            pushExit: Transition {
+                XAnimator {
+                    from: 0
+                    to: -bookshelfStack.slide
+                    duration: Theme.motionSlow
+                    easing.type: Theme.easingEmphasis
+                }
+            }
+            popEnter: Transition {
+                XAnimator {
+                    from: -bookshelfStack.slide
+                    to: 0
+                    duration: Theme.motionSlow
+                    easing.type: Theme.easingEmphasis
+                }
+            }
+            popExit: Transition {
+                XAnimator {
+                    from: 0
+                    to: bookshelfStack.slide
+                    duration: Theme.motionSlow
+                    easing.type: Theme.easingEmphasis
+                }
+            }
+
             onDepthChanged: window.bookshelfDepth = bookshelfStack.depth
             Component.onDestruction: window.bookshelfDepth = 1
 
@@ -192,7 +230,7 @@ ApplicationWindow {
                 onBookOpened: function (folder) {
                     window.openReader(folder)
                 }
-                onStatisticsRequested: bookshelfStack.push(statisticsDetail)
+                onStatisticsRequested: if (!bookshelfStack.busy) bookshelfStack.push(statisticsDetail)
             }
 
             Component {

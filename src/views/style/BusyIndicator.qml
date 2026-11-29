@@ -29,7 +29,10 @@ T.BusyIndicator {
         opacity: control.running ? 1 : 0
 
         Behavior on opacity {
-            OpacityAnimator { duration: 250 }
+            OpacityAnimator {
+                duration: Theme.motionFast
+                easing.type: Theme.easingStandard
+            }
         }
 
         Repeater {
@@ -59,7 +62,8 @@ T.BusyIndicator {
             running: control.running && control.visible
             from: 0
             to: 360
-            duration: 1000
+            duration: Theme.motionSpin
+            easing.type: Theme.easingLoop
             loops: Animation.Infinite
         }
     }

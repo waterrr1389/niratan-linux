@@ -109,7 +109,10 @@ Item {
     implicitHeight: row.bandHeight + 2 * row.bandInsetY
     opacity: row.hiddenOpacity
     Behavior on opacity {
-        NumberAnimation { duration: 120; easing.type: Easing.InOutQuad }
+        NumberAnimation {
+            duration: Theme.motionFast
+            easing.type: Theme.easingStandard
+        }
     }
     layer.enabled: row.blurRadius > 0
     layer.effect: MultiEffect {

@@ -40,7 +40,10 @@ T.AbstractButton {
     scale: down ? Theme.buttonPressedScale : 1
 
     Behavior on scale {
-        NumberAnimation { duration: Theme.motionFast }
+        NumberAnimation {
+            duration: Theme.motionPress
+            easing.type: Theme.easingStandard
+        }
     }
 
     contentItem: Item {

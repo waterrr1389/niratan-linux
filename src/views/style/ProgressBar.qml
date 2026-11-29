@@ -16,14 +16,32 @@ T.ProgressBar {
                              implicitContentHeight + topPadding + bottomPadding)
 
     contentItem: Item {
+        id: content
         implicitWidth: 120
         implicitHeight: 4
         clip: true
 
+        // The fill animates a normalized position rather than its width, so a
+        // resize moves it with the track instead of retargeting a width
+        // animation. The Behavior starts after the first layout so the initial
+        // fill does not grow from nothing.
+        property bool settled: false
+        property real shownPosition: control.position
+
+        Component.onCompleted: settled = true
+
+        Behavior on shownPosition {
+            enabled: content.settled && !control.indeterminate
+            NumberAnimation {
+                duration: Theme.motionFast
+                easing.type: Theme.easingState
+            }
+        }
+
         Rectangle {
             visible: !control.indeterminate
             x: control.mirrored ? parent.width - width : 0
-            width: control.position * parent.width
+            width: content.shownPosition * parent.width
             height: parent.height
             radius: height / 2
             color: Theme.accent
@@ -41,7 +59,8 @@ T.ProgressBar {
                 running: control.visible && control.indeterminate
                 from: -segment.width
                 to: segment.parent ? segment.parent.width : 0
-                duration: 1200
+                duration: Theme.motionIndeterminate
+                easing.type: Theme.easingLoop
                 loops: Animation.Infinite
             }
         }

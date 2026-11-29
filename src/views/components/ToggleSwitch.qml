@@ -50,7 +50,10 @@ T.Switch {
 
             Behavior on x {
                 enabled: !control.down
-                NumberAnimation { duration: Theme.motionFast }
+                NumberAnimation {
+                    duration: Theme.motionFast
+                    easing.type: Theme.easingState
+                }
             }
         }
     }

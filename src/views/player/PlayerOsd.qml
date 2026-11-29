@@ -32,7 +32,8 @@ Rectangle {
 
     Behavior on opacity {
         NumberAnimation {
-            duration: 120
+            duration: Theme.motionFast
+            easing.type: Theme.easingStandard
         }
     }
 

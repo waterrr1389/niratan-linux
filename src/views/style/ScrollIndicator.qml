@@ -29,17 +29,28 @@ T.ScrollIndicator {
             when: control.active
             PropertyChanges { control.contentItem.opacity: 0.75 }
         }
-        transitions: Transition {
-            from: "active"
-            SequentialAnimation {
-                PauseAnimation { duration: 600 }
+        transitions: [
+            Transition {
+                to: "active"
                 NumberAnimation {
                     target: control.contentItem
-                    duration: 200
                     property: "opacity"
-                    to: 0.0
+                    duration: Theme.motionFast
+                    easing.type: Theme.easingStandard
+                }
+            },
+            Transition {
+                from: "active"
+                SequentialAnimation {
+                    PauseAnimation { duration: Theme.motionScrollDwell }
+                    NumberAnimation {
+                        target: control.contentItem
+                        property: "opacity"
+                        duration: Theme.motionScrollFade
+                        easing.type: Theme.easingExit
+                    }
                 }
             }
-        }
+        ]
     }
 }
