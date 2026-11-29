@@ -21,7 +21,7 @@ T.ItemDelegate {
     leftPadding: 10
     rightPadding: 10
     spacing: 8
-    opacity: enabled ? 1 : 0.45
+    opacity: enabled ? 1 : Theme.disabledOpacity
 
     icon.width: 16
     icon.height: 16
@@ -47,7 +47,7 @@ T.ItemDelegate {
                                    : control.down ? Theme.pressTint
                                                   : control.hovered ? Theme.hoverTint
                                                                     : "transparent"
-        border.width: control.visualFocus ? 2 : 0
+        border.width: control.visualFocus ? Theme.focusRingWidth : 0
         border.color: Theme.accent
     }
 }

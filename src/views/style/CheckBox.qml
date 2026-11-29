@@ -21,7 +21,7 @@ T.CheckBox {
 
     padding: 4
     spacing: 6
-    opacity: enabled ? 1 : 0.45
+    opacity: enabled ? 1 : Theme.disabledOpacity
 
     indicator: Rectangle {
         readonly property bool on: control.checkState !== Qt.Unchecked
@@ -34,7 +34,7 @@ T.CheckBox {
         y: control.topPadding + (control.availableHeight - height) / 2
         radius: 4
         color: on ? Theme.accent : Theme.fieldBackground
-        border.width: control.visualFocus ? 2 : on ? 0 : 1
+        border.width: control.visualFocus ? Theme.focusRingWidth : on ? 0 : Theme.hairlineWidth
         border.color: control.visualFocus ? Theme.accent : Theme.controlStroke
 
         Icon {

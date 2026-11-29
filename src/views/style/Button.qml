@@ -32,7 +32,7 @@ T.Button {
     // since horizontalPadding takes precedence over padding.
     horizontalPadding: 12
     spacing: 6
-    opacity: enabled ? 1 : 0.45
+    opacity: enabled ? 1 : Theme.disabledOpacity
 
     icon.width: 14
     icon.height: 14
@@ -55,7 +55,8 @@ T.Button {
         visible: !control.flat || control.filled || control.hovered || control.down
         color: control.filled ? Theme.accent
                               : control.flat ? "transparent" : Theme.controlBackground
-        border.width: control.visualFocus ? 2 : control.flat || control.filled ? 0 : 1
+        border.width: control.visualFocus ? Theme.focusRingWidth
+                                          : control.flat || control.filled ? 0 : Theme.hairlineWidth
         border.color: control.visualFocus ? Theme.accent : Theme.controlStroke
 
         Rectangle {

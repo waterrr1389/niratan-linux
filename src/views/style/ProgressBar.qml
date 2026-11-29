@@ -18,7 +18,7 @@ T.ProgressBar {
     contentItem: Item {
         id: content
         implicitWidth: 120
-        implicitHeight: 4
+        implicitHeight: Theme.progressTrackHeight
         clip: true
 
         // The fill animates a normalized position rather than its width, so a
@@ -68,9 +68,9 @@ T.ProgressBar {
 
     background: Rectangle {
         implicitWidth: 120
-        implicitHeight: 4
+        implicitHeight: Theme.progressTrackHeight
         y: (control.height - height) / 2
-        height: 4
+        height: Theme.progressTrackHeight
         radius: height / 2
         color: Theme.trackBackground
     }

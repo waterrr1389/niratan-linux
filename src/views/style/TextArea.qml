@@ -47,7 +47,7 @@ T.TextArea {
         implicitHeight: 60
         radius: 7
         color: Theme.fieldBackground
-        border.width: control.activeFocus ? 2 : 1
+        border.width: control.activeFocus ? Theme.focusRingWidth : Theme.hairlineWidth
         border.color: control.activeFocus ? Theme.accent : Theme.controlStroke
     }
 }

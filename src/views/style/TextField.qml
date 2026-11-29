@@ -19,7 +19,7 @@ T.TextField {
     padding: 5
     leftPadding: 9
     rightPadding: 9
-    opacity: enabled ? 1 : 0.45
+    opacity: enabled ? 1 : Theme.disabledOpacity
 
     color: Theme.textPrimary
     selectionColor: Theme.accent
@@ -48,7 +48,7 @@ T.TextField {
         implicitHeight: Theme.controlHeight
         radius: 7
         color: Theme.fieldBackground
-        border.width: control.activeFocus ? 2 : 1
+        border.width: control.activeFocus ? Theme.focusRingWidth : Theme.hairlineWidth
         border.color: control.activeFocus ? Theme.accent : Theme.controlStroke
     }
 }

@@ -17,10 +17,8 @@ T.SpinBox {
 
     padding: 4
     leftPadding: 9
-    rightPadding: 4 + stepperWidth
-    opacity: enabled ? 1 : 0.45
-
-    readonly property real stepperWidth: 20
+    rightPadding: 4 + Theme.stepperWidth
+    opacity: enabled ? 1 : Theme.disabledOpacity
 
     validator: IntValidator {
         locale: control.locale.name
@@ -46,7 +44,7 @@ T.SpinBox {
     up.indicator: Item {
         x: control.width - width - 2
         y: 2
-        implicitWidth: control.stepperWidth
+        implicitWidth: Theme.stepperWidth
         implicitHeight: (control.height - 4) / 2
 
         Icon {
@@ -62,7 +60,7 @@ T.SpinBox {
     down.indicator: Item {
         x: control.width - width - 2
         y: control.height / 2
-        implicitWidth: control.stepperWidth
+        implicitWidth: Theme.stepperWidth
         implicitHeight: (control.height - 4) / 2
 
         Icon {
@@ -80,7 +78,7 @@ T.SpinBox {
         implicitHeight: Theme.controlHeight
         radius: 7
         color: Theme.fieldBackground
-        border.width: control.activeFocus ? 2 : 1
+        border.width: control.activeFocus ? Theme.focusRingWidth : Theme.hairlineWidth
         border.color: control.activeFocus ? Theme.accent : Theme.controlStroke
     }
 }

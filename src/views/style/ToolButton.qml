@@ -21,7 +21,7 @@ T.ToolButton {
 
     padding: 6
     spacing: 4
-    opacity: enabled ? 1 : 0.45
+    opacity: enabled ? 1 : Theme.disabledOpacity
 
     icon.width: 16
     icon.height: 16
@@ -44,7 +44,7 @@ T.ToolButton {
         color: control.down ? Theme.pressTint
                             : control.hovered || control.checked ? Theme.hoverTint
                                                                  : "transparent"
-        border.width: control.visualFocus ? 2 : 0
+        border.width: control.visualFocus ? Theme.focusRingWidth : 0
         border.color: Theme.accent
     }
 }

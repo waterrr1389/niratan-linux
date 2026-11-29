@@ -22,7 +22,7 @@ T.TabButton {
     leftPadding: 10
     rightPadding: 10
     spacing: 5
-    opacity: enabled ? 1 : 0.45
+    opacity: enabled ? 1 : Theme.disabledOpacity
 
     icon.width: 14
     icon.height: 14
@@ -47,7 +47,8 @@ T.TabButton {
         radius: height / 2
         color: control.checked ? Theme.segmentSelected
                                : control.hovered ? Theme.hoverTint : "transparent"
-        border.width: control.visualFocus ? 2 : control.checked ? 1 : 0
+        border.width: control.visualFocus ? Theme.focusRingWidth
+                                          : control.checked ? Theme.hairlineWidth : 0
         border.color: control.visualFocus ? Theme.accent : Theme.controlStroke
     }
 }

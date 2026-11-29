@@ -27,7 +27,7 @@ T.ComboBox {
     leftPadding: 12 + (control.mirrored && indicator ? indicator.width + spacing : 0)
     rightPadding: 10 + (!control.mirrored && indicator ? indicator.width + spacing : 0)
     spacing: 6
-    opacity: enabled ? 1 : 0.45
+    opacity: enabled ? 1 : Theme.disabledOpacity
 
     delegate: T.ItemDelegate {
         id: row
@@ -96,7 +96,7 @@ T.ComboBox {
         radius: height / 2
         visible: !control.flat || control.down || control.hovered
         color: control.editable ? Theme.fieldBackground : Theme.controlBackground
-        border.width: control.visualFocus ? 2 : 1
+        border.width: control.visualFocus ? Theme.focusRingWidth : Theme.hairlineWidth
         border.color: control.visualFocus ? Theme.accent : Theme.controlStroke
 
         Rectangle {

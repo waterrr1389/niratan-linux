@@ -33,7 +33,7 @@ Item {
         anchors.fill: parent
         radius: surface.radius
         color: surface.color
-        border.width: 1
+        border.width: Theme.hairlineWidth
         border.color: Theme.cardStroke
     }
 }

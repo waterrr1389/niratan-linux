@@ -20,7 +20,7 @@ T.RadioButton {
 
     padding: 4
     spacing: 6
-    opacity: enabled ? 1 : 0.45
+    opacity: enabled ? 1 : Theme.disabledOpacity
 
     indicator: Rectangle {
         implicitWidth: 14
@@ -31,7 +31,8 @@ T.RadioButton {
         y: control.topPadding + (control.availableHeight - height) / 2
         radius: width / 2
         color: control.checked ? Theme.accent : Theme.fieldBackground
-        border.width: control.visualFocus ? 2 : control.checked ? 0 : 1
+        border.width: control.visualFocus ? Theme.focusRingWidth
+                                           : control.checked ? 0 : Theme.hairlineWidth
         border.color: control.visualFocus ? Theme.accent : Theme.controlStroke
 
         Rectangle {

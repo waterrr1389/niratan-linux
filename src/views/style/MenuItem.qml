@@ -21,7 +21,7 @@ T.MenuItem {
     leftPadding: 22
     rightPadding: 12
     spacing: 6
-    opacity: enabled ? 1 : 0.45
+    opacity: enabled ? 1 : Theme.disabledOpacity
 
     readonly property color textColor: control.highlighted ? Theme.textOnAccent : Theme.textPrimary
 

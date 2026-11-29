@@ -37,13 +37,13 @@ src/views/style/MenuItem.qml 0 0 4 5
 src/views/style/MenuSeparator.qml 0 0 3 2
 src/views/style/Pane.qml 0 0 1 0
 src/views/style/Popup.qml 0 0 1 1
-src/views/style/ProgressBar.qml 0 0 0 9
+src/views/style/ProgressBar.qml 0 0 0 6
 src/views/style/RadioButton.qml 0 0 2 6
 src/views/style/ScrollBar.qml 0 0 1 3
 src/views/style/ScrollIndicator.qml 0 0 1 3
 src/views/style/Slider.qml 0 0 1 7
 src/views/style/SpinBox.qml 0 0 3 6
-src/views/style/Switch.qml 0 0 2 5
+src/views/style/Switch.qml 0 0 2 3
 src/views/style/TabBar.qml 0 0 2 1
 src/views/style/TabButton.qml 0 0 4 2
 src/views/style/TextArea.qml 0 0 3 3

@@ -21,7 +21,7 @@ T.Slider {
                              implicitHandleHeight + topPadding + bottomPadding)
 
     padding: 2
-    opacity: enabled ? 1 : 0.45
+    opacity: enabled ? 1 : Theme.disabledOpacity
 
     handle: Rectangle {
         x: control.leftPadding + (control.horizontal
@@ -35,7 +35,7 @@ T.Slider {
         implicitHeight: control.horizontal ? (control.small ? 14 : 16) : (control.small ? 20 : 24)
         radius: Math.min(width, height) / 2
         color: Theme.knob
-        border.width: control.visualFocus ? 2 : 1
+        border.width: control.visualFocus ? Theme.focusRingWidth : Theme.hairlineWidth
         border.color: control.visualFocus ? Theme.accent : Theme.controlStroke
     }
 

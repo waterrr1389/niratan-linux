@@ -20,22 +20,22 @@ T.Switch {
 
     padding: 4
     spacing: 8
-    opacity: enabled ? 1 : 0.45
+    opacity: enabled ? 1 : Theme.disabledOpacity
 
     indicator: Rectangle {
-        implicitWidth: 34
-        implicitHeight: 20
+        implicitWidth: Theme.switchWidth
+        implicitHeight: Theme.switchHeight
         x: control.text ? (control.mirrored ? control.width - width - control.rightPadding
                                             : control.leftPadding)
                         : control.leftPadding + (control.availableWidth - width) / 2
         y: control.topPadding + (control.availableHeight - height) / 2
         radius: height / 2
         color: control.checked ? Theme.accent : Theme.trackBackground
-        border.width: control.visualFocus ? 2 : 0
+        border.width: control.visualFocus ? Theme.focusRingWidth : 0
         border.color: Theme.accent
 
         Rectangle {
-            readonly property real inset: 2
+            readonly property real inset: Theme.switchKnobInset
 
             width: parent.height - 2 * inset
             height: width
@@ -44,7 +44,7 @@ T.Switch {
             x: Math.max(inset, Math.min(parent.width - width - inset,
                                         control.visualPosition * parent.width - width / 2))
             color: Theme.knob
-            border.width: 1
+            border.width: Theme.hairlineWidth
             border.color: Theme.controlStroke
 
             Behavior on x {
