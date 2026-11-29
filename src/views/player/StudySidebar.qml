@@ -59,8 +59,10 @@ Rectangle {
     // out, so refresh and following key on this instead of `visible`.
     property bool open: true
     // The width the page lays out while open. VideoPlayerScreen.playerSurface
-    // moves the sidebar in from the trailing edge with a fade; a closing
-    // sidebar keeps its last width while it slides out and takes no input.
+    // also moves the sidebar in from the trailing edge, but the window widens
+    // at once to make room, so a slide after the jump read as two steps; the
+    // sidebar only fades. A closing sidebar keeps its last width while it
+    // fades and takes no input.
     property real layoutWidth: implicitWidth
     property real shownWidth: 0
 
@@ -69,12 +71,6 @@ Rectangle {
     visible: open || opacity > 0
     enabled: open
     opacity: open ? 1 : 0
-    transform: Translate {
-        x: sidebar.open ? 0 : sidebar.width
-        Behavior on x {
-            NumberAnimation { duration: Theme.motionSlow; easing.type: Theme.easingEmphasis }
-        }
-    }
     Behavior on opacity {
         NumberAnimation { duration: Theme.motionSlow; easing.type: Theme.easingStandard }
     }
