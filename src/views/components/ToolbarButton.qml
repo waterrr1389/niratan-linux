@@ -16,14 +16,17 @@ ToolButton {
     property string help
 
     padding: 7
+    // A text item such as Done has no symbol and shows its label instead.
+    leftPadding: button.symbol.length > 0 ? padding : Theme.toolbarTextPadding
+    rightPadding: leftPadding
     // macOS toolbar items do not take focus from the list being used.
     focusPolicy: Qt.TabFocus
-    display: AbstractButton.IconOnly
-    icon.source: IconMap.source(button.symbol)
+    display: button.symbol.length > 0 ? AbstractButton.IconOnly : AbstractButton.TextOnly
+    icon.source: button.symbol.length > 0 ? IconMap.source(button.symbol) : ""
     icon.width: 17
     icon.height: 17
 
-    Accessible.name: button.help
+    Accessible.name: button.help.length > 0 ? button.help : button.text
     ToolTip.visible: button.hovered && button.help.length > 0
     ToolTip.text: button.help
     ToolTip.delay: 700

@@ -268,6 +268,10 @@ QtObject {
     readonly property int popoverPadding: 16
     readonly property int popoverOffset: 6
     readonly property int libraryToolbarInset: 12
+    // Every item of a window toolbar row (button groups, the search field,
+    // text items such as Done) shares this height, as macOS toolbar items do.
+    readonly property int toolbarItemHeight: 39
+    readonly property int toolbarTextPadding: 12
     readonly property int librarySearchMinimumWidth: 140
     readonly property int librarySearchMaximumWidth: 260
     readonly property real librarySearchShare: 0.32

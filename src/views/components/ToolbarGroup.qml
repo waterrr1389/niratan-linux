@@ -12,7 +12,7 @@ Item {
     default property alias buttons: row.data
 
     implicitWidth: row.implicitWidth + 8
-    implicitHeight: row.implicitHeight + 8
+    implicitHeight: Theme.toolbarItemHeight
 
     GlassCapsule {
         anchors.fill: parent

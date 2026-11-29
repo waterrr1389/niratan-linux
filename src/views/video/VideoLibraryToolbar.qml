@@ -38,6 +38,7 @@ Item {
         id: searchBar
 
         objectName: "searchBar"
+        inToolbar: true
         x: Theme.libraryToolbarInset + toolbar.toolbarInset
         y: Theme.spacingSm
         width: Math.min(Theme.librarySearchMaximumWidth,

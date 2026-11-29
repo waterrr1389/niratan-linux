@@ -26,7 +26,11 @@ Item {
     property bool showSubmitButton: false
     property bool submitEnabled: true
     property string fieldObjectName: "field"
-    readonly property int verticalInset: showSubmitButton ? Theme.spacingXs : Theme.spacingMd
+    // In a window toolbar the bar takes the toolbar item height so it lines
+    // up with the button groups beside it.
+    property bool inToolbar: false
+    readonly property int verticalInset: showSubmitButton || inToolbar ? Theme.spacingXs
+                                                                       : Theme.spacingMd
 
     signal submitted()
 
@@ -34,7 +38,7 @@ Item {
         field.forceActiveFocus()
     }
 
-    implicitHeight: Math.max(leadingIcon.implicitHeight, field.implicitHeight,
+    implicitHeight: inToolbar ? Theme.toolbarItemHeight : Math.max(leadingIcon.implicitHeight, field.implicitHeight,
                              showSubmitButton ? submitButton.implicitHeight : clearButton.implicitHeight)
                              + 2 * verticalInset
 

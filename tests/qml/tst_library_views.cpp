@@ -275,10 +275,17 @@ void LibraryViewsTest::search_narrows_the_shelf_and_marks_it_filtered() {
     QTRY_COMPARE(grid_titles(), (QStringList{"Delta"}));
 
     // Selection keeps the query and the filter; the field returns afterwards.
-    page_->setProperty("selecting", true);
+    const auto click = [&](QQuickItem* item) {
+        QVERIFY(item != nullptr);
+        QTest::mouseClick(window_.get(), Qt::LeftButton, Qt::NoModifier,
+                          item->mapToScene(item->boundingRect().center()).toPoint());
+    };
+    click(named(QStringLiteral("selectBooksButton")));
     QTRY_VERIFY(!field->isVisible());
     QCOMPARE(grid_titles(), (QStringList{"Delta"}));
-    page_->setProperty("selecting", false);
+    QQuickItem* done = nullptr;
+    QTRY_VERIFY((done = named(QStringLiteral("selectionDoneButton"))) && done->isVisible());
+    click(done);
     QTRY_VERIFY(field->isVisible());
     QCOMPARE(field->property("text").toString(), QStringLiteral("zeta"));
 

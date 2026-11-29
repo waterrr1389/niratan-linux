@@ -194,14 +194,20 @@ Item {
             width: parent.width
             height: page.toolbarHeight
 
-            FormButton {
+            // The selection toolbar's Done is a toolbar item like the groups
+            // on the trailing side.
+            ToolbarGroup {
                 x: Theme.spacingLg
                 anchors.verticalCenter: parent.verticalCenter
                 visible: page.selecting
-                text: qsTr("Done")
-                small: true
-                sizeToLabel: true
-                onClicked: page.clearSelection()
+
+                ToolbarButton {
+                    objectName: "selectionDoneButton"
+                    text: qsTr("Done")
+                    // NativeBookshelfReuseView.toolbarContent sets Done semibold.
+                    font.weight: Theme.weightSemibold
+                    onClicked: page.clearSelection()
+                }
             }
 
             // .searchable(placement: .toolbar): the query stays while selecting
@@ -211,6 +217,7 @@ Item {
 
                 objectName: "librarySearchBar"
                 fieldObjectName: "librarySearchField"
+                inToolbar: true
                 x: Theme.spacingLg
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.min(Theme.librarySearchMaximumWidth,
@@ -239,6 +246,7 @@ Item {
                     onClicked: sortMenu.popup(sortButton, 0, sortButton.height + Theme.spacingXs)
                 }
                 ToolbarButton {
+                    objectName: "selectBooksButton"
                     symbol: "checklist"
                     help: qsTr("Select Books")
                     onClicked: page.selecting = true
