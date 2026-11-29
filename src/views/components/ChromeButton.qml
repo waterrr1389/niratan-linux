@@ -46,5 +46,14 @@ Button {
             ? Theme.cardStroke : Theme.floatingBackground
         border.width: button.active || button.bordered ? Theme.cardBorderWidth : 0
         border.color: Theme.cardStroke
+
+        // Hover and press share the fill above, so a press darkens it
+        // further, as the other kit buttons answer a press.
+        Rectangle {
+            anchors.fill: parent
+            radius: parent.radius
+            visible: button.down
+            color: Theme.pressTint
+        }
     }
 }

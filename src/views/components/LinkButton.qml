@@ -50,6 +50,8 @@ T.AbstractButton {
         textStyle: control.small ? Theme.captionFont : control.compact ? Theme.calloutFont : Theme.bodyFont
         weight: control.small ? Theme.weightSemibold : control.compact ? Theme.weightRegular : Theme.weightMedium
         color: control.enabled ? Theme.accent : Theme.textSecondary
+        // A held link dims, as a macOS link does while pressed.
+        opacity: control.down ? Theme.linkPressedOpacity : 1
         font.underline: control.hovered || control.visualFocus
         elide: Text.ElideRight
     }

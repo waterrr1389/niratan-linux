@@ -122,6 +122,8 @@ ThemeMetrics {
     readonly property color fieldBackground: dark ? "#1FFFFFFF" : "#FFFFFF"
     readonly property color hoverTint: dark ? "#14FFFFFF" : "#0F000000"
     readonly property color pressTint: dark ? "#24FFFFFF" : "#1F000000"
+    // A link's text while held down.
+    readonly property real linkPressedOpacity: 0.6
     readonly property color inactiveSelection: dark ? "#1FFFFFFF" : "#14000000"
     // The bookshelf progress strip, ShelfProgressStrip's secondary style at
     // 18% for the track and 42% for the fill.
