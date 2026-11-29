@@ -203,6 +203,16 @@ Item {
         activeTool = ""
     }
 
+    // Called when a side panel's input gate flips. A panel still fading out
+    // (opacity above zero) that is requested again drops its outgoing item
+    // and loads a new one.
+    function reloadPanelContent(panel, loader) {
+        if (!panel.enabled || panel.opacity <= 0 || !loader.item)
+            return
+        loader.active = false
+        loader.active = Qt.binding(() => panel.visible)
+    }
+
     Component.onCompleted: {
         ReaderViewModel.setReaderActive(statisticsContextActive)
         ReaderViewModel.setDark(ThemeState.systemDark)
@@ -578,17 +588,30 @@ Item {
         width: Theme.readerGoToPanelWidth
         height: page.height - 2 * Theme.readerPanelInset
         y: Theme.readerPanelInset
-        x: page.leadingPanelRequested ? Theme.readerPanelInset
-                                        : -(width + Theme.readerPanelInset)
+        // x is the open position and the slide lives in the translate offset,
+        // so a window resize never retargets the animation. A closing panel
+        // keeps its content until it has faded and takes no input meanwhile.
+        x: Theme.readerPanelInset
         opacity: page.leadingPanelRequested ? 1 : 0
         visible: page.leadingPanelRequested || opacity > 0
+        enabled: page.leadingPanelRequested
+        transform: Translate {
+            x: page.leadingPanelRequested ? 0 : -(leadingPanel.width + Theme.readerPanelInset)
+            Behavior on x {
+                NumberAnimation { duration: Theme.motionSlow; easing.type: Easing.OutCubic }
+            }
+        }
 
-        Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-        Behavior on opacity { NumberAnimation { duration: 220 } }
+        Behavior on opacity { NumberAnimation { duration: Theme.motionSlow } }
+
+        // A reopen during the exit starts from fresh content, as a new sheet
+        // does on the Mac, instead of reusing the outgoing item's state.
+        onEnabledChanged: page.reloadPanelContent(leadingPanel, leadingContent)
 
         Loader {
+            id: leadingContent
             anchors.fill: parent
-            active: page.leadingPanelRequested
+            active: leadingPanel.visible
             sourceComponent: goToComponent
         }
     }
@@ -600,19 +623,38 @@ Item {
         width: Theme.readerSidePanelWidth(page.width)
         height: page.height - 2 * Theme.readerPanelInset
         y: Theme.readerPanelInset
-        x: page.trailingPanelRequested ? page.width - Theme.readerPanelInset - width
-                                         : page.width + Theme.readerPanelInset
+        // Same shape as leadingPanel. shownTool keeps the last trailing tool
+        // so the closing panel slides out with the content it had.
+        property string shownTool: ""
+        x: page.width - Theme.readerPanelInset - width
         opacity: page.trailingPanelRequested ? 1 : 0
         visible: page.trailingPanelRequested || opacity > 0
+        enabled: page.trailingPanelRequested
+        transform: Translate {
+            x: page.trailingPanelRequested ? 0 : trailingPanel.width + Theme.readerPanelInset
+            Behavior on x {
+                NumberAnimation { duration: Theme.motionSlow; easing.type: Easing.OutCubic }
+            }
+        }
 
-        Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-        Behavior on opacity { NumberAnimation { duration: 220 } }
+        Behavior on opacity { NumberAnimation { duration: Theme.motionSlow } }
+
+        Connections {
+            target: page
+            function onActiveToolChanged() {
+                if (page.trailingPanelRequested)
+                    trailingPanel.shownTool = page.activeTool
+            }
+        }
+
+        onEnabledChanged: page.reloadPanelContent(trailingPanel, trailingContent)
 
         Loader {
+            id: trailingContent
             anchors.fill: parent
-            active: page.trailingPanelRequested
-            sourceComponent: page.activeTool === "appearance" ? appearanceComponent
-                           : page.activeTool === "statistics" ? statisticsComponent
+            active: trailingPanel.visible
+            sourceComponent: trailingPanel.shownTool === "appearance" ? appearanceComponent
+                           : trailingPanel.shownTool === "statistics" ? statisticsComponent
                            : sasayakiComponent
         }
     }

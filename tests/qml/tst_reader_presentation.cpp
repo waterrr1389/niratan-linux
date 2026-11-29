@@ -80,6 +80,7 @@
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QScopeGuard>
+#include <QPointer>
 #include <QSignalSpy>
 #include <QUrl>
 #include <QUrlQuery>
@@ -503,6 +504,8 @@ class ReaderPresentationTest : public QObject {
     void one_tool_at_a_time();
     void outside_tap_closes_the_panel_only();
     void escape_closes_the_panel_with_web_focus();
+    void closing_panel_keeps_content_and_passes_clicks();
+    void open_panel_follows_resize_without_lag();
     void inspector_header();
     void go_to_summary_and_tabs();
     void go_to_chapter_row_jumps_and_closes();
@@ -1205,6 +1208,68 @@ void ReaderPresentationTest::escape_closes_the_panel_with_web_focus() {
     QTest::keyClick(window_.get(), Qt::Key_Escape);
     QTRY_COMPARE(page_->property("activeTool").toString(), QString());
     QCOMPARE(back.count(), 0);
+}
+
+// A closing panel keeps its content while it slides out, and it no longer
+// takes input: a click on the covered Appearance button during the exit
+// reopens the panel instead of landing on the fading card.
+void ReaderPresentationTest::closing_panel_keeps_content_and_passes_clicks() {
+    QVERIFY(open_tool("readerAppearanceButton", "appearance"));
+    QQuickItem* panel = open_panel("readerTrailingPanel");
+    QVERIFY(panel != nullptr);
+    QQuickItem* button = find("readerAppearanceButton");
+    QVERIFY(button != nullptr);
+    const QPointF covered = button->mapToScene(QPointF(button->width() / 2, button->height() / 2));
+    QVERIFY(panel->contains(panel->mapFromScene(covered)));
+
+    QPointer<QQuickItem> content = item_named(panel, QStringLiteral("inspectorCloseButton"));
+    QVERIFY(content);
+
+    QTest::keyClick(window_.get(), Qt::Key_Escape);
+    QTRY_COMPARE(page_->property("activeTool").toString(), QString());
+    QVERIFY(shown(panel));
+    QCOMPARE(item_named(panel, QStringLiteral("inspectorCloseButton")), content.data());
+    QVERIFY(!panel->isEnabled());
+    QVERIFY(panel->contains(panel->mapFromScene(covered)));
+
+    // Reopening mid-exit starts from fresh content, as a new Swift sheet does.
+    QTest::mouseClick(window_.get(), Qt::LeftButton, Qt::NoModifier, covered.toPoint());
+    QTRY_COMPARE(page_->property("activeTool").toString(), QStringLiteral("appearance"));
+    QTRY_VERIFY(!content);
+    QVERIFY(item_named(panel, QStringLiteral("inspectorCloseButton")) != nullptr);
+
+    // The leading Go to panel follows the same rule through its own loader.
+    QTest::keyClick(window_.get(), Qt::Key_Escape);
+    QVERIFY(open_tool("readerGoToButton", "goTo"));
+    QQuickItem* leading = open_panel("readerLeadingPanel");
+    QVERIFY(leading != nullptr);
+    QPointer<QQuickItem> goTo = item_named(leading, QStringLiteral("goToTitle"));
+    QQuickItem* goToButton = find("readerGoToButton");
+    QVERIFY(goToButton != nullptr);
+    const QPointF reopen =
+        goToButton->mapToScene(QPointF(goToButton->width() / 2, goToButton->height() / 2));
+    QTest::keyClick(window_.get(), Qt::Key_Escape);
+    QTRY_COMPARE(page_->property("activeTool").toString(), QString());
+    QVERIFY(shown(leading));
+    QVERIFY(goTo);
+    QTest::mouseClick(window_.get(), Qt::LeftButton, Qt::NoModifier, reopen.toPoint());
+    QTRY_COMPARE(page_->property("activeTool").toString(), QStringLiteral("goTo"));
+    QTRY_VERIFY(!goTo);
+}
+
+// An open trailing panel stays against the window edge on every step of a
+// window resize instead of gliding after it.
+void ReaderPresentationTest::open_panel_follows_resize_without_lag() {
+    QVERIFY(open_tool("readerAppearanceButton", "appearance"));
+    QQuickItem* panel = open_panel("readerTrailingPanel");
+    QVERIFY(panel != nullptr);
+    for (int width = 1110; width <= 1200; width += 10) {
+        window_->resize(width, 760);
+        page_->setSize(QSizeF(width, 760));
+        const QRectF rect =
+            panel->mapRectToItem(page_, QRectF(0, 0, panel->width(), panel->height()));
+        QCOMPARE(rect.right(), qreal(width - 12));
+    }
 }
 
 // NativeReaderInspectorHeader: leading title, 28 px xmark Close with an 11 px
