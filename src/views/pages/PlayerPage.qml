@@ -279,7 +279,7 @@ Item {
             return false
         if (page.chromeShown && page.pointInside(controlBar, x, y))
             return false
-        if (page.pointInside(inspectorPanel, x, y))
+        if (page.inspectorOpen && page.pointInside(inspectorPanel, x, y))
             return false
         const delta = page.volumeScrollAdjustment(deltaX, deltaY, precise)
         if (delta === null)
@@ -830,12 +830,13 @@ Item {
     StudySidebar {
         id: studySidebar
         objectName: "studySidebar"
-        visible: page.studyOpen
+        open: page.studyOpen
+        z: 3 // over the control bar while the sidebar slides out
         anchors.top: page.top
         anchors.right: page.right
         anchors.bottom: page.bottom
         preferredWidth: mpv.videoSettings.studySidebarWidth
-        width: page.studySidebarLayoutWidth
+        layoutWidth: page.studySidebarLayoutWidth
         onWidthSaveRequested: width => mpv.changeVideoSetting("studySidebarWidth", width)
         study: studyModel
         playbackReady: mpv.loaded

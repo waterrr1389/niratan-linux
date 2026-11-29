@@ -191,7 +191,9 @@ bool show_inspector(QQuickWindow* window) {
         return false;
     }
     click(item_named(bar, QStringLiteral("inspectorButton")));
-    return panel_visible(panel);
+    // VideoPlayerScreen moves the Inspector in over 0.22 s; callers act on
+    // the settled panel, as the owner does.
+    return panel_visible(panel) && QTest::qWaitFor([panel] { return panel->opacity() == 1.0; });
 }
 
 QQuickItem* tab_item(QQuickItem* panel, const QString& tab) {

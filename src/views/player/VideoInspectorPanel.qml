@@ -50,7 +50,20 @@ Rectangle {
     signal openSubtitleFileRequested(var file)
     signal openTranscriptRequested()
 
-    visible: open
+    // VideoPlayerScreen moves the Inspector in from the trailing edge with a
+    // fade; a closing panel keeps its content and takes no input.
+    visible: open || opacity > 0
+    enabled: open
+    opacity: open ? 1 : 0
+    transform: Translate {
+        x: panel.open ? 0 : panel.width + Theme.inspectorOverlayInset
+        Behavior on x {
+            NumberAnimation { duration: Theme.motionSlow; easing.type: Theme.easingEmphasis }
+        }
+    }
+    Behavior on opacity {
+        NumberAnimation { duration: Theme.motionSlow; easing.type: Theme.easingStandard }
+    }
     // Never wider than the stage the page gives it.
     property real maximumWidth: Theme.inspectorWidth
 

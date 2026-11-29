@@ -55,8 +55,32 @@ Rectangle {
         return minutes + ":" + secondLabel
     }
 
-    onVisibleChanged: {
-        if (sidebar.visible && sidebar.study) {
+    // Whether the page shows the sidebar. It stays visible while it slides
+    // out, so refresh and following key on this instead of `visible`.
+    property bool open: true
+    // The width the page lays out while open. VideoPlayerScreen.playerSurface
+    // moves the sidebar in from the trailing edge with a fade; a closing
+    // sidebar keeps its last width while it slides out and takes no input.
+    property real layoutWidth: implicitWidth
+    property real shownWidth: 0
+
+    width: open ? layoutWidth : shownWidth
+    onWidthChanged: if (open) shownWidth = width
+    visible: open || opacity > 0
+    enabled: open
+    opacity: open ? 1 : 0
+    transform: Translate {
+        x: sidebar.open ? 0 : sidebar.width
+        Behavior on x {
+            NumberAnimation { duration: Theme.motionSlow; easing.type: Theme.easingEmphasis }
+        }
+    }
+    Behavior on opacity {
+        NumberAnimation { duration: Theme.motionSlow; easing.type: Theme.easingStandard }
+    }
+
+    onOpenChanged: {
+        if (sidebar.open && sidebar.study) {
             sidebar.study.refreshHistory()
             sidebar.revealCurrent()
         }
@@ -70,7 +94,7 @@ Rectangle {
     }
 
     function revealTranscriptRow() {
-        if (sidebar.visible && sidebar.selectedTab === 1 && sidebar.followingTranscript
+        if (sidebar.open && sidebar.selectedTab === 1 && sidebar.followingTranscript
                 && sidebar.study.search.trim() === "" && sidebar.study.currentVisibleRow >= 0)
             transcript.positionRow(sidebar.study.currentVisibleRow, ListView.Center)
     }

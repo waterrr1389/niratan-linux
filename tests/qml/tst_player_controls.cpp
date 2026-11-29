@@ -2264,10 +2264,19 @@ void PlayerControlsTest::page_wheel_volume_follows_the_scroll_delta() {
     QVERIFY(inspector != nullptr);
     QTRY_VERIFY(inspector->isVisible());
     QTRY_VERIFY(inspector->width() > 0 && inspector->height() > 0);
+    QTRY_COMPARE(inspector->opacity(), 1.0);
     const QPointF inside = inspector->mapToItem(player, inspector->boundingRect().center());
     mpv->setProperty("volume", 50.0);
     QVERIFY(!scroll(inside.x(), inside.y(), 0, 120, false));
     QCOMPARE(mpv->property("volume").toDouble(), 50.0);
+
+    // A closing Inspector still fades over the stage but no longer owns it.
+    player->setProperty("inspectorOpen", false);
+    QVERIFY(inspector->isVisible());
+    QVERIFY(scroll(inside.x(), inside.y(), 0, 120, false));
+    QTRY_COMPARE(mpv->property("volume").toDouble(), 55.0);
+    QTRY_VERIFY(!inspector->isVisible());
+    mpv->setProperty("volume", 50.0);
 
     // No video open means the stage does not take the wheel.
     QVERIFY(QMetaObject::invokeMethod(player, "unloadVideo"));
