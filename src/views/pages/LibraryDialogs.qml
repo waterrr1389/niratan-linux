@@ -74,7 +74,9 @@ Item {
             icon.source: IconMap.source("square.and.arrow.up")
             onTriggered: {
                 exportDialog.folder = dialogs.folder
-                exportDialog.currentFile = dialogs.exportPath(dialogs.folder)
+                // selectedFile names the file a save dialog proposes; the
+                // deprecated currentFile does not reach every dialog backend.
+                exportDialog.selectedFile = dialogs.exportPath(dialogs.folder)
                 exportDialog.open()
             }
         }
@@ -250,6 +252,7 @@ Item {
     FileDialog {
         id: exportDialog
 
+        objectName: "bookExportDialog"
         property string folder
 
         title: qsTr("Export EPUB")

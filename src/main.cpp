@@ -57,6 +57,14 @@ int main(int argc, char* argv[]) {
     if (!headless && !qEnvironmentVariableIsSet("QSG_RHI_BACKEND")) {
         qputenv("QSG_RHI_BACKEND", "opengl");
     }
+    // The desktop's own platform themes draw file dialogs with Qt Widgets,
+    // which a QGuiApplication lacks, so Qt falls back to its own dialog; that
+    // one never proposes a name for a file still to be created. The portal
+    // theme asks the desktop for its native dialog over D-Bus instead. A
+    // theme the user sets keeps priority.
+    if (!headless && !qEnvironmentVariableIsSet("QT_QPA_PLATFORMTHEME")) {
+        qputenv("QT_QPA_PLATFORMTHEME", "xdgdesktopportal");
+    }
     niratan::ui::register_popup_url_schemes();
     niratan::ui::register_reader_url_schemes();
     QtWebEngineQuick::initialize();
