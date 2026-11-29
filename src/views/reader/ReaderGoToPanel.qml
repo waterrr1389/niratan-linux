@@ -157,7 +157,7 @@ ColumnLayout {
         fieldPlaceholder: ReaderViewModel.englishContent
                           ? qsTr("Word count") : qsTr("Character count")
 
-        onOpened: jumpDialog.fieldText = ""
+        onAboutToShow: jumpDialog.fieldText = ""
         onAccepted: {
             if (ReaderViewModel.jumpToDisplayCount(jumpDialog.fieldText))
                 panel.closeRequested();

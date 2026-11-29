@@ -169,6 +169,8 @@ ThemeMetrics {
     readonly property int easingState: Easing.InOutQuad
     readonly property int easingEmphasis: Easing.OutQuint
     readonly property int easingLoop: Easing.Linear
+    // A popup or dialog grows from this scale while it fades in.
+    readonly property real popupEnterScale: 0.96
 
     // Text sizes, in pixels, at the macOS text style sizes. Pages drawn
     // before the control kit use them; a page moves to the text style tokens

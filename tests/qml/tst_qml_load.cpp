@@ -173,6 +173,7 @@ class QmlLoadTest : public QObject {
     void dictionary_settings_page_shows_sort_and_text_rows();
     void profiles_page_lists_the_management_controls();
     void profile_editor_stays_open_when_save_fails();
+    void profile_delete_confirms_with_its_button();
     void icon_table_resolves();
     void icon_table_entries_have_files();
     void shared_components_load();
@@ -787,6 +788,99 @@ void QmlLoadTest::profile_editor_stays_open_when_save_fails() {
     QTRY_VERIFY(!editor->property("visible").toBool());
     QVERIFY(visual_page_texts(window.contentItem()).contains(QStringLiteral("Demo Reader")));
     const QString warnings = warnings_after(QStringLiteral("Profile editor"));
+    QVERIFY2(warnings.isEmpty(), qPrintable(warnings));
+}
+
+// ProfilesView's delete confirmation, driven as the owner does: right-click
+// the row, choose Delete, and confirm in the alert. Return does not confirm
+// and Escape cancels; only the Delete button removes the profile.
+void QmlLoadTest::profile_delete_confirms_with_its_button() {
+    QTemporaryDir profile_root;
+    QVERIFY(profile_root.isValid());
+    const auto previous_root = qgetenv("XDG_DATA_HOME");
+    const auto restore_root = qScopeGuard([&] { qputenv("XDG_DATA_HOME", previous_root); });
+    QVERIFY(qputenv("XDG_DATA_HOME", profile_root.path().toUtf8()));
+
+    QQuickWindow window;
+    window.resize(960, 640);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QString error;
+    const auto page = create_page(QStringLiteral("ProfilesPage"), window, error);
+    QVERIFY2(page, qPrintable(error));
+
+    auto* create = page->findChild<QObject*>(QStringLiteral("createProfileButton"));
+    auto* editor = page->findChild<QObject*>(QStringLiteral("profileEditor"));
+    auto* name = page->findChild<QObject*>(QStringLiteral("profileNameField"));
+    auto* save = page->findChild<QObject*>(QStringLiteral("saveProfileButton"));
+    auto* alert = page->findChild<QObject*>(QStringLiteral("profileDeleteAlert"));
+    QVERIFY(create && editor && name && save && alert);
+    QVERIFY(QMetaObject::invokeMethod(create, "click"));
+    QTRY_VERIFY(editor->property("opened").toBool());
+    QVERIFY(name->setProperty("text", QStringLiteral("Demo Reader")));
+    QVERIFY(QMetaObject::invokeMethod(save, "click"));
+    QTRY_VERIFY(!editor->property("visible").toBool());
+
+    const auto active_id = [] {
+        return niratan::profiles::ProfileRepository{niratan::storage::data_root()}
+            .active_profile()
+            .id;
+    };
+    // A new profile becomes the active one.
+    const std::string created = active_id();
+    QVERIFY(created != "default-ja");
+    const auto index = niratan::storage::data_root() / "Profiles" / "profiles.json";
+    const auto stored = [&] {
+        QFile file(QString::fromStdString(index.string()));
+        return file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()) : QString();
+    };
+    QVERIFY(stored().contains(QStringLiteral("Demo Reader")));
+
+    const auto shown_with_text = [&](const QString& text) -> QQuickItem* {
+        for (QQuickItem* item : visual_items(window.contentItem())) {
+            if (item->isVisible() && item->property("text").toString() == text) {
+                return item;
+            }
+        }
+        return nullptr;
+    };
+    const auto click = [&](QQuickItem* item, Qt::MouseButton button) {
+        QTest::mouseClick(&window, button, Qt::NoModifier,
+                          item->mapToScene(item->boundingRect().center()).toPoint());
+    };
+    const auto open_delete = [&] {
+        QQuickItem* row = shown_with_text(QStringLiteral("Demo Reader"));
+        QVERIFY(row != nullptr);
+        click(row, Qt::RightButton);
+        QQuickItem* entry = nullptr;
+        QTRY_VERIFY((entry = shown_with_text(QStringLiteral("Delete"))) != nullptr);
+        click(entry, Qt::LeftButton);
+        QTRY_VERIFY(alert->property("opened").toBool());
+    };
+
+    open_delete();
+    QTest::keyClick(&window, Qt::Key_Return);
+    QTest::qWait(50);
+    QVERIFY(alert->property("visible").toBool());
+    QTest::keyClick(&window, Qt::Key_Escape);
+    QTRY_VERIFY(!alert->property("visible").toBool());
+    QVERIFY(stored().contains(QStringLiteral("Demo Reader")));
+    QCOMPARE(active_id(), created);
+
+    open_delete();
+    QQuickItem* confirm = nullptr;
+    for (QQuickItem* item : visual_items(
+             qobject_cast<QQuickItem*>(alert->property("contentItem").value<QObject*>()))) {
+        if (item->isVisible() && item->property("text").toString() == QStringLiteral("Delete")) {
+            confirm = item;
+        }
+    }
+    QVERIFY(confirm != nullptr);
+    click(confirm, Qt::LeftButton);
+    QTRY_VERIFY(!stored().contains(QStringLiteral("Demo Reader")));
+    QTRY_VERIFY(!visual_page_texts(window.contentItem()).contains(QStringLiteral("Demo Reader")));
+    QCOMPARE(active_id(), std::string("default-ja"));
+    const QString warnings = warnings_after(QStringLiteral("Profile delete"));
     QVERIFY2(warnings.isEmpty(), qPrintable(warnings));
 }
 

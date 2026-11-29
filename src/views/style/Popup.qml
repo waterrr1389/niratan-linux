@@ -19,6 +19,34 @@ T.Popup {
         radius: 12
     }
 
+    // A small floating surface: a quick fade and settle in, a quicker exit.
+    enter: Transition {
+        NumberAnimation {
+            property: "opacity"
+            from: 0
+            to: 1
+            duration: Theme.motionFast
+            easing.type: Theme.easingStandard
+        }
+        NumberAnimation {
+            property: "scale"
+            from: Theme.popupEnterScale
+            to: 1
+            duration: Theme.motionFast
+            easing.type: Theme.easingStandard
+        }
+    }
+
+    exit: Transition {
+        NumberAnimation {
+            property: "opacity"
+            from: 1
+            to: 0
+            duration: Theme.motionPress
+            easing.type: Theme.easingExit
+        }
+    }
+
     T.Overlay.modal: Rectangle {
         color: Theme.shadow
     }

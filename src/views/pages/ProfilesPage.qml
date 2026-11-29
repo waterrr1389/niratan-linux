@@ -176,7 +176,9 @@ PanelScaffold {
                 nameField.forceActiveFocus()
         }
 
-        onOpened: nameField.forceActiveFocus()
+        // Focus on show rather than after the enter transition, so early
+        // keys reach the field.
+        onVisibleChanged: if (visible) nameField.forceActiveFocus()
 
         contentItem: ColumnLayout {
             spacing: Theme.spacingMd
@@ -238,24 +240,19 @@ PanelScaffold {
         }
     }
 
-    Dialog {
+    AlertDialog {
         id: deleteDialog
+
+        objectName: "profileDeleteAlert"
 
         property string profileId
         property string profileName
 
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        modal: true
-        width: editorDialog.width
         title: qsTr("Delete Profile")
-        standardButtons: Dialog.Ok | Dialog.Cancel
-        Component.onCompleted: standardButton(Dialog.Ok).text = qsTr("Delete")
-
-        contentItem: StyledLabel {
-            text: qsTr("Delete \"%1\"? This cannot be undone.").arg(deleteDialog.profileName)
-            wrapMode: Text.WordWrap
-        }
+        message: qsTr("Delete \"%1\"? This cannot be undone.").arg(deleteDialog.profileName)
+        acceptText: qsTr("Delete")
+        acceptDestructive: true
+        rejectText: qsTr("Cancel")
 
         onAccepted: profilesModel.deleteProfile(profileId)
     }

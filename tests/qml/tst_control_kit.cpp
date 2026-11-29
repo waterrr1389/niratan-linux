@@ -182,6 +182,7 @@ class ControlKitTest : public QObject {
     void editable_stepper_accepts_integers();
     void colour_well_opens_dialog();
     void alert_field_selects_on_open();
+    void alert_field_takes_keys_during_enter();
     void links_open_their_url();
     void panel_header_closes();
     void segment_dividers();
@@ -1259,6 +1260,26 @@ void ControlKitTest::alert_field_selects_on_open() {
         QCOMPARE(alert->property("fieldText").toString(),
                  select ? QStringLiteral("Replacement") : QStringLiteral("New ShelfReplacement"));
     }
+}
+
+// The field takes the keyboard as soon as the alert shows, so keys typed
+// during its enter transition are not lost.
+void ControlKitTest::alert_field_takes_keys_during_enter() {
+    std::unique_ptr<QQuickWindow> window = make_window();
+    QVERIFY(window != nullptr);
+    std::unique_ptr<QObject> scene =
+        create("Item { width: 600; height: 400\n"
+               "  AlertDialog { objectName: \"alert\"; title: \"Name\"; hasField: true }\n"
+               "}",
+               *window);
+    QVERIFY(scene != nullptr);
+    QObject* alert = scene->findChild<QObject*>(QStringLiteral("alert"));
+    QVERIFY(alert != nullptr);
+    QVERIFY(QMetaObject::invokeMethod(alert, "open"));
+    QVERIFY(!alert->property("opened").toBool());
+    QTest::sendKeyEvent(QTest::KeyAction::Click, window.get(), Qt::Key_A, QStringLiteral("a"),
+                        Qt::NoModifier);
+    QCOMPARE(alert->property("fieldText").toString(), QStringLiteral("a"));
 }
 
 QTEST_MAIN(ControlKitTest)

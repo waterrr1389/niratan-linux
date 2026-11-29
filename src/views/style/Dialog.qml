@@ -27,6 +27,35 @@ T.Dialog {
         radius: 16
     }
 
+    // A dialog is a large surface: it fades and settles in at motionNormal
+    // and leaves along the exit curve.
+    enter: Transition {
+        NumberAnimation {
+            property: "opacity"
+            from: 0
+            to: 1
+            duration: Theme.motionNormal
+            easing.type: Theme.easingStandard
+        }
+        NumberAnimation {
+            property: "scale"
+            from: Theme.popupEnterScale
+            to: 1
+            duration: Theme.motionNormal
+            easing.type: Theme.easingStandard
+        }
+    }
+
+    exit: Transition {
+        NumberAnimation {
+            property: "opacity"
+            from: 1
+            to: 0
+            duration: Theme.motionNormal
+            easing.type: Theme.easingExit
+        }
+    }
+
     header: Label {
         text: control.title
         visible: control.title

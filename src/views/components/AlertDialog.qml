@@ -9,7 +9,8 @@
 // `rejectText` adds a cancel button that calls reject(). With `hasField` a
 // text field is shown; `fieldName` is its object name and `fieldText` its
 // text; `selectFieldOnOpen` selects it on open, so typing replaces it.
-// Return accepts, Escape rejects (or closes an alert without cancel).
+// Return in the field accepts; an alert without a field has no default
+// action. Escape rejects (or closes an alert without cancel).
 
 import QtQuick
 import QtQuick.Controls
@@ -38,8 +39,10 @@ Dialog {
     bottomPadding: Theme.alertPadding
     focus: true
 
-    onOpened: {
-        if (alert.hasField) {
+    // The field takes focus as soon as the dialog shows, not when its enter
+    // transition ends, so keys typed during the fade are not lost.
+    onVisibleChanged: {
+        if (alert.visible && alert.hasField) {
             field.forceActiveFocus()
             if (alert.selectFieldOnOpen)
                 field.selectAll()

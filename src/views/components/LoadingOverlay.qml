@@ -22,6 +22,10 @@ Popup {
     closePolicy: Popup.NoAutoClose
     padding: Theme.spacingXl
     visible: overlay.active
+    // The work it covers usually blocks the event loop, so a fade would not
+    // play; the card follows `active` at once instead.
+    enter: null
+    exit: null
 
     background: Rectangle {
         radius: Theme.spacingMd
