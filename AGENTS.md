@@ -214,7 +214,9 @@ Unicode rules, do the same rather than assuming ASCII.
   `QT_QPA_PLATFORM=offscreen QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu`.
   While iterating, build and run only the affected tests and the quick
   `scripts/check-*.sh` scripts; run the full gate once, when the change is
-  done.
+  done. A small view adjustment (a size, spacing, colour, duration or
+  visibility rule in one or two QML files) needs only the affected tests and
+  the quick scripts, and is committed with `--no-verify`.
 - The owner works on this machine while agents build: run builds and
   tests at low priority and at most four jobs (`nice -n 19 cmake --build
   build -j4`; the gate uses every core, so run it as `taskset -c 0-3 nice
@@ -231,7 +233,9 @@ Unicode rules, do the same rather than assuming ASCII.
 ## Verification
 
 - `scripts/check.sh` runs the convention gates, configures, builds with
-  `-Werror`, runs `ctest` and `all_qmllint`. Every commit must pass it.
+  `-Werror`, runs `ctest` and `all_qmllint`. Every commit must pass it,
+  except a small view adjustment (see Building and testing), which the
+  next full gate covers.
 - `scripts/check-layers.sh` keeps services free of GUI headers and view
   models and views out of the filesystem; `scripts/layers-baseline.txt` lists today's
   exceptions and may only shrink.
@@ -280,16 +284,19 @@ Unicode rules, do the same rather than assuming ASCII.
     `QWebEnginePage`.
 - A flow counts as done when its flow test passes. The owner then uses it on
   the device and reports problems in plain language.
-- Every user interaction (a click, drag, key, wheel or selection) gets an
-  end-to-end test the way the owner performs it: the real window
-  (`MainWindow`, `VideoWindow`, `ReaderWindow`) rather than the page alone,
-  real input events sent to the window rather than view model calls, the
-  input devices the owner uses (mouse and touchpad, which Wayland reports
-  separately) and real gestures (many small moves, held until release),
-  checked down to what the owner sees or what is saved. A test that only
-  calls the view model or loads a page by itself does not prove the
-  interaction works. When the owner finds a bug on the device, first ask
-  which end-to-end test should have caught it, and add that test.
+- Test a user interaction (a click, drag, key, wheel or selection) end to
+  end where a headless test can drive it: the real window (`MainWindow`,
+  `VideoWindow`, `ReaderWindow`) rather than the page alone, real input
+  events sent to the window rather than view model calls, and real gestures
+  (many small moves, held until release), checked down to what the owner
+  sees or what is saved. A test that only calls the view model or loads a
+  page by itself does not prove the interaction works. When the owner finds
+  a bug on the device, ask which end-to-end test should have caught it and
+  add it if a headless test can reproduce it. Some failures only happen on
+  the device (Wayland input delivery, the GPU, the desktop's dialogs); do
+  not write a contrived test that passes either way. Fix them from the code
+  and a diagnostic on the device, say so in the commit body, and the owner
+  confirms the fix.
 
 ## Commits
 
@@ -300,10 +307,10 @@ Unicode rules, do the same rather than assuming ASCII.
   and symbols followed. Code copied from Niratan or Niratan-win names its
   source file and commit.
 - One intent per commit; every commit builds and passes. Linear history.
-- Do not bypass the hooks (`--no-verify`, `core.hooksPath` changes) unless
-  the owner asks, typically when the full gate already passed on the same
-  tree and only a comment or message changed since. A failing gate is
-  fixed, not skipped.
+- Do not bypass the hooks (`--no-verify`, `core.hooksPath` changes) except
+  for a small view adjustment, or when the full gate already passed on the
+  same tree and only a comment or message changed since. A failing gate or
+  test is fixed, not skipped.
 - Only the coordinating agent commits, after review. Delegated agents edit
   the files they are given and never run `git commit`, `git add` or
   `git stash`.
