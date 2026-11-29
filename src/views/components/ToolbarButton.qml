@@ -25,6 +25,13 @@ ToolButton {
     icon.source: button.symbol.length > 0 ? IconMap.source(button.symbol) : ""
     icon.width: 17
     icon.height: 17
+    // Whole pixels, and a text item as tall as a symbol item, so the hover
+    // fill sits centred in the group's capsule at fractional display scales.
+    implicitWidth: Math.ceil(Math.max(implicitBackgroundWidth + leftInset + rightInset,
+                                      implicitContentWidth + leftPadding + rightPadding))
+    implicitHeight: Math.ceil(Math.max(implicitBackgroundHeight + topInset + bottomInset,
+                                       implicitContentHeight + topPadding + bottomPadding,
+                                       icon.height + topPadding + bottomPadding))
 
     Accessible.name: button.help.length > 0 ? button.help : button.text
     ToolTip.visible: button.hovered && button.help.length > 0
