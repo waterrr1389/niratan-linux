@@ -92,3 +92,11 @@ target_compile_options(tst_flow_profiles PRIVATE -Wall -Wextra -Wpedantic -Werro
 add_test(NAME flow_profiles COMMAND tst_flow_profiles)
 set_tests_properties(flow_profiles PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
+
+# Tests send key events straight to their windows and never need an input
+# method. A desktop session's QT_IM_MODULE would make even an offscreen test
+# load the input method plugin and drive the user's running fcitx5 over
+# D-Bus, clearing what they are typing.
+get_property(niratan_flow_tests DIRECTORY PROPERTY TESTS)
+set_property(TEST ${niratan_flow_tests} APPEND PROPERTY ENVIRONMENT_MODIFICATION
+    "QT_IM_MODULE=unset:" "QT_IM_MODULES=unset:" "XMODIFIERS=unset:")
