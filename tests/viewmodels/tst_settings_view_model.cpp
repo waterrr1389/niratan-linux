@@ -17,7 +17,8 @@
 // Slider 0.8...1.5 step 0.05, Swipe Threshold Slider 20...80 step 5 that stays
 // visible only while Swipe to Dismiss is on, and the four toggles) and the
 // defaults and keys of UserConfig.swift. Each edit saves the whole active
-// reader document, so the other reader fields survive a popup edit.
+// reader document, so the other reader fields survive a popup edit. The swipe
+// values are kept for profile compatibility only; Linux shows neither row.
 //
 // The colour cases follow the Theme card colour rows of
 // AppearanceView.nativeAppearanceContent (Background Color, Text Color, Info

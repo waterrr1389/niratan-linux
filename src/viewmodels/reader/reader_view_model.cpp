@@ -165,8 +165,6 @@ bool ReaderViewModel::popup_disable_transparency() const { return state_->settin
 bool ReaderViewModel::popup_full_width() const { return state_->settings.popup_full_width; }
 int ReaderViewModel::popup_height() const { return state_->settings.popup_height; }
 double ReaderViewModel::popup_scale() const { return state_->settings.popup_scale; }
-bool ReaderViewModel::popup_swipe_to_dismiss() const { return state_->settings.popup_swipe_to_dismiss; }
-int ReaderViewModel::popup_swipe_threshold() const { return state_->settings.popup_swipe_threshold; }
 int ReaderViewModel::popup_width() const { return state_->settings.popup_width; }
 QString ReaderViewModel::interface_theme() const {
     const auto& settings = state_->settings;

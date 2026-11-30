@@ -13,7 +13,10 @@
 // popup is never translucent), the action bar draws no back/forward chevrons
 // because the port keeps no nested-popup history (the popup shows only the
 // close control), and the Sasayaki jump control draws forward.fill because
-// the Phosphor set bundled here has no forward.frame glyph.
+// the Phosphor set bundled here has no forward.frame glyph. The Sasayaki row
+// keeps clear of Close instead of overlapping it. There is no swipe to
+// dismiss: the Mac's swipeDismissJs is empty, so the gesture does nothing
+// there either.
 
 pragma ComponentBehavior: Bound
 
@@ -65,7 +68,6 @@ Rectangle {
     readonly property bool vertical: ReaderViewModel.verticalWriting
     readonly property real insetWidth: parent.width - 2 * borderInset
     readonly property real insetHeight: parent.height - 2 * borderInset
-    property bool swipeDismissed: false
 
     function showResults(html: string): void {
         // NativeReaderView.handleSelection pauses only once results exist.
@@ -238,6 +240,19 @@ Rectangle {
                            Math.max(0, surface.height - Theme.lookupContentInsets))
                 : 0
 
+        // Swift's ZStack centres the Sasayaki row over the action bar, which
+        // at 320 px puts Jump over Close's leading edge. Here the row keeps
+        // Close's slot free on both sides and narrows its spacing to fit; in
+        // a popup too narrow even for that, every control narrows so all of
+        // them stay whole and none overlaps another.
+        readonly property int controlCount: (surface.showsSasayakiControls ? 3 : 0)
+                                            + (surface.showsActionBar ? 1 : 0)
+        readonly property real closeInset: surface.showsActionBar ? Theme.lookupCloseInset : 0
+        readonly property real controlWidth:
+            Math.min(Theme.lookupControlWidth,
+                     Math.max(0, (width - closeInset) / Math.max(1, controlCount)))
+        readonly property real closeReserve: surface.showsActionBar ? controlWidth + closeInset : 0
+
         Item {
             id: actionBar
             objectName: "lookupActionBar"
@@ -247,6 +262,7 @@ Rectangle {
             LookupControl {
                 id: closeButton
                 objectName: "lookupCloseButton"
+                width: controlsRow.controlWidth
                 anchors.right: parent.right
                 anchors.rightMargin: Theme.lookupCloseInset
                 anchors.verticalCenter: parent.verticalCenter
@@ -265,11 +281,16 @@ Rectangle {
             visible: surface.showsSasayakiControls
 
             Row {
-                anchors.centerIn: parent
-                spacing: Theme.lookupControlSpacing
+                anchors.verticalCenter: parent.verticalCenter
+                x: Math.max(0, Math.min((controlsRow.width - width) / 2,
+                                        controlsRow.width - controlsRow.closeReserve - width))
+                spacing: Math.max(0, Math.min(Theme.lookupControlSpacing,
+                                              (controlsRow.width - 2 * controlsRow.closeReserve
+                                               - 3 * controlsRow.controlWidth) / 2))
 
                 LookupControl {
                     objectName: "lookupSasayakiReplay"
+                    width: controlsRow.controlWidth
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("Replay cue")
                     Accessible.onPressAction: surface.replayCue()
@@ -279,6 +300,7 @@ Rectangle {
 
                 LookupControl {
                     objectName: "lookupSasayakiPlayback"
+                    width: controlsRow.controlWidth
                     Accessible.role: Accessible.Button
                     Accessible.name: surface.player.playing || surface.wasPaused
                                      ? qsTr("Pause Sasayaki") : qsTr("Play Sasayaki")
@@ -290,6 +312,7 @@ Rectangle {
 
                 LookupControl {
                     objectName: "lookupSasayakiJump"
+                    width: controlsRow.controlWidth
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("Jump to cue")
                     Accessible.onPressAction: surface.jumpToCue()
@@ -344,24 +367,6 @@ Rectangle {
                     + "; window.hoshiMiningRequestBase = " + lastMiningRequest
                     + "; window.hoshiMiningOptions = " + JSON.stringify(surface.miningModel.popupMiningOptions())
                     + ";\n" + surface.popupModel.bridgeScript)
-            }
-        }
-
-        DragHandler {
-            id: swipe
-            enabled: surface.visible && ReaderViewModel.popupSwipeToDismiss
-            target: null
-            xAxis.enabled: false
-            onActiveChanged: {
-                if (!active) {
-                    surface.swipeDismissed = false
-                    return
-                }
-                if (!surface.swipeDismissed &&
-                    Math.abs(persistentTranslation.y) > ReaderViewModel.popupSwipeThreshold) {
-                    surface.swipeDismissed = true
-                    surface.dismissRequested(true)
-                }
             }
         }
     }

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // The video lookup popup surface, following Features/Popup/PopupView.swift
-// (popupContent, the action bar, onTapOutside, onSwipeDismiss and the
-// drag/close gestures), Features/Popup/PopupModels.swift (PopupLayout:
+// (popupContent, the action bar, onTapOutside and the close gesture), Features/Popup/PopupModels.swift (PopupLayout:
 // popupPadding 4, screenBorderPadding 6, showOnRight, showBelow, width,
 // height, position), VideoPlayerScreen.swift (popupView: isVertical false,
 // isFullWidth false, bottomInset from VideoControlsMetrics and the mining
@@ -17,8 +16,9 @@
 // min(max(0, space - 6), popupHeight), x starts at the cue rectangle's left
 // edge clamped to the viewport with a 6 px border, and y starts at the cue's
 // bottom when shown below (else its top) and is clamped with bottomInset.
-// Scale, transparency, action bar and swipe dismissal come from the reader
-// popup settings (Decision D5).
+// Scale, transparency and action bar come from the reader popup settings
+// (Decision D5). There is no swipe to dismiss: the Mac's swipeDismissJs is
+// empty, so the gesture does nothing there either.
 //
 // prepareMining runs before each mine so the page sets the video mining
 // context on the mining view model first (Decision D4 keeps one popup).
@@ -60,7 +60,6 @@ Rectangle {
         - (surface.selectionAnchor.y + surface.selectionAnchor.height) - surface.gap
     readonly property bool showBelow: surface.spaceBelow >= surface.spaceAbove
         || surface.spaceBelow >= ReaderViewModel.popupHeight
-    property bool swipeDismissed: false
     property int lastMiningRequest: 0
 
     width: Math.max(1, Math.min(surface.viewportWidth - 2 * surface.borderInset,
@@ -210,24 +209,6 @@ Rectangle {
                     + "; window.hoshiMiningRequestBase = " + surface.lastMiningRequest
                     + "; window.hoshiMiningOptions = " + JSON.stringify(surface.miningModel.popupMiningOptions())
                     + ";\n" + surface.popupModel.bridgeScript)
-            }
-        }
-
-        DragHandler {
-            id: swipe
-            enabled: surface.visible && ReaderViewModel.popupSwipeToDismiss
-            target: null
-            xAxis.enabled: false
-            onActiveChanged: {
-                if (!active) {
-                    surface.swipeDismissed = false
-                    return
-                }
-                if (!surface.swipeDismissed &&
-                    Math.abs(persistentTranslation.y) > ReaderViewModel.popupSwipeThreshold) {
-                    surface.swipeDismissed = true
-                    surface.dismissRequested()
-                }
             }
         }
     }

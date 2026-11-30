@@ -418,29 +418,9 @@ PanelScaffold {
             checked: form.settingsModel.popupFullWidth
             onToggled: value => form.settingsModel.popupFullWidth = value
         }
-
-        FormDivider { objectName: "popupSeparator" }
-        FormToggleRow {
-            objectName: "popupSwipeToDismissRow"
-            label: qsTr("Swipe to Dismiss")
-            checked: form.settingsModel.popupSwipeToDismiss
-            onToggled: value => form.settingsModel.popupSwipeToDismiss = value
-        }
-
-        FormDivider {
-            objectName: "popupSwipeThresholdSeparator"
-            visible: form.settingsModel.popupSwipeToDismiss
-        }
-        ValueSlider {
-            objectName: "popupSwipeThresholdRow"
-            visible: form.settingsModel.popupSwipeToDismiss
-            label: qsTr("Swipe Threshold")
-            from: 20
-            to: 80
-            stepSize: 5
-            value: form.settingsModel.popupSwipeThreshold
-            onMoved: value => form.settingsModel.popupSwipeThreshold = value
-        }
+        // AppearanceView's Swipe to Dismiss and Swipe Threshold rows are left
+        // out: the Mac's swipeDismissJs is empty, so they change nothing on a
+        // desktop. The stored values stay in the profile untouched.
     }
 
     // AppearanceView's delete confirmation: title hidden, the message names the

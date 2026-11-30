@@ -2,8 +2,9 @@
 //
 // The Popup card of Features/Settings/AppearanceView.swift
 // (nativeAppearanceContent): it is the last card, after Display, with Width,
-// Height, Scale, the four toggles and the conditional Swipe Threshold row
-// with its separator. Rows follow NativeSettingsSliderRow and
+// Height, Scale and three toggles. Swipe to Dismiss and Swipe Threshold are
+// left out on Linux: the Mac's swipeDismissJs is empty, so they change
+// nothing on a desktop. Rows follow NativeSettingsSliderRow and
 // NativeSettingsToggle, and the values are the popup fields of
 // Core/UserConfig.swift.
 //
@@ -196,7 +197,7 @@ class SettingsAppearanceTest : public QObject {
     void initTestCase();
     void popup_card_follows_swift_order();
     void popup_rows_write_their_setting();
-    void popup_threshold_row_follows_swipe_toggle();
+    void popup_has_no_swipe_rows();
     void popup_card_fits_the_default_window();
     void theme_custom_color_rows_follow_theme();
     void theme_custom_color_rows_write_their_setting();
@@ -240,8 +241,7 @@ void SettingsAppearanceTest::popup_card_follows_swift_order() {
                            QStringLiteral("Scale"),
                            QStringLiteral("Show Action Bar"),
                            QStringLiteral("Disable Transparency"),
-                           QStringLiteral("Full-width"),
-                           QStringLiteral("Swipe to Dismiss")};
+                           QStringLiteral("Full-width")};
     previous = -1;
     for (const QString& row : rows) {
         const double top = text_top(appearance, row);
@@ -252,8 +252,6 @@ void SettingsAppearanceTest::popup_card_follows_swift_order() {
     QVERIFY2(text_top(appearance, QStringLiteral("Popup")) <
                  text_top(appearance, QStringLiteral("Width")),
              "Popup is not above its first row");
-    QVERIFY2(text_top(appearance, QStringLiteral("Swipe Threshold")) < 0,
-             "Swipe Threshold is shown while Swipe to Dismiss is off");
 
     auto* width = find_item(appearance, QStringLiteral("popupWidthRow"));
     auto* height = find_item(appearance, QStringLiteral("popupHeightRow"));
@@ -261,14 +259,12 @@ void SettingsAppearanceTest::popup_card_follows_swift_order() {
     auto* actionBar = find_item(appearance, QStringLiteral("popupActionBarRow"));
     auto* transparency = find_item(appearance, QStringLiteral("popupDisableTransparencyRow"));
     auto* fullWidth = find_item(appearance, QStringLiteral("popupFullWidthRow"));
-    auto* swipe = find_item(appearance, QStringLiteral("popupSwipeToDismissRow"));
     QVERIFY(width);
     QVERIFY(height);
     QVERIFY(scale);
     QVERIFY(actionBar);
     QVERIFY(transparency);
     QVERIFY(fullWidth);
-    QVERIFY(swipe);
     auto* card = find_item(appearance, QStringLiteral("settings-popupCard"));
     QVERIFY(card);
     QVERIFY2(card->property("footer").toString().isEmpty(),
@@ -279,7 +275,6 @@ void SettingsAppearanceTest::popup_card_follows_swift_order() {
     QCOMPARE(actionBar->property("checked").toBool(), false);
     QCOMPARE(transparency->property("checked").toBool(), false);
     QCOMPARE(fullWidth->property("checked").toBool(), false);
-    QCOMPARE(swipe->property("checked").toBool(), false);
 
     int separators = 0;
     for (QQuickItem* item : visual_items(appearance)) {
@@ -287,7 +282,7 @@ void SettingsAppearanceTest::popup_card_follows_swift_order() {
             ++separators;
         }
     }
-    QCOMPARE(separators, 6);
+    QCOMPARE(separators, 5);
 
     const QString warnings = take_warnings();
     QVERIFY2(warnings.isEmpty(), qPrintable(warnings));
@@ -311,14 +306,12 @@ void SettingsAppearanceTest::popup_rows_write_their_setting() {
     auto* actionBar = find_item(appearance, QStringLiteral("popupActionBarRow"));
     auto* transparency = find_item(appearance, QStringLiteral("popupDisableTransparencyRow"));
     auto* fullWidth = find_item(appearance, QStringLiteral("popupFullWidthRow"));
-    auto* swipe = find_item(appearance, QStringLiteral("popupSwipeToDismissRow"));
     QVERIFY(width);
     QVERIFY(height);
     QVERIFY(scale);
     QVERIFY(actionBar);
     QVERIFY(transparency);
     QVERIFY(fullWidth);
-    QVERIFY(swipe);
 
     QCOMPARE(width->property("from").toReal(), 100.0);
     QCOMPARE(width->property("to").toReal(), 1400.0);
@@ -339,7 +332,6 @@ void SettingsAppearanceTest::popup_rows_write_their_setting() {
     QVERIFY(QMetaObject::invokeMethod(actionBar, "toggled", Q_ARG(bool, true)));
     QVERIFY(QMetaObject::invokeMethod(transparency, "toggled", Q_ARG(bool, true)));
     QVERIFY(QMetaObject::invokeMethod(fullWidth, "toggled", Q_ARG(bool, true)));
-    QVERIFY(QMetaObject::invokeMethod(swipe, "toggled", Q_ARG(bool, true)));
 
     QCOMPARE(width->property("value").toReal(), 1390.0);
     QCOMPARE(height->property("value").toReal(), 790.0);
@@ -347,7 +339,6 @@ void SettingsAppearanceTest::popup_rows_write_their_setting() {
     QCOMPARE(actionBar->property("checked").toBool(), true);
     QCOMPARE(transparency->property("checked").toBool(), true);
     QCOMPARE(fullWidth->property("checked").toBool(), true);
-    QCOMPARE(swipe->property("checked").toBool(), true);
 
     niratan::viewmodels::SettingsViewModel fresh;
     QCOMPARE(fresh.popupWidth(), 1390);
@@ -356,17 +347,21 @@ void SettingsAppearanceTest::popup_rows_write_their_setting() {
     QCOMPARE(fresh.popupActionBar(), true);
     QCOMPARE(fresh.popupDisableTransparency(), true);
     QCOMPARE(fresh.popupFullWidth(), true);
-    QCOMPARE(fresh.popupSwipeToDismiss(), true);
 
     const QString warnings = take_warnings();
     QVERIFY2(warnings.isEmpty(), qPrintable(warnings));
 }
 
-// V10, V11: the threshold row and its separator appear only while Swipe to
-// Dismiss is on, and turning it off keeps the stored threshold.
-void SettingsAppearanceTest::popup_threshold_row_follows_swipe_toggle() {
+// Neither swipe row is shown, even with Swipe to Dismiss stored on, and the
+// stored values are left as they were.
+void SettingsAppearanceTest::popup_has_no_swipe_rows() {
     niratan::test::TempDataRoot data;
     QVERIFY(data.isValid());
+    {
+        niratan::viewmodels::SettingsViewModel stored;
+        stored.setPopupSwipeToDismiss(true);
+        stored.setPopupSwipeThreshold(75);
+    }
     QQuickWindow* window = nullptr;
     std::unique_ptr<QObject> object = create_settings_window(engine_, 1400, window);
     QVERIFY2(object != nullptr, "AppearanceSettings was not created");
@@ -374,33 +369,14 @@ void SettingsAppearanceTest::popup_threshold_row_follows_swipe_toggle() {
     QVERIFY(appearance);
     QTest::qWait(50);
 
-    auto* swipe = find_item(appearance, QStringLiteral("popupSwipeToDismissRow"));
-    QVERIFY(swipe);
-    QVERIFY(!visible_item(appearance, QStringLiteral("popupSwipeThresholdRow")));
-    QVERIFY(!visible_item(appearance, QStringLiteral("popupSwipeThresholdSeparator")));
+    QVERIFY(text_top(appearance, QStringLiteral("Full-width")) >= 0);
+    QVERIFY2(text_top(appearance, QStringLiteral("Swipe to Dismiss")) < 0,
+             "Swipe to Dismiss is shown");
+    QVERIFY2(text_top(appearance, QStringLiteral("Swipe Threshold")) < 0,
+             "Swipe Threshold is shown");
 
-    QVERIFY(QMetaObject::invokeMethod(swipe, "toggled", Q_ARG(bool, true)));
-    QTRY_VERIFY(visible_item(appearance, QStringLiteral("popupSwipeThresholdRow")));
-    QTRY_VERIFY(visible_item(appearance, QStringLiteral("popupSwipeThresholdSeparator")));
-    auto* threshold = visible_item(appearance, QStringLiteral("popupSwipeThresholdRow"));
-    auto* separator = visible_item(appearance, QStringLiteral("popupSwipeThresholdSeparator"));
-    QVERIFY(threshold);
-    QVERIFY(separator);
-    QCOMPARE(threshold->property("label").toString(), QStringLiteral("Swipe Threshold"));
-    QCOMPARE(threshold->property("from").toReal(), 20.0);
-    QCOMPARE(threshold->property("to").toReal(), 80.0);
-    QCOMPARE(threshold->property("stepSize").toReal(), 5.0);
-    QCOMPARE(threshold->property("decimals").toInt(), 0);
-    QCOMPARE(threshold->property("value").toReal(), 40.0);
-
-    QVERIFY(QMetaObject::invokeMethod(threshold, "moved", Q_ARG(double, 75.0)));
-    QTRY_COMPARE(threshold->property("value").toReal(), 75.0);
-
-    QVERIFY(QMetaObject::invokeMethod(swipe, "toggled", Q_ARG(bool, false)));
-    QTRY_VERIFY(!visible_item(appearance, QStringLiteral("popupSwipeThresholdRow")));
-    QTRY_VERIFY(!visible_item(appearance, QStringLiteral("popupSwipeThresholdSeparator")));
     niratan::viewmodels::SettingsViewModel fresh;
-    QCOMPARE(fresh.popupSwipeToDismiss(), false);
+    QCOMPARE(fresh.popupSwipeToDismiss(), true);
     QCOMPARE(fresh.popupSwipeThreshold(), 75);
 
     const QString warnings = take_warnings();

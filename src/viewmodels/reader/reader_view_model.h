@@ -222,8 +222,6 @@ class ReaderViewModel : public QObject {
     Q_PROPERTY(bool popupFullWidth READ popup_full_width NOTIFY settingsChanged)
     Q_PROPERTY(int popupHeight READ popup_height NOTIFY settingsChanged)
     Q_PROPERTY(double popupScale READ popup_scale NOTIFY settingsChanged)
-    Q_PROPERTY(bool popupSwipeToDismiss READ popup_swipe_to_dismiss NOTIFY settingsChanged)
-    Q_PROPERTY(int popupSwipeThreshold READ popup_swipe_threshold NOTIFY settingsChanged)
     Q_PROPERTY(int popupWidth READ popup_width NOTIFY settingsChanged)
     // The interface appearance, Core/UserConfig.swift `preferredColorScheme`:
     // Light and Dark force theirs, Custom takes `uiTheme`, and System and
@@ -324,8 +322,6 @@ class ReaderViewModel : public QObject {
     bool popup_full_width() const;
     int popup_height() const;
     double popup_scale() const;
-    bool popup_swipe_to_dismiss() const;
-    int popup_swipe_threshold() const;
     int popup_width() const;
     QString interface_theme() const;
     bool english_content() const;

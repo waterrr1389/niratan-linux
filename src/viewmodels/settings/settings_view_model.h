@@ -31,7 +31,10 @@
 // round to their step with std::round, ties away from zero; the threshold also
 // keeps its value while Swipe to Dismiss is off. All eight stay in
 // the active profile's reader_settings.json under the Swift keys. Full-width
-// reaches the reader popup only; the video popup passes false in Swift.
+// reaches the reader popup only; the video popup passes false in Swift. The
+// two swipe values are kept for profile compatibility only: the Appearance
+// page does not show them and no popup reads them, since the Mac's
+// swipeDismissJs is empty.
 //
 // The Theme card of AppearanceView.nativeAppearanceContent shows three colour
 // rows while the reader theme is Custom, after the Interface picker: Background

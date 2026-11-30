@@ -955,6 +955,72 @@ void ReaderPresentationTest::sasayaki_controls_replace_the_action_bar() {
     click(replay);
     QTRY_VERIFY_WITH_TIMEOUT(player->playing(), 10000);
 
+    // At the default 320 px width the centred row leaves Close its whole hit
+    // area: a click on Close's leading edge closes without jumping.
+    QQuickItem* close = item_named(surface, QStringLiteral("lookupCloseButton"));
+    QVERIFY(shown(close));
+    const auto scene_rect = [](QQuickItem* item) {
+        return item->mapRectToScene(QRectF(0, 0, item->width(), item->height()));
+    };
+    for (QQuickItem* control : {replay, playback, jump}) {
+        QVERIFY2(!scene_rect(control).intersects(scene_rect(close)),
+                 qPrintable(control->objectName()));
+    }
+    click(playback);
+    QTRY_VERIFY(!player->playing());
+    const QRectF close_rect = scene_rect(close);
+    click_at(QPointF(close_rect.left() + 2, close_rect.center().y()));
+    QTRY_VERIFY(!surface->isVisible());
+    QTest::qWait(300);
+    QVERIFY2(!player->playing(), "Close's leading edge ran the jump control");
+
+    open_lookup();
+    click(jump);
+    QTRY_VERIFY(!surface->isVisible());
+
+    // At the narrowest Popup Width every control stays whole, inside the
+    // card and clear of the others, and each click reaches its own control.
+    settings.popup_width = 100;
+    QVERIFY(apply_settings(settings));
+    open_lookup();
+    QTRY_VERIFY(surface->width() <= 100);
+    // The row positions its controls on the next polish.
+    QTest::qWait(100);
+    const QList<QQuickItem*> all_controls{replay, playback, jump, close};
+    for (QQuickItem* control : all_controls) {
+        QVERIFY(shown(control));
+        const QRectF rect =
+            control->mapRectToItem(surface, QRectF(0, 0, control->width(), control->height()));
+        QVERIFY2(rect.width() > 0 && rect.left() >= 0 && rect.right() <= surface->width(),
+                 qPrintable(control->objectName()));
+        for (QQuickItem* other : all_controls) {
+            QVERIFY2(other == control || !scene_rect(control).intersects(scene_rect(other)),
+                     qPrintable(control->objectName() + QStringLiteral(" overlaps ") +
+                                other->objectName()));
+        }
+    }
+    click(playback);
+    QTRY_VERIFY_WITH_TIMEOUT(player->playing(), 10000);
+    click(playback);
+    QTRY_VERIFY(!player->playing());
+    click(close);
+    QTRY_VERIFY(!surface->isVisible());
+    QTest::qWait(300);
+    QVERIFY2(!player->playing(), "Close ran another control at the narrowest width");
+
+    open_lookup();
+    QTest::qWait(100);
+    // Leave the cue's start first, so Replay has somewhere to seek to.
+    click(playback);
+    QTRY_VERIFY_WITH_TIMEOUT(player->playing(), 10000);
+    QTRY_VERIFY(player->property("position").toDouble() > 1.2);
+    click(playback);
+    QTRY_VERIFY(!player->playing());
+    click(replay);
+    QTRY_VERIFY_WITH_TIMEOUT(player->playing(), 10000);
+    click(playback);
+    QTRY_VERIFY(!player->playing());
+    QVERIFY(surface->isVisible());
     click(jump);
     QTRY_VERIFY(!surface->isVisible());
 }
