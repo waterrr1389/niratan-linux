@@ -2,18 +2,23 @@
 //
 // The Dictionaries settings page state and commands, following
 // Features/Settings/DictionaryView.swift (body, dictionaryTypePicker,
-// deleteDictionary, reorderDictionary, DictionaryCategoryPicker) and
+// deleteDictionary, reorderDictionary, DictionaryCategoryPicker,
+// RecommendedDictionarySelectionSheet, DictionaryUpdateSelectionSheet,
+// DictionaryBehaviorSettingsSections, CollapsedDictionariesSheet) and
 // Core/DictionaryManager.swift (loadDictionaries,
 // applyActiveProfileDictionaryConfiguration, toggleDictionary,
 // setDictionaryCategory, moveDictionary, updateOrder, deleteDictionary,
-// importDictionary, enableDictionaries, saveDictionaryConfig,
-// saveCollapsedDictionaries), with Core/ProfileRepository.swift
-// (removeDictionaryReferences) and Models/Dictionary.swift
-// (DictionaryType, DictionaryCategory, DictionaryReorder.destinationOffset).
+// importDictionary, importRecommendedDictionaries, enableDictionaries,
+// refreshAvailableDictionaryUpdates, updateDictionaries,
+// toggleCollapsedDictionary, saveCollapsedDictionaries), with
+// Core/ProfileRepository.swift (removeDictionaryReferences),
+// Models/Dictionary.swift (DictionaryType, DictionaryCategory,
+// DictionaryReorder.destinationOffset, DictionaryIndex,
+// DictionaryUpdateSourceResolver) and Core/UserConfig.swift
+// (expandFirstDictionary, deduplicatePitchAccents).
 //
-// This page manages the dictionary library; the lookup behaviour settings stay
-// in SettingsPage's Dictionary section. It is a pushed page reached from the
-// Settings rail.
+// This page manages the dictionary library and the lookup behaviour settings.
+// It is a pushed page reached from the Settings rail.
 //
 // Rows are the selected type's resolved list of the active profile, in list
 // order, as {"title", "enabled", "category"}; a new page starts on Term and
@@ -38,12 +43,14 @@
 // importFiles imports local zips synchronously through DictionaryStore and
 // keeps one message for the failures; when at least one file imports, every
 // imported title is enabled in all four lists and the config is saved once.
-// Swift imports in a detached task with a loading overlay and an isImporting
-// flag; the port has no busy property (the import is synchronous) and no
-// in-app downloads (Decision O3). A dictionary row shows its directory name
-// only: the M1 list carries no revision caption. Reordering is exposed as Up
-// and Down buttons instead of Swift's drag gesture. There is no live watcher;
-// refresh() reloads after external edits.
+// downloadRecommendations, checkForUpdates and updateDictionaries follow
+// DictionaryManager's network flows and run asynchronously; isImporting,
+// isUpdating and isCheckingUpdates gate the action buttons, and currentImport
+// carries the status line. lastUpdate reads lastDictionaryUpdate from
+// settings.json. A dictionary row shows its directory name only: the list
+// carries no revision caption. Reordering is a drag on the row handle, and
+// the row menu keeps Move Up and Move Down for the keyboard. There is no live
+// watcher; refresh() reloads after external edits.
 //
 // frequencyDictionaryTitles follows DictionaryView.frequencyDictionaryTitles:
 // the active profile's resolved Frequency list filtered to enabled entries, in

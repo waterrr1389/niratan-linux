@@ -2,13 +2,16 @@
 //
 // The Dictionaries settings page, following Features/Settings/DictionaryView.swift
 // (dictionaryTypePicker, deleteDictionary, reorderDictionary,
-// DictionaryCategoryPicker) and Core/DictionaryManager.swift
+// DictionaryCategoryPicker, RecommendedDictionarySelectionSheet,
+// DictionaryUpdateSelectionSheet) and Core/DictionaryManager.swift
 // (loadDictionaries, applyActiveProfileDictionaryConfiguration,
 // toggleDictionary, setDictionaryCategory, moveDictionary, updateOrder,
-// deleteDictionary, importDictionary, enableDictionaries, saveDictionaryConfig),
-// with Core/ProfileRepository.swift (removeDictionaryReferences) and
-// Models/Dictionary.swift (DictionaryType, DictionaryCategory,
-// DictionaryReorder.destinationOffset).
+// deleteDictionary, importDictionary, importRecommendedDictionaries,
+// enableDictionaries, refreshAvailableDictionaryUpdates, updateDictionaries,
+// saveDictionaryConfig), with Core/ProfileRepository.swift
+// (removeDictionaryReferences) and Models/Dictionary.swift (DictionaryType,
+// DictionaryCategory, DictionaryReorder.destinationOffset, DictionaryIndex,
+// DictionaryUpdateSourceResolver).
 
 #include "viewmodels/dictionary/dictionary_settings_view_model.h"
 
