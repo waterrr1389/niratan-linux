@@ -8,8 +8,12 @@
 // resumePlaybackAfterPopupIfNeeded) and
 // Features/Video/Playback/PlaybackEngine.swift (VideoPlaybackSource.title).
 //
-// The layer owns one PlayerLookupViewModel. Pause and play requests pause and
-// resume mpv. The stored videoAutoPauseOnLookup and desktopLookupHoverDelayMs
+// The layer owns one PlayerLookupViewModel for the root popup and its own
+// child-popup stack (VideoPlayerScreen.popupView's onTextSelected and
+// VideoLookupCoordinator.dismiss): a selection inside a popup closes that
+// popup's children, adds a child with its own DictionaryPopupModel and
+// MiningViewModel, and leaves the root and playback alone. Pause and play
+// requests pause and resume mpv. The stored videoAutoPauseOnLookup and desktopLookupHoverDelayMs
 // settings are pushed on creation and whenever the video settings change.
 //
 // Text subtitles: a readable external SRT/WebVTT/ASS/SSA document or a
@@ -22,7 +26,8 @@
 //
 // A lookup: the overlay's click or Shift-hover calls lookupAt, remembers the
 // cue, the anchor rectangle and the highlight result, and the view model
-// opens the popup. The popup's generated HTML is loaded from the model's
+// opens the root popup; a selection inside a popup opens a child through
+// openChild. The popup's generated HTML is loaded from the model's
 // htmlChanged, and the theme colours are bound to the model. A no-result
 // lookup or any close clears the highlight. The mining context is set when
 // the popup opens, again when the active cue changes and immediately before

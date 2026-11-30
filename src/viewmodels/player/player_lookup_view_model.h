@@ -8,11 +8,11 @@
 // VideoShiftHoverLookupState.swift (all members) and the click path of
 // Features/Video/Subtitles/SubtitleOverlayView.swift.
 //
-// The port keeps at most one lookup popup and every subtitle click replaces
-// it, which is the only path the video screen uses (replacingExisting: true).
-// A lookup candidate comes from services/dictionary/text_selection with the
-// active profile's language and scan length, and the popup is the
-// DictionaryPopupModel the page shows.
+// The view model keeps the root lookup popup; every subtitle click replaces
+// it (replacingExisting: true). The video layer owns the child popups of a
+// selection inside a popup. A lookup candidate comes from
+// services/dictionary/text_selection with the active profile's language and
+// scan length, and the root popup is the DictionaryPopupModel the page shows.
 //
 // Pause and resume:
 //   - setPlaying records the playback state the page reports.
