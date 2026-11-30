@@ -143,6 +143,10 @@ def free_port():
 def launch_app(app, width, height, port):
     environment = os.environ.copy()
     environment["QT_QPA_PLATFORM"] = f"vnc:size={width}x{height}:port={port}"
+    # Without these the captured app connects to the desktop's fcitx5 and
+    # takes the input focus from whatever the owner is typing in.
+    for name in ("QT_IM_MODULE", "QT_IM_MODULES", "XMODIFIERS"):
+        environment.pop(name, None)
     try:
         return subprocess.Popen(
             [app],

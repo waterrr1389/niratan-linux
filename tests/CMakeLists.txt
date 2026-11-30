@@ -1,3 +1,16 @@
+# Every executable below, including tests/flows, clears the desktop's input
+# method variables before main(); see tests/support/test_environment.cpp.
+add_library(niratan_test_environment OBJECT support/test_environment.cpp)
+target_compile_options(niratan_test_environment PRIVATE -Wall -Wextra -Wpedantic -Werror)
+link_libraries(niratan_test_environment)
+
+qt_add_executable(tst_test_environment
+    support/tst_test_environment.cpp
+)
+target_link_libraries(tst_test_environment PRIVATE Qt6::Gui Qt6::Test)
+target_compile_options(tst_test_environment PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME test_environment COMMAND tst_test_environment)
+
 qt_add_executable(tst_local_audio
     audio/tst_local_audio.cpp
 )
@@ -1267,14 +1280,6 @@ qt_add_executable(niratan_demo_seed
 target_include_directories(niratan_demo_seed PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(niratan_demo_seed PRIVATE niratan_core Qt6::Gui)
 target_compile_options(niratan_demo_seed PRIVATE -Wall -Wextra -Wpedantic -Werror)
-
-# Tests send key events straight to their windows and never need an input
-# method. A desktop session's QT_IM_MODULE would make even an offscreen test
-# load the input method plugin and drive the user's running fcitx5 over
-# D-Bus, clearing what they are typing. tests/flows does the same.
-get_property(niratan_tests DIRECTORY PROPERTY TESTS)
-set_property(TEST ${niratan_tests} APPEND PROPERTY ENVIRONMENT_MODIFICATION
-    "QT_IM_MODULE=unset:" "QT_IM_MODULES=unset:" "XMODIFIERS=unset:")
 
 # Flow tests: one per first-release flow, driving view models and services from
 # a user action to its result with fixtures (EPUB, dictionary, AnkiConnect).
