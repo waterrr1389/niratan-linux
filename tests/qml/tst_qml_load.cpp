@@ -477,14 +477,11 @@ void QmlLoadTest::settings_column_switches_details() {
     QTRY_COMPARE(title->property("text").toString(), titles.at(6));
     detail = page->findChild<QQuickItem*>(QStringLiteral("settings-wordAudio"));
     QVERIFY(detail);
-    auto* source = detail->findChild<QQuickItem*>("preferredAudioSource");
-    auto* save = detail->findChild<QQuickItem*>("savePreferredAudioSource");
-    QVERIFY(source);
-    QVERIFY(save);
-    const QString url = "http://127.0.0.1:5050/localaudio/get/?term={term}&reading={reading}";
-    QVERIFY(source->setProperty("text", "  " + url + "  "));
-    QVERIFY(QMetaObject::invokeMethod(save, "clicked"));
-    QCOMPARE(source->property("text").toString(), url);
+    for (const auto* name :
+         {"audioSourceName", "audioSourceUrl", "addAudioSource", "audioAutoplaySwitch",
+          "audioPlaybackModePicker", "enableLocalAudioSwitch"}) {
+        QVERIFY2(detail->findChild<QQuickItem*>(name), name);
+    }
     QTest::keyClick(window, Qt::Key_Up);
     QTRY_COMPARE(title->property("text").toString(), titles.at(5));
     QTest::keyClick(window, Qt::Key_Up);

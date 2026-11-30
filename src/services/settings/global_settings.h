@@ -59,7 +59,9 @@
 #include <filesystem>
 #include <string>
 #include <string_view>
+#include <vector>
 
+#include "models/dictionary/audio_source.h"
 #include "models/sasayaki/sasayaki_settings.h"
 #include "models/statistics/statistics.h"
 #include "services/settings/settings_status.h"
@@ -67,6 +69,20 @@
 class QJsonObject;
 
 namespace niratan::settings {
+
+// Core/UserConfig.swift (audioSources, syncLocalAudioSource, AudioPlaybackMode)
+// and Models/Dictionary.swift (AudioSource): the URL is the ID, and an invalid
+// entry invalidates the entire stored list. Only an absent list permits legacy
+// migration. Reads normalize the Local row without writing; changing its
+// enable flag saves the normalized list and the flag together.
+struct AudioSettings {
+    std::vector<dictionary::AudioSource> sources{dictionary::default_audio_source()};
+    bool enable_local_audio = false;
+    bool autoplay = false;
+    std::string playback_mode = "interrupt";
+
+    bool operator==(const AudioSettings&) const = default;
+};
 
 struct StatisticsPreferences {
     bool enabled = false;
@@ -142,7 +158,11 @@ class GlobalSettings {
     // Empty disables it. Nonempty templates need HTTP(S), a host and {term}.
     std::string preferred_audio_source() const;
     static bool valid_preferred_audio_source(std::string_view source);
-    StoreError save_preferred_audio_source(std::string_view source);
+    AudioSettings audio_settings() const;
+    StoreError save_audio_sources(const std::vector<dictionary::AudioSource>& sources);
+    StoreError save_enable_local_audio(bool enabled);
+    StoreError save_audio_autoplay(bool enabled);
+    StoreError save_audio_playback_mode(std::string_view mode);
     SyncPreferences sync_preferences() const;
     StoreError save_sync_enabled(bool enabled);
     StoreError save_sync_mode(SyncMode mode);

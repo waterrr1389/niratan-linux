@@ -8,6 +8,7 @@
 #include "services/settings/global_settings.h"
 
 #include <QJsonDocument>
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QTemporaryDir>
 #include <QTest>
@@ -456,30 +457,125 @@ class GlobalSettingsTest : public QObject {
         QCOMPARE(read_text(settings_file(dir)), std::string("[1]"));
     }
 
-    void preferredAudioSource_preservesOtherSettingsAndCanBeCleared() {
+    // Core/UserConfig.swift: init, audioSources.didSet, syncLocalAudioSource;
+    // Models/Dictionary.swift: AudioSource Codable. Legacy migration is the
+    // Linux transition from the former single preferred source.
+    void audio_preferences_defaults_and_legacy_migration() {
+        using namespace niratan::dictionary;
+        using niratan::settings::AudioSettings;
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
-        GlobalSettings settings(settings_file(dir));
-        QVERIFY(settings.preferred_audio_source().empty());
-        write_text(settings_file(dir), R"({"customCSS":"p{}"})");
-        const std::string source = "http://127.0.0.1:5050/?term={term}&reading={reading}";
-        QCOMPARE(settings.save_preferred_audio_source(source), StoreError::none);
-        QCOMPARE(settings.preferred_audio_source(), source);
-        QCOMPARE(read_object(settings_file(dir)).value("customCSS").toString(), QString("p{}"));
-        QCOMPARE(settings.save_preferred_audio_source({}), StoreError::none);
-        QVERIFY(settings.preferred_audio_source().empty());
+        const auto path = settings_file(dir);
+        GlobalSettings settings(path);
+        QCOMPARE(settings.audio_settings(),
+                 (AudioSettings{{default_audio_source()}, false, false, "interrupt"}));
+        QVERIFY(!std::filesystem::exists(path));
+        const std::string fixture =
+            "{\"preferredAudioSource\":\"http://127.0.0.1:5050/?term={term}&reading={reading}\"}";
+        write_text(path, fixture);
+        QCOMPARE(settings.audio_settings().sources,
+                 (std::vector<AudioSource>{
+                     {"Preferred", "http://127.0.0.1:5050/?term={term}&reading={reading}"},
+                     default_audio_source()}));
+        QCOMPARE(read_text(path), fixture);
+        write_text(path,
+                   "{\"preferredAudioSource\":\"https://hoshi-reader.manhhaoo-do.workers.dev/"
+                   "?term={term}&reading={reading}\"}");
+        QCOMPARE(settings.audio_settings().sources,
+                 (std::vector<AudioSource>{default_audio_source()}));
+        write_text(path, "{\"preferredAudioSource\":\"https://example.org/\"}");
+        QCOMPARE(settings.audio_settings().sources,
+                 (std::vector<AudioSource>{default_audio_source()}));
+        write_text(path, "{\"preferredAudioSource\":true}");
+        QCOMPARE(settings.audio_settings().sources,
+                 (std::vector<AudioSource>{default_audio_source()}));
     }
 
-    void preferredAudioSource_rejectsInvalidTemplates() {
+    void audio_sources_decode_all_or_nothing() {
+        using namespace niratan::dictionary;
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
-        GlobalSettings settings(settings_file(dir));
-        for (const auto* source : {"https://example.org/", "file:///tmp/{term}",
-                                   "http://user@example.org/{term}", "http:///{term}"}) {
-            QCOMPARE(settings.save_preferred_audio_source(source), StoreError::io_error);
+        const auto path = settings_file(dir);
+        GlobalSettings settings(path);
+        for (const auto* value : {
+                 "false",
+                 "{}",
+                 "[{\"name\":\"A\",\"url\":\"abc\",\"isEnabled\":true}]",
+                 "[{\"name\":\"A\",\"url\":\"abc\",\"isEnabled\":true,\"isDefault\":false},"
+                 "{\"name\":5}]",
+             }) {
+            write_text(
+                path,
+                std::string("{\"preferredAudioSource\":\"https://test/{term}\",\"audioSources\":") +
+                    value + "}");
+            QCOMPARE(settings.audio_settings().sources,
+                     (std::vector<AudioSource>{default_audio_source()}));
         }
-        write_text(settings_file(dir), R"({"preferredAudioSource":true})");
-        QVERIFY(settings.preferred_audio_source().empty());
+        write_text(
+            path,
+            R"({"audioSources":[{"name":"A","url":"abc","isEnabled":false,"isDefault":false,"id":"ignored"}]})");
+        QCOMPARE(settings.audio_settings().sources,
+                 (std::vector<AudioSource>{{"A", "abc", false}}));
+        write_text(path, "{\"audioSources\":[],\"preferredAudioSource\":\"https://test/{term}\"}");
+        QVERIFY(settings.audio_settings().sources.empty());
+    }
+
+    void audio_preferences_save_ordered_sources_and_playback() {
+        using namespace niratan::dictionary;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto path = settings_file(dir);
+        write_text(path, R"({"customCSS":"p{}","audioPlaybackMode":"unknown"})");
+        GlobalSettings settings(path);
+        QCOMPARE(settings.audio_settings().playback_mode, std::string("interrupt"));
+        const std::vector<AudioSource> sources{{"A", "abc", false}, default_audio_source()};
+        QCOMPARE(settings.save_audio_sources(sources), StoreError::none);
+        QCOMPARE(settings.audio_settings().sources, sources);
+        const auto json = read_object(path).value("audioSources").toArray();
+        QCOMPARE(json.size(), 2);
+        QCOMPARE(json.at(0).toObject(),
+                 (QJsonObject{
+                     {"name", "A"}, {"url", "abc"}, {"isEnabled", false}, {"isDefault", false}}));
+        QCOMPARE(settings.save_audio_autoplay(true), StoreError::none);
+        QCOMPARE(settings.save_audio_playback_mode("duck"), StoreError::none);
+        QVERIFY(settings.audio_settings().autoplay);
+        QCOMPARE(settings.audio_settings().playback_mode, std::string("duck"));
+        QCOMPARE(read_object(path).value("customCSS").toString(), QString("p{}"));
+        const auto saved = read_text(path);
+        settings.save_audio_playback_mode("unknown");
+        QCOMPARE(read_text(path), saved);
+    }
+
+    void local_source_migrates_and_disables_without_reordering_other_sources() {
+        using namespace niratan::dictionary;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto path = settings_file(dir);
+        const std::string fixture =
+            "{\"enableLocalAudio\":true,\"audioSources\":["
+            "{\"name\":\"First\",\"url\":\"first\",\"isEnabled\":true,\"isDefault\":false},"
+            "{\"name\":\"Old\",\"url\":\"http://localhost:8765/localaudio/get/"
+            "?term={term}&reading={reading}\",\"isEnabled\":false,\"isDefault\":false},"
+            "{\"name\":\"Last\",\"url\":\"last\",\"isEnabled\":true,\"isDefault\":false}]}";
+        write_text(path, fixture);
+        GlobalSettings settings(path);
+        auto local = local_audio_source();
+        local.is_enabled = false;
+        const AudioSource first{"First", "first"};
+        const AudioSource last{"Last", "last"};
+        QCOMPARE(settings.audio_settings().sources, (std::vector<AudioSource>{first, local, last}));
+        QCOMPARE(read_text(path), fixture);
+        QCOMPARE(settings.save_enable_local_audio(true), StoreError::none);
+        QCOMPARE(settings.audio_settings().sources, (std::vector<AudioSource>{first, local, last}));
+        QVERIFY(!read_text(path).contains("localhost:8765"));
+        QCOMPARE(settings.save_enable_local_audio(false), StoreError::none);
+        QVERIFY(!settings.audio_settings().enable_local_audio);
+        QCOMPARE(settings.audio_settings().sources, (std::vector<AudioSource>{first, last}));
+        QCOMPARE(read_object(path).value("audioSources").toArray().size(), 2);
+        QCOMPARE(settings.save_enable_local_audio(true), StoreError::none);
+        QVERIFY(settings.audio_settings().enable_local_audio);
+        QCOMPARE(settings.audio_settings().sources,
+                 (std::vector<AudioSource>{local_audio_source(), first, last}));
     }
 
     // B7: a colour save writes the normalized value, not its input, and keeps

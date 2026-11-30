@@ -10,8 +10,40 @@
 #include <utility>
 
 #include "services/reader/document_context.h"
+#include "services/settings/global_settings.h"
 
 namespace niratan::viewmodels {
+
+ReaderViewModel::State::BookMediaServer::BookMediaServer(std::string database, quint16 port)
+    : primary_(std::move(database), port) {
+    set_local_audio_enabled(
+        settings::GlobalSettings::at_data_root().audio_settings().enable_local_audio);
+}
+
+void ReaderViewModel::State::BookMediaServer::set_local_audio_enabled(bool enabled) {
+    local_audio_enabled_ = enabled;
+    primary_.set_audio_enabled(enabled);
+}
+
+bool ReaderViewModel::State::BookMediaServer::local_audio_enabled() const {
+    return local_audio_enabled_;
+}
+
+quint16 ReaderViewModel::State::BookMediaServer::primary_port() const {
+    return primary_.port();
+}
+
+void ReaderViewModel::setLocalAudioEnabled(bool enabled) {
+    state_->gallery_server.set_local_audio_enabled(enabled);
+}
+
+bool ReaderViewModel::localAudioEnabled() const {
+    return state_->gallery_server.local_audio_enabled();
+}
+
+quint16 ReaderViewModel::media_port() const {
+    return state_->gallery_server.primary_port();
+}
 
 void ReaderViewModel::State::BookMediaServer::set_book_images(std::string route,
                                                               ImageLookup lookup) {

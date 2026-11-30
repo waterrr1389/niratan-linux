@@ -115,7 +115,9 @@ class DictionaryPopupModelTest : public QObject {
     void whitespace_clears_results();
     void matched_text_is_the_first_result();
     void invalid_audio_url_is_reported();
-    void preferred_audio_source_precedes_the_default();
+    void popup_receives_ordered_enabled_audio_sources();
+    void popup_receives_the_migrated_legacy_source();
+    void popup_receives_autoplay_and_playback_mode();
     void shell_globals_come_from_the_anki_configuration();
     void shell_globals_follow_the_active_profile();
     void the_query_follows_the_active_profile_configuration();
@@ -191,28 +193,59 @@ void DictionaryPopupModelTest::invalid_audio_url_is_reported() {
     QVERIFY(!model.audio_error().isEmpty());
 }
 
-void DictionaryPopupModelTest::preferred_audio_source_precedes_the_default() {
+// PopupView.buildContent and DictionarySearchView.buildPopupPayload.
+void DictionaryPopupModelTest::popup_receives_ordered_enabled_audio_sources() {
+    TempDataRoot root;
+    QVERIFY(root.isValid());
+    const auto zip = std::filesystem::path(root.path().toStdString()) / "dictionary.zip";
+    write_stored_zip(
+        zip, {{"index.json", minimal_index("Probe")}, {"term_bank_1.json", minimal_term_bank()}});
+    QVERIFY(DictionaryStore(niratan::storage::dictionaries_root()).import_zip(zip).ok);
+    auto settings = GlobalSettings::at_data_root();
+    QCOMPARE(settings.save_audio_sources({{"Second", "https://second/{term}"},
+                                          {"Disabled", "https://disabled/{term}", false},
+                                          {"First", "https://first/{term}"}}),
+             StoreError::none);
+    DictionaryPopupModel model;
+    model.lookup(QStringLiteral("decide"));
+    QVERIFY(model.has_results());
+    QVERIFY(model.html().contains(QStringLiteral(
+        "window.audioSources = [\"https://second/{term}\",\"https://first/{term}\"];")));
+    QVERIFY(
+        model.html().contains(QStringLiteral("window.audioSourceNames = [\"Second\",\"First\"];")));
+}
+
+void DictionaryPopupModelTest::popup_receives_the_migrated_legacy_source() {
+    const auto path = niratan::storage::data_root() / "settings.json";
+    const QByteArray legacy = "{\"preferredAudioSource\":\"http://127.0.0.1:5050/localaudio/get/"
+                              "?term={term}&reading={reading}\"}";
+    QFile file(QString::fromStdString(path.string()));
+    QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    QCOMPARE(file.write(legacy), legacy.size());
+    file.close();
+    DictionaryPopupModel model;
+    model.lookup(QStringLiteral("decide"));
+    QVERIFY(model.has_results());
+    QVERIFY(model.html().contains(QStringLiteral(
+        "window.audioSources = [\"http://127.0.0.1:5050/localaudio/get/"
+        "?term={term}&reading={reading}\","
+        "\"https://hoshi-reader.manhhaoo-do.workers.dev/?term={term}&reading={reading}\"];")));
+    QVERIFY(model.html().contains(
+        QStringLiteral("window.audioSourceNames = [\"Preferred\",\"Default\"];")));
+}
+
+void DictionaryPopupModelTest::popup_receives_autoplay_and_playback_mode() {
     auto settings = GlobalSettings::at_data_root();
     DictionaryPopupModel model;
     model.lookup(QStringLiteral("decide"));
     QVERIFY(model.has_results());
-    QVERIFY(model.html().contains(QStringLiteral("window.audioSourceNames = [\"Default\"];")));
-    QCOMPARE(settings.save_preferred_audio_source(
-                 "http://127.0.0.1:5050/localaudio/get/?term={term}&reading={reading}"),
-             StoreError::none);
+    QVERIFY(model.html().contains(QStringLiteral("window.audioEnableAutoplay = false;")));
+    QVERIFY(model.html().contains(QStringLiteral("window.audioPlaybackMode = \"interrupt\";")));
+    QCOMPARE(settings.save_audio_autoplay(true), StoreError::none);
+    QCOMPARE(settings.save_audio_playback_mode("mix"), StoreError::none);
     model.lookup(QStringLiteral("decide"));
-
-    QVERIFY(model.html().contains(
-        QStringLiteral("window.audioSources = [\"http://127.0.0.1:5050/localaudio/get/"
-                       "?term={term}&reading={reading}\","
-                       "\"https://hoshi-reader.manhhaoo-do.workers.dev/"
-                       "?term={term}&reading={reading}\"];")));
-    QVERIFY(model.html().contains(
-        QStringLiteral("window.audioSourceNames = [\"Preferred\",\"Default\"];")));
-
-    QCOMPARE(settings.save_preferred_audio_source({}), StoreError::none);
-    model.lookup(QStringLiteral("decide"));
-    QVERIFY(model.html().contains(QStringLiteral("window.audioSourceNames = [\"Default\"];")));
+    QVERIFY(model.html().contains(QStringLiteral("window.audioEnableAutoplay = true;")));
+    QVERIFY(model.html().contains(QStringLiteral("window.audioPlaybackMode = \"mix\";")));
 }
 
 // B9–B13, B15: the shell carries the five mining globals from the active

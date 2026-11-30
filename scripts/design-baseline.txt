@@ -20,7 +20,6 @@ src/views/player/VideoProgressStrip.qml 0 0 0 5
 src/views/player/VideoSubtitleText.qml 0 0 0 3
 src/views/reader/ReaderLookupSurface.qml 0 0 0 2
 src/views/reader/ReaderTopInfo.qml 0 0 0 4
-src/views/settings/WordAudioSettings.qml 0 0 0 1
 src/views/shell/ReaderWindow.qml 0 0 0 4
 src/views/statistics/StatisticsCalendarCard.qml 0 0 0 1
 src/views/statistics/StatisticsMetricTile.qml 0 0 0 1

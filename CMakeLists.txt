@@ -95,6 +95,7 @@ qt_add_library(niratan_core ${niratan_library_type}
     src/services/anki/popup_options.cpp
     src/services/audio/audio_request.cpp
     src/services/audio/local_audio.cpp
+    src/services/audio/local_audio_database.cpp
     src/services/audio/local_file_server.cpp
     src/services/audio/web_audio_download.cpp
     src/services/audiobook/audiobook_metadata.cpp
@@ -287,7 +288,8 @@ qt_add_library(niratan_app ${niratan_library_type}
     src/viewmodels/settings/settings_reader_display.cpp
     src/viewmodels/settings/settings_storage.cpp
     src/viewmodels/settings/settings_view_model.cpp
-    src/viewmodels/settings/settings_audio.cpp
+    src/viewmodels/settings/word_audio_settings_view_model.cpp
+    src/viewmodels/settings/word_audio_settings_view_model.h
     src/viewmodels/settings/settings_view_model.h
     src/viewmodels/settings/settings_view_model_state.h
     src/viewmodels/settings/video_settings_view_model.cpp

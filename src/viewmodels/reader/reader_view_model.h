@@ -280,6 +280,9 @@ class ReaderViewModel : public QObject {
    public:
     // Port zero lets isolated readers use an OS-assigned listener.
     explicit ReaderViewModel(quint16 media_port);
+    void setLocalAudioEnabled(bool enabled);
+    bool localAudioEnabled() const;
+    quint16 media_port() const;
     ~ReaderViewModel() override;
 
     // The process-wide reader. The page and the reader:// scheme handler must

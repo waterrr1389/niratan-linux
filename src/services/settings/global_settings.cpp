@@ -2,6 +2,7 @@
 
 #include "global_settings.h"
 
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonValue>
@@ -9,6 +10,7 @@
 #include <QUrl>
 
 #include <optional>
+#include <set>
 #include <string>
 #include <utility>
 
@@ -39,9 +41,73 @@ const auto kSasayakiBackgroundColor = QStringLiteral("sasayakiBackgroundColor");
 const auto kSasayakiDarkTextColor = QStringLiteral("sasayakiDarkTextColor");
 const auto kSasayakiDarkBackgroundColor = QStringLiteral("sasayakiDarkBackgroundColor");
 const auto kPreferredAudioSource = QStringLiteral("preferredAudioSource");
+const auto kAudioSources = QStringLiteral("audioSources");
+const auto kEnableLocalAudio = QStringLiteral("enableLocalAudio");
+const auto kAudioAutoplay = QStringLiteral("audioEnableAutoplay");
+const auto kAudioPlaybackMode = QStringLiteral("audioPlaybackMode");
 
 QString id_text(std::string_view id) {
     return QString::fromUtf8(id.data(), qsizetype(id.size()));
+}
+
+std::optional<std::vector<dictionary::AudioSource>> decode_audio_sources(const QJsonValue& value) {
+    if (!value.isArray()) {
+        return std::nullopt;
+    }
+    std::vector<dictionary::AudioSource> sources;
+    for (const auto& item : value.toArray()) {
+        const auto object = item.toObject();
+        const auto name = object.value(QStringLiteral("name"));
+        const auto url = object.value(QStringLiteral("url"));
+        const auto enabled = object.value(QStringLiteral("isEnabled"));
+        const auto builtin = object.value(QStringLiteral("isDefault"));
+        if (!name.isString() || !url.isString() || !enabled.isBool() || !builtin.isBool()) {
+            return std::nullopt;
+        }
+        sources.push_back({name.toString().toStdString(), url.toString().toStdString(),
+                           enabled.toBool(), builtin.toBool()});
+    }
+    return sources;
+}
+
+QJsonArray encode_audio_sources(const std::vector<dictionary::AudioSource>& sources) {
+    QJsonArray values;
+    for (const auto& source : sources) {
+        values.append(QJsonObject{{QStringLiteral("name"), id_text(source.name)},
+                                  {QStringLiteral("url"), id_text(source.url)},
+                                  {QStringLiteral("isEnabled"), source.is_enabled},
+                                  {QStringLiteral("isDefault"), source.is_default}});
+    }
+    return values;
+}
+
+std::vector<dictionary::AudioSource>
+synchronize_local(const std::vector<dictionary::AudioSource>& sources, bool enabled) {
+    const auto legacy = dictionary::legacy_local_audio_urls();
+    return dictionary::synchronizing_local_source(
+        sources, enabled, dictionary::local_audio_source(), {legacy.begin(), legacy.end()});
+}
+
+bool valid_playback_mode(std::string_view mode) {
+    return mode == "interrupt" || mode == "duck" || mode == "mix";
+}
+
+std::string preferred_audio_source_from(const QJsonObject& object) {
+    const auto text = object.value(kPreferredAudioSource).toString().toStdString();
+    return GlobalSettings::valid_preferred_audio_source(text) ? text : std::string{};
+}
+
+std::vector<dictionary::AudioSource> stored_audio_sources(const QJsonObject& object) {
+    const auto fallback = dictionary::default_audio_source();
+    if (object.contains(kAudioSources)) {
+        if (auto sources = decode_audio_sources(object.value(kAudioSources))) {
+            return std::move(*sources);
+        }
+    } else if (auto url = preferred_audio_source_from(object);
+               !url.empty() && url != fallback.url) {
+        return {{"Preferred", std::move(url), true, false}, fallback};
+    }
+    return {fallback};
 }
 
 struct DocumentRead {
@@ -246,9 +312,42 @@ StoreError GlobalSettings::save_sasayaki_dark_background_color(std::string_view 
 }
 
 std::string GlobalSettings::preferred_audio_source() const {
-    const auto source = read_document(file_).object.value(kPreferredAudioSource).toString();
-    const auto text = source.toStdString();
-    return valid_preferred_audio_source(text) ? text : std::string{};
+    return preferred_audio_source_from(read_document(file_).object);
+}
+
+AudioSettings GlobalSettings::audio_settings() const {
+    const auto object = read_document(file_).object;
+    AudioSettings result;
+    result.enable_local_audio = object.value(kEnableLocalAudio).toBool();
+    result.sources = synchronize_local(stored_audio_sources(object), result.enable_local_audio);
+    result.autoplay = object.value(kAudioAutoplay).toBool();
+    if (auto mode = object.value(kAudioPlaybackMode).toString().toStdString();
+        valid_playback_mode(mode)) {
+        result.playback_mode = std::move(mode);
+    }
+    return result;
+}
+
+StoreError GlobalSettings::save_audio_sources(const std::vector<dictionary::AudioSource>& sources) {
+    return write(QJsonObject{{kAudioSources, encode_audio_sources(sources)}});
+}
+
+StoreError GlobalSettings::save_enable_local_audio(bool enabled) {
+    const auto sources =
+        synchronize_local(stored_audio_sources(read_document(file_).object), enabled);
+    return write(
+        QJsonObject{{kEnableLocalAudio, enabled}, {kAudioSources, encode_audio_sources(sources)}});
+}
+
+StoreError GlobalSettings::save_audio_autoplay(bool enabled) {
+    return write(QJsonObject{{kAudioAutoplay, enabled}});
+}
+
+StoreError GlobalSettings::save_audio_playback_mode(std::string_view mode) {
+    if (!valid_playback_mode(mode)) {
+        return StoreError::io_error;
+    }
+    return write(QJsonObject{{kAudioPlaybackMode, id_text(mode)}});
 }
 
 bool GlobalSettings::valid_preferred_audio_source(std::string_view source) {
@@ -266,13 +365,6 @@ bool GlobalSettings::valid_preferred_audio_source(std::string_view source) {
         return false;
     }
     return url.isValid() && !url.host().isEmpty() && url.userInfo().isEmpty() && !url.hasFragment();
-}
-
-StoreError GlobalSettings::save_preferred_audio_source(std::string_view source) {
-    if (!valid_preferred_audio_source(source)) {
-        return StoreError::io_error;
-    }
-    return write(QJsonObject{{kPreferredAudioSource, id_text(source)}});
 }
 
 std::string_view sync_mode_id(SyncMode mode) {

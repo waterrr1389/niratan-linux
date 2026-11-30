@@ -855,6 +855,20 @@ target_include_directories(tst_dictionary_popup_model PRIVATE ${CMAKE_SOURCE_DIR
 target_link_libraries(tst_dictionary_popup_model PRIVATE niratan_app Qt6::Test)
 target_compile_options(tst_dictionary_popup_model PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME dictionary_popup_model COMMAND tst_dictionary_popup_model)
+
+qt_add_executable(tst_word_audio_settings_view_model
+    viewmodels/tst_word_audio_settings_view_model.cpp
+)
+target_link_libraries(tst_word_audio_settings_view_model PRIVATE niratan_app Qt6::Test)
+target_compile_options(tst_word_audio_settings_view_model PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME word_audio_settings_view_model COMMAND tst_word_audio_settings_view_model)
+
+qt_add_executable(tst_reader_word_audio
+    viewmodels/tst_reader_word_audio.cpp
+)
+target_link_libraries(tst_reader_word_audio PRIVATE niratan_app Qt6::Test)
+target_compile_options(tst_reader_word_audio PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME reader_word_audio COMMAND tst_reader_word_audio)
 set_tests_properties(dictionary_popup_model PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
 
@@ -953,6 +967,16 @@ target_link_libraries(tst_qml_load PRIVATE niratan_qml Qt6::Test
 target_compile_options(tst_qml_load PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME qml_load COMMAND tst_qml_load)
 set_tests_properties(qml_load PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
+
+qt_add_executable(tst_settings_word_audio
+    qml/tst_settings_word_audio.cpp
+)
+target_link_libraries(tst_settings_word_audio PRIVATE niratan_qml Qt6::Test
+    Qt6::Quick Qt6::QuickControls2 Qt6::WebEngineQuick)
+target_compile_options(tst_settings_word_audio PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME settings_word_audio COMMAND tst_settings_word_audio)
+set_tests_properties(settings_word_audio PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
 
 qt_add_executable(tst_library_drag
