@@ -114,7 +114,19 @@ void SasayakiViewModel::seek(double seconds, bool start_playback, bool update_cu
     state_->seek_stop_time = stop_playback_time;
     state_->seek_timer->start(1500);
     persist_position(seconds);
-    state_->player->setPosition(static_cast<qint64>(std::llround(seconds * 1000.0)));
+    const auto milliseconds = static_cast<qint64>(std::llround(seconds * 1000.0));
+    const bool already_there =
+        state_->player->isSeekable() && state_->player->position() == milliseconds;
+    // The seek still goes to the player: at the end of the media it also
+    // clears EndOfMedia, so the next play does not restart from zero.
+    state_->player->setPosition(milliseconds);
+    // Swift's seek completion handler always runs, but QMediaPlayer reports no
+    // positionChanged for a seek to where it already is (a cue replayed while
+    // paused at its start), so that seek lands here instead of timing out.
+    if (already_there && state_->player->position() == milliseconds && !state_->reloading &&
+        state_->pending_seek == seconds) {
+        position_tick(seconds);
+    }
 }
 
 void SasayakiViewModel::skipForward(bool forward) {

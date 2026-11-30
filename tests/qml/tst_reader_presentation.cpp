@@ -72,6 +72,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QMediaPlayer>
 #include <QQmlApplicationEngine>
 #include <QQmlComponent>
 #include <QQmlEngine>
@@ -495,6 +496,7 @@ class ReaderPresentationTest : public QObject {
     void tap_outside_dismisses_a_lookup_first();
     void lookup_popup_is_a_card();
     void sasayaki_controls_replace_the_action_bar();
+    void play_cue_from_its_own_start();
     void lookup_popup_fits_the_reader();
     void top_info_shows_title_and_progress();
     void top_info_hides_disabled_lines();
@@ -539,6 +541,7 @@ class ReaderPresentationTest : public QObject {
     bool open_tool(const char* button, const char* tool);
     QQuickItem* open_panel(const char* name) const;
     void open_lookup();
+    void load_matched_audio(SasayakiViewModel*& player);
     QObject* find_object(const char* name) const;
     QVariant run_reader_javascript(QQuickItem* web, const QString& script);
 
@@ -905,31 +908,8 @@ void ReaderPresentationTest::sasayaki_controls_replace_the_action_bar() {
     QVERIFY(apply_settings(settings));
 
     SasayakiViewModel* player = nullptr;
-    const auto players = page_->findChildren<SasayakiViewModel*>();
-    for (auto* candidate : players) {
-        player = candidate;
-    }
+    load_matched_audio(player);
     QVERIFY(player != nullptr);
-    const QString audio = data_root_.path() + QStringLiteral("/silence.wav");
-    QVERIFY(write_silent_wav(audio, 60));
-    QVERIFY(player->openAudio(QUrl::fromLocalFile(audio)));
-    QTRY_VERIFY(player->has_audio());
-
-    // The fixture chapter's ten characters; one cue covers offset 0..10.
-    const QString subtitles = data_root_.path() + QStringLiteral("/lookup.srt");
-    QFile file(subtitles);
-    QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
-    const QByteArray srt = QByteArrayLiteral("1\n"
-                                             "00:00:01,000 --> 00:00:03,000\n"
-                                             "あいうえおかきくけこ\n"
-                                             "\n");
-    QCOMPARE(file.write(srt), srt.size());
-    file.close();
-    QVERIFY(player->openSubtitles(QUrl::fromLocalFile(subtitles)));
-    player->matchSubtitles(200);
-    QTRY_VERIFY_WITH_TIMEOUT(!player->matching(), 15000);
-    QVERIFY2(player->match_error().isEmpty(), qPrintable(player->match_error()));
-    QVERIFY(player->has_match());
 
     QQuickItem* surface = find("readerLookupSurface");
     QVERIFY(surface != nullptr);
@@ -977,6 +957,9 @@ void ReaderPresentationTest::sasayaki_controls_replace_the_action_bar() {
     open_lookup();
     click(jump);
     QTRY_VERIFY(!surface->isVisible());
+    QTRY_VERIFY_WITH_TIMEOUT(player->playing(), 10000);
+    player->togglePlayback();
+    QTRY_VERIFY(!player->playing());
 
     // At the narrowest Popup Width every control stays whole, inside the
     // card and clear of the others, and each click reaches its own control.
@@ -1010,12 +993,6 @@ void ReaderPresentationTest::sasayaki_controls_replace_the_action_bar() {
 
     open_lookup();
     QTest::qWait(100);
-    // Leave the cue's start first, so Replay has somewhere to seek to.
-    click(playback);
-    QTRY_VERIFY_WITH_TIMEOUT(player->playing(), 10000);
-    QTRY_VERIFY(player->property("position").toDouble() > 1.2);
-    click(playback);
-    QTRY_VERIFY(!player->playing());
     click(replay);
     QTRY_VERIFY_WITH_TIMEOUT(player->playing(), 10000);
     click(playback);
@@ -1023,6 +1000,71 @@ void ReaderPresentationTest::sasayaki_controls_replace_the_action_bar() {
     QVERIFY(surface->isVisible());
     click(jump);
     QTRY_VERIFY(!surface->isVisible());
+    QTRY_VERIFY_WITH_TIMEOUT(player->playing(), 10000);
+}
+
+// SasayakiPlayer.playCue(from:stop:) and seek(seconds:...): the seek's
+// completion handler always runs, so a cue played while the player is paused
+// exactly at its start still starts, both with a stop at the cue's end
+// (Replay) and without (Jump).
+void ReaderPresentationTest::play_cue_from_its_own_start() {
+    SasayakiViewModel* player = nullptr;
+    load_matched_audio(player);
+    QVERIFY(player != nullptr);
+    const QVariantMap cue = player->findPopupCue(reader_->chapter_index(), 0);
+    QVERIFY2(cue.contains(QStringLiteral("id")), "the fixture cue was not found");
+    const QString id = cue.value(QStringLiteral("id")).toString();
+    auto* media = player->findChild<QMediaPlayer*>();
+    QVERIFY(media != nullptr);
+
+    for (const bool stop : {true, false}) {
+        player->seek(1.0);
+        QTRY_COMPARE(media->position(), qint64(1000));
+        QVERIFY(!player->playing());
+        player->playCue(id, stop);
+        QTRY_VERIFY2_WITH_TIMEOUT(player->playing(),
+                                  qPrintable(QStringLiteral("stop %1").arg(stop)), 5000);
+        if (stop) {
+            // Replay pauses at the cue's end.
+            QTRY_VERIFY_WITH_TIMEOUT(!player->playing(), 5000);
+            QVERIFY(player->position() >= 3.0);
+        } else {
+            // Jump plays on past it.
+            QTRY_VERIFY_WITH_TIMEOUT(player->position() > 3.3, 5000);
+            QVERIFY(player->playing());
+            player->togglePlayback();
+            QTRY_VERIFY(!player->playing());
+        }
+    }
+}
+
+// The fixture chapter's ten characters under one cue from 1 s to 3 s of a
+// silent 60 s recording, matched for the reader page's Sasayaki player.
+void ReaderPresentationTest::load_matched_audio(SasayakiViewModel*& player) {
+    const auto players = page_->findChildren<SasayakiViewModel*>();
+    for (auto* candidate : players) {
+        player = candidate;
+    }
+    QVERIFY(player != nullptr);
+    const QString audio = data_root_.path() + QStringLiteral("/silence.wav");
+    QVERIFY(write_silent_wav(audio, 60));
+    QVERIFY(player->openAudio(QUrl::fromLocalFile(audio)));
+    QTRY_VERIFY(player->has_audio());
+
+    const QString subtitles = data_root_.path() + QStringLiteral("/lookup.srt");
+    QFile file(subtitles);
+    QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    const QByteArray srt = QByteArrayLiteral("1\n"
+                                             "00:00:01,000 --> 00:00:03,000\n"
+                                             "あいうえおかきくけこ\n"
+                                             "\n");
+    QCOMPARE(file.write(srt), srt.size());
+    file.close();
+    QVERIFY(player->openSubtitles(QUrl::fromLocalFile(subtitles)));
+    player->matchSubtitles(200);
+    QTRY_VERIFY_WITH_TIMEOUT(!player->matching(), 15000);
+    QVERIFY2(player->match_error().isEmpty(), qPrintable(player->match_error()));
+    QVERIFY(player->has_match());
 }
 
 // PopupLayout keeps the surface inside the reader page at the default window
