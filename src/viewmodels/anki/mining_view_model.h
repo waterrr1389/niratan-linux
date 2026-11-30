@@ -119,7 +119,9 @@ class MiningViewModel : public QObject {
     Q_INVOKABLE void sasayakiAudioReady(const QByteArray& data);
 
     // The video screen's mining context. Keys: path, title, audioStreamIndex,
-    // cueText, cueStart, cueEnd, optional previousCueText/nextCueText,
+    // cueText, cueStart, cueEnd, optional sentence (the card's sentence when it
+    // differs from the cue, as for a popup selection), optional
+    // previousCueText/nextCueText,
     // subtitleDelay and duration. Anything that is not a map clears it; so
     // does setContext.
     Q_INVOKABLE void setVideoContext(const QVariant& video);

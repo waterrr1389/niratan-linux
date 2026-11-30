@@ -60,7 +60,61 @@ Item {
     // The mining screenshot mpv is writing; its screenshotSaved answers the capture.
     property url pendingScreenshot
 
+    // PopupPresentationCoordinator: the root popup's children, in stacking
+    // order. Each entry owns its popup model, its mining model and the anchor
+    // the selection mapped to layer coordinates.
+    ListModel {
+        id: childPopups
+        dynamicRoles: true
+    }
+    // The mining model whose command ran last drives the toast.
+    property var toastMining: lookupLayer.miningModel
+
+    // Keeps the root and the first position + 1 children; -1 is the root.
+    function closeChildrenAbove(position) {
+        const first = position + 1
+        if (childPopups.count <= first)
+            return false
+        const models = []
+        for (let i = first; i < childPopups.count; ++i) {
+            const entry = childPopups.get(i)
+            models.push(entry.entryModel, entry.entryMining)
+        }
+        if (models.includes(lookupLayer.toastMining))
+            lookupLayer.toastMining = lookupLayer.miningModel
+        childPopups.remove(first, childPopups.count - first)
+        Qt.callLater(() => models.forEach(model => model.destroy()))
+        return true
+    }
+
+    // VideoLookupCoordinator.dismiss on a child: it and its children go, the
+    // parent forgets its selection and playback is untouched.
+    function closeChild(position) {
+        lookupLayer.closeChildrenAbove(position - 1)
+        const parentSurface = (position === 0 ? lookupSurface : childSurfaces.itemAt(position - 1)) as VideoLookupSurface
+        if (parentSurface)
+            parentSurface.clearDocumentSelection()
+    }
+
+    // A selection inside the popup at `position` (-1 for the root).
+    function openChild(position, text, sentence, anchor) {
+        lookupLayer.closeChildrenAbove(position)
+        const model = popupModelComponent.createObject(lookupLayer) as DictionaryPopupModel
+        model.lookup(text)
+        if (!model.hasResults) {
+            model.destroy()
+            return
+        }
+        const mining = miningComponent.createObject(lookupLayer) as MiningViewModel
+        mining.setContext(sentence, lookupLayer.videoTitle(lookupLayer.localPath(lookupLayer.videoFile)),
+                          "", "")
+        lookupLayer.updateVideoMiningContext(mining, sentence)
+        childPopups.append({ "entryModel": model, "entryMining": mining, "entryAnchor": anchor,
+                             "entrySentence": sentence })
+    }
+
     function closeLookup() {
+                lookupLayer.closeChildrenAbove(-1)
         playerLookup.closeLookup()
         lookupLayer.clearHighlight()
     }
@@ -76,6 +130,7 @@ Item {
     }
 
     function performLookup(cueId, offset, anchor) {
+        lookupLayer.closeChildrenAbove(-1)
         const result = playerLookup.lookupAt(cueId, offset)
         if (!result || Object.keys(result).length === 0) {
             lookupLayer.clearHighlight()
@@ -129,10 +184,12 @@ Item {
         return -1
     }
 
-    function updateVideoMiningContext() {
+    // `sentence` replaces the cue as the card's sentence for a popup selection.
+    function updateVideoMiningContext(target, sentence) {
+        const model = target ? target : lookupLayer.miningModel
         const selection = playerLookup.miningSelection()
         if (!selection || Object.keys(selection).length === 0) {
-            lookupLayer.miningModel.clearVideoContext()
+            model.clearVideoContext()
             return
         }
         const context = {
@@ -145,11 +202,13 @@ Item {
             "subtitleDelay": lookupLayer.engine.subtitleDelay,
             "duration": lookupLayer.engine.duration
         }
+        if (sentence !== undefined)
+            context.sentence = sentence
         if (selection.previousCueText !== undefined)
             context.previousCueText = selection.previousCueText
         if (selection.nextCueText !== undefined)
             context.nextCueText = selection.nextCueText
-        lookupLayer.miningModel.setVideoContext(context)
+        model.setVideoContext(context)
     }
 
     PlayerLookupViewModel {
@@ -180,6 +239,7 @@ Item {
 
         function onPopupChanged() {
             if (!playerLookup.hasPopup) {
+                lookupLayer.closeChildrenAbove(-1)
                 lookupLayer.clearHighlight()
                 // The shared mining view model must not carry video fields
                 // into a later reader or dictionary mine.
@@ -218,6 +278,8 @@ Item {
         function onHtmlChanged() {
             if (lookupLayer.popupSurfaceModel.hasResults)
                 lookupSurface.showResults(lookupLayer.popupSurfaceModel.html)
+            else
+                lookupSurface.clearResults()
         }
     }
 
@@ -322,7 +384,75 @@ Item {
         miningModel: lookupLayer.miningModel
         bottomInset: lookupLayer.bottomInset
         selectionAnchor: lookupLayer.lookupAnchor
-        prepareMining: lookupLayer.updateVideoMiningContext
+        prepareMining: () => lookupLayer.updateVideoMiningContext(lookupLayer.miningModel)
         onDismissRequested: lookupLayer.closeLookup()
+        onChildLookupRequested: (text, sentence, anchor) =>
+            lookupLayer.openChild(-1, text, sentence, anchor)
+        onTapped: {
+            if (lookupLayer.closeChildrenAbove(-1))
+                lookupSurface.clearDocumentSelection()
+        }
+        onCommandIssued: lookupLayer.toastMining = lookupLayer.miningModel
+    }
+
+    Component {
+        id: popupModelComponent
+
+        DictionaryPopupModel {
+            dark: Theme.dark
+            background: Theme.popupBackground
+            textColor: Theme.popupText
+        }
+    }
+
+    Component {
+        id: miningComponent
+
+        MiningViewModel {
+        }
+    }
+
+    // One surface per child popup, above the one it was opened from.
+    Repeater {
+        id: childSurfaces
+
+        model: childPopups
+
+        VideoLookupSurface {
+            id: childSurface
+
+            required property var entryModel
+            required property var entryMining
+            required property var entryAnchor
+            required property var entrySentence
+            required property int index
+
+            child: true
+            z: 1 + index
+            popupModel: entryModel
+            miningModel: entryMining
+            bottomInset: lookupLayer.bottomInset
+            selectionAnchor: entryAnchor
+            prepareMining: () => lookupLayer.updateVideoMiningContext(childSurface.entryMining,
+                                                                  childSurface.entrySentence)
+            Component.onCompleted: showResults(popupModel.html)
+            onDismissRequested: lookupLayer.closeChild(childSurface.index)
+            onChildLookupRequested: (text, sentence, anchor) =>
+                lookupLayer.openChild(childSurface.index, text, sentence, anchor)
+            onTapped: {
+                if (lookupLayer.closeChildrenAbove(childSurface.index))
+                    childSurface.clearDocumentSelection()
+            }
+            onCommandIssued: lookupLayer.toastMining = childSurface.entryMining
+
+            Connections {
+                target: childSurface.popupModel
+
+                function onHtmlChanged() {
+                    if (childSurface.popupModel.hasResults)
+                        childSurface.showResults(childSurface.popupModel.html)
+                }
+            }
+        }
     }
 }

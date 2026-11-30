@@ -21,12 +21,18 @@
 // empty, so the gesture does nothing there either.
 //
 // prepareMining runs before each mine so the page sets the video mining
-// context on the mining view model first (Decision D4 keeps one popup).
+// context on the mining view model first.
+//
+// Nested popups follow VideoPlayerScreen.popupView and PopupWebView.
+// Coordinator.didReceive: a selection inside the document emits
+// childLookupRequested with the text, its sentence and the rectangle mapped
+// to the layer; the layer owns the stack. The action bar carries the history
+// chevrons before Close and appears for history as well (PopupView.actionBar);
+// a tap inside the document that hits no word emits tapped.
 
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls
 import QtWebChannel
 import QtWebEngine
 import Niratan
@@ -35,6 +41,7 @@ import Niratan
 // radius and a 1 px textPrimary hairline, as the reader's surface draws it.
 Rectangle {
     id: surface
+    objectName: "videoLookupSurface"
 
     color: Theme.popupBackground
     radius: Theme.lookupRadius
@@ -43,6 +50,8 @@ Rectangle {
 
     required property DictionaryPopupModel popupModel
     required property MiningViewModel miningModel
+    // A child popup of the video lookup stack.
+    property bool child: false
     property rect selectionAnchor
     // Floating control bar 56; compact bottom bar 28.
     property real bottomInset: 56
@@ -50,6 +59,13 @@ Rectangle {
     property var prepareMining: null
 
     signal dismissRequested()
+    signal childLookupRequested(string text, string sentence, rect anchor)
+    signal tapped()
+    // A mining command of this popup ran, so the toast follows it.
+    signal commandIssued()
+
+    readonly property bool showsActionBar: ReaderViewModel.popupActionBar
+        || popupModel.canGoBack || popupModel.canGoForward
 
     readonly property int gap: 4
     readonly property int borderInset: 6
@@ -83,9 +99,27 @@ Rectangle {
     // translucent frame would only tint the ring around it.
     opacity: 1.0
 
+    // A closed popup keeps no document.
+    function clearResults(): void {
+        results.loadingPopupDocument = false
+        results.url = "about:blank"
+    }
+
+    // The document forgets its selection when a child closes.
+    function clearDocumentSelection(): void {
+        results.runJavaScript("window.hoshiSelection?.clearSelection()")
+    }
+
     function showResults(html: string): void {
         results.loadingPopupDocument = true
         results.url = PopupDocuments.publish(results, html)
+    }
+
+    Connections {
+        target: surface.popupModel
+        function onNavigationRequested(forward) {
+            results.runJavaScript(forward ? "window.navigateForward()" : "window.navigateBack()")
+        }
     }
 
     Connections {
@@ -116,24 +150,27 @@ Rectangle {
             surface.lastMiningRequest = Math.max(surface.lastMiningRequest, requestId)
             if (surface.prepareMining)
                 surface.prepareMining()
+            surface.commandIssued()
             surface.miningModel.mineEntry(requestId, content)
         }
 
         function duplicateCheck(requestId: int, word: var): void {
             surface.lastMiningRequest = Math.max(surface.lastMiningRequest, requestId)
+            surface.commandIssued()
             surface.miningModel.duplicateCheck(requestId, word)
         }
 
         function openAnkiNote(noteIds: var): void {
+            surface.commandIssued()
             surface.miningModel.openAnkiNote(noteIds)
         }
 
         function miningFeedback(result: var): void {
+            surface.commandIssued()
             surface.miningModel.miningFeedback(result)
         }
 
-        // PopupWebView.Coordinator's inline lookup handlers; textSelected
-        // replaces the document through popupModel.htmlChanged.
+        // PopupWebView.Coordinator's inline lookup handlers.
         function getEntries(requestId: int, data: var): void {
             dictionaryBridge.replyReady(requestId,
                                         surface.popupModel.getEntries(data.start, data.count))
@@ -149,32 +186,66 @@ Rectangle {
         }
 
         function textSelected(data: var): void {
-            surface.popupModel.textSelected(String(data.text))
+            const rect = data.rect
+            const origin = results.mapToItem(surface.parent, rect.x, rect.y)
+            surface.childLookupRequested(String(data.text), String(data.sentence),
+                                         Qt.rect(origin.x, origin.y, rect.width, rect.height))
+        }
+
+        function popupTapped(): void {
+            surface.tapped()
         }
     }
 
-    // PopupView.swift places the action bar outside the scaled results.
-    Rectangle {
+    // A tap on the card's own chrome never reaches the video below it.
+    TapHandler {
+    }
+
+    // PopupView.swift places the action bar outside the scaled results: back
+    // and forward at the leading edge, Close at the trailing one.
+    Item {
         id: actionBar
+        objectName: "lookupActionBar"
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.margins: Theme.lookupContentInset
-        height: visible ? Math.min(closeButton.implicitHeight,
+        height: visible ? Math.min(Theme.lookupControlHeight,
                                    Math.max(0, parent.height - Theme.lookupContentInsets)) : 0
-        visible: ReaderViewModel.popupActionBar
-        color: Theme.popupBackground
-        clip: true
+        visible: surface.showsActionBar
 
-        ToolButton {
-            id: closeButton
+        LookupControl {
+            id: backButton
+            objectName: "lookupBackButton"
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            active: surface.popupModel.canGoBack
+            Accessible.role: Accessible.Button
+            Accessible.name: qsTr("Back")
+            symbol: "chevron.left"
+            onActivated: surface.popupModel.navigateBack()
+        }
+
+        LookupControl {
+            id: forwardButton
+            objectName: "lookupForwardButton"
+            anchors.left: backButton.right
+            anchors.verticalCenter: parent.verticalCenter
+            active: surface.popupModel.canGoForward
+            Accessible.role: Accessible.Button
+            Accessible.name: qsTr("Forward")
+            symbol: "chevron.right"
+            onActivated: surface.popupModel.navigateForward()
+        }
+
+        LookupControl {
+            objectName: "lookupCloseButton"
             anchors.right: parent.right
-            height: parent.height
-            text: "\u00d7"
+            anchors.verticalCenter: parent.verticalCenter
+            Accessible.role: Accessible.Button
             Accessible.name: qsTr("Close lookup")
-            ToolTip.visible: hovered
-            ToolTip.text: Accessible.name
-            onClicked: surface.dismissRequested()
+            symbol: "xmark"
+            onActivated: surface.dismissRequested()
         }
     }
 

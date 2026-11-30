@@ -569,6 +569,8 @@ qt_add_qml_module(niratan_app
         src/views/reader/SasayakiShortcuts.qml
         src/views/reader/ReaderStatisticsInspector.qml
         src/views/reader/ReaderGallery.qml
+        src/views/reader/LookupControl.qml
+        src/views/reader/ReaderPopupStack.qml
         src/views/reader/ReaderLookupSurface.qml
         src/views/player/PlayerEmptyState.qml
         src/views/player/PlayerDropHandler.qml

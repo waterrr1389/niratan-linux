@@ -66,6 +66,15 @@
                 { entryCount: 0, matchedCharacterCount: 0 })
         };
         messageHandlers.textSelected = { postMessage: data => bridge.textSelected?.(data) };
+        // PopupView.onTapOutside: a tap inside the popup that hits no word.
+        messageHandlers.tapOutside = { postMessage: () => bridge.popupTapped?.() };
+        // A tap on the document outside the entries is no word either; the
+        // entries' own taps are decided by popup.js.
+        document.addEventListener('click', event => {
+            if (!document.getElementById('entries-container')?.contains(event.target)) {
+                messageHandlers.tapOutside.postMessage(null);
+            }
+        });
         if (window.hoshiMiningOptions) Object.assign(window, window.hoshiMiningOptions);
         window.hoshiUseInlineActionButtons = true;
         window.renderPopup();

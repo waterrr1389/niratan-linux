@@ -66,6 +66,8 @@ struct DictionaryPopupModel::State {
     // The entry maps the popup script fetches with getEntries.
     QJsonArray entries;
     int search_text_size = 26;
+    int back_count = 0;
+    int forward_count = 0;
     bool page = false;
     // Created on the first word audio: a QAudioOutput brings up the
     // multimedia backend, whose hardware decoder probe would otherwise delay
@@ -83,6 +85,16 @@ namespace {
 // selected characters (Swift's matchedText.count counts grapheme clusters).
 int matched_character_count(const std::string& matched) {
     return static_cast<int>(QString::fromStdString(matched).toUcs4().size());
+}
+
+// Stores the history counts and reports whether they changed.
+template <typename State> bool apply_history(State& state, int back, int forward) {
+    if (state.back_count == back && state.forward_count == forward) {
+        return false;
+    }
+    state.back_count = back;
+    state.forward_count = forward;
+    return true;
 }
 
 // Rebuilds the profile query when its configuration changed and runs the
@@ -272,6 +284,9 @@ int DictionaryPopupModel::lookupRedirect(const QString& query) {
         return 0;
     }
     state_->entries = lookup_entries_json(outcome.entries);
+    if (apply_history(*state_, state_->back_count + 1, 0)) {
+        emit historyChanged();
+    }
     return static_cast<int>(state_->entries.size());
 }
 
@@ -306,9 +321,40 @@ QVariantList DictionaryPopupModel::getEntries(int start, int count) {
     return entries;
 }
 
-int DictionaryPopupModel::textSelected(const QString& text) {
-    lookup(text);
-    return matched_character_count(state_->matched_text.toStdString());
+int DictionaryPopupModel::back_count() const {
+    return state_->back_count;
+}
+
+int DictionaryPopupModel::forward_count() const {
+    return state_->forward_count;
+}
+
+bool DictionaryPopupModel::can_go_back() const {
+    return state_->back_count > 0;
+}
+
+bool DictionaryPopupModel::can_go_forward() const {
+    return state_->forward_count > 0;
+}
+
+void DictionaryPopupModel::navigateBack() {
+    if (state_->back_count <= 0) {
+        return;
+    }
+    if (apply_history(*state_, state_->back_count - 1, state_->forward_count + 1)) {
+        emit historyChanged();
+    }
+    emit navigationRequested(false);
+}
+
+void DictionaryPopupModel::navigateForward() {
+    if (state_->forward_count <= 0) {
+        return;
+    }
+    if (apply_history(*state_, state_->back_count + 1, state_->forward_count - 1)) {
+        emit historyChanged();
+    }
+    emit navigationRequested(true);
 }
 
 bool DictionaryPopupModel::has_results() const {
@@ -362,6 +408,9 @@ void DictionaryPopupModel::lookup(const QString& text) {
 }
 
 void DictionaryPopupModel::run_lookup() {
+    if (apply_history(*state_, 0, 0)) {
+        emit historyChanged();
+    }
     set_audio_error({});
     const LookupOutcome outcome = perform_lookup(*state_, state_->last_query);
     if (!outcome.ok) {
@@ -455,6 +504,9 @@ void DictionaryPopupModel::clear() {
 }
 
 void DictionaryPopupModel::clear_results() {
+    if (apply_history(*state_, 0, 0)) {
+        emit historyChanged();
+    }
     set_audio_error({});
     state_->entries = {};
     state_->html.clear();

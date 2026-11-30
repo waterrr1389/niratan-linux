@@ -323,7 +323,8 @@ bool install_dictionary(const std::filesystem::path& root) {
             zip,
             {{"index.json", niratan::test::minimal_index(QStringLiteral("Reader"))},
              {"term_bank_1.json",
-              QByteArrayLiteral(R"([["学校","がっこう","","",0,["school"],1,""]])")}});
+              QByteArrayLiteral(
+                  R"([["学校","がっこう","","",0,["school","生徒の学ぶ場所"],1,""],["生徒","せいと","","",0,["student"],2,""],["場所","ばしょ","","",0,["place"],3,""]])")}});
     } catch (const std::exception&) {
         return false;
     }
@@ -530,6 +531,14 @@ class ReaderPresentationTest : public QObject {
     void backward_wheel_restores_last_page_data();
     void backward_wheel_restores_last_page();
     void history_link_wiring();
+    void a_word_in_a_popup_opens_a_child_on_top();
+    void selecting_in_a_popup_closes_its_children_first();
+    void closing_a_child_reveals_the_parent();
+    void a_child_ignores_the_root_layout_flags();
+    void chevrons_follow_the_popup_history();
+    void chevrons_stay_whole_beside_the_sasayaki_controls();
+    void a_child_closes_without_resuming_sasayaki();
+    void outside_taps_close_children_then_the_stack();
 
    private:
     bool apply_settings(const niratan::profiles::ReaderProfileSettings& settings);
@@ -541,6 +550,13 @@ class ReaderPresentationTest : public QObject {
     bool open_tool(const char* button, const char* tool);
     QQuickItem* open_panel(const char* name) const;
     void open_lookup();
+    QList<QQuickItem*> popup_stack() const;
+    QQuickItem* popup_web(QQuickItem* surface) const;
+    QVariant popup_js(QQuickItem* web, const QString& script);
+    bool popup_word_rect(QQuickItem* surface, const QString& selector, const QString& text,
+                         QRectF* rect);
+    bool click_popup_word(QQuickItem* surface, const QString& text, QRectF* rect = nullptr);
+    void make_popup_history(QQuickItem* surface);
     void load_matched_audio(SasayakiViewModel*& player);
     QObject* find_object(const char* name) const;
     QVariant run_reader_javascript(QQuickItem* web, const QString& script);
@@ -2519,6 +2535,410 @@ void ReaderPresentationTest::history_link_wiring() {
         QStringLiteral("return window.hoshiReader.restoreProgress(0)")));
     QVERIFY(!absent_fragment_document.contains(
         QStringLiteral("return window.hoshiReader.jumpToFragment(")));
+}
+
+// run_reader_javascript for a popup view of this test's engine.
+QVariant ReaderPresentationTest::popup_js(QQuickItem* web, const QString& script) {
+    QQmlEngine* engine = qmlEngine(web);
+    QQmlEngine::setObjectOwnership(&js_receiver_, QQmlEngine::CppOwnership);
+    engine->globalObject().setProperty(QStringLiteral("hoshiTestReceiver"),
+                                       engine->newQObject(&js_receiver_));
+    return run_reader_javascript(web, script);
+}
+
+// The visible lookup surfaces in stacking order, root first. Every popup of
+// the stack is a readerLookupSurface; a child reports child == true.
+QList<QQuickItem*> ReaderPresentationTest::popup_stack() const {
+    QList<QQuickItem*> stack;
+    for (QQuickItem* surface : items_named(page_, QStringLiteral("readerLookupSurface"))) {
+        if (shown(surface)) {
+            stack.append(surface);
+        }
+    }
+    return stack;
+}
+
+QQuickItem* ReaderPresentationTest::popup_web(QQuickItem* surface) const {
+    for (QQuickItem* child : surface->childItems()) {
+        if (child->inherits("QQuickWebEngineView")) {
+            return child;
+        }
+    }
+    return nullptr;
+}
+
+// The scene rectangle of the first character of `text` inside `selector` of the
+// popup's own document; false while the document has not rendered it.
+bool ReaderPresentationTest::popup_word_rect(QQuickItem* surface, const QString& selector,
+                                             const QString& text, QRectF* rect) {
+    QQuickItem* web = popup_web(surface);
+    if (web == nullptr) {
+        return false;
+    }
+    const QString script =
+        QStringLiteral(R"JS((function() {
+            if (typeof window.webkit?.messageHandlers?.textSelected !== 'object') return '';
+            const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+            let node;
+            while ((node = walker.nextNode())) {
+                const at = node.textContent.indexOf(%1);
+                if (at < 0 || !node.parentElement.closest(%2)) continue;
+                const range = document.createRange();
+                range.setStart(node, at);
+                range.setEnd(node, at + 1);
+                const box = range.getBoundingClientRect();
+                return JSON.stringify([box.x, box.y, box.width, box.height]);
+            }
+            return '';
+        })())JS")
+            .arg(QString::fromUtf8(QJsonDocument(QJsonArray{text}).toJson(QJsonDocument::Compact))
+                     .mid(1)
+                     .chopped(1),
+                 QString::fromUtf8(
+                     QJsonDocument(QJsonArray{selector}).toJson(QJsonDocument::Compact))
+                     .mid(1)
+                     .chopped(1));
+    const QJsonArray box =
+        QJsonDocument::fromJson(popup_js(web, script).toString().toUtf8()).array();
+    if (box.size() != 4) {
+        return false;
+    }
+    const QPointF origin = web->mapToScene(QPointF(box.at(0).toDouble(), box.at(1).toDouble()));
+    *rect = QRectF(origin, QSizeF(box.at(2).toDouble(), box.at(3).toDouble()));
+    return true;
+}
+
+// A real click on the first character of `text` in a glossary of the popup.
+bool ReaderPresentationTest::click_popup_word(QQuickItem* surface, const QString& text,
+                                              QRectF* rect) {
+    QRectF found;
+    const bool ready = QTest::qWaitFor(
+        [&] { return popup_word_rect(surface, QStringLiteral(".glossary-content"), text, &found); },
+        10000);
+    if (!ready) {
+        return false;
+    }
+    if (rect != nullptr) {
+        *rect = found;
+    }
+    click_at(found.center());
+    return true;
+}
+
+// A dictionary-link redirect inside the popup: the page asks the model for the
+// entries and renders them, as a glossary link does.
+void ReaderPresentationTest::make_popup_history(QQuickItem* surface) {
+    QQuickItem* web = popup_web(surface);
+    QVERIFY(web != nullptr);
+    QTRY_VERIFY_WITH_TIMEOUT(popup_js(web,
+                                      QStringLiteral("typeof window.webkit?.messageHandlers"
+                                                     "?.lookupRedirect")) ==
+                                 QStringLiteral("object"),
+                             10000);
+    popup_js(web,
+             QStringLiteral("window.hoshiRedirected = 'waiting';"
+                            "window.webkit.messageHandlers.lookupRedirect.postMessage('生徒')"
+                            ".then(count => { if (count > 0) redirect(count);"
+                            " window.hoshiRedirected = String(count); }); 1"));
+    QTRY_COMPARE_WITH_TIMEOUT(popup_js(web, QStringLiteral("window.hoshiRedirected")).toString(),
+                              QStringLiteral("1"), 10000);
+}
+
+namespace {
+
+QObject* popup_model_of(QQuickItem* surface) {
+    return surface->property("popupModel").value<QObject*>();
+}
+
+QRectF scene_rect_of(QQuickItem* item) {
+    return item->mapRectToScene(QRectF(0, 0, item->width(), item->height()));
+}
+
+}  // namespace
+
+// B1, B2: PopupWebView.Coordinator.didReceive textSelected and
+// NativeReaderView.handleSelection: a selection inside the popup opens a child
+// on top, anchored at the selected text, while the parent keeps its document.
+void ReaderPresentationTest::a_word_in_a_popup_opens_a_child_on_top() {
+    auto settings = base_settings();
+    settings.popup_action_bar = true;
+    QVERIFY(apply_settings(settings));
+    open_lookup();
+    QTRY_COMPARE(popup_stack().size(), qsizetype(1));
+    QQuickItem* root = popup_stack().first();
+    QVERIFY(!root->property("child").toBool());
+    const QString root_html = popup_model_of(root)->property("html").toString();
+    QVERIFY(!root_html.isEmpty());
+
+    QRectF word;
+    QVERIFY2(click_popup_word(root, QStringLiteral("生徒"), &word),
+             "the popup document never showed the glossary word");
+    QTRY_COMPARE_WITH_TIMEOUT(popup_stack().size(), qsizetype(2), 10000);
+    QQuickItem* child = popup_stack().at(1);
+    QVERIFY(child->property("child").toBool());
+    QVERIFY(root->isVisible());
+    QCOMPARE(popup_model_of(root)->property("html").toString(), root_html);
+    QCOMPARE(popup_model_of(child)->property("matchedText").toString(), QStringLiteral("生徒"));
+    QVERIFY(popup_model_of(child) != popup_model_of(root));
+
+    // The child is anchored at the selected text mapped to page coordinates.
+    const QRectF anchor = child->property("selectionAnchor").toRectF();
+    QVERIFY2(qAbs(anchor.x() - word.x()) < 3 && qAbs(anchor.y() - word.y()) < 3 &&
+                 anchor.width() > 0 && anchor.height() > 0,
+             qPrintable(QStringLiteral("anchor %1,%2 %3x%4 for word %5,%6")
+                            .arg(anchor.x())
+                            .arg(anchor.y())
+                            .arg(anchor.width())
+                            .arg(anchor.height())
+                            .arg(word.x())
+                            .arg(word.y())));
+    const QRectF frame = scene_rect_of(child);
+    QVERIFY(frame.left() >= 0 && frame.top() >= 0 && frame.right() <= page_->width() &&
+            frame.bottom() <= page_->height());
+    QVERIFY(child->z() >= root->z());
+    // The child has its own action bar with its own Close.
+    QVERIFY(shown(item_named(child, QStringLiteral("lookupCloseButton"))));
+}
+
+// B3: a selection in a popup closes that popup's children first, so siblings
+// never stack, and a selection without a result adds no child.
+void ReaderPresentationTest::selecting_in_a_popup_closes_its_children_first() {
+    open_lookup();
+    QTRY_COMPARE(popup_stack().size(), qsizetype(1));
+    QQuickItem* root = popup_stack().first();
+    QVERIFY(click_popup_word(root, QStringLiteral("生徒")));
+    QTRY_COMPARE_WITH_TIMEOUT(popup_stack().size(), qsizetype(2), 10000);
+    QCOMPARE(popup_model_of(popup_stack().at(1))->property("matchedText").toString(),
+             QStringLiteral("生徒"));
+
+    QVERIFY(click_popup_word(root, QStringLiteral("場所")));
+    QTRY_COMPARE_WITH_TIMEOUT(
+        popup_model_of(popup_stack().last())->property("matchedText").toString(),
+        QStringLiteral("場所"), 10000);
+    QCOMPARE(popup_stack().size(), qsizetype(2));
+
+    // The English gloss has no Japanese scan: no child, and the old one goes.
+    QVERIFY(click_popup_word(root, QStringLiteral("school")));
+    QTRY_COMPARE_WITH_TIMEOUT(popup_stack().size(), qsizetype(1), 10000);
+    QVERIFY(root->isVisible());
+}
+
+// B4: PopupPresentationCoordinator.dismiss and NativeReaderView.closePopup:
+// closing a child reveals the parent and clears its selection highlight;
+// closing the root removes the whole stack.
+void ReaderPresentationTest::closing_a_child_reveals_the_parent() {
+    auto settings = base_settings();
+    settings.popup_action_bar = true;
+    QVERIFY(apply_settings(settings));
+    open_lookup();
+    QTRY_COMPARE(popup_stack().size(), qsizetype(1));
+    QQuickItem* root = popup_stack().first();
+    QVERIFY(click_popup_word(root, QStringLiteral("生徒")));
+    QTRY_COMPARE_WITH_TIMEOUT(popup_stack().size(), qsizetype(2), 10000);
+    QQuickItem* web = popup_web(root);
+    QCOMPARE(popup_js(web, QStringLiteral("window.hoshiSelection.selection !== null")).toString(),
+             QStringLiteral("true"));
+
+    click(item_named(popup_stack().at(1), QStringLiteral("lookupCloseButton")));
+    QTRY_COMPARE(popup_stack().size(), qsizetype(1));
+    QVERIFY(root->isVisible());
+    QTRY_COMPARE_WITH_TIMEOUT(
+        popup_js(web, QStringLiteral("window.hoshiSelection.selection === null")).toString(),
+        QStringLiteral("true"), 5000);
+
+    QVERIFY(click_popup_word(root, QStringLiteral("生徒")));
+    QTRY_COMPARE_WITH_TIMEOUT(popup_stack().size(), qsizetype(2), 10000);
+    click(item_named(root, QStringLiteral("lookupCloseButton")));
+    QTRY_COMPARE(popup_stack().size(), qsizetype(0));
+}
+
+// B2, D2: PopupView passes isVertical and isFullWidth false for a popup
+// selection; the root keeps the profile's flags.
+void ReaderPresentationTest::a_child_ignores_the_root_layout_flags() {
+    auto settings = base_settings();
+    settings.popup_full_width = true;
+    settings.vertical_writing = true;
+    QVERIFY(apply_settings(settings));
+    open_lookup();
+    QTRY_COMPARE(popup_stack().size(), qsizetype(1));
+    QQuickItem* root = popup_stack().first();
+    QVERIFY(root->property("fullWidth").toBool());
+    QVERIFY(root->property("vertical").toBool());
+    QVERIFY(click_popup_word(root, QStringLiteral("生徒")));
+    QTRY_COMPARE_WITH_TIMEOUT(popup_stack().size(), qsizetype(2), 10000);
+    QQuickItem* child = popup_stack().at(1);
+    QVERIFY(!child->property("fullWidth").toBool());
+    QVERIFY(!child->property("vertical").toBool());
+    QVERIFY(root->property("fullWidth").toBool());
+    QVERIFY(root->property("vertical").toBool());
+    QVERIFY(child->width() <= settings.popup_width + 1);
+    QVERIFY(child->width() < root->width());
+}
+
+// B5, B6, B7: PopupView.actionBar, historyBackButton, historyForwardButton and
+// popup.js navigate: the bar appears with history, back and forward follow
+// the counts at 0.3 and full opacity, and the buttons move the document.
+void ReaderPresentationTest::chevrons_follow_the_popup_history() {
+    open_lookup();
+    QTRY_COMPARE(popup_stack().size(), qsizetype(1));
+    QQuickItem* root = popup_stack().first();
+    QObject* model = popup_model_of(root);
+    QQuickItem* web = popup_web(root);
+    QVERIFY(!shown(item_named(root, QStringLiteral("lookupActionBar"))));
+    QVERIFY(!shown(item_named(root, QStringLiteral("lookupBackButton"))));
+
+    make_popup_history(root);
+    QTRY_COMPARE(model->property("backCount").toInt(), 1);
+    QQuickItem* back = item_named(root, QStringLiteral("lookupBackButton"));
+    QQuickItem* forward = item_named(root, QStringLiteral("lookupForwardButton"));
+    QVERIFY2(shown(item_named(root, QStringLiteral("lookupActionBar"))),
+             "history did not show the action bar");
+    QVERIFY(shown(back));
+    QVERIFY(shown(forward));
+    QCOMPARE(back->opacity(), 1.0);
+    QCOMPARE(forward->opacity(), 0.3);
+    QVERIFY(shown(item_named(root, QStringLiteral("lookupCloseButton"))));
+    // Back, forward, then Close, left to right.
+    QVERIFY(scene_rect_of(back).right() <= scene_rect_of(forward).left());
+    QVERIFY(scene_rect_of(forward).right() <=
+            scene_rect_of(item_named(root, QStringLiteral("lookupCloseButton"))).left());
+
+    // A disabled chevron does nothing.
+    click(forward);
+    QCOMPARE(model->property("forwardCount").toInt(), 0);
+
+    click(back);
+    QTRY_COMPARE(model->property("backCount").toInt(), 0);
+    QCOMPARE(model->property("forwardCount").toInt(), 1);
+    QCOMPARE(back->opacity(), 0.3);
+    QCOMPARE(forward->opacity(), 1.0);
+    QCOMPARE(
+        popup_js(web, QStringLiteral("backStack.length + ',' + forwardStack.length")).toString(),
+        QStringLiteral("0,1"));
+    click(back);
+    QCOMPARE(model->property("forwardCount").toInt(), 1);
+
+    click(forward);
+    QTRY_COMPARE(model->property("forwardCount").toInt(), 0);
+    QCOMPARE(model->property("backCount").toInt(), 1);
+    QCOMPARE(
+        popup_js(web, QStringLiteral("backStack.length + ',' + forwardStack.length")).toString(),
+        QStringLiteral("1,0"));
+
+    // A new root lookup resets the history and the bar goes with it.
+    open_lookup();
+    QTRY_COMPARE(popup_model_of(popup_stack().first())->property("backCount").toInt(), 0);
+    QTRY_VERIFY(!shown(item_named(popup_stack().first(), QStringLiteral("lookupActionBar"))));
+}
+
+// B8, B13: the chevrons stay whole inside the card, clear of Close and of the
+// Sasayaki controls, at the default and at the narrowest popup width.
+void ReaderPresentationTest::chevrons_stay_whole_beside_the_sasayaki_controls() {
+    auto settings = base_settings();
+    settings.popup_action_bar = true;
+    QVERIFY(apply_settings(settings));
+    SasayakiViewModel* player = nullptr;
+    load_matched_audio(player);
+    QVERIFY(player != nullptr);
+
+    for (const int width : {320, 100}) {
+        settings.popup_width = width;
+        QVERIFY(apply_settings(settings));
+        open_lookup();
+        QTRY_COMPARE(popup_stack().size(), qsizetype(1));
+        QQuickItem* surface = popup_stack().first();
+        make_popup_history(surface);
+        QTRY_VERIFY(popup_model_of(surface)->property("backCount").toInt() == 1);
+        QTest::qWait(100);
+        const QList<QQuickItem*> controls{
+            item_named(surface, QStringLiteral("lookupBackButton")),
+            item_named(surface, QStringLiteral("lookupForwardButton")),
+            item_named(surface, QStringLiteral("lookupCloseButton")),
+            item_named(surface, QStringLiteral("lookupSasayakiReplay")),
+            item_named(surface, QStringLiteral("lookupSasayakiPlayback")),
+            item_named(surface, QStringLiteral("lookupSasayakiJump"))};
+        for (QQuickItem* control : controls) {
+            QVERIFY2(shown(control), qPrintable(QString::number(width)));
+            const QRectF rect =
+                control->mapRectToItem(surface, QRectF(0, 0, control->width(), control->height()));
+            QVERIFY2(rect.width() > 0 && rect.left() >= 0 && rect.right() <= surface->width(),
+                     qPrintable(control->objectName() + QString::number(width)));
+            for (QQuickItem* other : controls) {
+                QVERIFY2(other == control ||
+                             !scene_rect_of(control).intersects(scene_rect_of(other)),
+                         qPrintable(control->objectName() + QStringLiteral(" overlaps ") +
+                                    other->objectName() + QString::number(width)));
+            }
+        }
+        // Each chevron click reaches the chevron, not a neighbour.
+        click(controls.at(0));
+        QTRY_COMPARE(popup_model_of(surface)->property("forwardCount").toInt(), 1);
+        QVERIFY(!player->playing());
+        click(controls.at(2));
+        QTRY_COMPARE(popup_stack().size(), qsizetype(0));
+    }
+}
+
+// B1, B4, D5: the child shows no Sasayaki controls and records no pause of its
+// own; closing it never resumes playback, closing the root resumes the pause
+// the root recorded.
+void ReaderPresentationTest::a_child_closes_without_resuming_sasayaki() {
+    auto settings = base_settings();
+    settings.popup_action_bar = true;
+    QVERIFY(apply_settings(settings));
+    SasayakiViewModel* player = nullptr;
+    load_matched_audio(player);
+    QVERIFY(player != nullptr);
+    player->togglePlayback();
+    QTRY_VERIFY_WITH_TIMEOUT(player->playing(), 10000);
+
+    open_lookup();
+    QTRY_COMPARE(popup_stack().size(), qsizetype(1));
+    QQuickItem* root = popup_stack().first();
+    QTRY_VERIFY_WITH_TIMEOUT(!player->playing(), 10000);
+    QVERIFY(shown(item_named(root, QStringLiteral("lookupSasayakiControls"))));
+
+    QVERIFY(click_popup_word(root, QStringLiteral("生徒")));
+    QTRY_COMPARE_WITH_TIMEOUT(popup_stack().size(), qsizetype(2), 10000);
+    QQuickItem* child = popup_stack().at(1);
+    QVERIFY(!shown(item_named(child, QStringLiteral("lookupSasayakiControls"))));
+    QVERIFY(!child->property("hasPopupCue").toBool());
+    QVERIFY(!player->playing());
+
+    click(item_named(child, QStringLiteral("lookupCloseButton")));
+    QTRY_COMPARE(popup_stack().size(), qsizetype(1));
+    QTest::qWait(300);
+    QVERIFY2(!player->playing(), "closing a child resumed Sasayaki");
+
+    click(item_named(root, QStringLiteral("lookupCloseButton")));
+    QTRY_COMPARE(popup_stack().size(), qsizetype(0));
+    QTRY_VERIFY_WITH_TIMEOUT(player->playing(), 10000);
+}
+
+// B3: a tap inside a popup that hits no word closes that popup's children and
+// keeps the popup; a tap outside every popup closes the stack.
+void ReaderPresentationTest::outside_taps_close_children_then_the_stack() {
+    open_lookup();
+    QTRY_COMPARE(popup_stack().size(), qsizetype(1));
+    QQuickItem* root = popup_stack().first();
+    QVERIFY(click_popup_word(root, QStringLiteral("生徒")));
+    QTRY_COMPARE_WITH_TIMEOUT(popup_stack().size(), qsizetype(2), 10000);
+
+    // The entry heading is no lookup target: HandleTapInsidePopup.
+    QRectF heading;
+    QVERIFY(QTest::qWaitFor(
+        [&] {
+            return popup_word_rect(root, QStringLiteral(".entry"), QStringLiteral("学"), &heading);
+        },
+        10000));
+    click_at(heading.center());
+    QTRY_COMPARE_WITH_TIMEOUT(popup_stack().size(), qsizetype(1), 10000);
+    QVERIFY(root->isVisible());
+
+    QVERIFY(click_popup_word(root, QStringLiteral("生徒")));
+    QTRY_COMPARE_WITH_TIMEOUT(popup_stack().size(), qsizetype(2), 10000);
+    send(*reader_, QStringLiteral("tapOutside"), {{"token", revision(*reader_)}});
+    QTRY_COMPARE(popup_stack().size(), qsizetype(0));
 }
 
 int main(int argc, char* argv[]) {

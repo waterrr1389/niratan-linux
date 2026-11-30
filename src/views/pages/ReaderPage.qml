@@ -72,7 +72,7 @@ Item {
     function lookupHasFocus(): bool {
         let item = page.Window.activeFocusItem
         while (item) {
-            if (item === lookupSurface)
+            if (item.objectName === "readerLookupSurface")
                 return true
             item = item.parent
         }
@@ -100,6 +100,7 @@ Item {
     }
 
     function dismissLookup(resumePausedPlayback) {
+        popupStack.closeAbove(-1)
         lookupSurface.dismiss(resumePausedPlayback !== false)
         lookupModel.clear()
         web.runJavaScript("window.hoshiSelection?.clearSelection()")
@@ -360,6 +361,7 @@ Item {
             sasayaki.prepareTransition()
         }
         function onLookupRequested(text, sentence, anchor) {
+            popupStack.closeAbove(-1)
             lookupSurface.selectionAnchor = anchor
             lookupSurface.captureCue()
             mining.setContext(sentence, ReaderViewModel.documentTitle, ReaderViewModel.coverUrl, ReaderViewModel.coverPath)
@@ -372,6 +374,7 @@ Item {
                 page.focusMode = !page.focusMode
         }
         function onChapterUrlChanged() {
+            popupStack.closeAbove(-1)
             lookupModel.clear()
         }
         function onInternalLinkJumpRequested(fragment) {
@@ -388,6 +391,8 @@ Item {
         onHtmlChanged: {
             if (hasResults)
                 lookupSurface.showResults(html)
+            else
+                lookupSurface.clearResults()
         }
     }
 
@@ -397,8 +402,8 @@ Item {
     }
 
     AnkiMiningToast {
-        status: mining.toastStatus
-        message: mining.toastMessage
+        status: popupStack.toastMining.toastStatus
+        message: popupStack.toastMining.toastMessage
     }
 
     SasayakiViewModel {
@@ -530,6 +535,21 @@ Item {
         z: 1
         visible: ReaderViewModel.hasBook && lookupModel.hasResults
         onDismissRequested: resume => page.dismissLookup(resume)
+        onChildLookupRequested: (text, sentence, anchor) => popupStack.open(-1, text, sentence, anchor)
+        onTapped: {
+            if (popupStack.closeAbove(-1))
+                lookupSurface.clearDocumentSelection()
+        }
+        onCommandIssued: popupStack.toastMining = mining
+    }
+
+    // PopupPresentationCoordinator.present on top of the root popup.
+    ReaderPopupStack {
+        id: popupStack
+        anchors.fill: parent
+        z: 2
+        rootMining: mining
+        rootSurface: lookupSurface
     }
 
     ColumnLayout {

@@ -118,6 +118,9 @@ class ReaderSettingsWatch {
    public:
     ReaderSettingsWatch(std::filesystem::path root, std::function<void()> changed);
     std::optional<profiles::ReaderProfileSettings> read();
+    // Follows a data root that moved since construction; the next read() starts
+    // from the new root's profile.
+    void rebase(std::filesystem::path root);
     std::string content_language = "ja";
     profiles::DictionaryProfileSettings lookup_settings = profiles::default_dictionary_settings();
 

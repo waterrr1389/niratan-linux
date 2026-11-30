@@ -144,8 +144,11 @@ void MiningViewModel::setVideoContext(const QVariant& video) {
     context.path = map.value("path").toString();
     context.title = map.value("title").toString();
     context.audio_stream_index = map.value("audioStreamIndex", -1).toInt();
-    context.selection.sentence = map.value("cueText").toString();
-    context.selection.cue_text = context.selection.sentence;
+    context.selection.cue_text = map.value("cueText").toString();
+    // A popup selection inside the lookup supplies its own sentence; the cue
+    // text stays the {video-subtitle} value.
+    context.selection.sentence =
+        map.contains("sentence") ? map.value("sentence").toString() : context.selection.cue_text;
     context.selection.cue_start = map.value("cueStart").toDouble();
     context.selection.cue_end = map.value("cueEnd").toDouble();
     if (map.contains("previousCueText")) {

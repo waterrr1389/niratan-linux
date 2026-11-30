@@ -41,17 +41,33 @@
 // the last lookup. An invalid live edit retains the last good settings for
 // the same profile; a missing file or an invalid initial file uses defaults.
 //
-// popup.js answers its own inline lookups through four further commands
+// popup.js answers its own inline lookups through three further commands
 // (PopupWebView.Coordinator.userContentController and
 // DictionarySearchView.onRedirect/onQueryTextSelected): lookupRedirect,
-// queryTextSelected, getEntries and textSelected. The first three run the same
-// lookup pipeline and replace the stored entry maps while leaving the
-// document, the matched text and the last query alone, because the script
-// renders the returned entries in place and fetches them with getEntries.
-// textSelected runs a normal lookup instead: the port has no child popups, so
-// the popup document is replaced. matchedCharacterCount is the Unicode scalar
-// count of the first entry's matched text (Swift's matchedText.count, which
-// counts grapheme clusters).
+// queryTextSelected and getEntries. They run the same lookup pipeline and
+// replace the stored entry maps while leaving the document, the matched text
+// and the last query alone, because the script renders the returned entries
+// in place and fetches them with getEntries. matchedCharacterCount is the
+// Unicode scalar count of the first entry's matched text (Swift's
+// matchedText.count, which counts grapheme clusters).
+//
+// A text selection inside a popup's document (PopupWebView.Coordinator
+// textSelected) is not a model command: the surface hosting the document
+// turns it into a child popup with its own DictionaryPopupModel, and the model
+// the selection came from keeps its document (PopupPresentationCoordinator.
+// present on top of the stack).
+//
+// History (PopupView.backCount/forwardCount, popup.js backStack/forwardStack):
+// the counts mirror the script's stacks. A lookupRedirect that returns entries
+// adds one back step and clears forward; one that returns none changes nothing,
+// as the script then does not redirect either. navigateBack moves one step and
+// adds one forward step, navigateForward the reverse, and both do nothing when
+// their count is zero. Each emits navigationRequested(forward) so the surface
+// runs window.navigateBack() or window.navigateForward() in its document. A
+// root lookup and clear reset both counts; queryTextSelected leaves them
+// alone, because only lookupRedirect is wired in a popup
+// (NativeDictionaryPopupView passes no onQueryTextSelected), and the
+// dictionary page's own document, which has no chevrons, never reads them.
 //
 // Features/Popup/WordAudioPlayer.swift (play) replaces the current clip with
 // the resolved URL. The web script resolves the configured sources; the
@@ -88,6 +104,10 @@ class DictionaryPopupModel : public QObject {
     Q_PROPERTY(QString matchedText READ matched_text NOTIFY htmlChanged)
     Q_PROPERTY(bool hasResults READ has_results NOTIFY htmlChanged)
     Q_PROPERTY(int searchTextSize READ search_text_size NOTIFY searchTextSizeChanged)
+    Q_PROPERTY(int backCount READ back_count NOTIFY historyChanged)
+    Q_PROPERTY(int forwardCount READ forward_count NOTIFY historyChanged)
+    Q_PROPERTY(bool canGoBack READ can_go_back NOTIFY historyChanged)
+    Q_PROPERTY(bool canGoForward READ can_go_forward NOTIFY historyChanged)
     Q_PROPERTY(bool page READ page WRITE setPage NOTIFY pageChanged)
     Q_PROPERTY(bool dark READ dark WRITE setDark NOTIFY themeChanged)
     Q_PROPERTY(QColor background READ background WRITE setBackground NOTIFY themeChanged)
@@ -105,6 +125,10 @@ class DictionaryPopupModel : public QObject {
     bool has_results() const;
     // The profile's resolved searchTextSize, 26 when absent.
     int search_text_size() const;
+    int back_count() const;
+    int forward_count() const;
+    bool can_go_back() const;
+    bool can_go_forward() const;
     // Whether this is the dictionary page's host, which shows the query heading.
     bool page() const;
     void setPage(bool page);
@@ -127,9 +151,12 @@ class DictionaryPopupModel : public QObject {
     Q_INVOKABLE int lookupRedirect(const QString& query);
     Q_INVOKABLE QVariantMap queryTextSelected(const QString& text);
     Q_INVOKABLE QVariantList getEntries(int start, int count);
-    Q_INVOKABLE int textSelected(const QString& text);
+    Q_INVOKABLE void navigateBack();
+    Q_INVOKABLE void navigateForward();
 
    signals:
+    void historyChanged();
+    void navigationRequested(bool forward);
     void htmlChanged();
     void errorChanged();
     void audioErrorChanged();

@@ -8,15 +8,23 @@
 // NativeMac/NativeReaderView.swift (handleSelection's cue and auto-pause,
 // closePopup(resumePausedPlayback:)).
 //
+// Nested popups follow PopupPresentationCoordinator and PopupWebView.
+// Coordinator.didReceive: a selection inside the popup's document emits
+// childLookupRequested with the selected text, its sentence and the rectangle
+// mapped to the surface's parent; the host page owns the stack, creates the
+// child and closes the popup's earlier children first. The action bar holds
+// back and forward chevrons before Close (PopupView.actionBar), enabled by the
+// popup model's history counts, and a tap inside the document that hits no
+// word emits tapped (PopupView.onTapOutside). A child has no Sasayaki cue and
+// never pauses or resumes playback.
+//
 // Deliberate Linux differences: the card is the solid PLAN.md surface in both
 // popupDisableTransparency states (the setting keeps its stored value but the
-// popup is never translucent), the action bar draws no back/forward chevrons
-// because the port keeps no nested-popup history (the popup shows only the
-// close control), and the Sasayaki jump control draws forward.fill because
-// the Phosphor set bundled here has no forward.frame glyph. The Sasayaki row
-// keeps clear of Close instead of overlapping it. There is no swipe to
-// dismiss: the Mac's swipeDismissJs is empty, so the gesture does nothing
-// there either.
+// popup is never translucent), and the Sasayaki jump control draws forward.fill
+// because the Phosphor set bundled here has no forward.frame glyph. The
+// Sasayaki row keeps clear of the chevrons and Close instead of overlapping
+// them. There is no swipe to dismiss: the Mac's swipeDismissJs is empty, so
+// the gesture does nothing there either.
 
 pragma ComponentBehavior: Bound
 
@@ -40,18 +48,29 @@ Rectangle {
 
     required property DictionaryPopupModel popupModel
     required property MiningViewModel miningModel
-    required property SasayakiViewModel player
+    // Absent on the dictionary page, which has no audiobook.
+    property SasayakiViewModel player: null
+    // A child popup: no cue, no pause, laid out without the root's flags.
+    property bool child: false
+    // PopupView shows the bar for history; NativeDictionaryPopupView does not.
+    property bool historyShowsActionBar: true
     property rect selectionAnchor
     // The cue captured at selection time and the pause this lookup recorded
     // (NativeReaderPopup.sasayakiCue and NativeReaderModel.wasPaused).
     property var popupCue: ({})
     property bool wasPaused: false
     readonly property bool hasPopupCue: visible && popupCue.id !== undefined
-    // PopupView.popupContent's showsActionBar; the port has no history.
+    // PopupView.popupContent's showsActionBar.
     readonly property bool showsActionBar: ReaderViewModel.popupActionBar
-    readonly property bool showsSasayakiControls: hasPopupCue && player.hasAudio
+        || (historyShowsActionBar && (popupModel.canGoBack || popupModel.canGoForward))
+    readonly property bool showsSasayakiControls: hasPopupCue && player !== null && player.hasAudio
     readonly property bool showsControls: showsActionBar || showsSasayakiControls
+    readonly property bool cuePlaying: player !== null && (player.playing || wasPaused)
     signal dismissRequested(bool resumePausedPlayback)
+    signal childLookupRequested(string text, string sentence, rect anchor)
+    signal tapped()
+    // A mining command of this popup ran, so the page toast follows it.
+    signal commandIssued()
 
     // PopupModels.swift: PopupLayout positions the surface in reader coordinates.
     readonly property int gap: 4
@@ -64,14 +83,14 @@ Rectangle {
     readonly property real belowSpace: parent.height - anchorBottom - gap
     readonly property bool placeRight: rightSpace >= leftSpace || rightSpace >= ReaderViewModel.popupWidth
     readonly property bool placeBelow: belowSpace >= aboveSpace || belowSpace >= ReaderViewModel.popupHeight
-    readonly property bool fullWidth: ReaderViewModel.popupFullWidth
-    readonly property bool vertical: ReaderViewModel.verticalWriting
+    property bool fullWidth: ReaderViewModel.popupFullWidth
+    property bool vertical: ReaderViewModel.verticalWriting
     readonly property real insetWidth: parent.width - 2 * borderInset
     readonly property real insetHeight: parent.height - 2 * borderInset
 
     function showResults(html: string): void {
         // NativeReaderView.handleSelection pauses only once results exist.
-        if (player.playing)
+        if (!child && player !== null && player.playing)
             wasPaused = player.pauseForLookup()
         results.loadingPopupDocument = true
         results.url = PopupDocuments.publish(results, html)
@@ -90,8 +109,20 @@ Rectangle {
     function dismiss(resumePausedPlayback: bool): void {
         const recorded = wasPaused
         wasPaused = false
-        if (resumePausedPlayback)
+        if (resumePausedPlayback && player !== null)
             player.resumeAfterLookup(recorded)
+    }
+
+    // A closed popup keeps no document, so a reopened one never shows or
+    // answers for its previous lookup while the new document loads.
+    function clearResults(): void {
+        results.loadingPopupDocument = false
+        results.url = "about:blank"
+    }
+
+    // PopupWebView: the document forgets its selection when a child closes.
+    function clearDocumentSelection(): void {
+        results.runJavaScript("window.hoshiSelection?.clearSelection()")
     }
 
     // The header control clears the remembered pause before toggling.
@@ -147,6 +178,13 @@ Rectangle {
     }
 
     Connections {
+        target: surface.popupModel
+        function onNavigationRequested(forward) {
+            results.runJavaScript(forward ? "window.navigateForward()" : "window.navigateBack()")
+        }
+    }
+
+    Connections {
         target: surface.player
         function onCueAudioReady(data) {
             surface.miningModel.sasayakiAudioReady(data)
@@ -172,24 +210,27 @@ Rectangle {
             // PopupView.mineEntry: the selection's cue goes with the mine, and
             // an empty id means this lookup has no cue audio.
             surface.miningModel.setSasayakiCue(surface.popupCue.id !== undefined ? surface.popupCue.id : "")
+            surface.commandIssued()
             surface.miningModel.mineEntry(requestId, content)
         }
 
         function duplicateCheck(requestId: int, word: var): void {
             results.lastMiningRequest = Math.max(results.lastMiningRequest, requestId)
+            surface.commandIssued()
             surface.miningModel.duplicateCheck(requestId, word)
         }
 
         function openAnkiNote(noteIds: var): void {
+            surface.commandIssued()
             surface.miningModel.openAnkiNote(noteIds)
         }
 
         function miningFeedback(result: var): void {
+            surface.commandIssued()
             surface.miningModel.miningFeedback(result)
         }
 
-        // PopupWebView.Coordinator's inline lookup handlers; textSelected
-        // replaces the document through popupModel.htmlChanged.
+        // PopupWebView.Coordinator's inline lookup handlers.
         function getEntries(requestId: int, data: var): void {
             dictionaryBridge.replyReady(requestId,
                                         surface.popupModel.getEntries(data.start, data.count))
@@ -204,8 +245,17 @@ Rectangle {
                                         surface.popupModel.queryTextSelected(String(data.text)))
         }
 
+        // PopupWebView.Coordinator.didReceive: the rectangle is in this
+        // document; the child is anchored at it in the host's coordinates.
         function textSelected(data: var): void {
-            surface.popupModel.textSelected(String(data.text))
+            const rect = data.rect
+            const origin = results.mapToItem(surface.parent, rect.x, rect.y)
+            surface.childLookupRequested(String(data.text), String(data.sentence),
+                                         Qt.rect(origin.x, origin.y, rect.width, rect.height))
+        }
+
+        function popupTapped(): void {
+            surface.tapped()
         }
     }
 
@@ -227,7 +277,7 @@ Rectangle {
 
     // PopupView.actionBar and sasayakiControls(for:includesActionBar:): one
     // row above the results; the Sasayaki controls replace the bar and share
-    // its row with Close when the action bar is on.
+    // its row with the chevrons and Close when the action bar is on.
     Item {
         id: controlsRow
 
@@ -246,18 +296,51 @@ Rectangle {
         // a popup too narrow even for that, every control narrows so all of
         // them stay whole and none overlaps another.
         readonly property int controlCount: (surface.showsSasayakiControls ? 3 : 0)
-                                            + (surface.showsActionBar ? 1 : 0)
+                                            + (surface.showsActionBar ? 3 : 0)
         readonly property real closeInset: surface.showsActionBar ? Theme.lookupCloseInset : 0
+        // One device-independent pixel stays free beside the Sasayaki row so
+        // rounding never lets neighbouring hit areas overlap.
         readonly property real controlWidth:
             Math.min(Theme.lookupControlWidth,
-                     Math.max(0, (width - closeInset) / Math.max(1, controlCount)))
+                     Math.max(0, (width - closeInset - 2) / Math.max(1, controlCount)))
         readonly property real closeReserve: surface.showsActionBar ? controlWidth + closeInset : 0
+        // Back and forward sit at the leading edge, Close at the trailing one.
+        readonly property real chevronReserve: surface.showsActionBar ? 2 * controlWidth : 0
+        readonly property real middleWidth: width - chevronReserve - closeReserve
 
         Item {
             id: actionBar
             objectName: "lookupActionBar"
             anchors.fill: parent
             visible: surface.showsActionBar
+
+            LookupControl {
+                id: backButton
+                objectName: "lookupBackButton"
+                width: controlsRow.controlWidth
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                active: surface.popupModel.canGoBack
+                Accessible.role: Accessible.Button
+                Accessible.name: qsTr("Back")
+                Accessible.onPressAction: surface.popupModel.navigateBack()
+                symbol: "chevron.left"
+                onActivated: surface.popupModel.navigateBack()
+            }
+
+            LookupControl {
+                id: forwardButton
+                objectName: "lookupForwardButton"
+                width: controlsRow.controlWidth
+                anchors.left: backButton.right
+                anchors.verticalCenter: parent.verticalCenter
+                active: surface.popupModel.canGoForward
+                Accessible.role: Accessible.Button
+                Accessible.name: qsTr("Forward")
+                Accessible.onPressAction: surface.popupModel.navigateForward()
+                symbol: "chevron.right"
+                onActivated: surface.popupModel.navigateForward()
+            }
 
             LookupControl {
                 id: closeButton
@@ -282,10 +365,9 @@ Rectangle {
 
             Row {
                 anchors.verticalCenter: parent.verticalCenter
-                x: Math.max(0, Math.min((controlsRow.width - width) / 2,
-                                        controlsRow.width - controlsRow.closeReserve - width))
+                x: controlsRow.chevronReserve + Math.max(0, (controlsRow.middleWidth - width) / 2)
                 spacing: Math.max(0, Math.min(Theme.lookupControlSpacing,
-                                              (controlsRow.width - 2 * controlsRow.closeReserve
+                                              (controlsRow.middleWidth
                                                - 3 * controlsRow.controlWidth) / 2))
 
                 LookupControl {
@@ -302,11 +384,10 @@ Rectangle {
                     objectName: "lookupSasayakiPlayback"
                     width: controlsRow.controlWidth
                     Accessible.role: Accessible.Button
-                    Accessible.name: surface.player.playing || surface.wasPaused
+                    Accessible.name: surface.cuePlaying
                                      ? qsTr("Pause Sasayaki") : qsTr("Play Sasayaki")
                     Accessible.onPressAction: surface.toggleCuePlayback()
-                    symbol: surface.player.playing || surface.wasPaused
-                              ? "pause.fill" : "play.fill"
+                    symbol: surface.cuePlaying ? "pause.fill" : "play.fill"
                     onActivated: surface.toggleCuePlayback()
                 }
 
@@ -321,6 +402,10 @@ Rectangle {
                 }
             }
         }
+    }
+
+    // A tap on the card's own chrome never reaches the page under it.
+    TapHandler {
     }
 
     Rectangle {
@@ -374,28 +459,5 @@ Rectangle {
     AudioSourceMenu {
         popupModel: surface.popupModel
         webView: results
-    }
-
-    // One lookup control: a 52x32 hit area with a secondary 16 pt glyph.
-    component LookupControl: Item {
-        id: control
-
-        property string symbol
-
-        signal activated()
-
-        width: Theme.lookupControlWidth
-        height: Theme.lookupControlHeight
-
-        Icon {
-            anchors.centerIn: parent
-            name: control.symbol
-            size: Theme.lookupControlGlyph
-            color: Theme.textSecondary
-        }
-
-        TapHandler {
-            onTapped: control.activated()
-        }
     }
 }

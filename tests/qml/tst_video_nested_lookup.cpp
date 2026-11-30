@@ -1,0 +1,526 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Nested lookups in the video window, following Features/Video/
+// VideoPlayerScreen.swift (popupView: onTextSelected closes children and
+// presents a child; isVertical and isFullWidth false), Features/Video/
+// VideoLookupCoordinator.swift (present, dismiss, closeAll,
+// shouldResumePlayback), Features/Popup/PopupPresentationCoordinator.swift
+// (closeChildren, dismiss) and Features/Popup/PopupView.swift (actionBar,
+// historyBackButton, historyForwardButton).
+//
+// The real VideoWindow gets a subtitle cue; real mouse events click the cue
+// and then a word inside the popup's own document. The popups are the
+// videoLookupSurface items; a child reports child == true. Each popup's action
+// bar holds lookupBackButton, lookupForwardButton and lookupCloseButton.
+
+#include "models/profiles/reader_settings.h"
+#include "services/anki/anki_config.h"
+#include "services/dictionary/dictionary_store.h"
+#include "services/profiles/profile_repository.h"
+#include "services/settings/settings_store.h"
+#include "services/storage/app_paths.h"
+
+#include "../dictionary/yomitan_fixture.h"
+#include "anki_stub.h"
+#include "data_root.h"
+
+#include <QDir>
+#include <QFile>
+#include <QGuiApplication>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QQmlApplicationEngine>
+#include <QQuickItem>
+#include <QQuickStyle>
+#include <QQuickWindow>
+#include <QSignalSpy>
+#include <QTest>
+#include <QUrl>
+#include <QtWebEngineQuick/QtWebEngineQuick>
+
+#include <clocale>
+#include <filesystem>
+#include <memory>
+
+using niratan::test::AnkiStub;
+
+class VideoNestedLookupTest : public QObject {
+    Q_OBJECT
+
+   private slots:
+    void a_word_in_a_video_popup_opens_a_child();
+    void a_child_closes_without_resuming_playback();
+    void a_tap_inside_a_video_popup_closes_its_children();
+    void a_child_mine_uses_the_video_context_and_its_own_sentence();
+    void video_popup_chevrons_follow_the_history();
+
+   private:
+    bool open_window(bool action_bar);
+    QList<QQuickItem*> stack() const;
+    QQuickItem* find_named(QQuickItem* root, const QString& name) const;
+    QString page_value(QQuickItem* surface, const QString& expression);
+    bool click_popup_word(QQuickItem* surface, const QString& text, QRectF* rect = nullptr,
+                          bool glossary = true);
+    bool configure_anki(AnkiStub& stub, const QStringList& fields,
+                        const QList<QPair<QString, QString>>& mappings);
+    void click_scene(QPointF point);
+    bool open_root();
+
+    std::unique_ptr<niratan::test::TempDataRoot> root_;
+    std::unique_ptr<QQmlApplicationEngine> engine_;
+    QQuickWindow* window_ = nullptr;
+    QObject* lookup_ = nullptr;
+    QQuickItem* subtitle_row_ = nullptr;
+    int token_ = 0;
+};
+
+namespace {
+
+QQuickItem* find_type(QQuickItem* item, QLatin1StringView type) {
+    if (QLatin1StringView(item->metaObject()->className()).startsWith(type)) {
+        return item;
+    }
+    for (QQuickItem* child : item->childItems()) {
+        if (QQuickItem* found = find_type(child, type)) {
+            return found;
+        }
+    }
+    return nullptr;
+}
+
+QQuickItem* web_view_in(QQuickItem* item) {
+    for (QQuickItem* child : item->childItems()) {
+        if (child->inherits("QQuickWebEngineView")) {
+            return child;
+        }
+    }
+    return nullptr;
+}
+
+QObject* popup_model_of(QQuickItem* surface) {
+    return surface->property("popupModel").value<QObject*>();
+}
+
+QRectF scene_rect_of(QQuickItem* item) {
+    return item->mapRectToScene(QRectF(0, 0, item->width(), item->height()));
+}
+
+bool shown(QQuickItem* item) {
+    for (QQuickItem* current = item; current != nullptr; current = current->parentItem()) {
+        if (!current->isVisible() || current->opacity() <= 0.0) {
+            return false;
+        }
+    }
+    return item != nullptr && item->width() > 0 && item->height() > 0;
+}
+
+// 星 shows a glossary naming 空, which has an entry of its own.
+bool import_dictionary(const QString& folder) {
+    const auto zip = std::filesystem::path(folder.toStdString()) / "dictionary.zip";
+    niratan::test::write_stored_zip(
+        zip,
+        {{QStringLiteral("index.json"), niratan::test::minimal_index(QStringLiteral("Probe"))},
+         {QStringLiteral("term_bank_1.json"),
+          QByteArray(R"([["星","ほし","","n",0,["star","空の星座"],1,""],)"
+                     R"(["空","そら","","n",0,["sky"],2,""],)"
+                     R"(["座","ざ","","n",0,["seat"],3,""]])")}});
+    return niratan::dictionary::DictionaryStore(niratan::storage::dictionaries_root())
+        .import_zip(zip)
+        .ok;
+}
+
+}  // namespace
+
+bool VideoNestedLookupTest::open_window(bool action_bar) {
+    // The previous root restores the environment when it dies, so it goes first.
+    root_.reset();
+    root_ = std::make_unique<niratan::test::TempDataRoot>();
+    if (!root_->isValid() || !import_dictionary(root_->path())) {
+        return false;
+    }
+    auto store = niratan::settings::SettingsStore::create();
+    if (!store) {
+        return false;
+    }
+    auto settings = niratan::profiles::default_reader_settings();
+    settings.popup_action_bar = action_bar;
+    if (store->save_active_reader(settings) != niratan::settings::StoreError::none) {
+        return false;
+    }
+    const QString video = QDir(root_->path()).filePath(QStringLiteral("Alpha.mkv"));
+    QFile file(video);
+    if (!file.open(QIODevice::WriteOnly)) {
+        return false;
+    }
+    file.write("x");
+    file.close();
+
+    engine_ = std::make_unique<QQmlApplicationEngine>();
+    engine_->load(QUrl(QStringLiteral("qrc:/qt/qml/Niratan/src/views/shell/VideoWindow.qml")));
+    if (engine_->rootObjects().isEmpty()) {
+        return false;
+    }
+    window_ = qobject_cast<QQuickWindow*>(engine_->rootObjects().constFirst());
+    if (window_ == nullptr ||
+        !QMetaObject::invokeMethod(
+            window_, "openVideo", Q_ARG(QVariant, QVariant(QUrl::fromLocalFile(video))),
+            Q_ARG(QVariant, QVariant(QUrl())), Q_ARG(QVariant, QVariant(false))) ||
+        !QTest::qWaitForWindowExposed(window_)) {
+        return false;
+    }
+    QQuickItem* mpv = find_type(window_->contentItem(), QLatin1StringView("MpvItem"));
+    lookup_ = nullptr;
+    for (QObject* object : window_->findChildren<QObject*>()) {
+        if (object->inherits("niratan::viewmodels::PlayerLookupViewModel")) {
+            lookup_ = object;
+        }
+    }
+    if (mpv == nullptr || lookup_ == nullptr) {
+        return false;
+    }
+    const QUrl subtitle =
+        QUrl::fromLocalFile(QDir(root_->path()).filePath(QStringLiteral("a.srt")));
+    return QMetaObject::invokeMethod(
+               mpv, "subtitleDocumentChanged", Q_ARG(QUrl, subtitle),
+               Q_ARG(QByteArray, QByteArray("1\n00:00:00,000 --> 00:00:10,000\n星を見る\n")),
+               Q_ARG(bool, true)) &&
+        QMetaObject::invokeMethod(lookup_, "updatePlayback", Q_ARG(double, 1.0),
+                                  Q_ARG(double, 0.0));
+}
+
+QList<QQuickItem*> VideoNestedLookupTest::stack() const {
+    QList<QQuickItem*> found;
+    const auto collect = [&](auto&& self, QQuickItem* item) -> void {
+        if (item->objectName() == QStringLiteral("videoLookupSurface") && shown(item)) {
+            found.append(item);
+        }
+        for (QQuickItem* child : item->childItems()) {
+            self(self, child);
+        }
+    };
+    collect(collect, window_->contentItem());
+    return found;
+}
+
+QQuickItem* VideoNestedLookupTest::find_named(QQuickItem* root, const QString& name) const {
+    if (root->objectName() == name) {
+        return root;
+    }
+    for (QQuickItem* child : root->childItems()) {
+        if (QQuickItem* found = find_named(child, name)) {
+            return found;
+        }
+    }
+    return nullptr;
+}
+
+// The page answers through its title: a callback-free read of a popup document.
+QString VideoNestedLookupTest::page_value(QQuickItem* surface, const QString& expression) {
+    QQuickItem* view = web_view_in(surface);
+    if (view == nullptr) {
+        return {};
+    }
+    const QString token = QStringLiteral("t%1|").arg(++token_);
+    QMetaObject::invokeMethod(
+        view, "runJavaScript",
+        Q_ARG(QString, QStringLiteral("document.title = '%1' + (%2)").arg(token, expression)));
+    QString value;
+    const bool answered = QTest::qWaitFor(
+        [&] {
+            const QString title = view->property("title").toString();
+            if (!title.startsWith(token)) {
+                return false;
+            }
+            value = title.mid(token.size());
+            return true;
+        },
+        3000);
+    return answered ? value : QString();
+}
+
+void VideoNestedLookupTest::click_scene(QPointF point) {
+    QTest::mouseClick(window_, Qt::LeftButton, Qt::NoModifier, point.toPoint());
+    QTest::qWait(30);
+}
+
+bool VideoNestedLookupTest::click_popup_word(QQuickItem* surface, const QString& text, QRectF* rect,
+                                             bool glossary) {
+    QQuickItem* view = web_view_in(surface);
+    if (view == nullptr) {
+        return false;
+    }
+    const QString quoted =
+        QString::fromUtf8(QJsonDocument(QJsonArray{text}).toJson(QJsonDocument::Compact))
+            .mid(1)
+            .chopped(1);
+    const QString script =
+        QStringLiteral(R"JS((function() {
+        if (typeof window.webkit?.messageHandlers?.textSelected !== 'object') return '';
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        let node;
+        while ((node = walker.nextNode())) {
+            const at = node.textContent.indexOf(%1);
+            if (at < 0 || !(%2)) continue;
+            const range = document.createRange();
+            range.setStart(node, at);
+            range.setEnd(node, at + 1);
+            const box = range.getBoundingClientRect();
+            return JSON.stringify([box.x, box.y, box.width, box.height]);
+        }
+        return '';
+    })())JS")
+            .arg(quoted,
+                 glossary ? QStringLiteral("node.parentElement.closest('.glossary-content')")
+                          : QStringLiteral("node.parentElement.closest('.entry') && "
+                                           "!node.parentElement.closest('.glossary-content')"));
+    QJsonArray box;
+    const bool found = QTest::qWaitFor(
+        [&] {
+            box = QJsonDocument::fromJson(page_value(surface, script).toUtf8()).array();
+            return box.size() == 4;
+        },
+        10000);
+    if (!found) {
+        return false;
+    }
+    const QPointF origin = view->mapToScene(QPointF(box.at(0).toDouble(), box.at(1).toDouble()));
+    const QRectF word(origin, QSizeF(box.at(2).toDouble(), box.at(3).toDouble()));
+    if (rect != nullptr) {
+        *rect = word;
+    }
+    click_scene(word.center());
+    return true;
+}
+
+// A click on the first cue character opens the root popup.
+bool VideoNestedLookupTest::open_root() {
+    QQuickItem* row = nullptr;
+    if (!QTest::qWaitFor(
+            [&] {
+                row = find_type(window_->contentItem(), QLatin1StringView("VideoSubtitleText"));
+                return row != nullptr && row->isVisible() && row->height() > 0;
+            },
+            10000)) {
+        return false;
+    }
+    QVariant rect;
+    if (!QMetaObject::invokeMethod(row, "characterRect", Q_RETURN_ARG(QVariant, rect),
+                                   Q_ARG(QVariant, 0))) {
+        return false;
+    }
+    click_scene(row->mapToScene(rect.toRectF().center()));
+    return QTest::qWaitFor([&] { return stack().size() == 1; }, 10000);
+}
+
+// B1, B2, B3, B10: a selection inside a video popup opens a child over it,
+// anchored at the selected word, and the video lookup keeps its popup.
+void VideoNestedLookupTest::a_word_in_a_video_popup_opens_a_child() {
+    QVERIFY(open_window(true));
+    QVERIFY2(open_root(), "the subtitle click did not open the popup");
+    QQuickItem* root = stack().first();
+    QVERIFY(!root->property("child").toBool());
+    const QString root_html = popup_model_of(root)->property("html").toString();
+
+    QRectF word;
+    QVERIFY2(click_popup_word(root, QStringLiteral("空"), &word),
+             "the popup document never showed the glossary word");
+    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(2), 10000);
+    QQuickItem* child = stack().at(1);
+    QVERIFY(child->property("child").toBool());
+    QVERIFY(root->isVisible());
+    QCOMPARE(popup_model_of(root)->property("html").toString(), root_html);
+    QCOMPARE(popup_model_of(child)->property("matchedText").toString(), QStringLiteral("空"));
+    QVERIFY(lookup_->property("hasPopup").toBool());
+
+    const QRectF anchor = child->property("selectionAnchor").toRectF();
+    QVERIFY2(qAbs(anchor.x() - word.x()) < 3 && qAbs(anchor.y() - word.y()) < 3 &&
+                 anchor.width() > 0 && anchor.height() > 0,
+             qPrintable(QStringLiteral("anchor %1,%2 for word %3,%4")
+                            .arg(anchor.x())
+                            .arg(anchor.y())
+                            .arg(word.x())
+                            .arg(word.y())));
+    const QRectF frame = scene_rect_of(child);
+    QVERIFY(frame.left() >= 0 && frame.top() >= 0 && frame.right() <= window_->width() &&
+            frame.bottom() <= window_->height());
+
+    // Another word of the parent closes the child first: one child at a time.
+    QVERIFY(click_popup_word(root, QStringLiteral("座"), nullptr));
+    QTRY_COMPARE_WITH_TIMEOUT(popup_model_of(stack().last())->property("matchedText").toString(),
+                              QStringLiteral("座"), 10000);
+    QCOMPARE(stack().size(), qsizetype(2));
+}
+
+// B4, B10: VideoLookupCoordinator.dismiss and closeAll: closing a child never
+// resumes playback; closing the whole stack resumes once.
+void VideoNestedLookupTest::a_child_closes_without_resuming_playback() {
+    QVERIFY(open_window(true));
+    QSignalSpy pause(lookup_, SIGNAL(pauseRequested()));
+    QSignalSpy play(lookup_, SIGNAL(playRequested()));
+    QVERIFY(QMetaObject::invokeMethod(lookup_, "setLookupSettings", Q_ARG(bool, true),
+                                      Q_ARG(int, 300)));
+    QVERIFY(QMetaObject::invokeMethod(lookup_, "setPlaying", Q_ARG(bool, true)));
+    QVERIFY(open_root());
+    QCOMPARE(pause.size(), 1);
+    QQuickItem* root = stack().first();
+
+    QVERIFY(click_popup_word(root, QStringLiteral("空")));
+    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(2), 10000);
+    QCOMPARE(pause.size(), 1);
+    QCOMPARE(page_value(root, QStringLiteral("window.hoshiSelection.selection !== null")),
+             QStringLiteral("true"));
+
+    QQuickItem* child_close = find_named(stack().at(1), QStringLiteral("lookupCloseButton"));
+    QVERIFY(shown(child_close));
+    click_scene(scene_rect_of(child_close).center());
+    QTRY_COMPARE(stack().size(), qsizetype(1));
+    QTRY_COMPARE_WITH_TIMEOUT(
+        page_value(root, QStringLiteral("window.hoshiSelection.selection === null")),
+        QStringLiteral("true"), 5000);
+    QTest::qWait(200);
+    QCOMPARE(play.size(), 0);
+    QVERIFY(lookup_->property("hasPopup").toBool());
+
+    QVERIFY(click_popup_word(root, QStringLiteral("空")));
+    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(2), 10000);
+    // The reopened child covers the root's Close, so it closes first.
+    QQuickItem* reopened_close = find_named(stack().at(1), QStringLiteral("lookupCloseButton"));
+    QVERIFY(shown(reopened_close));
+    click_scene(scene_rect_of(reopened_close).center());
+    QTRY_COMPARE(stack().size(), qsizetype(1));
+    QCOMPARE(play.size(), 0);
+    QQuickItem* root_close = find_named(root, QStringLiteral("lookupCloseButton"));
+    QVERIFY(shown(root_close));
+    click_scene(scene_rect_of(root_close).center());
+    QTRY_COMPARE(stack().size(), qsizetype(0));
+    QTRY_COMPARE(play.size(), 1);
+    QVERIFY(!lookup_->property("hasPopup").toBool());
+}
+
+bool VideoNestedLookupTest::configure_anki(AnkiStub& stub, const QStringList& fields,
+                                           const QList<QPair<QString, QString>>& mappings) {
+    stub.responses["version"] = {{"result", 6}};
+    stub.responses["deckNames"] = {{"result", QJsonArray{"Mining"}}};
+    stub.responses["modelNames"] = {{"result", QJsonArray{"Lapis"}}};
+    stub.model_field_responses["Lapis"] = {{"result", QJsonArray::fromStringList(fields)}};
+    const auto data_root = niratan::storage::data_root();
+    niratan::profiles::ProfileRepository profiles{data_root};
+    niratan::anki::AnkiConfigStore store{data_root, profiles};
+    store.settings().transport->url = stub.url();
+    store.settings().selected_deck = "Mining";
+    store.settings().selected_note_type = "Lapis";
+    for (const auto& [field, value] : mappings) {
+        store.settings().field_mappings[field.toStdString()] = value.toStdString();
+    }
+    return store.save().ok;
+}
+
+// B3: VideoPlayerScreen's popup onTapOutside, handleTapInsidePopup: a tap
+// inside a popup that hits no word closes that popup's children, keeps the
+// popup and never resumes playback.
+void VideoNestedLookupTest::a_tap_inside_a_video_popup_closes_its_children() {
+    QVERIFY(open_window(true));
+    QSignalSpy play(lookup_, SIGNAL(playRequested()));
+    QVERIFY(QMetaObject::invokeMethod(lookup_, "setLookupSettings", Q_ARG(bool, true),
+                                      Q_ARG(int, 300)));
+    QVERIFY(QMetaObject::invokeMethod(lookup_, "setPlaying", Q_ARG(bool, true)));
+    QVERIFY(open_root());
+    QQuickItem* root = stack().first();
+    QVERIFY(click_popup_word(root, QStringLiteral("空")));
+    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(2), 10000);
+
+    // The entry heading is no lookup target.
+    QVERIFY(click_popup_word(root, QStringLiteral("星"), nullptr, false));
+    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(1), 10000);
+    QVERIFY(root->isVisible());
+    QVERIFY(lookup_->property("hasPopup").toBool());
+    QTest::qWait(200);
+    QCOMPARE(play.size(), 0);
+}
+
+// B10, B12: a child's card carries the active cue's video context and the
+// child's own selection sentence and entry.
+void VideoNestedLookupTest::a_child_mine_uses_the_video_context_and_its_own_sentence() {
+    QVERIFY(open_window(true));
+    AnkiStub anki;
+    QVERIFY(configure_anki(anki, {"Expression", "Sentence", "Sub", "Start", "End"},
+                           {{"Expression", "{expression}"},
+                            {"Sentence", "{sentence}"},
+                            {"Sub", "{video-subtitle}"},
+                            {"Start", "{video-cue-start}"},
+                            {"End", "{video-cue-end}"}}));
+    QVERIFY(open_root());
+    QQuickItem* root = stack().first();
+    QVERIFY(click_popup_word(root, QStringLiteral("空")));
+    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(2), 10000);
+    QQuickItem* child = stack().at(1);
+    QTRY_COMPARE_WITH_TIMEOUT(page_value(child, QStringLiteral("typeof window.mineEntryAtIndex")),
+                              QStringLiteral("function"), 10000);
+
+    anki.requests.clear();
+    page_value(child, QStringLiteral("(mineEntryAtIndex(0), 'sent')"));
+    QTRY_VERIFY_WITH_TIMEOUT(anki.actions().contains(QStringLiteral("addNote")), 10000);
+    const QJsonObject fields =
+        anki.params(QStringLiteral("addNote")).value("note").toObject().value("fields").toObject();
+    QCOMPARE(fields.value("Expression").toString(), QStringLiteral("空"));
+    const QString sentence = fields.value("Sentence").toString();
+    QVERIFY2(sentence.contains(QStringLiteral("<b>空</b>")), qPrintable(sentence));
+    QVERIFY2(!sentence.contains(QStringLiteral("星を見る")), qPrintable(sentence));
+    QCOMPARE(fields.value("Sub").toString(), QStringLiteral("星を見る"));
+    QCOMPARE(fields.value("Start").toString(), QStringLiteral("0:00:00.000"));
+    QCOMPARE(fields.value("End").toString(), QStringLiteral("0:00:10.000"));
+}
+
+// B5, B6: the video popup shows its action bar with history even while the
+// profile's popupActionBar is off, and the chevrons move the document.
+void VideoNestedLookupTest::video_popup_chevrons_follow_the_history() {
+    QVERIFY(open_window(false));
+    QVERIFY(open_root());
+    QQuickItem* root = stack().first();
+    QObject* model = popup_model_of(root);
+    QVERIFY(!shown(find_named(root, QStringLiteral("lookupActionBar"))));
+
+    QTRY_COMPARE_WITH_TIMEOUT(
+        page_value(root, QStringLiteral("typeof window.webkit?.messageHandlers?.lookupRedirect")),
+        QStringLiteral("object"), 10000);
+    page_value(root,
+               QStringLiteral("(window.webkit.messageHandlers.lookupRedirect"
+                              ".postMessage('空').then(count => { if (count > 0) "
+                              "redirect(count); }), 'sent')"));
+    QTRY_COMPARE_WITH_TIMEOUT(model->property("backCount").toInt(), 1, 10000);
+    QQuickItem* back = find_named(root, QStringLiteral("lookupBackButton"));
+    QQuickItem* forward = find_named(root, QStringLiteral("lookupForwardButton"));
+    QVERIFY2(shown(find_named(root, QStringLiteral("lookupActionBar"))),
+             "history did not show the action bar");
+    QVERIFY(shown(back));
+    QVERIFY(shown(forward));
+    QCOMPARE(back->opacity(), 1.0);
+    QCOMPARE(forward->opacity(), 0.3);
+
+    click_scene(scene_rect_of(forward).center());
+    QCOMPARE(model->property("forwardCount").toInt(), 0);
+    click_scene(scene_rect_of(back).center());
+    QTRY_COMPARE(model->property("forwardCount").toInt(), 1);
+    QCOMPARE(model->property("backCount").toInt(), 0);
+    QCOMPARE(forward->opacity(), 1.0);
+    QCOMPARE(page_value(root, QStringLiteral("backStack.length + ',' + forwardStack.length")),
+             QStringLiteral("0,1"));
+    click_scene(scene_rect_of(forward).center());
+    QTRY_COMPARE(model->property("backCount").toInt(), 1);
+    QCOMPARE(page_value(root, QStringLiteral("backStack.length + ',' + forwardStack.length")),
+             QStringLiteral("1,0"));
+}
+
+int main(int argc, char* argv[]) {
+    QtWebEngineQuick::initialize();
+    QGuiApplication app(argc, argv);
+    std::setlocale(LC_NUMERIC, "C");
+    QGuiApplication::setApplicationName(QStringLiteral("NiratanTest"));
+    QGuiApplication::setOrganizationName(QStringLiteral("niratan"));
+    QQuickStyle::setStyle(QStringLiteral("NiratanStyle"));
+
+    VideoNestedLookupTest test;
+    return QTest::qExec(&test, argc, argv);
+}
+
+#include "tst_video_nested_lookup.moc"

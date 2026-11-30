@@ -1125,6 +1125,34 @@ add_test(NAME video_subtitle_click COMMAND tst_video_subtitle_click)
 set_tests_properties(video_subtitle_click PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
 
+qt_add_executable(tst_video_nested_lookup
+    qml/tst_video_nested_lookup.cpp
+)
+target_include_directories(tst_video_nested_lookup PRIVATE
+    ${CMAKE_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/viewmodels
+)
+target_link_libraries(tst_video_nested_lookup PRIVATE niratan_qml Qt6::Test
+    Qt6::Quick Qt6::QuickControls2 Qt6::WebEngineQuick)
+target_compile_options(tst_video_nested_lookup PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME video_nested_lookup COMMAND tst_video_nested_lookup)
+set_tests_properties(video_nested_lookup PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
+
+qt_add_executable(tst_dictionary_nested_lookup
+    qml/tst_dictionary_nested_lookup.cpp
+)
+target_include_directories(tst_dictionary_nested_lookup PRIVATE
+    ${CMAKE_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/viewmodels
+)
+target_link_libraries(tst_dictionary_nested_lookup PRIVATE niratan_qml Qt6::Test
+    Qt6::Quick Qt6::QuickControls2 Qt6::WebEngineQuick)
+target_compile_options(tst_dictionary_nested_lookup PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME dictionary_nested_lookup COMMAND tst_dictionary_nested_lookup)
+set_tests_properties(dictionary_nested_lookup PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
+
 qt_add_executable(tst_video_embedded_subtitles
     qml/tst_video_embedded_subtitles.cpp
 )

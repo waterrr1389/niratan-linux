@@ -784,8 +784,8 @@ Item {
     }
 
     AnkiMiningToast {
-        status: mining.toastStatus
-        message: mining.toastMessage
+        status: lookupLayer.toastMining.toastStatus
+        message: lookupLayer.toastMining.toastMessage
     }
 
     PlayerInspectorViewModel {

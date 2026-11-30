@@ -29,8 +29,16 @@
 // The mining toast is a Linux addition (Decision D2): Swift's `onMine` awaits
 // `mineAnkiEntry` and drops the result, so the Mac page shows no feedback.
 //
-// Not ported: child popups (`nestedPopups`, `NativeDictionaryPopupView`), the
-// swipe back/forward gesture, `initialQuery`/`shouldFocus` (the Linux app has
+// Nested popups (`nestedPopups`, `NativeDictionaryPopupView`): a selection in
+// the results document closes every popup and opens the first one over the
+// results (`handleTextSelection`, `closePopups`); a selection inside a popup
+// closes that popup's children and opens a child. The results document itself
+// keeps its inline link and query history in the script and shows no chevrons.
+// A popup's action bar follows `popupActionBar` alone, history does not force
+// it. A new search, a tap in the results that hits no word and closing the
+// last popup return to the unchanged results.
+//
+// Not ported: the swipe back/forward gesture, `initialQuery`/`shouldFocus` (the Linux app has
 // no `hoshi://` open route) and the dictionary entry shortcuts (no global
 // shortcut manager outside the reader).
 
@@ -48,6 +56,76 @@ Item {
     // Room the window asks for at the leading edge, where its sidebar toggle
     // floats while the main sidebar is collapsed.
     property real toolbarInset: 0
+
+    // The popup stack over the results, first popup first. Each entry owns its
+    // popup model, its mining model and the anchor the selection mapped to
+    // page coordinates.
+    ListModel {
+        id: popups
+        dynamicRoles: true
+    }
+    // The mining model whose command ran last drives the toast.
+    property var toastMining: mining
+
+    // Keeps the first position + 1 popups; -1 closes them all.
+    function closePopupsAbove(position) {
+        const first = position + 1
+        if (popups.count <= first)
+            return false
+        const models = []
+        for (let i = first; i < popups.count; ++i) {
+            const entry = popups.get(i)
+            models.push(entry.entryModel, entry.entryMining)
+        }
+        if (models.includes(page.toastMining))
+            page.toastMining = mining
+        popups.remove(first, popups.count - first)
+        Qt.callLater(() => models.forEach(entry => entry.destroy()))
+        return true
+    }
+
+    // The popup at `position` closes with its children; its parent, the
+    // results for the first popup, forgets its selection.
+    function closePopup(position) {
+        page.closePopupsAbove(position - 1)
+        if (position === 0)
+            view.runJavaScript("window.hoshiSelection?.clearSelection()")
+        else
+            (popupSurfaces.itemAt(position - 1) as ReaderLookupSurface).clearDocumentSelection()
+    }
+
+    // A selection inside the popup at `position` (-1 for the results): the
+    // popups above it close first, and a lookup without results adds none.
+    function openPopup(position, text, sentence, anchor) {
+        page.closePopupsAbove(position)
+        const popupModel = popupModelComponent.createObject(page) as DictionaryPopupModel
+        popupModel.lookup(text)
+        if (!popupModel.hasResults) {
+            popupModel.destroy()
+            return
+        }
+        const popupMining = miningComponent.createObject(page) as MiningViewModel
+        popupMining.setContext(sentence, "", "", "")
+        popups.append({ "entryModel": popupModel, "entryMining": popupMining,
+                        "entryAnchor": anchor })
+    }
+
+    Component {
+        id: popupModelComponent
+
+        DictionaryPopupModel {
+            dark: Theme.dark
+            background: Theme.popupBackground
+            textColor: Theme.popupText
+        }
+    }
+
+    Component {
+        id: miningComponent
+
+        MiningViewModel {
+        }
+    }
 
     DictionaryPopupModel {
         id: model
@@ -112,8 +190,18 @@ Item {
             dictionaryBridge.replyReady(requestId, model.queryTextSelected(String(data.text)))
         }
 
+        // DictionarySearchView.handleTextSelection: the popups sit over the
+        // results, so a selection in the results starts a new stack.
         function textSelected(data: var): void {
-            model.textSelected(String(data.text))
+            const rect = data.rect
+            const origin = view.mapToItem(page, rect.x, rect.y)
+            page.openPopup(-1, String(data.text), String(data.sentence),
+                           Qt.rect(origin.x, origin.y, rect.width, rect.height))
+        }
+
+        function popupTapped(): void {
+            if (page.closePopupsAbove(-1))
+                view.runJavaScript("window.hoshiSelection?.clearSelection()")
         }
     }
 
@@ -124,7 +212,10 @@ Item {
         x: page.toolbarInset
         y: Theme.spacingSm
         width: page.width - page.toolbarInset
-        onSubmitted: model.lookup(searchBar.text)
+        onSubmitted: {
+            page.closePopupsAbove(-1)
+            model.lookup(searchBar.text)
+        }
     }
 
     Item {
@@ -204,10 +295,53 @@ Item {
         }
     }
 
+    Repeater {
+        id: popupSurfaces
+
+        model: popups
+
+        ReaderLookupSurface {
+            id: popupSurface
+
+            required property var entryModel
+            required property var entryMining
+            required property var entryAnchor
+            required property int index
+
+            objectName: "dictionaryLookupSurface"
+            child: popupSurface.index > 0
+            vertical: false
+            fullWidth: false
+            historyShowsActionBar: false
+            z: 1 + popupSurface.index
+            popupModel: entryModel
+            miningModel: entryMining
+            selectionAnchor: entryAnchor
+            Component.onCompleted: showResults(popupModel.html)
+            onDismissRequested: page.closePopup(popupSurface.index)
+            onChildLookupRequested: (text, sentence, anchor) =>
+                page.openPopup(popupSurface.index, text, sentence, anchor)
+            onTapped: {
+                if (page.closePopupsAbove(popupSurface.index))
+                    popupSurface.clearDocumentSelection()
+            }
+            onCommandIssued: page.toastMining = popupSurface.entryMining
+
+            Connections {
+                target: popupSurface.popupModel
+
+                function onHtmlChanged() {
+                    if (popupSurface.popupModel.hasResults)
+                        popupSurface.showResults(popupSurface.popupModel.html)
+                }
+            }
+        }
+    }
+
     AnkiMiningToast {
         objectName: "miningToast"
-        status: mining.toastStatus
-        message: mining.toastMessage
+        status: page.toastMining.toastStatus
+        message: page.toastMining.toastMessage
         topInset: searchBar.y + searchBar.height
     }
 }

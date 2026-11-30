@@ -58,6 +58,8 @@ ReaderViewModel* ReaderViewModel::instance(std::optional<quint16> first_media_po
 
 ReaderViewModel* ReaderViewModel::create(QQmlEngine*, QJSEngine*) {
     ReaderViewModel* model = instance();
+    model->state_->settings_watch.rebase(storage::data_root());  // A new engine, a new root.
+    model->reload_settings(false);
     // The singleton outlives every engine, so QML must not take ownership.
     QJSEngine::setObjectOwnership(model, QJSEngine::CppOwnership);
     return model;

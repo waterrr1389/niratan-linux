@@ -220,6 +220,18 @@ ReaderSettingsWatch::ReaderSettingsWatch(std::filesystem::path root,
     QObject::connect(&watcher_, &QFileSystemWatcher::directoryChanged, &watcher_, changed);
 }
 
+void ReaderSettingsWatch::rebase(std::filesystem::path root) {
+    if (root == root_) {
+        return;
+    }
+    root_ = std::move(root);
+    settings_path_.clear();
+    const QStringList watched = watcher_.files() + watcher_.directories();
+    if (!watched.isEmpty()) {
+        watcher_.removePaths(watched);
+    }
+}
+
 std::optional<profiles::ReaderProfileSettings> ReaderSettingsWatch::read() {
     if (root_.empty()) {
         return std::nullopt;

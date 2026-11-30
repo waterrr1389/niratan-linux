@@ -142,6 +142,8 @@ class PopupBridgeTest : public QObject {
     void missing_mine_callback_resolves_with_failure();
     void the_shell_defines_the_selection_object();
     void inline_lookup_requests_reach_the_bridge();
+    void history_navigation_moves_between_snapshots();
+    void a_popup_selection_posts_its_text_sentence_and_rect();
 };
 
 void PopupBridgeTest::preferred_word_audio_falls_back_on_missing_or_unavailable_source() {
@@ -553,6 +555,76 @@ void PopupBridgeTest::inline_lookup_requests_reach_the_bridge() {
     QTRY_COMPARE_WITH_TIMEOUT(one_way.size(), 1, 2000);
     QCOMPARE(one_way.first().at(0).toMap().value(QStringLiteral("text")).toString(),
              QStringLiteral("decide"));
+}
+
+// B6: popup.js redirect pushes one back snapshot and clears forward;
+// window.navigateBack/navigateForward move one snapshot and do nothing on an
+// empty stack (PopupView's backTrigger and forwardTrigger).
+void PopupBridgeTest::history_navigation_moves_between_snapshots() {
+    MiningPopup popup;
+    QVERIFY(popup.load());
+    const auto depth = [&] {
+        return popup.js(QStringLiteral("backStack.length + ',' + forwardStack.length"));
+    };
+    QCOMPARE(depth(), QStringLiteral("0,0"));
+    popup.js(QStringLiteral("window.navigateBack(); window.navigateForward(); 'done'"));
+    QCOMPARE(depth(), QStringLiteral("0,0"));
+
+    popup.js(QStringLiteral("redirect(1); redirect(1); 'done'"));
+    QCOMPARE(depth(), QStringLiteral("2,0"));
+    popup.js(QStringLiteral("window.navigateBack(); 'done'"));
+    QCOMPARE(depth(), QStringLiteral("1,1"));
+    popup.js(QStringLiteral("window.navigateBack(); 'done'"));
+    QCOMPARE(depth(), QStringLiteral("0,2"));
+    popup.js(QStringLiteral("window.navigateBack(); 'done'"));
+    QCOMPARE(depth(), QStringLiteral("0,2"));
+    popup.js(QStringLiteral("window.navigateForward(); 'done'"));
+    QCOMPARE(depth(), QStringLiteral("1,1"));
+    popup.js(QStringLiteral("redirect(1); 'done'"));
+    QCOMPARE(depth(), QStringLiteral("2,0"));
+}
+
+// B1, B2: PopupWebView.Coordinator.didReceive textSelected carries the
+// selected text, its sentence and the rectangle in the document, which the
+// host maps to page coordinates for the child popup.
+void PopupBridgeTest::a_popup_selection_posts_its_text_sentence_and_rect() {
+    MiningPopup popup;
+    QSignalSpy selected(&popup.probe, &MiningBridgeProbe::textSelectedReceived);
+    QVERIFY(popup.load());
+    QTRY_COMPARE_WITH_TIMEOUT(popup.js("typeof window.webkit?.messageHandlers?.textSelected"),
+                              QStringLiteral("object"), 2000);
+    popup.js(QStringLiteral(R"JS(
+        const probe = document.createElement('div');
+        probe.className = 'glossary-content';
+        probe.id = 'probe';
+        probe.style.cssText = 'position:fixed;left:2px;top:2px;font-size:24px;';
+        probe.textContent = '決める。';
+        document.body.appendChild(probe);
+        // A page without a view has no viewport to hit-test, so the caret
+        // lookup is answered from the probe text and the rest runs unchanged.
+        const range = document.createRange();
+        range.setStart(probe.firstChild, 0);
+        range.setEnd(probe.firstChild, 1);
+        const box = range.getBoundingClientRect();
+        window.hoshiSelection.getCaretRange = () => {
+            const caret = document.createRange();
+            caret.setStart(probe.firstChild, 0);
+            caret.collapse(true);
+            return caret;
+        };
+        window.hoshiSelection.selectText(box.left + 2, box.top + box.height / 2, 16);
+        'done';
+    )JS"));
+    QTRY_COMPARE_WITH_TIMEOUT(selected.size(), 1, 2000);
+    const QVariantMap payload = selected.first().at(0).toMap();
+    QVERIFY(payload.value(QStringLiteral("text")).toString().startsWith(QStringLiteral("決")));
+    QVERIFY(payload.value(QStringLiteral("sentence")).toString().contains(QStringLiteral("決")));
+    const QVariantMap rect = payload.value(QStringLiteral("rect")).toMap();
+    for (const char* key : {"x", "y", "width", "height"}) {
+        QVERIFY2(rect.contains(QString::fromLatin1(key)), key);
+    }
+    QVERIFY(rect.value(QStringLiteral("width")).toDouble() > 0);
+    QVERIFY(rect.value(QStringLiteral("y")).toDouble() >= 0);
 }
 
 int main(int argc, char* argv[]) {

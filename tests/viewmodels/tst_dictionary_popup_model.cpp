@@ -126,6 +126,7 @@ class DictionaryPopupModelTest : public QObject {
     void page_query_heading_shows_the_query_and_size();
     void dictionary_file_edits_render_the_open_popup();
     void inline_lookup_requests_answer_from_the_current_entries();
+    void history_counts_mirror_the_script_stacks();
 
    private:
     std::unique_ptr<TempDataRoot> root_;
@@ -515,8 +516,11 @@ void DictionaryPopupModelTest::inline_lookup_requests_answer_from_the_current_en
     QCOMPARE(selected.value(QStringLiteral("entryCount")).toInt(), 1);
     QCOMPARE(selected.value(QStringLiteral("matchedCharacterCount")).toInt(), 6);
 
-    QCOMPARE(model.textSelected(QStringLiteral("decide")), 6);
-    QVERIFY(model.html().contains(QStringLiteral("decide")));
+    // A selection inside the popup's own document never replaces it; the
+    // hosting surface opens a child popup instead (PopupPresentationCoordinator).
+    QVERIFY(model.metaObject()->indexOfMethod("textSelected(QString)") < 0);
+    const QString document = model.html();
+    QVERIFY(document.contains(QStringLiteral("decide")));
 
     QCOMPARE(model.lookupRedirect(QStringLiteral("zzzz")), 0);
     QVERIFY(model.getEntries(0, 1).isEmpty());
@@ -528,9 +532,88 @@ void DictionaryPopupModelTest::inline_lookup_requests_answer_from_the_current_en
     QCOMPARE(model.getEntries(0, 1).size(), 1);
     QCOMPARE(model.getEntries(0, 1).first().toMap().value(QStringLiteral("expression")).toString(),
              QStringLiteral("decide"));
-    QCOMPARE(model.textSelected(QStringLiteral("zzzz")), 0);
-    QVERIFY(!model.has_results());
-    QVERIFY(model.html().isEmpty());
+    QCOMPARE(model.html(), document);
+    QVERIFY(model.has_results());
+}
+
+// B6, D4: PopupView.backCount/forwardCount, popup.js redirect/navigate.
+void DictionaryPopupModelTest::history_counts_mirror_the_script_stacks() {
+    ProfileRepository profiles{niratan::storage::data_root()};
+    QVERIFY(!profiles.set_active_profile("default-ja").has_value());
+    const auto directory = profiles.profile_directory("default-ja");
+    QVERIFY(directory.has_value());
+    QVERIFY(write_text(*directory / "dictionary_config.json", probe_config()));
+    QVERIFY(write_profile_settings(*directory, "Expand All"));
+
+    DictionaryPopupModel model;
+    QSignalSpy history(&model, &DictionaryPopupModel::historyChanged);
+    QSignalSpy navigation(&model, &DictionaryPopupModel::navigationRequested);
+    QCOMPARE(model.back_count(), 0);
+    QCOMPARE(model.forward_count(), 0);
+    QVERIFY(!model.can_go_back());
+    QVERIFY(!model.can_go_forward());
+
+    model.lookup(QStringLiteral("decide"));
+    QVERIFY(model.has_results());
+    QCOMPARE(model.back_count(), 0);
+
+    // Navigating with an empty stack does nothing and asks for nothing.
+    model.navigateBack();
+    model.navigateForward();
+    QCOMPARE(navigation.size(), 0);
+    QCOMPARE(model.back_count(), 0);
+    QCOMPARE(model.forward_count(), 0);
+
+    // A redirect without entries is no history step.
+    QCOMPARE(model.lookupRedirect(QStringLiteral("zzzz")), 0);
+    QCOMPARE(model.back_count(), 0);
+
+    // PopupView.onRedirect: a redirect that returns entries is one back step.
+    history.clear();
+    QCOMPARE(model.lookupRedirect(QStringLiteral("decide")), 1);
+    QCOMPARE(model.back_count(), 1);
+    QCOMPARE(model.forward_count(), 0);
+    QVERIFY(model.can_go_back());
+    QVERIFY(!model.can_go_forward());
+    QVERIFY(history.size() >= 1);
+    QCOMPARE(model.lookupRedirect(QStringLiteral("decide")), 1);
+    QCOMPARE(model.back_count(), 2);
+
+    // The query source of a popup is not wired, so it records no step.
+    QCOMPARE(model.queryTextSelected(QStringLiteral("decide")).value("entryCount").toInt(), 1);
+    QCOMPARE(model.back_count(), 2);
+
+    // Back moves one step and adds one forward step; the surface is told.
+    model.navigateBack();
+    QCOMPARE(model.back_count(), 1);
+    QCOMPARE(model.forward_count(), 1);
+    QVERIFY(model.can_go_forward());
+    QCOMPARE(navigation.size(), 1);
+    QCOMPARE(navigation.last().at(0).toBool(), false);
+
+    model.navigateForward();
+    QCOMPARE(model.back_count(), 2);
+    QCOMPARE(model.forward_count(), 0);
+    QCOMPARE(navigation.size(), 2);
+    QCOMPARE(navigation.last().at(0).toBool(), true);
+
+    // A new redirect after going back clears forward.
+    model.navigateBack();
+    QCOMPARE(model.forward_count(), 1);
+    QCOMPARE(model.lookupRedirect(QStringLiteral("decide")), 1);
+    QCOMPARE(model.back_count(), 2);
+    QCOMPARE(model.forward_count(), 0);
+
+    // A new root lookup resets both counts; so does clear.
+    model.lookup(QStringLiteral("decide"));
+    QCOMPARE(model.back_count(), 0);
+    QCOMPARE(model.forward_count(), 0);
+    QCOMPARE(model.lookupRedirect(QStringLiteral("decide")), 1);
+    model.navigateBack();
+    QCOMPARE(model.forward_count(), 1);
+    model.clear();
+    QCOMPARE(model.back_count(), 0);
+    QCOMPARE(model.forward_count(), 0);
 }
 
 QTEST_MAIN(DictionaryPopupModelTest)
