@@ -113,6 +113,20 @@ class SettingsViewModelTest : public QObject {
     Q_OBJECT
 
    private slots:
+    void dictionary_behavior_preferences_round_trip() {
+        TempDataRoot data;
+        QVERIFY(data.isValid());
+        SettingsViewModel model;
+        QVERIFY(!model.deduplicatePitchAccents());
+        model.setCollapseMode(QStringLiteral("Custom"));
+        model.setExpandFirstDictionary(true);
+        model.setDeduplicatePitchAccents(true);
+        SettingsViewModel reopened;
+        QCOMPARE(reopened.collapseMode(), QStringLiteral("Custom"));
+        QVERIFY(reopened.expandFirstDictionary());
+        QVERIFY(reopened.deduplicatePitchAccents());
+    }
+
     void imported_fonts_import_and_delete();
     void fontSize_keeps_its_stepper_range();
     void textSpeed_rounds_to_the_step_and_clamps();

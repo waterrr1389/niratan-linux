@@ -29,11 +29,13 @@
 #pragma once
 
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
 
 #include "models/dictionary/dictionary_config.h"
+#include "models/dictionary/dictionary_index.h"
 
 namespace niratan::dictionary {
 
@@ -61,7 +63,10 @@ class DictionaryStore {
     explicit DictionaryStore(std::filesystem::path root);
 
     ImportOutcome import_zip(const std::filesystem::path& zip) const;
-    std::vector<DictionaryInfo> installed(DictionaryType type) const;
+    ImportOutcome replace_zip(const std::filesystem::path& zip, DictionaryType type,
+                              std::string_view old_title) const;
+    std::vector<DictionaryInfo> installed(DictionaryType type,
+                                          std::vector<DictionaryIndex>* indexes = nullptr) const;
     // Every dictionary under any of the four types, in type order.
     std::vector<std::filesystem::path> installed() const;
     // Deletes <root>/<type>/<title>. The title must be a plain directory name;
@@ -69,6 +74,8 @@ class DictionaryStore {
     bool remove(DictionaryType type, std::string_view title) const;
 
    private:
+    ImportOutcome import(const std::filesystem::path& zip, std::optional<DictionaryType> type,
+                         std::string_view old_title) const;
     std::filesystem::path root_;
 };
 

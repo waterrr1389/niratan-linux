@@ -75,6 +75,7 @@ find_package(libzip REQUIRED)
 qt_add_library(niratan_core ${niratan_library_type}
     src/models/dictionary/audio_source.cpp
     src/models/dictionary/dictionary_config.cpp
+    src/models/dictionary/dictionary_index.cpp
     src/models/dictionary/dictionary_recommendation.cpp
     src/services/anki/field_mapping.cpp
     src/services/anki/fetch_metadata.cpp
@@ -100,6 +101,7 @@ qt_add_library(niratan_core ${niratan_library_type}
     src/services/audio/web_audio_download.cpp
     src/services/audiobook/audiobook_metadata.cpp
     src/services/dictionary/dictionary_store.cpp
+    src/services/dictionary/dictionary_download.cpp
     src/services/dictionary/dictionary_config_store.cpp
     src/services/dictionary/lookup_configuration.cpp
     src/services/dictionary/dictionary_media.cpp
@@ -228,6 +230,7 @@ qt_add_resources(niratan_core "dictionary_popup_selection"
 )
 target_include_directories(niratan_core PUBLIC src)
 target_link_libraries(niratan_core PUBLIC hoshidicts Qt6::Core Qt6::Network SQLite3::SQLite3 libzip::zip)
+target_link_libraries(niratan_core PRIVATE glaze::glaze)
 target_compile_options(niratan_core PRIVATE -Wall -Wextra -Wpedantic -Werror)
 
 # The application layer above niratan_core: view models, view C++ types and
@@ -246,6 +249,7 @@ qt_add_library(niratan_app ${niratan_library_type}
     src/viewmodels/dictionary/dictionary_settings_view_model.cpp
     src/viewmodels/dictionary/dictionary_settings_view_model.h
     src/viewmodels/dictionary/dictionary_settings_view_model_catalog.cpp
+    src/viewmodels/dictionary/dictionary_settings_view_model_operations.cpp
     src/viewmodels/dictionary/dictionary_settings_view_model_catalog.h
     src/viewmodels/library/library_view_model.cpp
     src/viewmodels/library/library_view_model_reorder.cpp
@@ -545,6 +549,7 @@ qt_add_qml_module(niratan_app
         src/views/settings/StatisticsSettings.qml
         src/views/settings/WordAudioSettings.qml
         src/views/settings/DictionaryLibraryList.qml
+        src/views/settings/DictionarySelectionDialog.qml
         src/views/settings/SyncSettings.qml
         src/views/settings/VideoSettings.qml
         src/views/reader/SasayakiChaptersTab.qml

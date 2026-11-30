@@ -57,6 +57,21 @@ class GlobalSettingsTest : public QObject {
     Q_OBJECT
 
    private slots:
+    void last_dictionary_update_is_an_optional_epoch_second() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto path = settings_file(dir);
+        GlobalSettings settings(path);
+        QVERIFY(!settings.last_dictionary_update());
+        write_text(path, R"({"customCSS":"p{}","lastDictionaryUpdate":3.5})");
+        QVERIFY(!settings.last_dictionary_update());
+        constexpr std::int64_t epoch = 4'102'444'800;
+        QCOMPARE(settings.save_last_dictionary_update(epoch), StoreError::none);
+        QCOMPARE(settings.last_dictionary_update(), std::optional<std::int64_t>(epoch));
+        QCOMPARE(read_object(path).value("lastDictionaryUpdate").toInteger(), epoch);
+        QCOMPARE(read_object(path).value("customCSS").toString(), QStringLiteral("p{}"));
+    }
+
     void sync_preferences_follow_user_config() {
         using namespace niratan::settings;
         QTemporaryDir dir;

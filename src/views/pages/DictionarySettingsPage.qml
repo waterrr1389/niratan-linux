@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Features/Settings/DictionaryView.swift: body, DictionaryBehaviorSettingsSections,
-// dictionaryTypePicker and DictionaryCategoryPicker.
-// Local imports are synchronous and recommendations are read-only. Rows
-// reorder by dragging their handle (dictionaryReorderGesture), and the row
+// dictionaryTypePicker, DictionaryCategoryPicker and CollapsedDictionariesSheet.
+// Rows reorder by dragging their handle (dictionaryReorderGesture), and the row
 // menu keeps Move Up and Move Down for the keyboard. The library does not
 // expose revision captions.
 //
@@ -38,6 +37,8 @@ PanelScaffold {
             .concat(library.frequencyDictionaryTitles)
     readonly property var frequencyDictionaryLabels:
         (frequencyDictionaryUnknown ? [qsTr("None")] : []).concat(library.frequencyDictionaryTitles)
+    readonly property bool dictionaryBusy: library.isImporting || library.isUpdating ||
+                                           library.isCheckingUpdates
 
     SettingsViewModel {
         id: preferences
@@ -46,6 +47,20 @@ PanelScaffold {
     DictionarySettingsViewModel {
         id: library
         Component.onCompleted: library.openAsync()
+        onUpdateCheckFinished: {
+            if (library.updateCandidates.length === 0) {
+                if (library.error === "")
+                    noUpdatesAlert.open()
+            } else if (library.error === "") {
+                updatesDialog.open()
+            } else {
+                page.offerUpdatesAfterError = true
+            }
+        }
+        onErrorChanged: {
+            if (library.error !== "")
+                errorAlert.open()
+        }
     }
 
     FileDialog {
@@ -98,54 +113,130 @@ PanelScaffold {
         }
     }
 
-    Dialog {
+    DictionarySelectionDialog {
         id: recommendedDialog
+        objectName: "recommendedDictionariesDialog"
+        title: qsTr("Download Dictionaries")
+        entries: library.recommended
+        actionText: qsTr("Download")
+        onConfirmed: selected => library.downloadRecommendations(selected.map(entry => entry.id))
+    }
 
+    DictionarySelectionDialog {
+        id: updatesDialog
+        objectName: "dictionaryUpdatesDialog"
+        title: qsTr("Update Dictionaries")
+        entries: library.updateCandidates
+        updates: true
+        actionText: qsTr("Update")
+        onConfirmed: selected => library.updateDictionaries(selected)
+    }
+
+    Dialog {
+        id: noUpdatesAlert
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        modal: true
+        objectName: "noDictionaryUpdatesAlert"
+        title: qsTr("No Dictionary Updates")
+        standardButtons: Dialog.Ok
+        exit: null
+        Label { text: qsTr("All dictionaries are already up to date.") }
+    }
+
+    Dialog {
+        id: errorAlert
         parent: Overlay.overlay
         anchors.centerIn: parent
         width: Math.min(Theme.dialogWidth, parent ? parent.width : Theme.dialogWidth)
         modal: true
-        title: qsTr("Recommended for this profile")
-        standardButtons: Dialog.Close
-
-        contentItem: ColumnLayout {
-            StyledLabel {
-                Layout.fillWidth: true
-                text: qsTr("Use Import to install a local .zip of one of these dictionaries.")
-                textStyle: Theme.footnoteFont
-                secondary: true
-                wrapMode: Text.Wrap
+        objectName: "dictionaryErrorAlert"
+        title: qsTr("Dictionary Error")
+        standardButtons: Dialog.Ok
+        onClosed: {
+            if (library.updateCandidates.length > 0 && library.error !== "" &&
+                    page.offerUpdatesAfterError) {
+                page.offerUpdatesAfterError = false
+                updatesDialog.open()
             }
+        }
+        Label {
+            width: errorAlert.availableWidth
+            text: library.error
+            wrapMode: Text.Wrap
+        }
+    }
+    property bool offerUpdatesAfterError: false
 
-            Repeater {
-                model: library.recommended
+    Dialog {
+        id: collapsedDialog
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(Theme.dialogWidth, parent ? parent.width : Theme.dialogWidth)
+        modal: true
+        objectName: "collapsedDictionariesDialog"
+        title: qsTr("Collapse Dictionaries")
+        standardButtons: Dialog.Close
+        enter: null
+        contentItem: ListView {
+            id: collapseList
+            clip: true
+            implicitHeight: Math.min(Theme.dialogEditorHeight,
+                                     (headerItem ? headerItem.height : 0) + count * Theme.rowMinHeight)
+            model: library.termDictionaryTitles
+            ScrollBar.vertical: ScrollBar {}
 
-                delegate: RowLayout {
-                    id: recommendation
+            header: Column {
+                id: collapseHeader
+                width: collapseList.width
+                spacing: Theme.spacingSm
 
-                    required property var modelData
-
-                    Label {
-                        Layout.fillWidth: true
-                        text: recommendation.modelData.name
-                        wrapMode: Text.Wrap
-                    }
-
-                    StyledLabel {
-                        text: recommendation.modelData.type
-                        textStyle: Theme.footnoteFont
-                        secondary: true
-                    }
+                StyledLabel {
+                    visible: library.termDictionaryTitles.length === 0
+                    text: qsTr("No Term Dictionaries")
+                    weight: Theme.weightSemibold
                 }
+                StyledLabel {
+                    width: collapseHeader.width
+                    text: library.termDictionaryTitles.length === 0
+                          ? qsTr("Install a term dictionary before customizing collapsed dictionaries.")
+                          : qsTr("Choose which term dictionaries start collapsed in lookup results.")
+                    secondary: true
+                    wrapMode: Text.Wrap
+                }
+                StyledLabel {
+                    visible: library.termDictionaryTitles.length > 0
+                    text: qsTr("Dictionaries")
+                    textStyle: Theme.subheadlineFont
+                    secondary: true
+                }
+            }
+            delegate: FormRow {
+                id: collapsedRow
+                required property string modelData
+                width: collapseList.width
+                objectName: "collapsedDictionaryRow"
+                readonly property string dictionaryTitle: modelData
+                readonly property bool collapsed:
+                    library.collapsedTitles.indexOf(dictionaryTitle) >= 0
+                label: dictionaryTitle
+                glyph: collapsed ? "chevron.right" : "chevron.down"
+                clickable: true
+                onTapped: library.toggleCollapsed(collapsedRow.dictionaryTitle)
             }
         }
     }
 
     StyledLabel {
-        visible: library.error.length > 0 || preferences.error.length > 0
-        text: [library.error, preferences.error].filter(message => message.length > 0).join("\n")
+        visible: preferences.error.length > 0
+        text: preferences.error
         color: Theme.popupDanger
         wrapMode: Text.Wrap
+    }
+    StyledLabel {
+        objectName: "dictionaryBusyStatus"
+        visible: page.dictionaryBusy
+        text: library.currentImport
     }
 
     FormSection {
@@ -155,13 +246,14 @@ PanelScaffold {
             FormButton {
                 objectName: "recommendedDictionariesButton"
                 text: qsTr("Recommended Dictionaries")
-                enabled: library.recommended.length > 0
+                enabled: !page.dictionaryBusy && library.recommended.length > 0
                 onClicked: recommendedDialog.open()
             }
 
             FormButton {
                 text: qsTr("Import")
                 glyph: "plus"
+                enabled: !page.dictionaryBusy
                 onClicked: importDialog.open()
             }
 
@@ -177,6 +269,25 @@ PanelScaffold {
         FormRow {
             label: qsTr("Supported Formats")
             subtitle: qsTr("Yomitan term, frequency, pitch and kanji dictionaries (.zip) are supported")
+        }
+    }
+
+    FormSection {
+        objectName: "dictionaryUpdatesCard"
+        title: qsTr("Updates")
+        visible: library.hasUpdatableDictionaries
+        FormRow {
+            label: qsTr("Last Update")
+            StyledLabel { objectName: "lastDictionaryUpdate"; text: library.lastUpdate }
+        }
+        FormDivider {}
+        FormButtonRow {
+            FormButton {
+                objectName: "checkDictionaryUpdates"
+                text: qsTr("Update Dictionaries")
+                enabled: library.hasUpdatableDictionaries && !page.dictionaryBusy
+                onClicked: library.checkForUpdates()
+            }
         }
     }
 
@@ -268,10 +379,26 @@ PanelScaffold {
         title: qsTr("Collapse Dictionaries")
 
         FormSegmentedRow {
+            objectName: "dictionaryCollapseModePicker"
             label: qsTr("Mode")
             model: [qsTr("Expand All"), qsTr("Collapse All"), qsTr("Custom")]
             currentIndex: page.collapseModes.indexOf(preferences.collapseMode)
             onActivated: index => preferences.collapseMode = page.collapseModes[index]
+        }
+        FormToggleRow {
+            label: qsTr("Expand First Dictionary")
+            controlName: "expandFirstDictionarySwitch"
+            visible: preferences.collapseMode !== "Expand All"
+            checked: preferences.expandFirstDictionary
+            onToggled: value => preferences.expandFirstDictionary = value
+        }
+        FormButtonRow {
+            visible: preferences.collapseMode === "Custom"
+            FormButton {
+                objectName: "configureCollapsedDictionaries"
+                text: qsTr("Configure")
+                onClicked: collapsedDialog.open()
+            }
         }
     }
 
@@ -291,6 +418,12 @@ PanelScaffold {
             checked: preferences.compactGlossaries
             onToggled: value => preferences.compactGlossaries = value
         }
+        FormToggleRow {
+            label: qsTr("Deduplicate Pitch Accents")
+            controlName: "pitchDedupeSwitch"
+            checked: preferences.deduplicatePitchAccents
+            onToggled: value => preferences.deduplicatePitchAccents = value
+        }
     }
 
     FormSection {
@@ -309,6 +442,7 @@ PanelScaffold {
             libraryModel: library
             flickable: page.flickable
             categories: page.categories
+            enabled: !page.dictionaryBusy
         }
     }
 }

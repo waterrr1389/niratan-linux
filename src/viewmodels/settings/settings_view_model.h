@@ -154,6 +154,10 @@ class SettingsViewModel : public QObject {
     Q_PROPERTY(int maxResults READ maxResults WRITE setMaxResults NOTIFY dictionaryChanged)
     Q_PROPERTY(int scanLength READ scanLength WRITE setScanLength NOTIFY dictionaryChanged)
     Q_PROPERTY(QString collapseMode READ collapseMode WRITE setCollapseMode NOTIFY dictionaryChanged)
+    Q_PROPERTY(bool expandFirstDictionary READ expandFirstDictionary WRITE setExpandFirstDictionary
+                   NOTIFY dictionaryChanged)
+    Q_PROPERTY(bool deduplicatePitchAccents READ deduplicatePitchAccents WRITE
+                   setDeduplicatePitchAccents NOTIFY dictionaryChanged)
     Q_PROPERTY(bool twoColumnLayout READ twoColumnLayout WRITE setTwoColumnLayout NOTIFY dictionaryChanged)
     Q_PROPERTY(bool compactGlossaries READ compactGlossaries WRITE setCompactGlossaries NOTIFY dictionaryChanged)
     Q_PROPERTY(QString frequencySortOrder READ frequencySortOrder WRITE setFrequencySortOrder NOTIFY
@@ -292,6 +296,10 @@ class SettingsViewModel : public QObject {
     int scanLength() const;
     void setScanLength(int value);
     QString collapseMode() const;
+    bool expandFirstDictionary() const;
+    void setExpandFirstDictionary(bool value);
+    bool deduplicatePitchAccents() const;
+    void setDeduplicatePitchAccents(bool value);
     void setCollapseMode(const QString& value);
     bool twoColumnLayout() const;
     void setTwoColumnLayout(bool value);

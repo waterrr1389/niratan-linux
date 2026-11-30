@@ -19,6 +19,9 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QHash>
+#include <QTcpServer>
+#include <QTcpSocket>
 #include <QStringList>
 #include <QUrl>
 #include <QSignalSpy>
@@ -36,10 +39,14 @@
 #include <unistd.h>
 
 #include "models/dictionary/dictionary_config.h"
+#include "models/dictionary/dictionary_index.h"
+#include "services/anki/anki_config.h"
 #include "services/dictionary/dictionary_config_store.h"
 #include "services/dictionary/dictionary_store.h"
 #include "services/profiles/profile_repository.h"
+#include "services/settings/global_settings.h"
 #include "services/storage/app_paths.h"
+#include "viewmodels/settings/settings_view_model.h"
 
 using niratan::dictionary::DictionaryConfig;
 using niratan::dictionary::DictionaryEntry;
@@ -55,6 +62,51 @@ using niratan::test::write_stored_zip;
 using niratan::viewmodels::DictionarySettingsViewModel;
 
 namespace {
+
+// The fixture only answers localhost requests on an OS-assigned port.
+class DictionaryHttpFixture : public QTcpServer {
+   public:
+    DictionaryHttpFixture() {
+        connect(this, &QTcpServer::newConnection, this, [this] {
+            while (auto* socket = nextPendingConnection()) {
+                connect(socket, &QTcpSocket::readyRead, socket, [this, socket] {
+                    auto request = socket->property("request").toByteArray() + socket->readAll();
+                    if (!request.contains("\r\n\r\n")) {
+                        socket->setProperty("request", request);
+                        return;
+                    }
+                    const auto path = request.split(' ').value(1);
+                    requests.append(path);
+                    const bool found = responses.contains(path);
+                    const auto body = responses.value(path);
+                    socket->write(QByteArray(found ? "HTTP/1.1 200 OK" : "HTTP/1.1 404 Not Found") +
+                                  "\r\nConnection: close\r\nContent-Length: " +
+                                  QByteArray::number(body.size()) + "\r\n\r\n" + body);
+                    socket->disconnectFromHost();
+                });
+                connect(socket, &QTcpSocket::disconnected, socket, &QObject::deleteLater);
+            }
+        });
+    }
+
+    std::string url(const QByteArray& path) const {
+        return ("http://127.0.0.1:" + QByteArray::number(serverPort()) + path).toStdString();
+    }
+
+    QHash<QByteArray, QByteArray> responses;
+    QList<QByteArray> requests;
+};
+
+QByteArray index_json(const QString& title, const QString& revision, const std::string& index,
+                      const std::string& archive) {
+    return QJsonDocument(QJsonObject{{"title", title},
+                                     {"revision", revision},
+                                     {"format", 3},
+                                     {"isUpdatable", false},
+                                     {"indexUrl", QString::fromStdString(index)},
+                                     {"downloadUrl", QString::fromStdString(archive)}})
+        .toJson(QJsonDocument::Compact);
+}
 
 const QByteArray kProbeTermBank =
     QByteArrayLiteral("[[\"decide\",\"\",\"\",\"v\",0,[\"to make up one's mind\"],1,\"\"]]");
@@ -191,6 +243,11 @@ class DictionarySettingsViewModelTest : public QObject {
     Q_OBJECT
 
    private slots:
+    void recommendation_download_checks_index_and_enables_archive_title();
+    void failed_recommendation_run_keeps_prior_import_without_saving_config();
+    void checks_and_updates_a_disabled_dictionary();
+    void renamed_update_preserves_active_entry_and_removes_other_profile_references();
+    void collapsed_titles_are_saved_for_the_active_profile();
     void opening_returns_while_the_catalog_read_is_held();
     void opening_presents_the_profile_catalog_asynchronously();
     void a_late_open_result_cannot_override_a_newer_type();
@@ -204,6 +261,229 @@ class DictionarySettingsViewModelTest : public QObject {
     void import_failures_are_reported();
     void frequency_dictionary_titles_are_the_enabled_titles();
 };
+
+void DictionarySettingsViewModelTest::
+    recommendation_download_checks_index_and_enables_archive_title() {
+    using namespace niratan::dictionary;
+    TempDataRoot root;
+    QVERIFY(root.isValid());
+    DictionaryHttpFixture http;
+    QVERIFY(http.listen(QHostAddress::LocalHost, 0));
+    const auto zip = std::filesystem::path(root.path().toStdString()) / "fixture.zip";
+    write_stored_zip(zip,
+                     {{"index.json", minimal_index(QStringLiteral("Archive Title"))},
+                      {"term_bank_1.json", minimal_term_bank()},
+                      {"term_meta_bank_1.json", QByteArrayLiteral(R"([["decide","freq",100]])")}});
+    QFile archive(QString::fromStdString(zip.string()));
+    QVERIFY(archive.open(QIODevice::ReadOnly));
+    http.responses.insert("/index", index_json("Remote Title", "2", "", http.url("/archive")));
+    http.responses.insert("/archive", archive.readAll());
+    DictionarySettingsViewModel model(
+        {{"probe", "Recommended", DictionaryType::term, http.url("/index"), http.url("/unused")}});
+    model.refresh();
+    QSignalSpy finished(&model, &DictionarySettingsViewModel::recommendationDownloadFinished);
+    model.downloadRecommendations({QStringLiteral("probe")});
+    QVERIFY(model.isImporting());
+    QCOMPARE(model.currentImport(), QStringLiteral("Fetching Recommended"));
+    QTRY_COMPARE(finished.count(), 1);
+    QVERIFY(!model.isImporting());
+    QCOMPARE(http.requests, (QList<QByteArray>{"/index", "/archive"}));
+    QCOMPARE(row_text(model.rows(), 0), QStringLiteral("Archive Title"));
+    QVERIFY(model.rows().front().toMap().value("enabled").toBool());
+    QVERIFY(!niratan::settings::GlobalSettings::at_data_root().last_dictionary_update());
+    model.selectType(QStringLiteral("Frequency"));
+    bool frequency_found = false;
+    for (const QVariant& value : model.rows()) {
+        const QVariantMap row = value.toMap();
+        if (row.value(QStringLiteral("title")).toString() == QStringLiteral("Archive Title")) {
+            frequency_found = true;
+            QVERIFY(row.value(QStringLiteral("enabled")).toBool());
+        }
+    }
+    QVERIFY(frequency_found);
+}
+
+void DictionarySettingsViewModelTest::
+    failed_recommendation_run_keeps_prior_import_without_saving_config() {
+    using namespace niratan::dictionary;
+    TempDataRoot root;
+    QVERIFY(root.isValid());
+    DictionaryHttpFixture http;
+    QVERIFY(http.listen(QHostAddress::LocalHost, 0));
+    const auto zip = std::filesystem::path(root.path().toStdString()) / "fixture.zip";
+    write_stored_zip(zip,
+                     {{"index.json", minimal_index(QStringLiteral("First"))},
+                      {"term_bank_1.json", minimal_term_bank()}});
+    QFile archive(QString::fromStdString(zip.string()));
+    QVERIFY(archive.open(QIODevice::ReadOnly));
+    http.responses.insert("/first", archive.readAll());
+    DictionarySettingsViewModel model({
+        {"first", "First", DictionaryType::term, {}, http.url("/first")},
+        {"second", "Second", DictionaryType::term, {}, http.url("/missing")},
+    });
+    model.refresh();
+    QSignalSpy finished(&model, &DictionarySettingsViewModel::recommendationDownloadFinished);
+    model.downloadRecommendations({QStringLiteral("second"), QStringLiteral("first")});
+    QVERIFY(model.isImporting());
+    QTRY_COMPARE(finished.count(), 1);
+    QVERIFY(!model.isImporting());
+    QCOMPARE(http.requests, (QList<QByteArray>{"/first", "/missing"}));
+    QVERIFY(
+        std::filesystem::exists(niratan::storage::dictionaries_root() / "Term/First/index.json"));
+    QVERIFY(model.error().startsWith(QStringLiteral("Failed to download dictionaries:")));
+    ProfileRepository repository(niratan::storage::data_root());
+    const auto directory = repository.profile_directory(repository.active_profile().id);
+    QVERIFY(directory);
+    QVERIFY(!std::filesystem::exists(*directory / "dictionary_config.json"));
+}
+
+void DictionarySettingsViewModelTest::checks_and_updates_a_disabled_dictionary() {
+    using namespace niratan::dictionary;
+    Fixture fixture;
+    QVERIFY(fixture.imported);
+    DictionaryHttpFixture http;
+    QVERIFY(http.listen(QHostAddress::LocalHost, 0));
+    const auto installed = niratan::storage::dictionaries_root() / "Term/Probe/index.json";
+    QFile local(QString::fromStdString(installed.string()));
+    QVERIFY(local.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    const auto old = index_json("Probe", "10", http.url("/index"), "");
+    QCOMPARE(local.write(old), old.size());
+    local.close();
+    const auto updated = index_json("Probe", "9", http.url("/index"), http.url("/archive"));
+    const auto zip = installed.parent_path().parent_path().parent_path() / "updated.zip";
+    write_stored_zip(zip, {{"index.json", updated}, {"term_bank_1.json", minimal_term_bank()}});
+    QFile archive(QString::fromStdString(zip.string()));
+    QVERIFY(archive.open(QIODevice::ReadOnly));
+    http.responses.insert("/index", updated);
+    http.responses.insert("/archive", archive.readAll());
+    DictionarySettingsViewModel model;
+    model.refresh();
+    model.setEnabled(QStringLiteral("Probe"), false);
+    QVERIFY(model.hasUpdatableDictionaries());
+    QCOMPARE(model.lastUpdate(), QStringLiteral("Never"));
+    QSignalSpy checked(&model, &DictionarySettingsViewModel::updateCheckFinished);
+    model.checkForUpdates();
+    QVERIFY(model.isCheckingUpdates());
+    QTRY_COMPARE(checked.count(), 1);
+    QVERIFY(!model.isCheckingUpdates());
+    QVERIFY(!niratan::settings::GlobalSettings::at_data_root().last_dictionary_update());
+    const auto candidates = model.updateCandidates();
+    QCOMPARE(candidates.size(), 1);
+    QCOMPARE(candidates.front().toMap().value("title").toString(), QStringLiteral("Probe"));
+    QCOMPARE(candidates.front().toMap().value("revision").toString(), QStringLiteral("10"));
+    QSignalSpy finished(&model, &DictionarySettingsViewModel::dictionaryUpdateFinished);
+    model.updateDictionaries(candidates);
+    QVERIFY(model.isUpdating());
+    QTRY_COMPARE(finished.count(), 1);
+    QVERIFY(!model.isUpdating());
+    QCOMPARE(http.requests, (QList<QByteArray>{"/index", "/index", "/archive"}));
+    QVERIFY(model.updateCandidates().isEmpty());
+    QVERIFY(niratan::settings::GlobalSettings::at_data_root().last_dictionary_update());
+    QVERIFY(model.lastUpdate() != QStringLiteral("Never"));
+    QVERIFY(local.open(QIODevice::ReadOnly));
+    QCOMPARE(QJsonDocument::fromJson(local.readAll()).object(),
+             QJsonDocument::fromJson(updated).object());
+    QVERIFY(!model.rows().empty());
+    QVERIFY(!model.rows().front().toMap().value("enabled").toBool());
+}
+
+void DictionarySettingsViewModelTest::collapsed_titles_are_saved_for_the_active_profile() {
+    Fixture fixture;
+    QVERIFY(fixture.imported);
+    DictionarySettingsViewModel model;
+    model.refresh();
+    model.setEnabled(QStringLiteral("Probe"), false);
+    QCOMPARE(model.termDictionaryTitles(), QStringList{QStringLiteral("Probe")});
+    model.toggleCollapsed(QStringLiteral("Probe"));
+    QCOMPARE(model.collapsedTitles(), QStringList{QStringLiteral("Probe")});
+    DictionarySettingsViewModel reopened;
+    reopened.refresh();
+    QCOMPARE(reopened.collapsedTitles(), QStringList{QStringLiteral("Probe")});
+    reopened.toggleCollapsed(QStringLiteral("Probe"));
+    model.refresh();
+    QVERIFY(model.collapsedTitles().isEmpty());
+}
+
+void DictionarySettingsViewModelTest::
+    renamed_update_preserves_active_entry_and_removes_other_profile_references() {
+    using namespace niratan::dictionary;
+    using niratan::anki::DictionaryCategory;
+    Fixture fixture;
+    QVERIFY(fixture.imported);
+    DictionaryHttpFixture http;
+    QVERIFY(http.listen(QHostAddress::LocalHost, 0));
+    const auto root = niratan::storage::dictionaries_root();
+    QVERIFY(write_file(root / "Term/Probe/index.json",
+                       index_json("Probe", "1", http.url("/index"), "")));
+    QVERIFY(write_file(root / "Frequency/Probe/index.json",
+                       index_json("Probe", "1", http.url("/frequency-index"), "")));
+    const auto revised = index_json("New", "2", http.url("/index"), http.url("/archive"));
+    const auto zip = path_in(fixture.data, "updated.zip");
+    write_stored_zip(zip, {{"index.json", revised}, {"term_bank_1.json", minimal_term_bank()}});
+    QFile archive(QString::fromStdString(zip.string()));
+    QVERIFY(archive.open(QIODevice::ReadOnly));
+    http.responses.insert("/index", revised);
+    http.responses.insert("/archive", archive.readAll());
+
+    const auto frequency =
+        index_json("New", "2", http.url("/frequency-index"), http.url("/frequency-archive"));
+    const auto frequency_zip = path_in(fixture.data, "frequency.zip");
+    write_stored_zip(frequency_zip,
+                     {{"index.json", frequency},
+                      {"term_meta_bank_1.json", QByteArrayLiteral(R"([["decide","freq",100]])")}});
+    QFile frequency_archive(QString::fromStdString(frequency_zip.string()));
+    QVERIFY(frequency_archive.open(QIODevice::ReadOnly));
+    http.responses.insert("/frequency-index", frequency);
+    http.responses.insert("/frequency-archive", frequency_archive.readAll());
+
+    ProfileRepository profiles(niratan::storage::data_root());
+    const auto active = profiles.active_profile();
+    const auto other = profiles.create_profile("Other", ContentLanguage::english, std::nullopt);
+    QVERIFY(other.profile);
+    DictionaryConfig config;
+    config.term_dictionaries = {DictionaryEntry{"Probe", false, 0, DictionaryCategory::exclude}};
+    for (const auto& id : {active.id, other.profile->id}) {
+        const auto directory = profiles.profile_directory(id);
+        QVERIFY(directory);
+        QVERIFY(save_dictionary_config(*directory / "dictionary_config.json", config));
+        QVERIFY(save_collapsed_dictionaries(*directory / "collapsed.json", {"Probe"}));
+    }
+    niratan::anki::AnkiConfigStore anki(niratan::storage::data_root(), profiles);
+    anki.settings().field_mappings = {{"Back", "{single-glossary-Probe} {single-glossary-Other}"}};
+    QVERIFY(anki.save().ok);
+    niratan::viewmodels::SettingsViewModel preferences;
+    preferences.setFrequencySortDictionary(QStringLiteral("Probe"));
+
+    DictionarySettingsViewModel model;
+    model.refresh();
+    QSignalSpy checked(&model, &DictionarySettingsViewModel::updateCheckFinished);
+    model.checkForUpdates();
+    QVERIFY(model.isCheckingUpdates());
+    QTRY_COMPARE(checked.count(), 1);
+    QCOMPARE(model.updateCandidates().size(), 2);
+    QSignalSpy finished(&model, &DictionarySettingsViewModel::dictionaryUpdateFinished);
+    model.updateDictionaries(model.updateCandidates());
+    QTRY_COMPARE(finished.count(), 1);
+    QVERIFY(model.error().isEmpty());
+    QVERIFY(!std::filesystem::exists(root / "Term/Probe"));
+    QVERIFY(std::filesystem::exists(root / "Term/New/index.json"));
+    const auto active_config = saved_config(active.id);
+    QVERIFY(active_config);
+    QCOMPARE(active_config->term_dictionaries,
+             (std::vector<DictionaryEntry>{{"New", false, 0, DictionaryCategory::exclude}}));
+    const auto other_config = saved_config(other.profile->id);
+    QVERIFY(other_config);
+    QVERIFY(other_config->term_dictionaries.empty());
+    QCOMPARE(load_collapsed_dictionaries(profile_directory(active.id) / "collapsed.json"),
+             (std::set<std::string>{"New"}));
+    QVERIFY(load_collapsed_dictionaries(profile_directory(other.profile->id) / "collapsed.json")
+                .empty());
+    anki.load();
+    QCOMPARE(anki.settings().field_mappings.at("Back"),
+             std::string("{single-glossary-New} {single-glossary-Other}"));
+    niratan::viewmodels::SettingsViewModel renamed_preferences;
+    QCOMPARE(renamed_preferences.frequencySortDictionary(), QStringLiteral("New"));
+}
 
 // B1: opening returns while a worker is held on the catalog read, then
 // publishes the completed rows on the GUI thread.

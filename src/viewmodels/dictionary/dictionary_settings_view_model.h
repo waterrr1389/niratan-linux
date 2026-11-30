@@ -60,6 +60,9 @@
 #include <QtQml/qqmlregistration.h>
 
 #include <memory>
+#include <vector>
+
+#include "models/dictionary/dictionary_recommendation.h"
 
 namespace niratan::viewmodels {
 
@@ -72,9 +75,21 @@ class DictionarySettingsViewModel : public QObject {
     Q_PROPERTY(
         QStringList frequencyDictionaryTitles READ frequencyDictionaryTitles NOTIFY rowsChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
+    Q_PROPERTY(QVariantList updateCandidates READ updateCandidates NOTIFY updateCandidatesChanged)
+    Q_PROPERTY(bool hasUpdatableDictionaries READ hasUpdatableDictionaries NOTIFY rowsChanged)
+    Q_PROPERTY(bool isImporting READ isImporting NOTIFY operationChanged)
+    Q_PROPERTY(bool isUpdating READ isUpdating NOTIFY operationChanged)
+    Q_PROPERTY(bool isCheckingUpdates READ isCheckingUpdates NOTIFY operationChanged)
+    Q_PROPERTY(QString currentImport READ currentImport NOTIFY operationChanged)
+    Q_PROPERTY(QString lastUpdate READ lastUpdate NOTIFY operationChanged)
+    Q_PROPERTY(QStringList collapsedTitles READ collapsedTitles NOTIFY rowsChanged)
+    Q_PROPERTY(QStringList termDictionaryTitles READ termDictionaryTitles NOTIFY rowsChanged)
 
    public:
     explicit DictionarySettingsViewModel(QObject* parent = nullptr);
+    explicit DictionarySettingsViewModel(
+        std::vector<dictionary::DictionaryRecommendation> recommendations,
+        QObject* parent = nullptr);
     ~DictionarySettingsViewModel() override;
 
     QString dictionary_type() const;
@@ -82,6 +97,15 @@ class DictionarySettingsViewModel : public QObject {
     QVariantList recommended() const;
     QStringList frequencyDictionaryTitles() const;
     QString error() const;
+    QVariantList updateCandidates() const;
+    bool hasUpdatableDictionaries() const;
+    bool isImporting() const;
+    bool isUpdating() const;
+    bool isCheckingUpdates() const;
+    QString currentImport() const;
+    QString lastUpdate() const;
+    QStringList collapsedTitles() const;
+    QStringList termDictionaryTitles() const;
 
     Q_INVOKABLE void openAsync();
     Q_INVOKABLE void refresh();
@@ -91,10 +115,19 @@ class DictionarySettingsViewModel : public QObject {
     Q_INVOKABLE void setCategory(const QString& title, const QString& category);
     Q_INVOKABLE void move(const QString& title, const QString& target_title);
     Q_INVOKABLE void remove(const QString& title);
+    Q_INVOKABLE void downloadRecommendations(const QVariantList& ids);
+    Q_INVOKABLE void checkForUpdates();
+    Q_INVOKABLE void updateDictionaries(const QVariantList& candidates);
+    Q_INVOKABLE void toggleCollapsed(const QString& title);
 
    signals:
     void rowsChanged();
     void errorChanged();
+    void operationChanged();
+    void updateCandidatesChanged();
+    void recommendationDownloadFinished();
+    void updateCheckFinished();
+    void dictionaryUpdateFinished();
 
    private:
     struct State;

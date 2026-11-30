@@ -57,6 +57,8 @@
 #pragma once
 
 #include <filesystem>
+#include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -163,6 +165,9 @@ class GlobalSettings {
     StoreError save_enable_local_audio(bool enabled);
     StoreError save_audio_autoplay(bool enabled);
     StoreError save_audio_playback_mode(std::string_view mode);
+    // UserConfig.lastDictionaryUpdate: absent until an update run succeeds.
+    std::optional<std::int64_t> last_dictionary_update() const;
+    StoreError save_last_dictionary_update(std::int64_t epoch_seconds);
     SyncPreferences sync_preferences() const;
     StoreError save_sync_enabled(bool enabled);
     StoreError save_sync_mode(SyncMode mode);

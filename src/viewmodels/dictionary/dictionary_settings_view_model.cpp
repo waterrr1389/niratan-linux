@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "dictionary_settings_view_model.h"
-#include "dictionary_settings_view_model_catalog.h"
+#include "dictionary_settings_view_model_state.h"
 
 #include <QFutureWatcher>
 #include <QPromise>
@@ -117,10 +116,14 @@ QStringList frequency_titles_for(const std::vector<DictionaryInfo>& dictionaries
     return titles;
 }
 
-QVariantList recommended_for(ContentLanguage language) {
+QVariantList
+recommended_for(ContentLanguage language,
+                const std::vector<dictionary::DictionaryRecommendation>& recommendations) {
     QVariantList recommended;
-    for (const dictionary::DictionaryRecommendation& entry :
-         dictionary::dictionary_recommendations_for(language)) {
+    for (const auto& entry : recommendations) {
+        if (entry.language != language) {
+            continue;
+        }
         QVariantMap map;
         map.insert(QStringLiteral("id"), QString::fromStdString(entry.id));
         map.insert(QStringLiteral("name"), QString::fromStdString(entry.name));
@@ -170,34 +173,68 @@ void renumber(std::vector<DictionaryInfo>& dictionaries) {
     }
 }
 
-void reload_rows(QVariantList& rows, QVariantList& recommended, QStringList& frequency_titles,
-                 const QString& type) {
-    rows.clear();
-    recommended.clear();
-    frequency_titles.clear();
-    const std::optional<Context> context = load_context();
+dictionary_settings::CatalogRows
+load_rows(const QString& type,
+          const std::vector<dictionary::DictionaryRecommendation>& recommendations) {
+    dictionary_settings::CatalogRows result;
+    auto context = load_context(recommendations);
     if (!context.has_value()) {
-        return;
+        return result;
     }
     const std::optional<DictionaryType> selected = type_from(type);
-    rows = rows_for(list_for(context->lists, selected.value_or(DictionaryType::term)));
-    recommended = recommended_for(context->profile.language());
-    frequency_titles = frequency_titles_for(context->lists.frequency_dictionaries);
+    result.rows = rows_for(list_for(context->lists, selected.value_or(DictionaryType::term)));
+    result.recommended = recommended_for(context->profile.language(), recommendations);
+    result.frequency_titles = frequency_titles_for(context->lists.frequency_dictionaries);
+    for (const auto& title : context->term_titles) {
+        result.term_titles.push_back(QString::fromStdString(title));
+    }
+    if (const auto directory = context->repository.profile_directory(context->profile.id)) {
+        for (const auto& title :
+             dictionary::load_collapsed_dictionaries(*directory / "collapsed.json")) {
+            result.collapsed_titles.push_back(QString::fromStdString(title));
+        }
+    }
+    result.updatable = std::move(context->updatable);
+    return result;
 }
 
 }  // namespace
 
-struct DictionarySettingsViewModel::State {
-    QString dictionary_type = QStringLiteral("Term");
-    QVariantList rows;
-    QVariantList recommended;
-    QStringList frequency_titles;
-    QString error;
-    quint64 load_generation = 0;
-};
+QString dictionary_settings::update_type_text(DictionaryType type) {
+    return type_text(type);
+}
+
+bool dictionary_settings::save_catalog_lists(const Context& context, const Lists& lists) {
+    return save_lists(context, lists);
+}
+
+void dictionary_settings::enable_imported_titles(const std::set<std::string>& titles) {
+    if (auto context = load_context()) {
+        for (const auto type : {DictionaryType::term, DictionaryType::frequency,
+                                DictionaryType::pitch, DictionaryType::kanji}) {
+            for (auto& dictionary : mutable_list_for(context->lists, type)) {
+                if (titles.contains(dictionary.title)) {
+                    dictionary.is_enabled = true;
+                }
+            }
+        }
+        save_lists(*context, context->lists);
+    }
+}
+
+void DictionarySettingsViewModel::State::reload() {
+    ++load_generation;
+    catalog = load_rows(dictionary_type, recommendations);
+}
 
 DictionarySettingsViewModel::DictionarySettingsViewModel(QObject* parent)
-    : QObject(parent), state_(std::make_unique<State>()) {}
+    : DictionarySettingsViewModel(dictionary::dictionary_recommendations(), parent) {}
+
+DictionarySettingsViewModel::DictionarySettingsViewModel(
+    std::vector<dictionary::DictionaryRecommendation> recommendations, QObject* parent)
+    : QObject(parent), state_(std::make_unique<State>()) {
+    state_->recommendations = std::move(recommendations);
+}
 
 DictionarySettingsViewModel::~DictionarySettingsViewModel() = default;
 
@@ -206,15 +243,15 @@ QString DictionarySettingsViewModel::dictionary_type() const {
 }
 
 QVariantList DictionarySettingsViewModel::rows() const {
-    return state_->rows;
+    return state_->catalog.rows;
 }
 
 QVariantList DictionarySettingsViewModel::recommended() const {
-    return state_->recommended;
+    return state_->catalog.recommended;
 }
 
 QStringList DictionarySettingsViewModel::frequencyDictionaryTitles() const {
-    return state_->frequency_titles;
+    return state_->catalog.frequency_titles;
 }
 
 QString DictionarySettingsViewModel::error() const {
@@ -226,11 +263,7 @@ void DictionarySettingsViewModel::openAsync() {
         state_->error.clear();
         emit errorChanged();
     }
-    struct Result {
-        QVariantList rows;
-        QVariantList recommended;
-        QStringList frequency_titles;
-    };
+    using Result = dictionary_settings::CatalogRows;
     const QString type = state_->dictionary_type;
     const quint64 generation = ++state_->load_generation;
     auto* watcher = new QFutureWatcher<Result>(this);
@@ -239,31 +272,25 @@ void DictionarySettingsViewModel::openAsync() {
         if (generation != state_->load_generation) {
             return;
         }
-        Result result = watcher->result();
-        state_->rows = std::move(result.rows);
-        state_->recommended = std::move(result.recommended);
-        state_->frequency_titles = std::move(result.frequency_titles);
+        state_->catalog = watcher->result();
         emit rowsChanged();
     });
     QPromise<Result> promise;
     watcher->setFuture(promise.future());
-    QThreadPool::globalInstance()->start([work = std::move(promise), type]() mutable {
-        work.start();
-        Result result;
-        reload_rows(result.rows, result.recommended, result.frequency_titles, type);
-        work.addResult(std::move(result));
-        work.finish();
-    });
+    QThreadPool::globalInstance()->start(
+        [work = std::move(promise), type, recommendations = state_->recommendations]() mutable {
+            work.start();
+            work.addResult(load_rows(type, recommendations));
+            work.finish();
+        });
 }
 
 void DictionarySettingsViewModel::refresh() {
-    ++state_->load_generation;
     if (!state_->error.isEmpty()) {
         state_->error.clear();
         emit errorChanged();
     }
-    reload_rows(state_->rows, state_->recommended, state_->frequency_titles,
-                state_->dictionary_type);
+    state_->reload();
     emit rowsChanged();
 }
 
@@ -272,10 +299,8 @@ void DictionarySettingsViewModel::selectType(const QString& type) {
     if (!parsed.has_value()) {
         return;
     }
-    ++state_->load_generation;
     state_->dictionary_type = type_text(*parsed);
-    reload_rows(state_->rows, state_->recommended, state_->frequency_titles,
-                state_->dictionary_type);
+    state_->reload();
     emit rowsChanged();
 }
 
@@ -294,9 +319,7 @@ void DictionarySettingsViewModel::setEnabled(const QString& title, bool enabled)
     }
     found->is_enabled = enabled;
     save_lists(*context, context->lists);
-    ++state_->load_generation;
-    reload_rows(state_->rows, state_->recommended, state_->frequency_titles,
-                state_->dictionary_type);
+    state_->reload();
     emit rowsChanged();
 }
 
@@ -318,9 +341,7 @@ void DictionarySettingsViewModel::setCategory(const QString& title, const QStrin
     }
     found->category = *parsed;
     save_lists(*context, context->lists);
-    ++state_->load_generation;
-    reload_rows(state_->rows, state_->recommended, state_->frequency_titles,
-                state_->dictionary_type);
+    state_->reload();
     emit rowsChanged();
 }
 
@@ -353,9 +374,7 @@ void DictionarySettingsViewModel::move(const QString& title, const QString& targ
     dictionaries.insert(dictionaries.begin() + insert_at, std::move(moved));
     renumber(dictionaries);
     save_lists(*context, context->lists);
-    ++state_->load_generation;
-    reload_rows(state_->rows, state_->recommended, state_->frequency_titles,
-                state_->dictionary_type);
+    state_->reload();
     emit rowsChanged();
 }
 
@@ -378,20 +397,23 @@ void DictionarySettingsViewModel::remove(const QString& title) {
     dictionaries.erase(found);
     renumber(dictionaries);
     save_lists(*context, context->lists);
-    ++state_->load_generation;
-    reload_rows(state_->rows, state_->recommended, state_->frequency_titles,
-                state_->dictionary_type);
+    state_->reload();
     emit rowsChanged();
 }
 
 void DictionarySettingsViewModel::importFiles(const QVariantList& urls) {
-    std::vector<QString> imported_titles;
+    if (state_->operation != State::Operation::idle) {
+        return;
+    }
+    state_->start(*this, State::Operation::importing);
+    std::set<std::string> imported_titles;
     QStringList failed;
     const DictionaryStore store(niratan::storage::dictionaries_root());
 
     for (const QVariant& value : urls) {
         const QUrl url = value.toUrl();
         const QString file_name = url.fileName();
+        state_->statusText(*this, tr("Importing %1").arg(file_name));
         if (!url.isLocalFile() || url.toLocalFile().isEmpty()) {
             failed.append(file_name);
             continue;
@@ -406,46 +428,25 @@ void DictionarySettingsViewModel::importFiles(const QVariantList& urls) {
             failed.append(failure);
             continue;
         }
-        const QString title = outcome.directory.empty()
-            ? QString()
-            : QString::fromStdString(outcome.directory.filename().string());
-        if (!title.isEmpty()) {
-            imported_titles.push_back(title);
+        if (!outcome.directory.empty()) {
+            imported_titles.insert(outcome.directory.filename().string());
         }
     }
 
     if (!imported_titles.empty()) {
-        std::optional<Context> context = load_context();
-        if (context.has_value()) {
-            for (const QString& title : imported_titles) {
-                for (std::vector<DictionaryInfo>* dictionaries :
-                     {&context->lists.term_dictionaries, &context->lists.frequency_dictionaries,
-                      &context->lists.pitch_dictionaries, &context->lists.kanji_dictionaries}) {
-                    for (DictionaryInfo& info : *dictionaries) {
-                        if (QString::fromStdString(info.title) == title) {
-                            info.is_enabled = true;
-                        }
-                    }
-                }
-            }
-            save_lists(*context, context->lists);
-        }
-        ++state_->load_generation;
-        reload_rows(state_->rows, state_->recommended, state_->frequency_titles,
-                    state_->dictionary_type);
+        dictionary_settings::enable_imported_titles(imported_titles);
+        state_->reload();
         emit rowsChanged();
     }
 
+    QString error;
     if (imported_titles.empty()) {
-        state_->error = failed.isEmpty()
-            ? tr("Failed to import dictionary")
-            : tr("Failed to import dictionary:\n%1").arg(failed.join('\n'));
+        error = failed.isEmpty() ? tr("Failed to import dictionary")
+                                 : tr("Failed to import dictionary:\n%1").arg(failed.join('\n'));
     } else if (!failed.isEmpty()) {
-        state_->error = tr("Some dictionaries could not be imported:\n%1").arg(failed.join('\n'));
-    } else {
-        state_->error.clear();
+        error = tr("Some dictionaries could not be imported:\n%1").arg(failed.join('\n'));
     }
-    emit errorChanged();
+    state_->finish(*this, std::move(error));
 }
 
 }  // namespace niratan::viewmodels

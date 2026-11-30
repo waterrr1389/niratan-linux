@@ -2,6 +2,7 @@
 
 #include "dictionary_settings_view_model_catalog.h"
 
+#include <algorithm>
 #include <utility>
 
 #include "services/dictionary/dictionary_config_store.h"
@@ -43,27 +44,40 @@ mutable_list_for(Lists& lists, niratan::dictionary::DictionaryType type) {
 
 namespace {
 
-Lists resolve_lists(const std::optional<niratan::dictionary::DictionaryConfig>& config,
-                    bool default_profile) {
+void resolve_lists(Context& context,
+                   std::span<const niratan::dictionary::DictionaryRecommendation> recommendations) {
     using niratan::dictionary::DictionaryStore;
     using niratan::dictionary::DictionaryType;
     const DictionaryStore store(niratan::storage::dictionaries_root());
-    Lists lists;
-    lists.term_dictionaries = niratan::dictionary::resolved_dictionary_list(
-        store.installed(DictionaryType::term), config, DictionaryType::term, default_profile);
-    lists.frequency_dictionaries = niratan::dictionary::resolved_dictionary_list(
-        store.installed(DictionaryType::frequency), config, DictionaryType::frequency,
-        default_profile);
-    lists.pitch_dictionaries = niratan::dictionary::resolved_dictionary_list(
-        store.installed(DictionaryType::pitch), config, DictionaryType::pitch, default_profile);
-    lists.kanji_dictionaries = niratan::dictionary::resolved_dictionary_list(
-        store.installed(DictionaryType::kanji), config, DictionaryType::kanji, default_profile);
-    return lists;
+    for (const auto type : {DictionaryType::term, DictionaryType::frequency, DictionaryType::pitch,
+                            DictionaryType::kanji}) {
+        std::vector<niratan::dictionary::DictionaryIndex> indexes;
+        auto installed = store.installed(type, &indexes);
+        for (std::size_t i = 0; i < installed.size(); ++i) {
+            if (auto index =
+                    niratan::dictionary::update_capable_index(indexes[i], type, recommendations)) {
+                context.updatable.push_back({type, installed[i], std::move(*index)});
+            }
+        }
+        auto& resolved = mutable_list_for(context.lists, type);
+        resolved = niratan::dictionary::resolved_dictionary_list(installed, context.config, type,
+                                                                 context.default_profile);
+        if (type == DictionaryType::term) {
+            for (const auto& term : resolved) {
+                const auto source = std::ranges::find(installed, term.path,
+                                                      &niratan::dictionary::DictionaryInfo::path);
+                if (source != installed.end()) {
+                    context.term_titles.push_back(indexes[source - installed.begin()].title);
+                }
+            }
+        }
+    }
 }
 
 }  // namespace
 
-std::optional<Context> load_context() {
+std::optional<Context>
+load_context(std::span<const niratan::dictionary::DictionaryRecommendation> recommendations) {
     std::optional<niratan::profiles::ProfileRepository> repository =
         niratan::profiles::ProfileRepository::at_data_root();
     if (!repository.has_value()) {
@@ -77,8 +91,9 @@ std::optional<Context> load_context() {
         config = niratan::dictionary::load_dictionary_config(*directory / "dictionary_config.json");
     }
 
-    Context context{std::move(*repository), profile, default_profile, std::move(config), {}};
-    context.lists = resolve_lists(context.config, context.default_profile);
+    Context context{
+        std::move(*repository), profile, default_profile, std::move(config), {}, {}, {}};
+    resolve_lists(context, recommendations);
     return context;
 }
 

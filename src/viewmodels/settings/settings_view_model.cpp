@@ -361,6 +361,22 @@ bool SettingsViewModel::twoColumnLayout() const {
     return state_->dictionary.two_column_layout.value_or(false);
 }
 
+bool SettingsViewModel::expandFirstDictionary() const {
+    return state_->dictionary.expand_first_dictionary;
+}
+
+void SettingsViewModel::setExpandFirstDictionary(bool value) {
+    update_dictionary(state_->dictionary.expand_first_dictionary, value);
+}
+
+bool SettingsViewModel::deduplicatePitchAccents() const {
+    return state_->dictionary.deduplicate_pitch_accents;
+}
+
+void SettingsViewModel::setDeduplicatePitchAccents(bool value) {
+    update_dictionary(state_->dictionary.deduplicate_pitch_accents, value);
+}
+
 void SettingsViewModel::setTwoColumnLayout(bool value) {
     update_dictionary(state_->dictionary.two_column_layout, std::optional<bool>(value));
 }

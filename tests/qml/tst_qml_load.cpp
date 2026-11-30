@@ -574,6 +574,10 @@ void QmlLoadTest::dictionary_settings_page_lists_the_management_controls() {
     }
 
     auto* css = item->findChild<QQuickItem*>(QStringLiteral("dictionaryCssButton"));
+    for (const auto* name : {"dictionaryUpdatesCard", "checkDictionaryUpdates",
+                             "configureCollapsedDictionaries", "pitchDedupeSwitch"}) {
+        QVERIFY2(item->findChild<QQuickItem*>(name), name);
+    }
     QVERIFY(css);
     QVERIFY(QMetaObject::invokeMethod(css, "click"));
     QTRY_VERIFY(visual_page_texts(window.contentItem()).contains(QStringLiteral("Reset")));

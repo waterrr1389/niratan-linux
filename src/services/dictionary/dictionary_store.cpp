@@ -3,16 +3,16 @@
 #include "dictionary_store.h"
 
 #include <hoshidicts/importer.hpp>
+#include <zip.h>
 
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QJsonParseError>
-#include <QJsonValue>
 #include <QString>
 
-#include <cmath>
+#include <algorithm>
 #include <limits>
+#include <memory>
 #include <optional>
 #include <random>
 #include <string>
@@ -30,36 +30,53 @@ std::filesystem::path temporary_sibling(const std::filesystem::path& root) {
     return root / (".import-" + std::to_string(distribution(generator)));
 }
 
-// Swift's Int decode: a whole JSON number inside the 64-bit range.
-std::optional<std::int64_t> integer_value(const QJsonValue& value) {
-    if (!value.isDouble()) {
-        return std::nullopt;
-    }
-    const double number = value.toDouble();
-    if (!std::isfinite(number) || std::trunc(number) != number ||
-        number < static_cast<double>(std::numeric_limits<std::int64_t>::min()) ||
-        number > static_cast<double>(std::numeric_limits<std::int64_t>::max())) {
-        return std::nullopt;
-    }
-    return static_cast<std::int64_t>(number);
-}
-
-// BookStorage.load(DictionaryIndex.self, from:) requires every field of the
-// synthesized Decodable conformance.
-bool readable_index(const std::filesystem::path& directory) {
+// BookStorage.load(DictionaryIndex.self, from:) requires every field.
+std::optional<DictionaryIndex> read_installed_index(const std::filesystem::path& directory) {
     QFile file(QString::fromStdString((directory / "index.json").string()));
     if (!file.open(QIODevice::ReadOnly)) {
+        return std::nullopt;
+    }
+    return decode_dictionary_index(file.readAll());
+}
+
+bool safe_directory_name(std::string_view title) {
+    if (title.empty() || title.contains('\0')) {
         return false;
     }
-    QJsonParseError error;
-    const QJsonDocument document = QJsonDocument::fromJson(file.readAll(), &error);
-    if (error.error != QJsonParseError::NoError || !document.isObject()) {
+    const std::filesystem::path name(title);
+    return !name.is_absolute() && !name.has_parent_path() && name != "." && name != "..";
+}
+
+// hoshidicts constructs and may remove a directory using the archive's
+// title. Check it before passing a user-supplied or downloaded file to it.
+bool safe_archive_title(const std::filesystem::path& path) {
+    const std::unique_ptr<zip_t, decltype(&zip_discard)> zip(
+        zip_open(path.c_str(), ZIP_RDONLY, nullptr), zip_discard);
+    if (!zip) {
         return false;
     }
-    const QJsonObject index = document.object();
-    return index.value("title").isString() && integer_value(index.value("format")) &&
-        index.value("revision").isString() && index.value("isUpdatable").isBool() &&
-        index.value("indexUrl").isString() && index.value("downloadUrl").isString();
+    zip_stat_t index{};
+    if (zip_stat(zip.get(), "index.json", 0, &index) != 0 || !(index.valid & ZIP_STAT_SIZE) ||
+        index.size > 1024 * 1024) {
+        return false;
+    }
+    const std::unique_ptr<zip_file_t, decltype(&zip_fclose)> file(
+        zip_fopen_index(zip.get(), index.index, 0), zip_fclose);
+    if (!file) {
+        return false;
+    }
+    QByteArray bytes(static_cast<qsizetype>(index.size), Qt::Uninitialized);
+    qsizetype offset = 0;
+    while (offset < bytes.size()) {
+        const auto count = zip_fread(file.get(), bytes.data() + offset, bytes.size() - offset);
+        if (count <= 0) {
+            return false;
+        }
+        offset += count;
+    }
+    const auto object = QJsonDocument::fromJson(bytes).object();
+    const auto title = object.value(QStringLiteral("title")).toString().toStdString();
+    return safe_directory_name(title);
 }
 
 std::string directory_name(const std::filesystem::path& directory) {
@@ -93,9 +110,24 @@ int count_as_int(std::size_t count) {
 DictionaryStore::DictionaryStore(std::filesystem::path root) : root_(std::move(root)) {}
 
 ImportOutcome DictionaryStore::import_zip(const std::filesystem::path& zip) const {
+    return import(zip, std::nullopt, {});
+}
+
+ImportOutcome DictionaryStore::replace_zip(const std::filesystem::path& zip, DictionaryType type,
+                                           std::string_view old_title) const {
+    return import(zip, type, old_title);
+}
+
+ImportOutcome DictionaryStore::import(const std::filesystem::path& zip,
+                                      std::optional<DictionaryType> selected_type,
+                                      std::string_view old_title) const {
     ImportOutcome outcome;
     if (root_.empty()) {
         outcome.error = "no data root";
+        return outcome;
+    }
+    if (!safe_archive_title(zip)) {
+        outcome.error = "cannot read a valid dictionary title from index.json";
         return outcome;
     }
     std::error_code error;
@@ -119,14 +151,15 @@ ImportOutcome DictionaryStore::import_zip(const std::filesystem::path& zip) cons
         outcome.error = exception.what();
         return outcome;
     }
-    if (!imported.success) {
+    if (!imported.success || !safe_directory_name(imported.title)) {
         std::filesystem::remove_all(staging, error);
         outcome.error = imported.errors.empty() ? "import failed" : imported.errors.front();
         return outcome;
     }
 
     const auto produced = staging / imported.title;
-    for (const DictionaryType type : written_types(imported)) {
+    const auto types = selected_type ? std::vector{*selected_type} : written_types(imported);
+    for (const DictionaryType type : types) {
         const auto destination = root_ / std::string(dictionary_type_name(type)) / imported.title;
         std::filesystem::create_directories(destination.parent_path(), error);
         if (error) {
@@ -136,6 +169,12 @@ ImportOutcome DictionaryStore::import_zip(const std::filesystem::path& zip) cons
         }
         // BookStorage.copyFile replaces the destination, so a re-import does
         // not leave files from the previous version behind.
+        if (selected_type && old_title != imported.title &&
+            std::filesystem::exists(destination, error)) {
+            std::filesystem::remove_all(staging, error);
+            outcome.error = "the new dictionary title is already installed";
+            return outcome;
+        }
         std::filesystem::remove_all(destination, error);
         std::filesystem::copy(produced, destination, std::filesystem::copy_options::recursive,
                               error);
@@ -148,7 +187,7 @@ ImportOutcome DictionaryStore::import_zip(const std::filesystem::path& zip) cons
     }
     std::filesystem::remove_all(staging, error);
 
-    if (imported.term_count > 0) {
+    if (std::ranges::find(types, DictionaryType::term) != types.end()) {
         outcome.directory =
             root_ / std::string(dictionary_type_name(DictionaryType::term)) / imported.title;
     } else if (!outcome.directories.empty()) {
@@ -162,7 +201,8 @@ ImportOutcome DictionaryStore::import_zip(const std::filesystem::path& zip) cons
     return outcome;
 }
 
-std::vector<DictionaryInfo> DictionaryStore::installed(DictionaryType type) const {
+std::vector<DictionaryInfo>
+DictionaryStore::installed(DictionaryType type, std::vector<DictionaryIndex>* indexes) const {
     if (root_.empty()) {
         return {};
     }
@@ -187,10 +227,14 @@ std::vector<DictionaryInfo> DictionaryStore::installed(DictionaryType type) cons
             std::filesystem::remove_all(entry.path(), remove_error);
             continue;
         }
-        if (!readable_index(entry.path())) {
+        auto index = read_installed_index(entry.path());
+        if (!index) {
             std::error_code remove_error;
             std::filesystem::remove_all(entry.path(), remove_error);
             continue;
+        }
+        if (indexes) {
+            indexes->push_back(std::move(*index));
         }
         dictionaries.push_back(DictionaryInfo{entry.path(), name});
     }
@@ -209,15 +253,11 @@ std::vector<std::filesystem::path> DictionaryStore::installed() const {
 }
 
 bool DictionaryStore::remove(DictionaryType type, std::string_view title) const {
-    if (root_.empty() || title.empty()) {
-        return false;
-    }
-    const std::filesystem::path name(title);
-    if (name.is_absolute() || name.has_parent_path() || name == "." || name == "..") {
+    if (root_.empty() || !safe_directory_name(title)) {
         return false;
     }
     std::error_code error;
-    std::filesystem::remove_all(root_ / std::string(dictionary_type_name(type)) / name, error);
+    std::filesystem::remove_all(root_ / std::string(dictionary_type_name(type)) / title, error);
     return !error;
 }
 

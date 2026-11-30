@@ -10,6 +10,8 @@
 #pragma once
 
 #include <optional>
+#include <span>
+#include <string>
 #include <vector>
 
 #include "models/dictionary/dictionary_config.h"
@@ -36,10 +38,18 @@ struct Context {
     bool default_profile = false;
     std::optional<niratan::dictionary::DictionaryConfig> config;
     Lists lists;
+    struct Update {
+        niratan::dictionary::DictionaryType type;
+        niratan::dictionary::DictionaryInfo info;
+        niratan::dictionary::DictionaryIndex index;
+    };
+    std::vector<Update> updatable;
+    std::vector<std::string> term_titles;
 };
 
 // The active profile and all four resolved lists; nothing when the process has
 // no usable data root.
-std::optional<Context> load_context();
+std::optional<Context>
+load_context(std::span<const niratan::dictionary::DictionaryRecommendation> recommendations = {});
 
 }  // namespace niratan::viewmodels::dictionary_settings

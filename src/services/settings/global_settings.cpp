@@ -367,6 +367,20 @@ bool GlobalSettings::valid_preferred_audio_source(std::string_view source) {
     return url.isValid() && !url.host().isEmpty() && url.userInfo().isEmpty() && !url.hasFragment();
 }
 
+std::optional<std::int64_t> GlobalSettings::last_dictionary_update() const {
+    const auto value = read_document(file_).object.value(QStringLiteral("lastDictionaryUpdate"));
+    const auto number = value.toInteger(-1);
+    if (number == -1 && value.toInteger(0) != -1) {
+        return std::nullopt;
+    }
+    return number;
+}
+
+StoreError GlobalSettings::save_last_dictionary_update(std::int64_t epoch_seconds) {
+    return write(QJsonObject{
+        {QStringLiteral("lastDictionaryUpdate"), QJsonValue(static_cast<qint64>(epoch_seconds))}});
+}
+
 std::string_view sync_mode_id(SyncMode mode) {
     return mode == SyncMode::manual ? "Manual" : "Auto";
 }

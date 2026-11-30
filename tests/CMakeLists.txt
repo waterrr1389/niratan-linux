@@ -51,6 +51,14 @@ target_link_libraries(tst_dictionary_config PRIVATE niratan_core Qt6::Test)
 target_compile_options(tst_dictionary_config PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME dictionary_config COMMAND tst_dictionary_config)
 
+qt_add_executable(tst_dictionary_index
+    dictionary/tst_dictionary_index.cpp
+)
+target_include_directories(tst_dictionary_index PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_dictionary_index PRIVATE niratan_core Qt6::Test)
+target_compile_options(tst_dictionary_index PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME dictionary_index COMMAND tst_dictionary_index)
+
 qt_add_executable(tst_dictionary_recommendation
     dictionary/tst_dictionary_recommendation.cpp
 )
@@ -976,6 +984,17 @@ target_link_libraries(tst_settings_word_audio PRIVATE niratan_qml Qt6::Test
     Qt6::Quick Qt6::QuickControls2 Qt6::WebEngineQuick)
 target_compile_options(tst_settings_word_audio PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME settings_word_audio COMMAND tst_settings_word_audio)
+
+qt_add_executable(tst_dictionary_management
+    qml/tst_dictionary_management.cpp
+)
+target_include_directories(tst_dictionary_management PRIVATE ${CMAKE_SOURCE_DIR}/tests/dictionary)
+target_link_libraries(tst_dictionary_management PRIVATE niratan_qml Qt6::Test
+    Qt6::Quick Qt6::QuickControls2 Qt6::WebEngineQuick)
+target_compile_options(tst_dictionary_management PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME dictionary_management COMMAND tst_dictionary_management)
+set_tests_properties(dictionary_management PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
 set_tests_properties(settings_word_audio PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
 
