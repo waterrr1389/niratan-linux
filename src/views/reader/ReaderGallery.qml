@@ -108,6 +108,20 @@ Item {
 
     property int stickyIndex: 0
 
+    // The Gallery covers the reader: its content takes input first, and the
+    // clicks, hover and wheel it does not use stop here instead of reaching
+    // the tool buttons and the chapter beneath.
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.AllButtons
+        hoverEnabled: true
+        onWheel: event => event.accepted = true
+    }
+
+    HoverHandler {
+        blocking: true
+    }
+
     Rectangle {
         anchors.fill: parent
         color: ReaderViewModel.hasBook ? ReaderViewModel.pageBackground

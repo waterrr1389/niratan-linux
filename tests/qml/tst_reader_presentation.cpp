@@ -525,6 +525,7 @@ class ReaderPresentationTest : public QObject {
     void padding_setters_use_swift_ranges();
     void statistics_panel_keeps_the_tracking_context();
     void gallery_covers_the_reader();
+    void gallery_keeps_input_from_the_reader();
     void gallery_without_images();
     void sasayaki_button_opens_its_inspector();
     void playback_toggle_follows_audio();
@@ -1797,6 +1798,21 @@ void ReaderPresentationTest::side_panel_contains_wheel_input() {
         QTest::qWait(220);
         QCOMPARE(turns.count(), 0);
     }
+
+    // The Gallery covers the chapter too: a wheel over its header band,
+    // outside its list, never turns the page behind it.
+    QTest::keyClick(window, Qt::Key_Escape);
+    QTRY_VERIFY(panel->opacity() == 0);
+    auto* gallery_button = item_named(window->contentItem(), QStringLiteral("readerGalleryButton"));
+    QVERIFY(shown(gallery_button));
+    QTest::mouseClick(
+        window, Qt::LeftButton, Qt::NoModifier,
+        gallery_button->mapToScene(gallery_button->boundingRect().center()).toPoint());
+    auto* gallery = item_named(window->contentItem(), QStringLiteral("readerGallery"));
+    QTRY_VERIFY(shown(gallery));
+    wheel(gallery->mapToScene(QPointF(gallery->width() / 2, 20)), -120);
+    QTest::qWait(220);
+    QCOMPARE(turns.count(), 0);
 }
 
 // A click on a tool button keeps the keyboard where it was, so a chapter that
@@ -2050,6 +2066,21 @@ void ReaderPresentationTest::gallery_covers_the_reader() {
     QTRY_COMPARE(page_->property("activeTool").toString(), QString());
     QTRY_VERIFY(!shown(find("readerGallery")));
     QCOMPARE(reader_->chapter_index(), chapter);
+}
+
+// The Gallery covers the reader as a page of its own: a click on its blank
+// area never reaches the tool buttons drawn under it. The wheel is checked in
+// side_panel_contains_wheel_input, which loads a real chapter.
+void ReaderPresentationTest::gallery_keeps_input_from_the_reader() {
+    QVERIFY(open_tool("readerGalleryButton", "gallery"));
+    QQuickItem* gallery = find("readerGallery");
+    QVERIFY(shown(gallery));
+    QTRY_VERIFY(!reader_->gallery_loading());
+    QQuickItem* appearance = find("readerAppearanceButton");
+    QVERIFY(appearance != nullptr && appearance->isVisible());
+    click(appearance);
+    QTest::qWait(300);
+    QCOMPARE(page_->property("activeTool").toString(), QStringLiteral("gallery"));
 }
 
 // GalleryView.body with no images: once indexing ends, the else-if
