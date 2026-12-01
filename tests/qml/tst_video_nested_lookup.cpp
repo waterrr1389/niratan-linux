@@ -39,6 +39,7 @@
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QSignalSpy>
+#include <QStyleHints>
 #include <QTest>
 #include <QTimer>
 #include <QUrl>
@@ -64,6 +65,7 @@ class VideoNestedLookupTest : public QObject {
     void closing_a_child_popup_before_its_screenshot_request_keeps_the_mine();
     void closing_a_child_popup_after_the_screenshot_answer_keeps_its_audio_clip();
     void video_popup_chevrons_follow_the_history();
+    void closing_a_popup_does_not_reach_the_video();
 
    private:
     bool open_window(bool action_bar);
@@ -412,6 +414,49 @@ void VideoNestedLookupTest::a_child_closes_without_resuming_playback() {
     QTRY_COMPARE(stack().size(), qsizetype(0));
     QTRY_COMPARE(play.size(), 1);
     QVERIFY(!lookup_->property("hasPopup").toBool());
+}
+
+// A click on the popup's Close belongs to the popup: the video stage under
+// the card never sees it, so a paused video stays paused (no auto-pause here,
+// so the close itself has nothing to resume).
+void VideoNestedLookupTest::closing_a_popup_does_not_reach_the_video() {
+    QVERIFY(open_window(true));
+    QQuickItem* stage = find_type(window_->contentItem(), QLatin1StringView("PlayerStageInput"));
+    QVERIFY(stage != nullptr);
+    QSignalSpy toggles(stage, SIGNAL(pauseToggleRequested()));
+    QSignalSpy play(lookup_, SIGNAL(playRequested()));
+    QVERIFY(QMetaObject::invokeMethod(lookup_, "setLookupSettings", Q_ARG(bool, false),
+                                      Q_ARG(int, 300)));
+    QVERIFY(QMetaObject::invokeMethod(lookup_, "setPlaying", Q_ARG(bool, false)));
+    // No media plays headless, so playbackReady stays false; enable stage taps
+    // as a loaded video does. A tap on the bare stage then toggles playback,
+    // so the check below is real.
+    stage->setProperty("tapsEnabled", true);
+    click_scene(QPointF(40, 40));
+    QTRY_COMPARE_WITH_TIMEOUT(toggles.size(), 1,
+                              QGuiApplication::styleHints()->mouseDoubleClickInterval() + 500);
+    QTest::qWait(QGuiApplication::styleHints()->mouseDoubleClickInterval() + 200);
+    toggles.clear();
+    QVERIFY(open_root());
+    QTest::qWait(400);
+    toggles.clear();
+
+    // The blank middle of the action bar is the card's own chrome.
+    QQuickItem* bar = find_named(stack().first(), QStringLiteral("lookupActionBar"));
+    QVERIFY(shown(bar));
+    click_scene(scene_rect_of(bar).center());
+    QTest::qWait(QGuiApplication::styleHints()->mouseDoubleClickInterval() + 200);
+    QCOMPARE(toggles.size(), 0);
+    QCOMPARE(stack().size(), qsizetype(1));
+
+    QQuickItem* close = find_named(stack().first(), QStringLiteral("lookupCloseButton"));
+    QVERIFY(shown(close));
+    click_scene(scene_rect_of(close).center());
+    QTRY_COMPARE(stack().size(), qsizetype(0));
+    // Past the double-tap interval, so a single tap would have been reported.
+    QTest::qWait(QGuiApplication::styleHints()->mouseDoubleClickInterval() + 200);
+    QCOMPARE(toggles.size(), 0);
+    QCOMPARE(play.size(), 0);
 }
 
 bool VideoNestedLookupTest::configure_anki(AnkiStub& stub, const QStringList& fields,

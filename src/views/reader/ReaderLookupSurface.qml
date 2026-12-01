@@ -275,6 +275,15 @@ Rectangle {
     // PopupView.body: an opaque card in both popupDisableTransparency states.
     opacity: 1.0
 
+    // A click on the card's own chrome never reaches the page under it. An
+    // item that accepts the press, not a TapHandler: a handler only takes a
+    // passive grab, which lets the press continue below. It lies under the
+    // controls and the results, so they keep their own clicks.
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.AllButtons
+    }
+
     // PopupView.actionBar and sasayakiControls(for:includesActionBar:): one
     // row above the results; the Sasayaki controls replace the bar and share
     // its row with the chevrons and Close when the action bar is on.
@@ -402,10 +411,6 @@ Rectangle {
                 }
             }
         }
-    }
-
-    // A tap on the card's own chrome never reaches the page under it.
-    TapHandler {
     }
 
     Rectangle {

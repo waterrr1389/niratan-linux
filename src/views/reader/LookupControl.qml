@@ -27,10 +27,13 @@ Item {
         color: Theme.textSecondary
     }
 
-    // An inactive control still takes the tap, so it never falls through to
-    // the page below the card.
-    TapHandler {
-        onTapped: {
+    // An inactive control still takes the click, so it never falls through to
+    // the page or the video below the card. An item rather than a TapHandler:
+    // a handler's passive grab lets the press reach the video stage's own tap
+    // handler too, which toggled playback.
+    MouseArea {
+        anchors.fill: parent
+        onClicked: {
             if (control.active)
                 control.activated()
         }
