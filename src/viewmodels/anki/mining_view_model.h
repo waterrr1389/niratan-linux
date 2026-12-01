@@ -39,8 +39,10 @@
 // screenshotRequested(path); the page writes the still there and answers
 // screenshotFinished(ok). A clip is cut and encoded by services/player/
 // audio_clip. Without a usable media directory the captured temporary paths
-// reach the add as uploads. The card sees the same names, fields and failure
-// messages as Swift.
+// reach the add as uploads. Only one capture answers a screenshot at a time,
+// so a later video mine waits in request order for the pending one to finish;
+// the completed capture is released before its add and the next capture start.
+// The card sees the same names, fields and failure messages as Swift.
 //
 // Screenshot and clip failures fail the add with the capture's message.
 //
@@ -81,11 +83,6 @@
 #include <vector>
 
 #include "models/dictionary/term_dictionary.h"
-
-namespace niratan::anki {
-struct MiningAttempt;
-struct AnkiMiningResult;
-}  // namespace niratan::anki
 
 namespace niratan::viewmodels {
 
@@ -174,10 +171,6 @@ class MiningViewModel : public QObject {
     // otherwise the caller adds now and this returns false.
     bool request_cue_audio(const QString& sentence, int format, int bitrate,
                            std::function<void(QByteArray data, std::string extension)> add);
-    // Builds the video capture request from State and starts it; completion
-    // adds the note with the captured context.
-    void start_video_capture(anki::MiningAttempt attempt,
-                             std::function<void(anki::AnkiMiningResult)> finish);
 };
 
 }  // namespace niratan::viewmodels

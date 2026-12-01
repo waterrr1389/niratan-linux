@@ -94,6 +94,19 @@ void MpvItem::refresh_tracks_and_embedded_default() {
     apply_pending_embedded_subtitle_default();
 }
 
+// VideoPlayerScreen+Subtitles.applySubtitlesOff(clearPrimary: false): Off
+// keeps the loaded embedded transcript, like the external document; another
+// selected track clears it, and unloading or replacing the video clears it
+// explicitly.
+void MpvItem::update_selected_subtitle(int sid) {
+    const bool turning_off = sid <= 0;
+    selected_subtitle_id_ = sid;
+    if (!turning_off) {
+        cancel_transcript();
+        emit embeddedTranscriptChanged({}, {});
+    }
+}
+
 void MpvItem::apply_pending_embedded_subtitle_default() {
     const auto activation = embedded_subtitle_default_.apply_if_ready(
         file_ready_ && !tracks_dirty_, video_tracks(), !subtitle_document_.isEmpty());
@@ -208,6 +221,9 @@ void MpvItem::disableSubtitles() {
 }
 
 void MpvItem::disable_subtitles(bool remember) {
+    // VideoPlayerScreen+Subtitles.applySubtitlesOff(clearPrimary: false): an
+    // Off keeps the loaded primary document and its transcript, so
+    // refresh_tracks keeps it while no subtitle track is selected.
     subtitle_restore_pending_ = false;
     embedded_subtitle_default_.invalidate();
     if (selected_subtitle_id_ > 0) {

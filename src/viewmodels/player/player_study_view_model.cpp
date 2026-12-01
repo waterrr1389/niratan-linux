@@ -512,10 +512,11 @@ void PlayerStudyViewModel::playChapter(int index) {
 void PlayerStudyViewModel::update_can_mine() {
     // Mining uses every cue covering adjusted time, so an ended overlapping row
     // must not hide an earlier cue that still runs (SubtitleCueStore.cues_at).
+    // canMineCurrentSubtitle does not consult the subtitle visibility: hiding
+    // the overlay keeps the loaded document and its cues mineable.
     const bool has_active_cue =
         state_->alignment_store && !state_->alignment_store->cues_at(adjusted_time()).isEmpty();
-    const bool can_mine = state_->ready && state_->visible && state_->snapshot.limit > 0 &&
-        !state_->video.isEmpty() &&
+    const bool can_mine = state_->ready && state_->snapshot.limit > 0 && !state_->video.isEmpty() &&
         (state_->cues.isEmpty() ? !state_->native.text.isEmpty() && state_->native.start >= 0.0
                                 : has_active_cue);
     if (state_->can_mine != can_mine) {

@@ -4,6 +4,10 @@
 // V1-V4 study behaviours: VideoStudySearch matching, SubtitleTranscriptView's
 // search results and following resets, and VideoMiningHistorySidebar's current
 // chapter progress over raw playback time.
+//
+// The mining gate follows Features/Video/VideoPlayerScreen.swift
+// canMineCurrentSubtitle: the history limit, a local video, a loaded document
+// and an active cue, never the subtitle visibility.
 
 #include "viewmodels/player/player_study_view_model.h"
 
@@ -104,6 +108,7 @@ class PlayerStudyViewModelTest : public QObject {
     void validSrtGivesCues();
     void garbageAndUnreadableReportTheirErrors();
     void minedFormatComesFromTheParsedDocument();
+    void can_mine_ignores_subtitle_visibility();
     void relativeSeek_usesFullTranscriptAtDelayedPlayback();
     void relativeSeek_stopsAtEndedRowAndDoesNotWrap();
     void alignment_usesAdjacentGroupsAndAvailability();
@@ -195,6 +200,23 @@ void PlayerStudyViewModelTest::minedFormatComesFromTheParsedDocument() {
     const auto embedded_items = MiningHistoryStore::at_data_root().load_snapshot().items;
     QCOMPARE(embedded_items.size(), 1u);
     QCOMPARE(embedded_items.front().subtitle_format, std::optional<std::string>("embedded"));
+}
+
+// B6: VideoPlayerScreen.canMineCurrentSubtitle does not consult
+// areSubtitlesVisible; hiding the overlay keeps the mine available.
+void PlayerStudyViewModelTest::can_mine_ignores_subtitle_visibility() {
+    PlayerStudyViewModel model;
+    model.setVideo(QUrl::fromLocalFile(QStringLiteral("/tmp/clip.mkv")));
+    model.setPlaybackReady(true);
+    model.setSubtitleDocument(file("/tmp/clip.srt"), kSrt, true);
+    model.updatePlayback(1.5, 0.0);
+    QVERIFY(model.can_mine());
+
+    model.setSubtitlesVisible(false);
+    QVERIFY(model.can_mine());
+
+    model.setSubtitlesVisible(true);
+    QVERIFY(model.can_mine());
 }
 
 void PlayerStudyViewModelTest::relativeSeek_usesFullTranscriptAtDelayedPlayback() {

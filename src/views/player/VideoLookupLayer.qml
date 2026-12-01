@@ -32,7 +32,11 @@
 // lookup or any close clears the highlight. The mining context is set when
 // the popup opens, again when the active cue changes and immediately before
 // each mine command, and closing clears it so a later dictionary mine never
-// carries video fields.
+// carries video fields. The mining context always carries the active cue: a
+// child popup's own selection sentence is not the card's sentence, as
+// VideoPlayerScreen.swift's provider ignores it. Each popup's screenshot
+// request is routed to the engine and answered through that popup's own mining
+// model, which outlives a closed popup until its capture finishes.
 
 pragma ComponentBehavior: Bound
 
@@ -62,8 +66,17 @@ Item {
     property string highlightedCueId: ""
     property var lookupHighlight: null
     property rect lookupAnchor
-    // The mining screenshot mpv is writing; its screenshotSaved answers the capture.
-    property url pendingScreenshot
+    // The mining screenshot mpv is writing, by file URL, so every popup is
+    // answered through its own model (VideoPlayerScreen.popupView keeps one
+    // miningContextProvider per popup).
+    property var pendingScreenshots: ({})
+    // Mining models with a mine in flight, by the page's request ids: the
+    // command owns its capture until replyReady, as PopupView.mineEntry's task
+    // does, not just until the screenshot answer.
+    property var liveMinings: []
+    // Mining models whose child popup closed while a mine was still in flight;
+    // the reply destroys them.
+    property var closingMinings: []
 
     // PopupPresentationCoordinator: the root popup's children, in stacking
     // order. Each entry owns its popup model, its mining model and the anchor
@@ -75,19 +88,87 @@ Item {
     // The mining model whose command ran last drives the toast.
     property var toastMining: lookupLayer.miningModel
 
+    function liveMiningEntry(model) {
+        for (const entry of lookupLayer.liveMinings) {
+            if (entry.model === model)
+                return entry
+        }
+        return null
+    }
+
+    // Sends one popup's screenshot request to mpv and remembers its model.
+    function requestScreenshot(model, path) {
+        const file = lookupLayer.fileUrl(path)
+        lookupLayer.pendingScreenshots[file.toString()] = model
+        if (!lookupLayer.engine.screenshot(file)) {
+            delete lookupLayer.pendingScreenshots[file.toString()]
+            model.screenshotFinished(false)
+        }
+    }
+
+    // Answers the model whose capture asked for this file. The request is
+    // answered when mpv has written the still, not when it was queued.
+    function answerScreenshot(file, ok) {
+        const key = file.toString()
+        const model = lookupLayer.pendingScreenshots[key]
+        if (!model)
+            return
+        delete lookupLayer.pendingScreenshots[key]
+        model.screenshotFinished(ok)
+    }
+
+    function beginMining(model, requestId) {
+        let entry = lookupLayer.liveMiningEntry(model)
+        if (!entry) {
+            entry = { "model": model, "requests": [] }
+            lookupLayer.liveMinings.push(entry)
+        }
+        entry.requests.push(requestId)
+    }
+
+    // The mine's reply ends it; a model whose popup closed is destroyed now,
+    // after its card was added.
+    function mineReplied(model, requestId) {
+        const entry = lookupLayer.liveMiningEntry(model)
+        if (!entry)
+            return
+        const index = entry.requests.indexOf(requestId)
+        if (index < 0)
+            return
+        entry.requests.splice(index, 1)
+        if (entry.requests.length > 0)
+            return
+        lookupLayer.liveMinings.splice(lookupLayer.liveMinings.indexOf(entry), 1)
+        const closing = lookupLayer.closingMinings.indexOf(model)
+        if (closing >= 0) {
+            lookupLayer.closingMinings.splice(closing, 1)
+            model.destroy()
+        }
+    }
+
     // Keeps the root and the first position + 1 children; -1 is the root.
     function closeChildrenAbove(position) {
         const first = position + 1
         if (childPopups.count <= first)
             return false
         const models = []
+        const minings = []
         for (let i = first; i < childPopups.count; ++i) {
             const entry = childPopups.get(i)
-            models.push(entry.entryModel, entry.entryMining)
+            models.push(entry.entryModel)
+            minings.push(entry.entryMining)
         }
-        if (models.includes(lookupLayer.toastMining))
+        if (minings.includes(lookupLayer.toastMining))
             lookupLayer.toastMining = lookupLayer.miningModel
         childPopups.remove(first, childPopups.count - first)
+        // A popup may close while its mine is still in flight; that model
+        // lives until the reply, as mineEntry's task does in Swift.
+        for (const mining of minings) {
+            if (lookupLayer.liveMiningEntry(mining) !== null)
+                lookupLayer.closingMinings.push(mining)
+            else
+                mining.destroy()
+        }
         Qt.callLater(() => models.forEach(model => model.destroy()))
         return true
     }
@@ -113,9 +194,16 @@ Item {
         const mining = miningComponent.createObject(lookupLayer) as MiningViewModel
         mining.setContext(sentence, lookupLayer.videoTitle(lookupLayer.localPath(lookupLayer.videoFile)),
                           "", "")
-        lookupLayer.updateVideoMiningContext(mining, sentence)
-        childPopups.append({ "entryModel": model, "entryMining": mining, "entryAnchor": anchor,
-                             "entrySentence": sentence })
+        // The provider ignores the popup's selection sentence (`_` in
+        // VideoPlayerScreen.swift) and mines the active cue.
+        lookupLayer.updateVideoMiningContext(mining)
+        // One answer per popup: this model's own capture is routed to the
+        // engine and answered through it, and the connection outlives the
+        // popup while the capture is pending.
+        mining.screenshotRequested.connect(path => lookupLayer.requestScreenshot(mining, path))
+        mining.replyReady.connect((requestId, payload) =>
+            lookupLayer.mineReplied(mining, requestId))
+        childPopups.append({ "entryModel": model, "entryMining": mining, "entryAnchor": anchor })
     }
 
     function closeLookup() {
@@ -189,8 +277,10 @@ Item {
         return -1
     }
 
-    // `sentence` replaces the cue as the card's sentence for a popup selection.
-    function updateVideoMiningContext(target, sentence) {
+    // The popup's model gets the active cue; VideoPlayerScreen.swift's
+    // miningContextProvider ignores the popup's own sentence (`_`) and
+    // VideoMiningSelectionResolution.resolve uses the cue text instead.
+    function updateVideoMiningContext(target) {
         const model = target ? target : lookupLayer.miningModel
         const selection = playerLookup.miningSelection()
         if (!selection || Object.keys(selection).length === 0) {
@@ -207,8 +297,6 @@ Item {
             "subtitleDelay": lookupLayer.engine.subtitleDelay,
             "duration": lookupLayer.engine.duration
         }
-        if (sentence !== undefined)
-            context.sentence = sentence
         if (selection.previousCueText !== undefined)
             context.previousCueText = selection.previousCueText
         if (selection.nextCueText !== undefined)
@@ -327,15 +415,12 @@ Item {
     Connections {
         target: lookupLayer.miningModel
 
-        // The capture is answered when mpv has written the file, not when the
-        // request is queued: the mining capture moves the file right away.
         function onScreenshotRequested(path) {
-            const file = lookupLayer.fileUrl(path)
-            lookupLayer.pendingScreenshot = file
-            if (!lookupLayer.engine.screenshot(file)) {
-                lookupLayer.pendingScreenshot = ""
-                lookupLayer.miningModel.screenshotFinished(false)
-            }
+            lookupLayer.requestScreenshot(lookupLayer.miningModel, path)
+        }
+
+        function onReplyReady(requestId, payload) {
+            lookupLayer.mineReplied(lookupLayer.miningModel, requestId)
         }
     }
 
@@ -343,11 +428,7 @@ Item {
         target: lookupLayer.engine
 
         function onScreenshotSaved(file, ok) {
-            if (lookupLayer.pendingScreenshot.toString() === ""
-                    || file.toString() !== lookupLayer.pendingScreenshot.toString())
-                return
-            lookupLayer.pendingScreenshot = ""
-            lookupLayer.miningModel.screenshotFinished(ok)
+            lookupLayer.answerScreenshot(file, ok)
         }
     }
 
@@ -398,6 +479,7 @@ Item {
                 lookupSurface.clearDocumentSelection()
         }
         onCommandIssued: lookupLayer.toastMining = lookupLayer.miningModel
+        onMineStarted: requestId => lookupLayer.beginMining(lookupLayer.miningModel, requestId)
     }
 
     Component {
@@ -429,7 +511,6 @@ Item {
             required property var entryModel
             required property var entryMining
             required property var entryAnchor
-            required property var entrySentence
             required property int index
 
             child: true
@@ -438,8 +519,7 @@ Item {
             miningModel: entryMining
             bottomInset: lookupLayer.bottomInset
             selectionAnchor: entryAnchor
-            prepareMining: () => lookupLayer.updateVideoMiningContext(childSurface.entryMining,
-                                                                  childSurface.entrySentence)
+            prepareMining: () => lookupLayer.updateVideoMiningContext(childSurface.entryMining)
             Component.onCompleted: showResults(popupModel.html)
             onDismissRequested: lookupLayer.closeChild(childSurface.index)
             onChildLookupRequested: (text, sentence, anchor) =>
@@ -449,6 +529,8 @@ Item {
                     childSurface.clearDocumentSelection()
             }
             onCommandIssued: lookupLayer.toastMining = childSurface.entryMining
+            onMineStarted: requestId =>
+                lookupLayer.beginMining(childSurface.entryMining, requestId)
 
             Connections {
                 target: childSurface.popupModel

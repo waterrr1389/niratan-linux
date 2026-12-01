@@ -178,6 +178,17 @@ struct ScreenshotWriter {
     }
 };
 
+// Records screenshotRequested without answering, so the test decides when a
+// pending capture may continue.
+struct DeferredScreenshotWriter {
+    QStringList paths;
+
+    void attach(MiningViewModel& model) {
+        QObject::connect(&model, &MiningViewModel::screenshotRequested, &model,
+                         [this](const QString& path) { paths.append(path); });
+    }
+};
+
 }  // namespace
 
 class MiningViewModelTest : public QObject {
@@ -220,6 +231,7 @@ class MiningViewModelTest : public QObject {
     void video_screenshot_failure_fails_the_add();
     void video_audio_failure_fails_the_add();
     void video_capture_survives_context_changes_while_pending();
+    void video_mines_queue_until_the_pending_screenshot_is_answered();
     void video_capture_falls_back_to_uploads();
     void video_direct_media_is_reused();
     void video_context_fields_use_the_title();
@@ -1043,6 +1055,47 @@ void MiningViewModelTest::video_capture_survives_context_changes_while_pending()
     QTRY_COMPARE_WITH_TIMEOUT(replies.size(), 1, 5000);
     QCOMPARE(replies.first().at(1).toMap(),
              mining_payload("added", "Added to Anki.", added_id_text));
+}
+
+// B1: PopupView.mineEntry runs one independent task per call, and
+// VideoMiningCoordinator.context takes a fresh capture for each of them. The
+// port answers one screenshot per model, so a second video mine waits for the
+// pending capture instead of replacing it.
+void MiningViewModelTest::video_mines_queue_until_the_pending_screenshot_is_answered() {
+    Fixture f;
+    QTemporaryDir media;
+    QVERIFY(media.isValid());
+    f.anki.responses["getMediaDirPath"] = {{"result", media.path()}};
+    auto& settings = f.config.settings();
+    settings.field_mappings = {{"Word", "{expression}"}, {"Frame", "{video-screenshot}"}};
+    QVERIFY(f.save());
+
+    MiningViewModel model;
+    DeferredScreenshotWriter writer;
+    writer.attach(model);
+    const QString path = f.data.path() + QStringLiteral("/Show 01.mkv");
+    model.setVideoContext(video_context(path, QStringLiteral("Episode 1")));
+    QSignalSpy replies(&model, &MiningViewModel::replyReady);
+    model.mineEntry(41, content());
+    QTRY_COMPARE_WITH_TIMEOUT(writer.paths.size(), 1, 5000);
+
+    model.mineEntry(42, content());
+    QTRY_VERIFY_WITH_TIMEOUT(f.anki.actions().count("canAddNotesWithErrorDetail") >= 2, 5000);
+    QCOMPARE(writer.paths.size(), 1);
+    QCOMPARE(f.anki.actions().count("addNote"), 0);
+
+    QVERIFY(write_file(writer.paths.takeFirst(), QByteArray("frame")));
+    model.screenshotFinished(true);
+    // The second capture reuses the still the first wrote, so it asks for no
+    // new screenshot; both cards still reach addNote and reply in order.
+    QCOMPARE(writer.paths.size(), 0);
+    QTRY_COMPARE_WITH_TIMEOUT(replies.size(), 2, 5000);
+    QCOMPARE(writer.paths.size(), 0);
+    QCOMPARE(replies.at(0).at(0).toInt(), 41);
+    QCOMPARE(replies.at(1).at(0).toInt(), 42);
+    QCOMPARE(f.anki.actions().count("addNote"), 2);
+    QCOMPARE(replies.at(0).at(1).toMap(), mining_payload("added", "Added to Anki.", added_id_text));
+    QCOMPARE(replies.at(1).at(1).toMap(), mining_payload("added", "Added to Anki.", added_id_text));
 }
 
 void MiningViewModelTest::video_audio_failure_fails_the_add() {

@@ -251,6 +251,7 @@ class MpvItem : public QQuickFramebufferObject {
     void cancel_transcript();
     void refresh_chapters();
     void refresh_tracks();
+    void update_selected_subtitle(int sid);
     void set_subtitle_cue(const QString& text, double start, double end);
     void command(const QByteArray& name);
     void set_property(const char* name, const QString& value);

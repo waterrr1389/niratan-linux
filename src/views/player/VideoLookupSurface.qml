@@ -63,6 +63,9 @@ Rectangle {
     signal tapped()
     // A mining command of this popup ran, so the toast follows it.
     signal commandIssued()
+    // The popup sent a mine command; its capture owns the model until
+    // replyReady (PopupView.mineEntry's task outlives the popup).
+    signal mineStarted(int requestId)
 
     readonly property bool showsActionBar: ReaderViewModel.popupActionBar
         || popupModel.canGoBack || popupModel.canGoForward
@@ -148,6 +151,7 @@ Rectangle {
 
         function mineEntry(requestId: int, content: var): void {
             surface.lastMiningRequest = Math.max(surface.lastMiningRequest, requestId)
+            surface.mineStarted(requestId)
             if (surface.prepareMining)
                 surface.prepareMining()
             surface.commandIssued()

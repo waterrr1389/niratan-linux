@@ -8,12 +8,17 @@
 // viewmodels/anki/video_mining_capture.cpp.
 //
 // The capture is stored in State before start, because start may complete
-// inline. setContext (a reader context) and the next mine drop it; a new or
-// cleared video context does not, because the page answers a screenshot only
-// after mpv has written it, by which time the cue may have moved on or the
-// popup may have closed. The screenshot signal is
+// inline. setContext (a reader context) drops the pending capture and the
+// queued mines; a new or cleared video context does not, because the page
+// answers a screenshot only after mpv has written it, by which time the cue
+// may have moved on or the popup may have closed. The screenshot signal is
 // emitted from this model; the page writes the still and answers through
 // screenshotFinished(ok).
+//
+// One capture answers one screenshot per model, so a mine that arrives while
+// another capture is pending waits in a FIFO queue and starts only after the
+// pending capture has been answered and added. Each queued mine keeps the
+// video context it saw, and a closed popup's model may outlive its capture.
 
 #include "viewmodels/anki/mining_view_model_internal.h"
 
@@ -29,19 +34,23 @@
 
 namespace niratan::viewmodels {
 
-void MiningViewModel::start_video_capture(anki::MiningAttempt attempt,
-                                          std::function<void(anki::AnkiMiningResult)> finish) {
-    const auto& video = *state_->video;
-    const auto backend = state_->backend;
+void MiningViewModel::State::start_video_capture(
+    MiningViewModel& owner, const VideoContext& context, anki::MiningAttempt attempt,
+    std::function<void(anki::AnkiMiningResult)> finish) {
+    if (capture) {
+        pending_video_mines.push_back({context, std::move(attempt), std::move(finish)});
+        return;
+    }
+
     const auto& settings = backend->config.settings();
 
     VideoMiningCaptureRequest request;
-    request.video_path = video.path;
-    request.title = video.title;
-    request.audio_stream_index = video.audio_stream_index;
-    request.selection = video.selection;
-    request.subtitle_delay = video.subtitle_delay;
-    request.duration = video.duration;
+    request.video_path = context.path;
+    request.title = context.title;
+    request.audio_stream_index = context.audio_stream_index;
+    request.selection = context.selection;
+    request.subtitle_delay = context.subtitle_delay;
+    request.duration = context.duration;
     request.capture_screenshot = anki::needs_video_screenshot(settings.field_mappings);
     request.capture_audio_clip = anki::needs_video_audio_clip(settings.field_mappings);
     request.compress_screenshot = settings.compress_images;
@@ -51,24 +60,40 @@ void MiningViewModel::start_video_capture(anki::MiningAttempt attempt,
     request.audio_bitrate_kbps = settings.audio_compression_bitrate_kbps;
     request.animated_avif_maximum_height = settings.animated_avif_maximum_height;
     request.animated_avif_frames_per_second = settings.animated_avif_frames_per_second;
-    request.ffmpeg_path = state_->ffmpeg;
+    request.ffmpeg_path = ffmpeg;
 
-    auto capture = make_video_capture(
-        [backend](std::function<void(std::optional<std::string>)> complete) {
+    auto pending = make_video_capture(
+        [backend = backend](std::function<void(std::optional<std::string>)> complete) {
             backend->mining.media_directory([complete = std::move(complete)](auto directory) {
                 complete(directory ? std::optional<std::string>(directory->string())
                                    : std::optional<std::string>{});
             });
         },
-        [this](const QString& path) { emit screenshotRequested(path); });
-    auto* active = capture.get();
-    state_->capture = std::move(capture);
-    active->start(
-        request,
-        [backend, attempt = std::move(attempt), finish](anki::MiningContext context) mutable {
-            attempt.context = std::move(context);
-            backend->mining.mine(std::move(attempt), finish);
-        });
+        [&owner](const QString& path) { emit owner.screenshotRequested(path); });
+    auto* active = pending.get();
+    capture = std::move(pending);
+    active->start(request,
+                  [this, &owner, backend = backend, attempt = std::move(attempt),
+                   finish = std::move(finish)](anki::MiningContext context) mutable {
+                      // The capture may finish inline from its own start; move it out
+                      // before the add and the next capture, which may start right away,
+                      // so it is never destroyed from its own completion.
+                      if (auto finished = std::move(capture)) {
+                          finished.release()->deleteLater();
+                      }
+                      attempt.context = std::move(context);
+                      backend->mining.mine(std::move(attempt), std::move(finish));
+                      start_next_video_mine(owner);
+                  });
+}
+
+void MiningViewModel::State::start_next_video_mine(MiningViewModel& owner) {
+    if (capture || pending_video_mines.empty()) {
+        return;
+    }
+    PendingVideoMine next = std::move(pending_video_mines.front());
+    pending_video_mines.pop_front();
+    start_video_capture(owner, next.video, std::move(next.attempt), std::move(next.finish));
 }
 
 }  // namespace niratan::viewmodels

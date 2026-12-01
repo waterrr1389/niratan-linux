@@ -21,6 +21,8 @@
 #include <QUrlQuery>
 #include <QVariantMap>
 
+#include <deque>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -184,6 +186,15 @@ struct MiningViewModel::State {
         double duration = 0;
     };
 
+    // A mine that reached the capture while another one was pending. The port
+    // answers one screenshot per model, so only one capture runs at a time and
+    // the next waits in request order with the video context it saw.
+    struct PendingVideoMine {
+        VideoContext video;
+        anki::MiningAttempt attempt;
+        std::function<void(anki::AnkiMiningResult)> finish;
+    };
+
     explicit State(MiningViewModel& owner) {
         toast_timer.setSingleShot(true);
         toast_timer.setTimerType(Qt::PreciseTimer);
@@ -199,6 +210,14 @@ struct MiningViewModel::State {
         emit owner.toastChanged();
     }
 
+    // Starts the video capture for one mine, or queues the mine behind the
+    // pending capture. The completion adds the note with the captured context
+    // and then starts the next queued mine.
+    void start_video_capture(MiningViewModel& owner, const VideoContext& context,
+                             anki::MiningAttempt attempt,
+                             std::function<void(anki::AnkiMiningResult)> finish);
+    void start_next_video_mine(MiningViewModel& owner);
+
     const std::shared_ptr<detail::MiningBackend> backend = detail::shared_backend();
     anki::MiningContext context;
     std::vector<anki::TermDictionary> dictionaries;
@@ -206,6 +225,7 @@ struct MiningViewModel::State {
     QTimer toast_timer;
     std::optional<VideoContext> video;
     std::unique_ptr<VideoMiningCapture> capture;
+    std::deque<PendingVideoMine> pending_video_mines;
     QString ffmpeg;
 };
 

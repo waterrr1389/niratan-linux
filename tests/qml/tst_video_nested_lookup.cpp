@@ -2,11 +2,14 @@
 //
 // Nested lookups in the video window, following Features/Video/
 // VideoPlayerScreen.swift (popupView: onTextSelected closes children and
-// presents a child; isVertical and isFullWidth false), Features/Video/
+// presents a child; isVertical and isFullWidth false; popupView's
+// miningContextProvider, one per popup), Features/Video/
 // VideoLookupCoordinator.swift (present, dismiss, closeAll,
 // shouldResumePlayback), Features/Popup/PopupPresentationCoordinator.swift
-// (closeChildren, dismiss) and Features/Popup/PopupView.swift (actionBar,
-// historyBackButton, historyForwardButton).
+// (closeChildren, dismiss), Features/Popup/PopupView.swift (actionBar,
+// historyBackButton, historyForwardButton, mineEntry) and
+// Features/Video/VideoMiningSelectionResolution.swift (resolve: a provider
+// that passes no selection mines the cue's text).
 //
 // The real VideoWindow gets a subtitle cue; real mouse events click the cue
 // and then a word inside the popup's own document. The popups are the
@@ -19,6 +22,7 @@
 #include "services/profiles/profile_repository.h"
 #include "services/settings/settings_store.h"
 #include "services/storage/app_paths.h"
+#include "viewmodels/anki/mining_view_model.h"
 
 #include "../dictionary/yomitan_fixture.h"
 #include "anki_stub.h"
@@ -29,12 +33,14 @@
 #include <QGuiApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QJsonObject>
 #include <QQmlApplicationEngine>
 #include <QQuickItem>
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QSignalSpy>
 #include <QTest>
+#include <QTimer>
 #include <QUrl>
 #include <QtWebEngineQuick/QtWebEngineQuick>
 
@@ -43,6 +49,7 @@
 #include <memory>
 
 using niratan::test::AnkiStub;
+using niratan::viewmodels::MiningViewModel;
 
 class VideoNestedLookupTest : public QObject {
     Q_OBJECT
@@ -51,7 +58,11 @@ class VideoNestedLookupTest : public QObject {
     void a_word_in_a_video_popup_opens_a_child();
     void a_child_closes_without_resuming_playback();
     void a_tap_inside_a_video_popup_closes_its_children();
-    void a_child_mine_uses_the_video_context_and_its_own_sentence();
+    void a_child_mine_uses_the_cue_sentence();
+    void a_child_mine_with_a_screenshot_adds_the_card();
+    void closing_a_child_popup_keeps_its_pending_mine();
+    void closing_a_child_popup_before_its_screenshot_request_keeps_the_mine();
+    void closing_a_child_popup_after_the_screenshot_answer_keeps_its_audio_clip();
     void video_popup_chevrons_follow_the_history();
 
    private:
@@ -99,6 +110,12 @@ QQuickItem* web_view_in(QQuickItem* item) {
 
 QObject* popup_model_of(QQuickItem* surface) {
     return surface->property("popupModel").value<QObject*>();
+}
+
+// A video popup's own MiningViewModel; the root surface and every child carry
+// one, as VideoPlayerScreen.popupView keeps one provider per popup.
+QObject* mining_of(QQuickItem* surface) {
+    return surface->property("miningModel").value<QObject*>();
 }
 
 QRectF scene_rect_of(QQuickItem* item) {
@@ -438,9 +455,11 @@ void VideoNestedLookupTest::a_tap_inside_a_video_popup_closes_its_children() {
     QCOMPARE(play.size(), 0);
 }
 
-// B10, B12: a child's card carries the active cue's video context and the
-// child's own selection sentence and entry.
-void VideoNestedLookupTest::a_child_mine_uses_the_video_context_and_its_own_sentence() {
+// B4: VideoPlayerScreen.popupView's miningContextProvider ignores the popup's
+// own sentence (`_`), and VideoMiningSelectionResolution.resolve falls back to
+// the cue text, so a child mine mines the active cue rather than the popup
+// selection.
+void VideoNestedLookupTest::a_child_mine_uses_the_cue_sentence() {
     QVERIFY(open_window(true));
     AnkiStub anki;
     QVERIFY(configure_anki(anki, {"Expression", "Sentence", "Sub", "Start", "End"},
@@ -463,12 +482,218 @@ void VideoNestedLookupTest::a_child_mine_uses_the_video_context_and_its_own_sent
     const QJsonObject fields =
         anki.params(QStringLiteral("addNote")).value("note").toObject().value("fields").toObject();
     QCOMPARE(fields.value("Expression").toString(), QStringLiteral("空"));
-    const QString sentence = fields.value("Sentence").toString();
-    QVERIFY2(sentence.contains(QStringLiteral("<b>空</b>")), qPrintable(sentence));
-    QVERIFY2(!sentence.contains(QStringLiteral("星を見る")), qPrintable(sentence));
+    QCOMPARE(fields.value("Sentence").toString(), QStringLiteral("星を見る"));
     QCOMPARE(fields.value("Sub").toString(), QStringLiteral("星を見る"));
     QCOMPARE(fields.value("Start").toString(), QStringLiteral("0:00:00.000"));
     QCOMPARE(fields.value("End").toString(), QStringLiteral("0:00:10.000"));
+}
+
+// B2: VideoPlayerScreen.popupView's miningContextProvider answers its own
+// popup, and VideoMiningCoordinator.context takes a fresh capture per call: a
+// child's screenshot request reaches the engine and the popup's own answer
+// completes the card.
+void VideoNestedLookupTest::a_child_mine_with_a_screenshot_adds_the_card() {
+    QVERIFY(open_window(true));
+    AnkiStub anki;
+    QVERIFY(configure_anki(anki, {"Expression", "Picture"},
+                           {{"Expression", "{expression}"}, {"Picture", "{video-screenshot}"}}));
+    anki.responses["getMediaDirPath"] = {{"result", root_->path() + "/media"}};
+    QVERIFY(QDir().mkpath(root_->path() + "/media"));
+    QVERIFY(open_root());
+    QVERIFY(click_popup_word(stack().first(), QStringLiteral("空")));
+    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(2), 10000);
+    QQuickItem* child = stack().at(1);
+    auto* mining = qobject_cast<MiningViewModel*>(mining_of(child));
+    QVERIFY(mining != nullptr);
+    QQuickItem* mpv = find_type(window_->contentItem(), QLatin1StringView("MpvItem"));
+    QVERIFY(mpv != nullptr);
+
+    QObject::connect(mining, &MiningViewModel::screenshotRequested, mining,
+                     [mpv](const QString& path) {
+                         QFile file(path);
+                         if (file.open(QIODevice::WriteOnly)) {
+                             file.write(QByteArray("frame"));
+                         }
+                         file.close();
+                         QTimer::singleShot(0, mpv, [mpv, path] {
+                             QMetaObject::invokeMethod(mpv, "screenshotSaved",
+                                                       Q_ARG(QUrl, QUrl::fromLocalFile(path)),
+                                                       Q_ARG(bool, true));
+                         });
+                     });
+    QTRY_COMPARE_WITH_TIMEOUT(page_value(child, QStringLiteral("typeof window.mineEntryAtIndex")),
+                              QStringLiteral("function"), 10000);
+
+    anki.requests.clear();
+    page_value(child, QStringLiteral("(mineEntryAtIndex(0), 'sent')"));
+    QTRY_VERIFY_WITH_TIMEOUT(anki.actions().contains(QStringLiteral("addNote")), 10000);
+    const QJsonObject fields =
+        anki.params(QStringLiteral("addNote")).value("note").toObject().value("fields").toObject();
+    QCOMPARE(fields.value("Expression").toString(), QStringLiteral("空"));
+    QVERIFY2(fields.value("Picture").toString().startsWith(
+                 QStringLiteral("<img src=\"hoshi_video_frame_")),
+             qPrintable(fields.value("Picture").toString()));
+}
+
+// B3: PopupView.mineEntry's task owns its capture, so closing the popup while
+// the screenshot is pending does not drop the attempt.
+void VideoNestedLookupTest::closing_a_child_popup_keeps_its_pending_mine() {
+    QVERIFY(open_window(true));
+    AnkiStub anki;
+    QVERIFY(configure_anki(anki, {"Expression", "Picture"},
+                           {{"Expression", "{expression}"}, {"Picture", "{video-screenshot}"}}));
+    anki.responses["getMediaDirPath"] = {{"result", root_->path() + "/media"}};
+    QVERIFY(QDir().mkpath(root_->path() + "/media"));
+    QVERIFY(open_root());
+    QVERIFY(click_popup_word(stack().first(), QStringLiteral("空")));
+    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(2), 10000);
+    QQuickItem* child = stack().at(1);
+    auto* mining = qobject_cast<MiningViewModel*>(mining_of(child));
+    QVERIFY(mining != nullptr);
+    QQuickItem* mpv = find_type(window_->contentItem(), QLatin1StringView("MpvItem"));
+    QVERIFY(mpv != nullptr);
+
+    auto requested = std::make_shared<QString>();
+    QObject::connect(mining, &MiningViewModel::screenshotRequested, mining,
+                     [requested](const QString& path) {
+                         *requested = path;
+                         QFile file(path);
+                         if (file.open(QIODevice::WriteOnly)) {
+                             file.write(QByteArray("frame"));
+                         }
+                         file.close();
+                     });
+    QTRY_COMPARE_WITH_TIMEOUT(page_value(child, QStringLiteral("typeof window.mineEntryAtIndex")),
+                              QStringLiteral("function"), 10000);
+
+    anki.requests.clear();
+    page_value(child, QStringLiteral("(mineEntryAtIndex(0), 'sent')"));
+    QTRY_VERIFY_WITH_TIMEOUT(!requested->isEmpty(), 10000);
+
+    QQuickItem* close = find_named(child, QStringLiteral("lookupCloseButton"));
+    QVERIFY(shown(close));
+    click_scene(scene_rect_of(close).center());
+    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(1), 5000);
+
+    QVERIFY(QMetaObject::invokeMethod(
+        mpv, "screenshotSaved", Q_ARG(QUrl, QUrl::fromLocalFile(*requested)), Q_ARG(bool, true)));
+    QTRY_VERIFY_WITH_TIMEOUT(anki.actions().contains(QStringLiteral("addNote")), 10000);
+    const QJsonObject fields =
+        anki.params(QStringLiteral("addNote")).value("note").toObject().value("fields").toObject();
+    QCOMPARE(fields.value("Expression").toString(), QStringLiteral("空"));
+}
+
+// B3: PopupView.mineEntry's task owns the capture from the command to its
+// reply, so a child that closes while the media directory is still unanswered
+// keeps mining.
+void VideoNestedLookupTest::closing_a_child_popup_before_its_screenshot_request_keeps_the_mine() {
+    QVERIFY(open_window(true));
+    AnkiStub anki;
+    QVERIFY(configure_anki(anki, {"Expression", "Picture"},
+                           {{"Expression", "{expression}"}, {"Picture", "{video-screenshot}"}}));
+    anki.responses["getMediaDirPath"] = {{"result", root_->path() + "/media"}};
+    QVERIFY(QDir().mkpath(root_->path() + "/media"));
+    QVERIFY(open_root());
+    QVERIFY(click_popup_word(stack().first(), QStringLiteral("空")));
+    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(2), 10000);
+    QQuickItem* child = stack().at(1);
+    auto* mining = qobject_cast<MiningViewModel*>(mining_of(child));
+    QVERIFY(mining != nullptr);
+    QQuickItem* mpv = find_type(window_->contentItem(), QLatin1StringView("MpvItem"));
+    QVERIFY(mpv != nullptr);
+
+    QObject::connect(mining, &MiningViewModel::screenshotRequested, mining,
+                     [mpv](const QString& path) {
+                         QFile file(path);
+                         if (file.open(QIODevice::WriteOnly)) {
+                             file.write(QByteArray("frame"));
+                         }
+                         file.close();
+                         QTimer::singleShot(0, mpv, [mpv, path] {
+                             QMetaObject::invokeMethod(mpv, "screenshotSaved",
+                                                       Q_ARG(QUrl, QUrl::fromLocalFile(path)),
+                                                       Q_ARG(bool, true));
+                         });
+                     });
+    QTRY_COMPARE_WITH_TIMEOUT(page_value(child, QStringLiteral("typeof window.mineEntryAtIndex")),
+                              QStringLiteral("function"), 10000);
+
+    anki.deferred_action = QStringLiteral("getMediaDirPath");
+    anki.requests.clear();
+    page_value(child, QStringLiteral("(mineEntryAtIndex(0), 'sent')"));
+    QTRY_VERIFY_WITH_TIMEOUT(anki.deferred_socket != nullptr, 5000);
+
+    QQuickItem* close = find_named(child, QStringLiteral("lookupCloseButton"));
+    QVERIFY(shown(close));
+    click_scene(scene_rect_of(close).center());
+    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(1), 5000);
+
+    anki.release_response();
+    QTRY_VERIFY_WITH_TIMEOUT(anki.actions().contains(QStringLiteral("addNote")), 10000);
+    const QJsonObject fields =
+        anki.params(QStringLiteral("addNote")).value("note").toObject().value("fields").toObject();
+    QCOMPARE(fields.value("Expression").toString(), QStringLiteral("空"));
+}
+
+// B3: the same task keeps a child alive after the screenshot answer while its
+// clip is still exported; only replyReady ends it.
+void VideoNestedLookupTest::
+    closing_a_child_popup_after_the_screenshot_answer_keeps_its_audio_clip() {
+    QVERIFY(open_window(true));
+    AnkiStub anki;
+    QVERIFY(configure_anki(anki, {"Expression", "Picture", "Clip"},
+                           {{"Expression", "{expression}"},
+                            {"Picture", "{video-screenshot}"},
+                            {"Clip", "{video-audio-clip}"}}));
+    anki.responses["getMediaDirPath"] = {{"result", root_->path() + "/media"}};
+    QVERIFY(QDir().mkpath(root_->path() + "/media"));
+    const QString ffmpeg = root_->path() + QStringLiteral("/ffmpeg");
+    QFile script(ffmpeg);
+    QVERIFY(script.open(QIODevice::WriteOnly));
+    script.write("#!/bin/sh\nfor last; do :; done\nprintf x > \"$last\"\nsleep 5\n");
+    script.close();
+    QVERIFY(QFile::setPermissions(ffmpeg, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+
+    QVERIFY(open_root());
+    QVERIFY(click_popup_word(stack().first(), QStringLiteral("空")));
+    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(2), 10000);
+    QQuickItem* child = stack().at(1);
+    auto* mining = qobject_cast<MiningViewModel*>(mining_of(child));
+    QVERIFY(mining != nullptr);
+    mining->set_ffmpeg_path(ffmpeg);
+    QQuickItem* mpv = find_type(window_->contentItem(), QLatin1StringView("MpvItem"));
+    QVERIFY(mpv != nullptr);
+
+    auto requested = std::make_shared<QString>();
+    QObject::connect(mining, &MiningViewModel::screenshotRequested, mining,
+                     [requested](const QString& path) {
+                         *requested = path;
+                         QFile file(path);
+                         if (file.open(QIODevice::WriteOnly)) {
+                             file.write(QByteArray("frame"));
+                         }
+                         file.close();
+                     });
+    QTRY_COMPARE_WITH_TIMEOUT(page_value(child, QStringLiteral("typeof window.mineEntryAtIndex")),
+                              QStringLiteral("function"), 10000);
+
+    anki.requests.clear();
+    page_value(child, QStringLiteral("(mineEntryAtIndex(0), 'sent')"));
+    QTRY_VERIFY_WITH_TIMEOUT(!requested->isEmpty(), 10000);
+
+    QQuickItem* close = find_named(child, QStringLiteral("lookupCloseButton"));
+    QVERIFY(shown(close));
+    click_scene(scene_rect_of(close).center());
+    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(1), 5000);
+
+    QVERIFY(QMetaObject::invokeMethod(
+        mpv, "screenshotSaved", Q_ARG(QUrl, QUrl::fromLocalFile(*requested)), Q_ARG(bool, true)));
+    QTRY_VERIFY_WITH_TIMEOUT(anki.actions().contains(QStringLiteral("addNote")), 12000);
+    const QJsonObject fields =
+        anki.params(QStringLiteral("addNote")).value("note").toObject().value("fields").toObject();
+    QCOMPARE(fields.value("Expression").toString(), QStringLiteral("空"));
+    QVERIFY2(fields.value("Clip").toString().startsWith(QStringLiteral("[sound:")),
+             qPrintable(fields.value("Clip").toString()));
 }
 
 // B5, B6: the video popup shows its action bar with history even while the

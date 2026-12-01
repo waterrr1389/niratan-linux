@@ -120,6 +120,7 @@ void MiningViewModel::setContext(const QString& sentence, const QString& documen
                                  const QString& coverUrl, const QString& coverPath) {
     state_->video.reset();
     state_->capture.reset();
+    state_->pending_video_mines.clear();
     state_->context.sentence = sentence.toStdString();
     state_->context.document_title =
         documentTitle.isEmpty() ? std::nullopt : std::optional{documentTitle.toStdString()};
@@ -236,7 +237,8 @@ void MiningViewModel::mineEntry(int requestId, const QVariant& content) {
                 return;
             }
             if (host->state_->video) {
-                host->start_video_capture(std::move(attempt), finish);
+                host->state_->start_video_capture(*host, *host->state_->video, std::move(attempt),
+                                                  finish);
                 return;
             }
             const auto& settings = backend->config.settings();

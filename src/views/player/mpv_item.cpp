@@ -740,15 +740,13 @@ void MpvItem::refresh_tracks() {
         tracks.append(track);
     }
     if (selected_subtitle_id_ != sid) {
-        selected_subtitle_id_ = sid;
-        cancel_transcript();
-        emit embeddedTranscriptChanged({}, {});
+        update_selected_subtitle(sid);
     }
     if (tracks_ != tracks) {
         tracks_ = std::move(tracks);
         emit tracksChanged();
     }
-    if (subtitle_document_ != subtitle_document) {
+    if (sid > 0 && subtitle_document_ != subtitle_document) {
         subtitle_document_ = subtitle_document;
         if (subtitle_document_.isEmpty()) {
             emit subtitleDocumentChanged({}, {}, false);
