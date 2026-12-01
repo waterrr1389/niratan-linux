@@ -108,6 +108,7 @@ class PlayerStudyViewModelTest : public QObject {
     void validSrtGivesCues();
     void garbageAndUnreadableReportTheirErrors();
     void minedFormatComesFromTheParsedDocument();
+    void mined_titles_keep_the_full_stemless_name();
     void can_mine_ignores_subtitle_visibility();
     void relativeSeek_usesFullTranscriptAtDelayedPlayback();
     void relativeSeek_stopsAtEndedRowAndDoesNotWrap();
@@ -200,6 +201,7 @@ void PlayerStudyViewModelTest::minedFormatComesFromTheParsedDocument() {
     const auto embedded_items = MiningHistoryStore::at_data_root().load_snapshot().items;
     QCOMPARE(embedded_items.size(), 1u);
     QCOMPARE(embedded_items.front().subtitle_format, std::optional<std::string>("embedded"));
+    QCOMPARE(embedded_items.front().subtitle_source_name, std::string("video.mkv"));
 }
 
 // B6: VideoPlayerScreen.canMineCurrentSubtitle does not consult
@@ -217,6 +219,39 @@ void PlayerStudyViewModelTest::can_mine_ignores_subtitle_visibility() {
 
     model.setSubtitlesVisible(true);
     QVERIFY(model.can_mine());
+}
+
+// B8: PlaybackEngine.VideoPlaybackSource.title: the last component without
+// its final extension; no dot and a leading dot keep the whole name.
+void PlayerStudyViewModelTest::mined_titles_keep_the_full_stemless_name() {
+    for (const char* path : {"/tmp/Episode", "/tmp/.mkv"}) {
+        const std::string expected = QFileInfo(QString::fromLatin1(path)).fileName().toStdString();
+        QVERIFY(MiningHistoryStore::at_data_root().clear());
+        PlayerStudyViewModel model;
+        model.setVideo(file(path));
+        model.setPlaybackReady(true);
+        model.setSubtitleDocument(file("/tmp/clip.srt"), kSrt, true);
+        model.updatePlayback(1.5, 0.0);
+        model.mineCurrentSubtitle();
+        const auto items = MiningHistoryStore::at_data_root().load_snapshot().items;
+        QCOMPARE(items.size(), 1u);
+        QCOMPARE(items.front().video_file_name, expected);
+        QCOMPARE(items.front().video_title, expected);
+    }
+
+    // B7: an embedded transcript's source is the video file's own name.
+    QVERIFY(MiningHistoryStore::at_data_root().clear());
+    PlayerStudyViewModel embedded;
+    embedded.setVideo(file("/tmp/Episode"));
+    embedded.setPlaybackReady(true);
+    embedded.setEmbeddedTranscript(kSrt, {});
+    embedded.updatePlayback(1.5, 0.0);
+    embedded.mineCurrentSubtitle();
+    const auto embedded_items = MiningHistoryStore::at_data_root().load_snapshot().items;
+    QCOMPARE(embedded_items.size(), 1u);
+    QCOMPARE(embedded_items.front().video_file_name, std::string("Episode"));
+    QCOMPARE(embedded_items.front().video_title, std::string("Episode"));
+    QCOMPARE(embedded_items.front().subtitle_source_name, std::string("Episode"));
 }
 
 void PlayerStudyViewModelTest::relativeSeek_usesFullTranscriptAtDelayedPlayback() {

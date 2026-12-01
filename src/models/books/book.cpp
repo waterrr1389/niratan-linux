@@ -341,14 +341,16 @@ bool is_highlight_color(std::string_view color) {
 QJsonDocument highlights_to_json(const std::vector<Highlight>& highlights) {
     QJsonArray result;
     for (const auto& entry : highlights) {
-        result.append(QJsonObject{
+        QJsonObject object{
             {QStringLiteral("id"), QString::fromStdString(entry.id)},
             {QStringLiteral("character"), entry.character},
             {QStringLiteral("offset"), entry.offset},
             {QStringLiteral("text"), QString::fromStdString(entry.text)},
             {QStringLiteral("color"), QString::fromStdString(entry.color)},
             {QStringLiteral("createdAt"), entry.created_at},
-        });
+        };
+        insert_optional_string(object, QLatin1StringView("textFurigana"), entry.text_furigana);
+        result.append(std::move(object));
     }
     return QJsonDocument(result);
 }
@@ -367,6 +369,7 @@ std::optional<std::vector<Highlight>> highlights_from_json(const QJsonDocument& 
         if (!required_string(object, QLatin1StringView("id"), &entry.id) || entry.id.empty() ||
             !required_string(object, QLatin1StringView("text"), &entry.text) ||
             !required_string(object, QLatin1StringView("color"), &entry.color) ||
+            !optional_string(object, QLatin1StringView("textFurigana"), &entry.text_furigana) ||
             !is_highlight_color(entry.color) ||
             !required_number(object, QLatin1StringView("createdAt"), &entry.created_at)) {
             return std::nullopt;

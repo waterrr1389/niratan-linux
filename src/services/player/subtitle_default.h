@@ -14,14 +14,17 @@
 //
 // A sidecar is chosen before any embedded track: the exact same-folder stem
 // with a lowercase srt, vtt, ass or ssa extension wins in that extension
-// order. Only on an exact miss are immediate directory entries considered,
-// ignoring hidden names; their extension is case-insensitive, and the stem
-// must start with the exact media stem followed by "." or a space. Such
-// suffixed candidates still rank by extension and then by a natural,
+// order. On a case-insensitive volume that probe also matches another
+// extension case, so a second pass takes entries with the same complete stem
+// and a known extension case-insensitively, in the same order, before the
+// suffixed candidates. Only on those misses are immediate directory entries
+// considered, ignoring hidden names; their extension is case-insensitive, and
+// the stem must start with the exact media stem followed by "." or a space.
+// Such suffixed candidates still rank by extension and then by a natural,
 // case-insensitive filename comparison, so "Episode 2.srt" precedes
 // "Episode 10.srt". Non-file URLs yield no path. A directory listing is
-// required only when no exact match exists. Every result is a standardized
-// absolute file URL.
+// required only when no lowercase exact match exists. Every result is a
+// standardized absolute file URL.
 //
 // A remembered choice is resolved before either default: Off returns off even
 // before tracks load; a stored external path exists or reads unavailable; an

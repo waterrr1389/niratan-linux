@@ -182,12 +182,17 @@ struct TtuSync::State {
             fail(run, unavailable("Could not create a temporary directory for book data"));
             return;
         }
-        const auto zip = converter.export_zip(run->root, temporary->path().toStdString());
-        if (!zip) {
+        const TtuExportOutcome converted =
+            converter.export_zip(run->root, temporary->path().toStdString());
+        if (converted.error) {
+            fail(run, unavailable(*converted.error));
+            return;
+        }
+        if (!converted.zip) {
             decide(run);
             return;
         }
-        drive.upload_book_data(run->folder, *zip,
+        drive.upload_book_data(run->folder, *converted.zip,
                                [this, guard = owner, run, temporary](Error error) {
                                    temporary->remove();
                                    if (guard) {
@@ -354,7 +359,11 @@ struct TtuSync::State {
         if (error) {
             return unavailable(error.message());
         }
-        run->root = converter.import_zip(path.toStdString(), books_dir);
+        const TtuExportOutcome converted = converter.import_zip(path.toStdString(), books_dir);
+        if (converted.error) {
+            return unavailable(*converted.error);
+        }
+        run->root = converted.zip;
         if (!run->root) {
             return unavailable("Could not convert the downloaded book data");
         }

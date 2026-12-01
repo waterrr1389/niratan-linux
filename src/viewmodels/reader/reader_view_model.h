@@ -283,6 +283,9 @@ class ReaderViewModel : public QObject {
     void setLocalAudioEnabled(bool enabled);
     bool localAudioEnabled() const;
     quint16 media_port() const;
+    // AnkiManager.handlebarToValue .sasayakiAudio: installs the cue clip on the
+    // book media server and returns the URL a composite mapping uses.
+    Q_INVOKABLE QString installSasayakiAudio(const QByteArray& data);
     ~ReaderViewModel() override;
 
     // The process-wide reader. The page and the reader:// scheme handler must

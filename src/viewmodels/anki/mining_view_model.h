@@ -111,9 +111,9 @@ class MiningViewModel : public QObject {
     // out of the note.
     Q_INVOKABLE void setSasayakiCue(const QString& cueId);
     // The page's answer to sasayakiAudioRequested: the first pending mine adds
-    // with these bytes, or without audio when they are empty. Ignored when no
-    // mine waits.
-    Q_INVOKABLE void sasayakiAudioReady(const QByteArray& data);
+    // with these bytes, or without audio when they are empty. `url` is the
+    // cue clip's media-server URL for a composite {sasayaki-audio} mapping.
+    Q_INVOKABLE void sasayakiAudioReady(const QByteArray& data, const QString& url = QString());
 
     // The video screen's mining context. Keys: path, title, audioStreamIndex,
     // cueText, cueStart, cueEnd, optional sentence (the card's sentence when it

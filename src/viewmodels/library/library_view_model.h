@@ -70,6 +70,8 @@ class LibraryViewModel : public QObject {
     QString selected_shelf() const;
     void setSelectedShelf(const QString& shelf);
     int sort_option() const;
+    // A failed write keeps the in-memory change and reports through error(),
+    // clearing importError.
     void setSortOption(int option);
     int cover_width() const;
     void setCoverWidth(int width);
@@ -82,6 +84,9 @@ class LibraryViewModel : public QObject {
     Q_INVOKABLE void importBooks(const QList<QUrl>& files);
     Q_INVOKABLE void clearError();
     Q_INVOKABLE void openBook(const QString& folder);
+    // The book and library mutators keep their in-memory change when a write
+    // fails and report the failure through error(), clearing importError;
+    // createShelf still returns the new name.
     Q_INVOKABLE void recordBookAccess(const QString& folder);
     Q_INVOKABLE void renameBook(const QString& folder, const QString& title);
     Q_INVOKABLE void deleteBook(const QString& folder);

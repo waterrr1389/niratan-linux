@@ -310,12 +310,14 @@ class SyncFlowTest : public QObject {
         auto transport = ttu_fixture::transport_for(server);
         TtuDrive drive(*transport);
         TtuConverter converter(library.storage);
-        TtuSync sync(
-            drive, library.storage,
-            {.export_zip = {},
-             .import_zip = [&](const auto& zip,
-                               const auto& dest) { return converter.import_zip(zip, dest); }},
-            0, QTimeZone::utc());
+        TtuSync sync(drive, library.storage,
+                     {.export_zip = {},
+                      .import_zip =
+                          [&](const auto& zip, const auto& dest) {
+                              return niratan::sync::TtuExportOutcome{
+                                  .zip = converter.import_zip(zip, dest), .error = std::nullopt};
+                          }},
+                     0, QTimeZone::utc());
         ttu_fixture::Result<std::filesystem::path> result;
         sync.import_google_drive_book(DriveSyncFiles({{"zip", "bookdata_1_6_fixture.zip", {}, {}}}),
                                       false, false, {}, result.receive());

@@ -492,11 +492,67 @@ void MiningHistoryTest::a_ytdlp_provider_on_a_youtube_url_becomes_youtube() {
     canonical.insert(QStringLiteral("remoteVideoIdentity"), canonical_identity);
     records.append(canonical);
 
+    // YouTubeURLParser.videoID: /live/ is not a watch path, and an ID must be
+    // eleven [A-Za-z0-9_-] characters.
+    QJsonObject live = record_object(QStringLiteral("eeeeeeee-0000-4000-8000-000000000000"), 4.0);
+    live.insert(QStringLiteral("remoteVideoIdentity"),
+                identity_object(QStringLiteral("providerID"), QStringLiteral("ytdlp"),
+                                QStringLiteral("https://www.youtube.com/live/dQw4w9WgXcQ")));
+    records.append(live);
+
+    QJsonObject short_id =
+        record_object(QStringLiteral("ffffffff-0000-4000-8000-000000000000"), 5.0);
+    short_id.insert(QStringLiteral("remoteVideoIdentity"),
+                    identity_object(QStringLiteral("providerID"), QStringLiteral("ytdlp"),
+                                    QStringLiteral("https://www.youtube.com/watch?v=short")));
+    records.append(short_id);
+
+    QJsonObject short_link_id =
+        record_object(QStringLiteral("11111111-0000-4000-8000-000000000000"), 6.0);
+    short_link_id.insert(QStringLiteral("remoteVideoIdentity"),
+                         identity_object(QStringLiteral("providerID"), QStringLiteral("ytdlp"),
+                                         QStringLiteral("https://youtu.be/short")));
+    records.append(short_link_id);
+
+    QJsonObject nocookie =
+        record_object(QStringLiteral("22222222-0000-4000-8000-000000000000"), 7.0);
+    nocookie.insert(QStringLiteral("remoteVideoIdentity"),
+                    identity_object(QStringLiteral("providerID"), QStringLiteral("ytdlp"),
+                                    QStringLiteral("https://www.youtube-nocookie.com/embed/"
+                                                   "dQw4w9WgXcQ")));
+    records.append(nocookie);
+
+    QJsonObject http_shorts =
+        record_object(QStringLiteral("33333333-0000-4000-8000-000000000000"), 8.0);
+    http_shorts.insert(
+        QStringLiteral("remoteVideoIdentity"),
+        identity_object(QStringLiteral("providerID"), QStringLiteral("ytdlp"),
+                        QStringLiteral("http://www.youtube.com/shorts/dQw4w9WgXcQ")));
+    records.append(http_shorts);
+
+    QJsonObject uppercase =
+        record_object(QStringLiteral("44444444-0000-4000-8000-000000000000"), 9.0);
+    uppercase.insert(
+        QStringLiteral("remoteVideoIdentity"),
+        identity_object(QStringLiteral("providerID"), QStringLiteral("ytdlp"),
+                        QStringLiteral("HTTPS://WWW.YOUTUBE.COM/watch?v=dQw4w9WgXcQ")));
+    records.append(uppercase);
+
+    QJsonObject trailing_watch =
+        record_object(QStringLiteral("55555555-0000-4000-8000-000000000000"), 10.0);
+    trailing_watch.insert(QStringLiteral("remoteVideoIdentity"),
+                          identity_object(QStringLiteral("providerID"), QStringLiteral("ytdlp"),
+                                          QStringLiteral("https://www.youtube.com/watch/"
+                                                         "?v=dQw4w9WgXcQ")));
+    records.append(trailing_watch);
+
     QVERIFY(write_records(mining_history_path(root), records));
 
     const std::vector<MiningHistoryItem> items = load(root);
-    QCOMPARE(items.size(), std::size_t(4));
-    const std::vector<std::string> expected = {"youtube", "youtube", "ytdlp", "youtube"};
+    QCOMPARE(items.size(), std::size_t(11));
+    const std::vector<std::string> expected = {"youtube", "youtube", "ytdlp",  "youtube",
+                                               "ytdlp",   "ytdlp",   "ytdlp",  "youtube",
+                                               "youtube", "youtube", "youtube"};
     QCOMPARE(provider_ids_of(items), expected);
 }
 

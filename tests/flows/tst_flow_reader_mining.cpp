@@ -44,6 +44,7 @@
 #include <QJsonObject>
 #include <QList>
 #include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QTimer>
 #include <QUrl>
 #include <QUrlQuery>
@@ -193,6 +194,7 @@ class FlowReaderMiningTest : public QObject {
     void initTestCase();
     void cleanupTestCase();
     void connect_reader_lookup_and_add_the_card();
+    void a_composite_sasayaki_audio_mapping_uses_the_server_url();
 
    private:
     AnkiStub anki_;
@@ -200,6 +202,10 @@ class FlowReaderMiningTest : public QObject {
     DictionaryPopupModel popup_;
     MiningViewModel mining_;
     MiningBridgeProbe probe_;
+    // The mining model outlives each slot, so signals it emits later write
+    // into members rather than into a finished slot's locals.
+    QList<QStringList> toasts_;
+    QList<QVariantMap> mine_results_;
 };
 
 void FlowReaderMiningTest::initTestCase() {
@@ -361,17 +367,16 @@ void FlowReaderMiningTest::connect_reader_lookup_and_add_the_card() {
             [this](const QVariant& data) { mining_.miningFeedback(data); });
     connect(&mining_, &MiningViewModel::replyReady, &probe_, &MiningBridgeProbe::replyReady);
 
-    QList<QStringList> toasts;
+    toasts_.clear();
+    mine_results_.clear();
     connect(&mining_, &MiningViewModel::toastChanged, this,
-            [this, &toasts] { toasts.append({mining_.toast_status(), mining_.toast_message()}); });
-    QList<QVariantMap> mine_results;
-    connect(&mining_, &MiningViewModel::replyReady, this,
-            [&mine_results](int, const QVariant& payload) {
-                const auto map = payload.toMap();
-                if (map.contains(QStringLiteral("status"))) {
-                    mine_results.append(map);
-                }
-            });
+            [this] { toasts_.append({mining_.toast_status(), mining_.toast_message()}); });
+    connect(&mining_, &MiningViewModel::replyReady, this, [this](int, const QVariant& payload) {
+        const auto map = payload.toMap();
+        if (map.contains(QStringLiteral("status"))) {
+            mine_results_.append(map);
+        }
+    });
     // The popup checks duplicates for the rendered entry as soon as renderPopup
     // runs, which the bridge does after its handshake.
     QSignalSpy duplicates(&probe_, &MiningBridgeProbe::duplicateReceived);
@@ -417,14 +422,14 @@ void FlowReaderMiningTest::connect_reader_lookup_and_add_the_card() {
     anki_.requests.clear();
     QCOMPARE(evaluate(page, QStringLiteral("mineEntryAtIndex(0); 'sent';")),
              QStringLiteral("sent"));
-    QTRY_COMPARE_WITH_TIMEOUT(mine_results.size(), 1, 10000);
+    QTRY_COMPARE_WITH_TIMEOUT(mine_results_.size(), 1, 10000);
     QTRY_COMPARE_WITH_TIMEOUT(anki_.actions().size(), qsizetype(4), 10000);
     const auto added =
         mining_payload(QStringLiteral("added"), QStringLiteral("Added to Anki."), added_id_text);
-    QCOMPARE(mine_results.first(), added);
-    QVERIFY(toasts.size() >= 2);
-    QCOMPARE(toasts.at(0), (QStringList{"pending", pendingMessage}));
-    QCOMPARE(toasts.at(1), (QStringList{"added", QStringLiteral("Added to Anki.")}));
+    QCOMPARE(mine_results_.first(), added);
+    QVERIFY(toasts_.size() >= 2);
+    QCOMPARE(toasts_.at(0), (QStringList{"pending", pendingMessage}));
+    QCOMPARE(toasts_.at(1), (QStringList{"added", QStringLiteral("Added to Anki.")}));
     QTRY_COMPARE_WITH_TIMEOUT(mining_.toast_status(), QStringLiteral("added"), 5000);
     QCOMPARE(mining_.toast_message(), QStringLiteral("Added to Anki."));
     QCOMPARE(mining_.toast_note_id(), added_id_text);
@@ -480,9 +485,9 @@ void FlowReaderMiningTest::connect_reader_lookup_and_add_the_card() {
     anki_.requests.clear();
     QCOMPARE(evaluate(page, QStringLiteral("mineEntryAtIndex(0); 'sent';")),
              QStringLiteral("sent"));
-    QTRY_COMPARE_WITH_TIMEOUT(mine_results.size(), 2, 10000);
+    QTRY_COMPARE_WITH_TIMEOUT(mine_results_.size(), 2, 10000);
     QTRY_COMPARE_WITH_TIMEOUT(anki_.actions().size(), qsizetype(4), 10000);
-    QCOMPARE(mine_results.at(1),
+    QCOMPARE(mine_results_.at(1),
              mining_payload(QStringLiteral("duplicate"), QStringLiteral("Already exists in Anki."),
                             added_id_text));
     QTRY_COMPARE_WITH_TIMEOUT(mining_.toast_status(), QStringLiteral("duplicate"), 5000);
@@ -538,6 +543,72 @@ int main(int argc, char* argv[]) {
     QGuiApplication app(argc, argv);
     FlowReaderMiningTest test;
     return QTest::qExec(&test, argc, argv);
+}
+
+// B4: AnkiManager.handlebarToValue .sasayakiAudio and
+// LocalFileServer.setSasayakiAudio: the exact field carries the attachment and
+// a composite mapping the media server's URL.
+void FlowReaderMiningTest::a_composite_sasayaki_audio_mapping_uses_the_server_url() {
+    const std::filesystem::path data_root = niratan::storage::data_root();
+    ProfileRepository profiles{data_root};
+    {
+        AnkiConfigStore store{data_root, profiles};
+        store.settings().transport->url = anki_.url();
+        // A distinct key from the first slot's media-directory cache entry.
+        store.settings().transport->api_key = std::string("mining-test");
+        store.settings().selected_deck = "Mining";
+        store.settings().selected_note_type = "Lapis";
+        store.settings().field_mappings = {
+            {"Expression", "{expression}"},
+            {"SentenceAudio", "{sasayaki-audio}"},
+            {"Embed", "<audio controls src=\"{sasayaki-audio}\"></audio>"},
+        };
+        QVERIFY(store.save().ok);
+    }
+
+    const QString folder = reader_->book_folder();
+    reader_->closeBook();
+    if (!folder.isEmpty()) {
+        QVERIFY(reader_->openBook(folder));
+    } else {
+        const QUrl source =
+            QUrl::fromLocalFile(QString::fromStdString((data_root / "mining.epub").string()));
+        QVERIFY(reader_->importAndOpen(source));
+    }
+    send(*reader_, QStringLiteral("restoreCompleted"), {{"token", revision(*reader_)}});
+    QVERIFY(!reader_->restoring());
+
+    MiningViewModel mining;
+    mining.setContext(kSentence, reader_->document_title(), "", "");
+    mining.setSasayakiCue(QStringLiteral("cue"));
+    QSignalSpy cue_audio(&mining, &MiningViewModel::sasayakiAudioRequested);
+    // The previous slot left the stub reporting the saved card as a
+    // duplicate; this mine needs the preflight to pass.
+    anki_.responses["canAddNotesWithErrorDetail"] = {
+        {"result", QJsonArray{QJsonObject{{"canAdd", true}}}}};
+    QTemporaryDir media;
+    QVERIFY(media.isValid());
+    anki_.responses["getMediaDirPath"] = {{"result", media.path()}};
+    anki_.requests.clear();
+    mining.mineEntry(61, QVariantMap{{QStringLiteral("expression"), QStringLiteral("読書")}});
+    QTRY_COMPARE_WITH_TIMEOUT(cue_audio.size(), 1, 5000);
+    QCOMPARE(cue_audio.first().at(0).toString(), QStringLiteral("cue"));
+
+    const QString url = reader_->installSasayakiAudio(QByteArray("M4A-BYTES"));
+    QVERIFY(!url.isEmpty());
+    QCOMPARE(url,
+             QStringLiteral("http://localhost:%1/sasayaki/audio.m4a").arg(reader_->media_port()));
+    mining.sasayakiAudioReady(QByteArray("M4A-BYTES"), url);
+
+    QTRY_VERIFY_WITH_TIMEOUT(anki_.actions().contains(QStringLiteral("addNote")), 10000);
+    const auto note =
+        anki_.params(QStringLiteral("addNote")).value(QStringLiteral("note")).toObject();
+    const auto fields = note.value(QStringLiteral("fields")).toObject();
+    QCOMPARE(fields.value(QStringLiteral("Embed")).toString(),
+             QStringLiteral("<audio controls src=\"%1\"></audio>").arg(url));
+    QVERIFY(fields.value(QStringLiteral("SentenceAudio"))
+                .toString()
+                .startsWith(QStringLiteral("[sound:")));
 }
 
 #include "tst_flow_reader_mining.moc"

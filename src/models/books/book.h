@@ -77,6 +77,11 @@ struct Highlight {
     std::string text;
     std::string color;
     double created_at;
+    // Models/Highlight.swift's `textFurigana`, between `text` and `color` in
+    // the Codable keys. It is the last member here so existing aggregate
+    // initialisers keep their meaning; the codec writes the key in Swift's
+    // position.
+    std::optional<std::string> text_furigana;
     bool operator==(const Highlight&) const = default;
 };
 

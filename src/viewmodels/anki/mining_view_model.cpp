@@ -243,10 +243,14 @@ void MiningViewModel::mineEntry(int requestId, const QVariant& content) {
             }
             const auto& settings = backend->config.settings();
             auto pending = std::make_shared<anki::MiningAttempt>(std::move(attempt));
-            auto add = [backend, pending, finish](QByteArray data, std::string extension) mutable {
+            auto add = [backend, pending, finish, host](QByteArray data,
+                                                        std::string extension) mutable {
                 if (!data.isEmpty()) {
                     pending->context.sasayaki_audio_data = std::move(data);
                     pending->context.sasayaki_audio_format = std::move(extension);
+                    if (host) {
+                        pending->context.sasayaki_audio_url = host->state_->sasayaki_audio_url;
+                    }
                 }
                 backend->mining.mine(std::move(*pending), finish);
             };

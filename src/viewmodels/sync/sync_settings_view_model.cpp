@@ -63,7 +63,8 @@ struct SyncSettingsViewModel::State {
                       return converter.export_zip(book, out);
                   },
                   [this](const auto& zip, const auto& dest) {
-                      return converter.import_zip(zip, dest);
+                      return sync::TtuExportOutcome{.zip = converter.import_zip(zip, dest),
+                                                    .error = std::nullopt};
                   }},
                  store.statistics_preferences().preferences.reset_minutes,
                  config.zone.isValid() ? config.zone : QTimeZone::systemTimeZone()) {}

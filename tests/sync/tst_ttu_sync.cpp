@@ -547,7 +547,7 @@ class TtuSyncTest : public QObject {
     void sync_book_data_before_automatic_direction_data() {
         QTest::addColumn<QString>("mode");
         for (const auto* mode : {"upload", "no-output", "no-converter", "explicit-import",
-                                 "import-only", "already-present"}) {
+                                 "import-only", "already-present", "conversion-error"}) {
             QTest::newRow(mode) << QString::fromLatin1(mode);
         }
     }
@@ -571,14 +571,18 @@ class TtuSyncTest : public QObject {
         std::filesystem::path temporary_zip;
         BookDataConverter converter;
         if (mode != "no-converter") {
-            converter.export_zip = [&](const auto& folder,
-                                       const auto& output) -> std::optional<std::filesystem::path> {
+            converter.export_zip = [&](const auto& folder, const auto& output) -> TtuExportOutcome {
                 ++conversions;
+                if (mode == "conversion-error") {
+                    return {.zip = std::nullopt, .error = std::string("cannot convert")};
+                }
                 if (folder != library.path() || mode == "no-output") {
-                    return std::nullopt;
+                    return {};
                 }
                 temporary_zip = output / "bookdata_1_6_1_1690000000000.zip";
-                return write(temporary_zip, "PK") ? std::optional{temporary_zip} : std::nullopt;
+                return write(temporary_zip, "PK")
+                    ? TtuExportOutcome{.zip = temporary_zip, .error = std::nullopt}
+                    : TtuExportOutcome{};
             };
         }
         TtuSync sync(drive, library.storage, std::move(converter), 0, QTimeZone::utc());
@@ -590,9 +594,17 @@ class TtuSyncTest : public QObject {
                        {.sync_book_data = true, .import_only = mode == "import-only"},
                        result.receive());
         QTRY_VERIFY(result.done);
-        QCOMPARE(result.value,
-                 (std::optional{TtuResult{TtuResult::Kind::imported, "Display Title", 250}}));
-        QCOMPARE(conversions, mode == "upload" || mode == "no-output" ? 1 : 0);
+        if (mode == "conversion-error") {
+            QVERIFY(!result.value);
+            QVERIFY(result.error);
+            QCOMPARE(result.error->kind, GoogleDriveErrorKind::unavailable);
+            QCOMPARE(result.error->message, std::string("cannot convert"));
+        } else {
+            QCOMPARE(result.value,
+                     (std::optional{TtuResult{TtuResult::Kind::imported, "Display Title", 250}}));
+        }
+        QCOMPARE(conversions,
+                 mode == "upload" || mode == "no-output" || mode == "conversion-error" ? 1 : 0);
         const auto writes = uploads(server);
         QCOMPARE(writes.size(), mode == "upload" ? 1U : 0U);
         if (mode == "upload") {
@@ -966,9 +978,10 @@ class TtuSyncTest : public QObject {
         auto transport = transport_for(server);
         TtuDrive drive(*transport);
         BookDataConverter converter;
-        converter.import_zip = [&](const auto&,
-                                   const auto&) -> std::optional<std::filesystem::path> {
-            return library.start() ? std::optional{library.path()} : std::nullopt;
+        converter.import_zip = [&](const auto&, const auto&) -> TtuExportOutcome {
+            return TtuExportOutcome{.zip = library.start() ? std::optional{library.path()}
+                                                           : std::nullopt,
+                                    .error = std::nullopt};
         };
         TtuSync sync(drive, library.storage, std::move(converter), 0, QTimeZone::utc());
         std::vector<DriveFile> files{{"zip", "bookdata_1_6_fixture.zip", {}, {}},
@@ -1017,8 +1030,7 @@ class TtuSyncTest : public QObject {
         std::filesystem::path destination;
         BookDataConverter converter;
         if (mode != "no-converter") {
-            converter.import_zip =
-                [&](const auto& zip, const auto& book_dir) -> std::optional<std::filesystem::path> {
+            converter.import_zip = [&](const auto& zip, const auto& book_dir) -> TtuExportOutcome {
                 zip_path = zip;
                 destination = book_dir;
                 QFile file(QString::fromStdString(zip.string()));
@@ -1026,9 +1038,9 @@ class TtuSyncTest : public QObject {
                     zip_bytes = file.readAll();
                 }
                 if (mode == "no-output" || !library.start()) {
-                    return std::nullopt;
+                    return {};
                 }
-                return library.path();
+                return TtuExportOutcome{.zip = library.path(), .error = std::nullopt};
             };
         }
         TtuSync sync(drive, library.storage, std::move(converter), 0, QTimeZone::utc());

@@ -123,6 +123,7 @@ std::optional<QUrl> best_subtitle_sidecar(const QUrl& media_url) {
     }
 
     QList<QFileInfo> candidates;
+    QList<QFileInfo> same_stem;
     const auto entries =
         directory.entryInfoList(QDir::Files | QDir::Dirs | QDir::NoDotAndDotDot, QDir::NoSort);
     for (const auto& entry : entries) {
@@ -130,27 +131,35 @@ std::optional<QUrl> best_subtitle_sidecar(const QUrl& media_url) {
             continue;
         }
         const QString subtitle_stem = entry.completeBaseName();
-        if (subtitle_stem.startsWith(stem + QLatin1Char('.')) ||
-            subtitle_stem.startsWith(stem + QLatin1Char(' '))) {
+        if (subtitle_stem == stem) {
+            same_stem.append(entry);
+        } else if (subtitle_stem.startsWith(stem + QLatin1Char('.')) ||
+                   subtitle_stem.startsWith(stem + QLatin1Char(' '))) {
             candidates.append(entry);
         }
     }
     QCollator collator;
     collator.setNumericMode(true);
     collator.setCaseSensitivity(Qt::CaseInsensitive);
-    std::ranges::stable_sort(candidates,
-                             [&collator](const QFileInfo& left, const QFileInfo& right) {
-                                 const int left_priority = extension_priority(left.suffix());
-                                 const int right_priority = extension_priority(right.suffix());
-                                 if (left_priority != right_priority) {
-                                     return left_priority < right_priority;
-                                 }
-                                 return collator.compare(left.fileName(), right.fileName()) < 0;
-                             });
-    if (candidates.isEmpty()) {
-        return std::nullopt;
+    const auto by_priority_then_name = [&collator](const QFileInfo& left, const QFileInfo& right) {
+        const int left_priority = extension_priority(left.suffix());
+        const int right_priority = extension_priority(right.suffix());
+        if (left_priority != right_priority) {
+            return left_priority < right_priority;
+        }
+        return collator.compare(left.fileName(), right.fileName()) < 0;
+    };
+    // On a case-insensitive volume the exact loop above already matches
+    // <stem>.SRT for <stem>.srt. On Linux the same stem with another extension
+    // case is a second pass before the language-suffixed candidates.
+    for (QList<QFileInfo>* list : {&same_stem, &candidates}) {
+        if (list->isEmpty()) {
+            continue;
+        }
+        std::ranges::stable_sort(*list, by_priority_then_name);
+        return standardized_local_url(list->first().filePath());
     }
-    return standardized_local_url(candidates.first().filePath());
+    return std::nullopt;
 }
 
 SubtitleFirstOpenPlan plan_subtitle_first_open(const QUrl& media_url) {

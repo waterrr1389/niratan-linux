@@ -45,6 +45,14 @@ quint16 ReaderViewModel::media_port() const {
     return state_->gallery_server.primary_port();
 }
 
+QString ReaderViewModel::installSasayakiAudio(const QByteArray& data) {
+    const quint16 port = state_->gallery_server.serve_sasayaki_audio(data);
+    if (!port) {
+        return {};
+    }
+    return QStringLiteral("http://localhost:%1/sasayaki/audio.m4a").arg(port);
+}
+
 void ReaderViewModel::State::BookMediaServer::set_book_images(std::string route,
                                                               ImageLookup lookup) {
     if (!lookup) {
@@ -84,6 +92,11 @@ quint16 ReaderViewModel::State::BookMediaServer::serve_cover(std::optional<QByte
         primary_.clear_media();
     }
     return port;
+}
+
+quint16 ReaderViewModel::State::BookMediaServer::serve_sasayaki_audio(const QByteArray& data) {
+    primary_.set_sasayaki_audio(data);
+    return primary_.port();
 }
 
 QString ReaderViewModel::document_title() const {

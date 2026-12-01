@@ -21,6 +21,7 @@
 #include <QString>
 #include <QTimeZone>
 #include <QUrl>
+#include <QUrlQuery>
 
 #include <algorithm>
 #include <cmath>
@@ -154,20 +155,50 @@ bool host_is(const QString& host, const QString& domain) {
     return host == domain || host.endsWith(QLatin1Char('.') + domain);
 }
 
-// RemoteVideoIdentity.isYouTube uses YouTubeURLParser, which also checks the
-// path shape, youtube-nocookie.com and an eleven-character video id. A history
-// record only needs the host, so that is what the rewrite below tests.
-bool is_youtube_url(const std::string& url) {
+// YouTubeURLParser.videoID: http/https, a youtu.be path, or a youtube.com or
+// youtube-nocookie.com watch, shorts or embed path, with an eleven-character
+// [A-Za-z0-9_-] id. Swift's CharacterSet.alphanumerics would also accept
+// non-ASCII letters; YouTube ids are ASCII.
+std::optional<QString> youtube_video_id(const std::string& url) {
     const QUrl parsed{QString::fromStdString(url)};
     const QString scheme = parsed.scheme().toLower();
     if (scheme != QLatin1StringView("http") && scheme != QLatin1StringView("https")) {
-        return false;
+        return std::nullopt;
     }
     const QString host = parsed.host().toLower();
     if (host.isEmpty()) {
-        return false;
+        return std::nullopt;
     }
-    return host_is(host, QStringLiteral("youtube.com")) || host_is(host, QStringLiteral("youtu.be"));
+    QString candidate;
+    if (host_is(host, QStringLiteral("youtu.be"))) {
+        candidate = parsed.path().split(QLatin1Char('/'), Qt::SkipEmptyParts).value(0);
+    } else if (host_is(host, QStringLiteral("youtube.com")) ||
+               host_is(host, QStringLiteral("youtube-nocookie.com"))) {
+        const QString path = parsed.path();
+        if (path == QLatin1StringView("/watch") || path == QLatin1StringView("/watch/")) {
+            const QUrlQuery query(parsed);
+            if (query.hasQueryItem(QStringLiteral("v"))) {
+                candidate = query.queryItemValue(QStringLiteral("v"));
+            }
+        } else {
+            const QStringList parts = path.split(QLatin1Char('/'), Qt::SkipEmptyParts);
+            if (parts.size() >= 2 &&
+                (parts[0] == QLatin1StringView("shorts") ||
+                 parts[0] == QLatin1StringView("embed"))) {
+                candidate = parts[1];
+            }
+        }
+    }
+    if (candidate.size() != 11) {
+        return std::nullopt;
+    }
+    for (const QChar character : candidate) {
+        if (!character.isLetterOrNumber() && character != QLatin1Char('_') &&
+            character != QLatin1Char('-')) {
+            return std::nullopt;
+        }
+    }
+    return candidate;
 }
 
 // providerID wins over the legacy "provider" member; when both are absent or
@@ -217,7 +248,7 @@ bool optional_identity(const QJsonObject& object, QLatin1StringView key,
     if (decoded.provider_id == "ytdlp") {
         const std::string& url =
             decoded.canonical_url.has_value() ? *decoded.canonical_url : decoded.original_url;
-        if (is_youtube_url(url)) {
+        if (youtube_video_id(url)) {
             decoded.provider_id = "youtube";
         }
     }

@@ -561,7 +561,11 @@ void PlayerStudyViewModel::mineCurrentSubtitle() {
     MiningHistoryItem item;
     item.id = QUuid::createUuid().toString(QUuid::WithoutBraces).toUpper().toStdString();
     item.created_at = QDateTime::currentMSecsSinceEpoch() / 1000.0 - kFoundationEpoch;
-    item.video_file_name = state_->video.fileName().section(u'.', 0, -2).toStdString();
+    // VideoPlaybackSource.title: deletingPathExtension keeps a name with no dot
+    // and a name whose only dot is its first character.
+    const QString video_name = state_->video.fileName();
+    const qsizetype dot = video_name.lastIndexOf(QLatin1Char('.'));
+    item.video_file_name = (dot > 0 ? video_name.left(dot) : video_name).toStdString();
     item.video_title = item.video_file_name;
     if (state_->video.isLocalFile()) {
         item.video_path = state_->video.toLocalFile().toStdString();
@@ -573,7 +577,7 @@ void PlayerStudyViewModel::mineCurrentSubtitle() {
             item.subtitle_format = state_->subtitle_format.toStdString();
         }
     } else {
-        item.subtitle_source_name = item.video_file_name;
+        item.subtitle_source_name = state_->video.fileName().toStdString();
         item.subtitle_format = "embedded";
         const auto id = state_->track.value(QStringLiteral("id"));
         if (id.isValid()) {

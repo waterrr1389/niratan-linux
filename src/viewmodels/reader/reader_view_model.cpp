@@ -297,7 +297,7 @@ void ReaderViewModel::addHighlight(const QString& script_url, const QString& col
     }
     auto highlights = state_->highlights;
     highlights.push_back({id.toStdString(), chapter_start + start, offset, text.toStdString(),
-                          color.toStdString(), books::reference_now()});
+                          color.toStdString(), books::reference_now(), std::nullopt});
     if (state_->storage.save_highlights(state_->book.folder, highlights)) {
         state_->highlights = std::move(highlights);
         emit highlightsChanged();
@@ -794,7 +794,11 @@ void ReaderViewModel::persist_bookmark() {
     const auto previous = state_->storage.load_bookmark(state_->book.folder);
     bookmark.last_modified = previous && previous->character_count == bookmark.character_count
                                  ? previous->last_modified : std::optional{books::reference_now()};
-    state_->storage.save_bookmark(state_->book.folder, bookmark);
+    if (!state_->storage.save_bookmark(state_->book.folder, bookmark)) {
+        state_->error = tr("Could not save the reading position.");
+        emit errorChanged();
+        return;
+    }
     if (!state_->bookmark_edited) {
         state_->bookmark_edited = true;
         emit bookmarkEditedChanged();

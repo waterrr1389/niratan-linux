@@ -15,6 +15,7 @@
 // sent to the page, not from a later settings read.
 
 #include "mining_view_model.h"
+#include "mining_view_model_internal.h"
 
 #include <QByteArray>
 #include <QString>
@@ -32,12 +33,13 @@ void MiningViewModel::setSasayakiCue(const QString& cueId) {
     sasayaki_state_->cue = cueId;
 }
 
-void MiningViewModel::sasayakiAudioReady(const QByteArray& data) {
+void MiningViewModel::sasayakiAudioReady(const QByteArray& data, const QString& url) {
     if (!sasayaki_state_ || sasayaki_state_->pending.empty()) {
         return;
     }
     auto add = std::move(sasayaki_state_->pending.front());
     sasayaki_state_->pending.pop_front();
+    state_->sasayaki_audio_url = url.toStdString();
     add(data, {});
 }
 

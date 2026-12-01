@@ -42,6 +42,12 @@ std::optional<QString> utf8(const std::optional<std::string>& bytes) {
     return text(*bytes);
 }
 
+// A conversion that started and failed: the sync reports the message instead
+// of treating the book as nothing to export.
+TtuExportOutcome export_failure(std::string message) {
+    return {.zip = std::nullopt, .error = std::move(message)};
+}
+
 bool safe_path(std::string_view name) {
     const fs::path path(name);
     return !name.empty() && !name.starts_with('/') && name.find('\\') == name.npos &&
@@ -364,45 +370,46 @@ TtuConverter::TtuConverter(books::BookStorage& storage, TtuConvertOptions option
     }
 }
 
-std::optional<fs::path> TtuConverter::export_zip(const fs::path& book_folder,
-                                                 const fs::path& output_dir) const {
+TtuExportOutcome TtuConverter::export_zip(const fs::path& book_folder,
+                                          const fs::path& output_dir) const {
     const auto folder = book_folder.filename().string();
     const auto metadata = storage_.load_metadata(folder);
     const auto info = storage_.load_book_info(folder);
     if (!metadata || !info || !metadata->epub) {
-        return std::nullopt;
+        return {};
     }
     const auto epub = storage_.epub_path(*metadata);
     const auto book = epub ? novels::EpubBook::open(*epub) : std::nullopt;
     if (!book) {
-        return std::nullopt;
+        return export_failure("Could not open the EPUB");
     }
     const auto now = options_.now_unix_ms();
     const double access = (metadata->last_access + reference_epoch) * 1000;
     constexpr auto minimum = static_cast<double>(std::numeric_limits<std::int64_t>::min());
     if (!std::isfinite(access) || access < minimum || access >= -minimum) {
-        return std::nullopt;
+        return export_failure("Could not read the book's last access time");
     }
     const auto path = output_dir /
         ("bookdata_1_6_" + std::to_string(info->character_count) + "_" + std::to_string(now) + "_" +
          std::to_string(static_cast<std::int64_t>(access)) + ".zip");
     const auto data = export_data(*book, *info, metadata->title);
     if (!data) {
-        return std::nullopt;
+        return export_failure("Could not read the book contents");
     }
     ZipWriter archive(path);
     if (!archive.bytes("staticdata.json", encode(*data)) || !export_images(archive, *book)) {
-        return std::nullopt;
+        return export_failure("Could not create the book archive");
     }
     if (metadata->cover) {
         const auto cover = storage_.cover_path(*metadata);
         if (!cover ||
             !archive.file("cover" + (cover->has_extension() ? cover->extension().string() : "."),
                           *cover, ZIP_CM_STORE)) {
-            return std::nullopt;
+            return export_failure("Could not read the book cover");
         }
     }
-    return archive.finish() ? std::optional{path} : std::nullopt;
+    return archive.finish() ? TtuExportOutcome{.zip = path, .error = std::nullopt}
+                            : export_failure("Could not create the book archive");
 }
 
 std::optional<fs::path> TtuConverter::import_zip(const fs::path& zip,

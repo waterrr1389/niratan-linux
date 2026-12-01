@@ -44,6 +44,9 @@ struct ReaderViewModel::State {
         void set_local_audio_enabled(bool enabled);
         bool local_audio_enabled() const;
         quint16 serve_cover(std::optional<QByteArray> bytes);
+        // Installs the popup cue's clip on the primary server and returns its
+        // listening port, or 0 when the server cannot bind.
+        quint16 serve_sasayaki_audio(const QByteArray& data);
 
        private:
         audio::LocalFileServer primary_;

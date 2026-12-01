@@ -29,12 +29,12 @@
 // duration. Decoding follows RemoteVideoIdentity.init(from:) for the provider:
 // providerID, or the legacy "provider" member when providerID is absent or null,
 // and a "ytdlp" provider becomes "youtube" when the canonical URL, else the
-// original URL, is a YouTube URL. The YouTube test here is the host only (http or
-// https, youtube.com or youtu.be or a subdomain of either); isYouTubeURL also
-// checks the path shape, youtube-nocookie.com and an 11-character video id, which
-// this test leaves out. So a channel or playlist page on youtube.com is rewritten
-// here where Swift keeps "ytdlp", while a youtube-nocookie.com video Swift
-// rewrites stays "ytdlp" here.
+// original URL, is a YouTube video. The rewrite follows YouTubeURLParser.videoID:
+// http or https, youtube.com or youtube-nocookie.com watch (with or without a
+// trailing slash), shorts or embed paths, a youtu.be path, a host that is the
+// domain or a subdomain of it, and an 11-character [A-Za-z0-9_-] id. Swift's
+// CharacterSet.alphanumerics would also accept non-ASCII letters; YouTube ids
+// are ASCII.
 //
 // Store order is createdAt ascending, then id ascending, both compared in
 // reference seconds. add appends the record and restores that order;

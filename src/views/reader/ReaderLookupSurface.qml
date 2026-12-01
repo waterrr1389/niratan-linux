@@ -187,7 +187,8 @@ Rectangle {
     Connections {
         target: surface.player
         function onCueAudioReady(data) {
-            surface.miningModel.sasayakiAudioReady(data)
+            surface.miningModel.sasayakiAudioReady(data,
+                                                   ReaderViewModel.installSasayakiAudio(data))
         }
     }
 

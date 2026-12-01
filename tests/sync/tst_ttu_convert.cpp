@@ -246,10 +246,11 @@ void TtuConvertTest::exports_staticdata_and_stored_assets() {
     QVERIFY(out.isValid());
     const auto output_dir = std::filesystem::path(out.path().toStdString());
     const auto actual = library.converter().export_zip(library.folder(), output_dir);
-    QVERIFY(actual);
-    QCOMPARE(*actual, output_dir / "bookdata_1_6_4_1690000000123_1690000000456.zip");
+    QVERIFY(actual.zip.has_value());
+    QVERIFY(!actual.error);
+    QCOMPARE(*actual.zip, output_dir / "bookdata_1_6_4_1690000000123_1690000000456.zip");
     QCOMPARE(library.clock_reads, 1);
-    const auto entries = read_zip(*actual);
+    const auto entries = read_zip(*actual.zip);
     QVERIFY(entries);
     QCOMPARE(entries->size(), 3U);
     QCOMPARE((*entries)[0].name, "staticdata.json");
@@ -307,12 +308,19 @@ void TtuConvertTest::export_guards() {
         QFile file(QString::fromStdString(path.string()));
         QVERIFY(file.open(QIODevice::WriteOnly));
     }
-    QVERIFY(!library.converter().export_zip(library.folder(), path));
+    const sync::TtuExportOutcome outcome = library.converter().export_zip(library.folder(), path);
+    QVERIFY(!outcome.zip.has_value());
+    const bool nothing_to_export =
+        fault == "no-metadata" || fault == "no-bookinfo" || fault == "no-epub-name";
+    QCOMPARE(outcome.error.has_value(), !nothing_to_export);
     QVERIFY(fault == "output-file" ? std::filesystem::is_regular_file(path)
                                    : std::filesystem::is_empty(path));
     Library valid;
     QVERIFY(valid.seed());
-    QVERIFY(valid.converter().export_zip(valid.folder(), out.path().toStdString()));
+    const sync::TtuExportOutcome exported =
+        valid.converter().export_zip(valid.folder(), out.path().toStdString());
+    QVERIFY(exported.zip.has_value());
+    QVERIFY(!exported.error);
 }
 
 void TtuConvertTest::imports_exact_epub_templates_and_sidecars() {
@@ -456,8 +464,9 @@ void TtuConvertTest::exports_then_imports_a_readable_book() {
     QVERIFY(target.root.isValid());
     const auto zip =
         source.converter().export_zip(source.folder(), target.root.path().toStdString());
-    QVERIFY(zip);
-    const auto book = target.converter().import_zip(*zip, target.storage.books_directory());
+    QVERIFY(zip.zip.has_value());
+    QVERIFY(!zip.error);
+    const auto book = target.converter().import_zip(*zip.zip, target.storage.books_directory());
     QVERIFY(book);
     QCOMPARE(*book, target.storage.books_directory() / "Export title");
     const auto metadata = target.storage.load_metadata("Export title");

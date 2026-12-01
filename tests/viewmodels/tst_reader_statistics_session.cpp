@@ -46,6 +46,7 @@ class ReaderStatisticsSessionTest : public QObject {
     void cleanup();
     void opening_another_book_saves_the_statistics_session();
     void leaving_the_reader_saves_the_statistics_session();
+    void a_failed_bookmark_write_is_not_edited();
 
    private:
     bool open_book(const QString& folder);
@@ -235,6 +236,26 @@ void ReaderStatisticsSessionTest::leaving_the_reader_saves_the_statistics_sessio
 
     reader_->setReaderActive(false);
     QCOMPARE(stored_characters(QStringLiteral("A")), 2);
+}
+
+// B2: NativeReaderView.persistBookmark reports a failed save instead of
+// marking the bookmark edited.
+void ReaderStatisticsSessionTest::a_failed_bookmark_write_is_not_edited() {
+    QVERIFY(open_book(QStringLiteral("A")));
+
+    const QString bookmark = book_file_path(QStringLiteral("A"), QStringLiteral("bookmark.json"));
+    QFile damaged(bookmark);
+    QVERIFY(damaged.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    QCOMPARE(damaged.write(QByteArray("not json")), qint64(8));
+    damaged.close();
+
+    reader_->updateChapterProgress(0.5);
+    QVERIFY(!reader_->bookmark_edited());
+    QCOMPARE(reader_->error(), QStringLiteral("Could not save the reading position."));
+    QVERIFY(QFile::remove(bookmark));
+    reader_->updateChapterProgress(0.6);
+    QVERIFY(reader_->bookmark_edited());
+    QCOMPARE(reader_->error(), QStringLiteral("Could not save the reading position."));
 }
 
 QTEST_GUILESS_MAIN(ReaderStatisticsSessionTest)

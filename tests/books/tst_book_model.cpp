@@ -166,17 +166,23 @@ void BookModelTest::bookmark_requires_its_keys() {
 
 // NativeReaderView.swift (addHighlight, chapterHighlightsJSON).
 void BookModelTest::highlights_use_half_open_chapter_ranges() {
+    Highlight furigana{"furigana", 13, 0, "振り仮名", "blue", 5.0, std::nullopt};
+    furigana.text_furigana = std::optional<std::string>("<ruby>振り仮名<rt>ふりがな</rt></ruby>");
     const std::vector<Highlight> entries{
-        {"end", 20, 0, "end", "purple", 1.0},
-        {"inside", 12, 42, "本文", "green", 2.0},
-        {"start", 10, 3, "start", "yellow", 3.0},
-        {"before", 9, 8, "before", "pink", 4.0},
+        {"end", 20, 0, "end", "purple", 1.0, std::nullopt},
+        {"inside", 12, 42, "本文", "green", 2.0, std::nullopt},
+        {"start", 10, 3, "start", "yellow", 3.0, std::nullopt},
+        {"before", 9, 8, "before", "pink", 4.0, std::nullopt},
+        furigana,
     };
     const auto restored = highlights_from_json(highlights_to_json(entries));
     QVERIFY(restored.has_value());
     QCOMPARE(*restored, entries);
+    QCOMPARE(restored->back().text_furigana,
+             std::optional<std::string>("<ruby>振り仮名<rt>ふりがな</rt></ruby>"));
+    QVERIFY(!restored->front().text_furigana.has_value());
     QCOMPARE(highlights_in_range(*restored, 10, 20),
-             (std::vector<Highlight>{entries[2], entries[1]}));
+             (std::vector<Highlight>{entries[2], entries[1], entries[4]}));
     QVERIFY(highlights_in_range(*restored, 20, 20).empty());
 }
 

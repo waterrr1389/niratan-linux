@@ -11,6 +11,7 @@
 #pragma once
 
 #include "services/books/book_storage.h"
+#include "ttu_convert.h"
 #include "ttu_drive.h"
 #include "ttu_progress.h"
 
@@ -19,8 +20,8 @@
 namespace niratan::sync {
 
 struct BookDataConverter {
-    using Convert = std::function<std::optional<std::filesystem::path>(
-        const std::filesystem::path&, const std::filesystem::path&)>;
+    using Convert =
+        std::function<TtuExportOutcome(const std::filesystem::path&, const std::filesystem::path&)>;
     Convert export_zip;
     Convert import_zip;
 };

@@ -220,6 +220,8 @@ struct MiningViewModel::State {
 
     const std::shared_ptr<detail::MiningBackend> backend = detail::shared_backend();
     anki::MiningContext context;
+    // The answer's media-server URL until the waiting mine copies it.
+    std::string sasayaki_audio_url;
     std::vector<anki::TermDictionary> dictionaries;
     QVariantMap toast;
     QTimer toast_timer;

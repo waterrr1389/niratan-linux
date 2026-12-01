@@ -103,7 +103,27 @@ class SubtitleDefaultTest : public QObject {
             std::optional(QUrl::fromLocalFile(absolute(dir, QStringLiteral("Episode 01.ssa")))));
 
         QVERIFY(write_file(dir, QStringLiteral("Episode 02.SRT")));
-        QCOMPARE(best_subtitle_sidecar(media(dir, QStringLiteral("Episode 02.mkv"))), std::nullopt);
+        QCOMPARE(
+            best_subtitle_sidecar(media(dir, QStringLiteral("Episode 02.mkv"))),
+            std::optional(QUrl::fromLocalFile(absolute(dir, QStringLiteral("Episode 02.SRT")))));
+    }
+
+    void sidecar_uppercaseExtensionFollowsPriority() {
+        QTemporaryDir temporary;
+        QVERIFY(temporary.isValid());
+        const QDir dir(temporary.path());
+        QVERIFY(write_file(dir, QStringLiteral("Episode.mkv")));
+        QVERIFY(write_file(dir, QStringLiteral("Episode.SRT")));
+        QVERIFY(write_file(dir, QStringLiteral("Episode.VTT")));
+        const QUrl episode = media(dir, QStringLiteral("Episode.mkv"));
+        QCOMPARE(best_subtitle_sidecar(episode),
+                 std::optional(QUrl::fromLocalFile(absolute(dir, QStringLiteral("Episode.SRT")))));
+        QVERIFY(QFile::remove(dir.filePath(QStringLiteral("Episode.SRT"))));
+        QCOMPARE(best_subtitle_sidecar(episode),
+                 std::optional(QUrl::fromLocalFile(absolute(dir, QStringLiteral("Episode.VTT")))));
+        QVERIFY(write_file(dir, QStringLiteral("Episode.srt")));
+        QCOMPARE(best_subtitle_sidecar(episode),
+                 std::optional(QUrl::fromLocalFile(absolute(dir, QStringLiteral("Episode.srt")))));
     }
 
     void sidecar_suffixedEntriesMatchAnySuffixWithoutHiddenNames() {

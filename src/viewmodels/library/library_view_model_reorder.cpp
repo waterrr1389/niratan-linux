@@ -32,9 +32,10 @@ bool LibraryViewModel::reorderBook(const QString& source, const QString& target)
     // order supplies any missing IDs, not the basis for the actual move.
     const auto previous_sort = state_->sort_option();
     const bool sort_changed = previous_sort != books::SortOption::manual;
+    bool prefs_saved = true;
     if (sort_changed) {
         state_->prefs.sort_option = static_cast<int>(books::SortOption::manual);
-        state_->storage.save_library_prefs(state_->prefs);
+        prefs_saved = state_->storage.save_library_prefs(state_->prefs);
     }
     books::move_book_before(state_->library, selection, previous_sort, source_id, target_id);
     const bool named = selection.shelf == books::LibraryShelf::shelf;
@@ -48,6 +49,10 @@ bool LibraryViewModel::reorderBook(const QString& source, const QString& target)
     if (!saved) {
         state_->import_error = false;
         state_->error = tr("Could not save the book order.");
+        emit errorChanged();
+    } else if (!prefs_saved) {
+        state_->import_error = false;
+        state_->error = tr("Could not save the library settings.");
         emit errorChanged();
     }
     return true;

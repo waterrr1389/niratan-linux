@@ -411,10 +411,11 @@ LibraryPrefs BookStorage::load_library_prefs() const {
     return prefs;
 }
 
-void BookStorage::save_library_prefs(const LibraryPrefs& prefs) const {
-    storage::write_json_file(app_directory_ / kLibraryPrefsFile,
-                             QJsonDocument(QJsonObject{{kBookshelfSortOption, prefs.sort_option},
-                                                       {kCoverWidth, prefs.cover_width}}));
+bool BookStorage::save_library_prefs(const LibraryPrefs& prefs) const {
+    return storage::write_json_file(
+        app_directory_ / kLibraryPrefsFile,
+        QJsonDocument(QJsonObject{{kBookshelfSortOption, prefs.sort_option},
+                                  {kCoverWidth, prefs.cover_width}}));
 }
 
 ImportResult BookStorage::import_book(std::string_view source_path) const {

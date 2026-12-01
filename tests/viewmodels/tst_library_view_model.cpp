@@ -50,6 +50,12 @@ QStringList entries(const QVariantList& rows, const QString& key) {
     return values;
 }
 
+bool write_corrupt(const std::filesystem::path& path) {
+    QFile file(QString::fromStdString(path.string()));
+    return file.open(QIODevice::WriteOnly | QIODevice::Truncate) &&
+        file.write(QByteArray("not json")) == 8;
+}
+
 }  // namespace
 
 class LibraryViewModelTest : public QObject {
@@ -68,6 +74,11 @@ class LibraryViewModelTest : public QObject {
     void book_drag_persists_manual_order();
     void named_shelf_drag_persists_only_its_order();
     void shelf_drag_persists_order_without_changing_selection();
+    void a_failed_book_order_write_is_reported();
+    void a_failed_shelf_write_is_reported();
+    void a_failed_library_prefs_write_is_reported();
+    void a_failed_metadata_write_is_reported();
+    void a_failed_load_normalization_is_reported();
 };
 
 // All counts every book, Currently Reading only 0 < progress < 0.999, and
@@ -365,6 +376,72 @@ void LibraryViewModelTest::shelf_drag_persists_order_without_changing_selection(
     QCOMPARE(model.selected_shelf(), QStringLiteral("shelf:First"));
     QCOMPARE(shelves_changed.count(), 1);
     QCOMPARE(selection_changed.count(), 0);
+}
+
+// B3: BookshelfViewModel's save call sites report a failed write through the
+// existing banner. The in-memory change and createShelf's name stay as Swift
+// writes them.
+void LibraryViewModelTest::a_failed_book_order_write_is_reported() {
+    niratan::test::TempDataRoot root;
+    QVERIFY(root.isValid());
+    const BookStorage storage(niratan::storage::data_root());
+    add_book(storage, "Story", 0.2);
+    add_book(storage, "Other", 0.2);
+    LibraryViewModel model;
+    QVERIFY(write_corrupt(storage.books_directory() / "book_order.json"));
+    model.deleteBook(QStringLiteral("Story"));
+    QVERIFY(!model.isImportError());
+    QCOMPARE(model.error(), QStringLiteral("Could not save the book order."));
+}
+
+void LibraryViewModelTest::a_failed_shelf_write_is_reported() {
+    niratan::test::TempDataRoot root;
+    QVERIFY(root.isValid());
+    const BookStorage storage(niratan::storage::data_root());
+    add_book(storage, "Story", 0.0);
+    LibraryViewModel model;
+    QVERIFY(write_corrupt(storage.books_directory() / "shelves.json"));
+    QCOMPARE(model.createShelf(QStringLiteral("Shelf")), QStringLiteral("Shelf"));
+    QCOMPARE(model.error(), QStringLiteral("Could not save the shelves."));
+    QCOMPARE(entries(model.shelves(), QStringLiteral("name")),
+             QStringList{QStringLiteral("Shelf")});
+}
+
+void LibraryViewModelTest::a_failed_library_prefs_write_is_reported() {
+    niratan::test::TempDataRoot root;
+    QVERIFY(root.isValid());
+    const BookStorage storage(niratan::storage::data_root());
+    add_book(storage, "Story", 0.0);
+    LibraryViewModel model;
+    QVERIFY(write_corrupt(storage.app_directory() / "library_prefs.json"));
+    model.setSortOption(1);
+    QCOMPARE(model.error(), QStringLiteral("Could not save the library settings."));
+}
+
+void LibraryViewModelTest::a_failed_metadata_write_is_reported() {
+    niratan::test::TempDataRoot root;
+    QVERIFY(root.isValid());
+    const BookStorage storage(niratan::storage::data_root());
+    add_book(storage, "Story", 0.0);
+    LibraryViewModel model;
+    const auto directory = storage.book_directory("Story");
+    QVERIFY(directory.has_value());
+    QVERIFY(write_corrupt(*directory / "metadata.json"));
+    model.renameBook(QStringLiteral("Story"), QStringLiteral("Renamed"));
+    QCOMPARE(model.error(), QStringLiteral("Could not save the book details."));
+    QCOMPARE(entries(model.books(), QStringLiteral("title")),
+             QStringList{QStringLiteral("Renamed")});
+}
+
+void LibraryViewModelTest::a_failed_load_normalization_is_reported() {
+    niratan::test::TempDataRoot root;
+    QVERIFY(root.isValid());
+    const BookStorage storage(niratan::storage::data_root());
+    add_book(storage, "One", 0.0);
+    add_book(storage, "Two", 0.0);
+    QVERIFY(write_corrupt(storage.books_directory() / "book_order.json"));
+    LibraryViewModel model;
+    QCOMPARE(model.error(), QStringLiteral("Could not save the book order."));
 }
 
 QTEST_GUILESS_MAIN(LibraryViewModelTest)

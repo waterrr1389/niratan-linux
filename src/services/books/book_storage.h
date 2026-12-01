@@ -149,7 +149,9 @@ class BookStorage {
     // 0 = Recent, 1 = Title, 2 = Manual. Missing or invalid values load as Recent.
     // Missing or non-integer cover widths load as 160; integers clamp to 110–240.
     LibraryPrefs load_library_prefs() const;
-    void save_library_prefs(const LibraryPrefs& prefs) const;
+    // A failed write leaves the damaged or unwritable file untouched and the
+    // caller keeping the in-memory change.
+    bool save_library_prefs(const LibraryPrefs& prefs) const;
 
     ImportResult import_book(std::string_view source) const;
 
