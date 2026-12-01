@@ -1099,6 +1099,12 @@ void MiningViewModelTest::video_capture_falls_back_to_uploads() {
              mining_payload("added", "Added to Anki.", added_id_text));
     QCOMPARE(f.anki.actions().count("getMediaDirPath"), 1);
     QCOMPARE(writer.calls, 1);
+    const QString capture_dir = f.data.path() + QStringLiteral("/tmp");
+    QVERIFY2(writer.path.startsWith(capture_dir + QStringLiteral("/")), qPrintable(writer.path));
+    QCOMPARE(QDir(capture_dir)
+                 .entryList(QStringList{QStringLiteral("hoshi-video-*")}, QDir::Files)
+                 .size(),
+             2);
     const auto note = f.anki.params("addNote").value("note").toObject();
     const auto picture = note.value("picture").toArray();
     QCOMPARE(picture.size(), 1);

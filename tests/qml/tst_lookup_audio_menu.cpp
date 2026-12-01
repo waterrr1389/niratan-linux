@@ -16,6 +16,7 @@
 #include "viewmodels/sasayaki/sasayaki_view_model.h"
 
 #include "../dictionary/yomitan_fixture.h"
+#include "../viewmodels/data_root.h"
 
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
@@ -24,7 +25,6 @@
 #include <QQuickItem>
 #include <QQuickStyle>
 #include <QQuickWindow>
-#include <QTemporaryDir>
 #include <QUrl>
 #include <QTest>
 #include <QtWebEngineQuick/QtWebEngineQuick>
@@ -175,12 +175,9 @@ int main(int argc, char* argv[]) {
     QtWebEngineQuick::initialize();
 
     // Keep profile, cache and dictionary paths out of the developer's home.
-    QTemporaryDir data_root;
-    if (data_root.isValid()) {
-        const QByteArray base = data_root.path().toUtf8();
-        qputenv("HOME", base);
-        qputenv("XDG_DATA_HOME", base + "/data");
-        qputenv("XDG_CACHE_HOME", base + "/cache");
+    niratan::test::TempDataRoot data_root;
+    if (!data_root.isValid()) {
+        return 1;
     }
 
     QGuiApplication app(argc, argv);

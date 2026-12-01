@@ -8,6 +8,8 @@
 // a click right of a short line stays on that line, and a supplementary
 // character is never split.
 
+#include "../viewmodels/data_root.h"
+
 #include <QGuiApplication>
 #include <QQmlComponent>
 #include <QQmlEngine>
@@ -16,7 +18,6 @@
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QSignalSpy>
-#include <QTemporaryDir>
 #include <QTest>
 
 #include <clocale>
@@ -158,14 +159,10 @@ void VideoSubtitleLookupTest::a_supplementary_character_is_not_split() {
 }
 
 int main(int argc, char* argv[]) {
-    // Keep profile, cache and settings paths out of the developer's home.
-    QTemporaryDir data_root;
-    if (data_root.isValid()) {
-        const QByteArray base = data_root.path().toUtf8();
-        qputenv("HOME", base);
-        qputenv("XDG_DATA_HOME", base + "/data");
-        qputenv("XDG_CACHE_HOME", base + "/cache");
-        qputenv("XDG_CONFIG_HOME", base + "/config");
+    // Keep profile, cache, settings and temp paths out of the developer's home.
+    niratan::test::TempDataRoot data_root;
+    if (!data_root.isValid()) {
+        return 1;
     }
 
     QGuiApplication app(argc, argv);

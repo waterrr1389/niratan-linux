@@ -10,6 +10,8 @@
 #include "services/dictionary/popup_assets.h"
 #include "services/dictionary/popup_html.h"
 
+#include "../viewmodels/data_root.h"
+
 #include <QGuiApplication>
 #include <QElapsedTimer>
 #include <QEventLoop>
@@ -17,7 +19,6 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSignalSpy>
-#include <QTemporaryDir>
 #include <QTimer>
 #include <QWebChannel>
 #include <QWebEnginePage>
@@ -630,12 +631,9 @@ void PopupBridgeTest::a_popup_selection_posts_its_text_sentence_and_rect() {
 int main(int argc, char* argv[]) {
     QtWebEngineQuick::initialize();
 
-    QTemporaryDir data_root;
-    if (data_root.isValid()) {
-        const QByteArray base = data_root.path().toUtf8();
-        qputenv("HOME", base);
-        qputenv("XDG_DATA_HOME", base + "/data");
-        qputenv("XDG_CACHE_HOME", base + "/cache");
+    niratan::test::TempDataRoot data_root;
+    if (!data_root.isValid()) {
+        return 1;
     }
 
     QGuiApplication app(argc, argv);

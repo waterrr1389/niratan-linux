@@ -1,6 +1,7 @@
 # Every executable below, including tests/flows, clears the desktop's input
 # method variables before main(); see tests/support/test_environment.cpp.
 add_library(niratan_test_environment OBJECT support/test_environment.cpp)
+target_link_libraries(niratan_test_environment PRIVATE Qt6::Core)
 target_compile_options(niratan_test_environment PRIVATE -Wall -Wextra -Wpedantic -Werror)
 link_libraries(niratan_test_environment)
 

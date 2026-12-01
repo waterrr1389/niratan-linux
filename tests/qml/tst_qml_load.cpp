@@ -1553,13 +1553,10 @@ int main(int argc, char* argv[]) {
     niratan::ui::register_reader_url_schemes();
     QtWebEngineQuick::initialize();
 
-    // Keep profile, cache and dictionary paths out of the developer's home.
-    QTemporaryDir data_root;
-    if (data_root.isValid()) {
-        const QByteArray base = data_root.path().toUtf8();
-        qputenv("HOME", base);
-        qputenv("XDG_DATA_HOME", base + "/data");
-        qputenv("XDG_CACHE_HOME", base + "/cache");
+    // Keep profile, cache, settings and temp paths out of the developer's home.
+    niratan::test::TempDataRoot data_root;
+    if (!data_root.isValid()) {
+        return 1;
     }
 
     QGuiApplication app(argc, argv);

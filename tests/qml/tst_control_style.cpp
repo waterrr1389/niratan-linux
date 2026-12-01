@@ -10,6 +10,8 @@
 #include "views/dictionary/audio_scheme_handler.h"
 #include "views/reader/reader_scheme_handler.h"
 
+#include "../viewmodels/data_root.h"
+
 #include <QFontMetricsF>
 #include <QGuiApplication>
 #include <QQmlComponent>
@@ -17,7 +19,6 @@
 #include <QQuickItem>
 #include <QQuickStyle>
 #include <QQuickWindow>
-#include <QTemporaryDir>
 #include <QTest>
 #include <QtWebEngineQuick/QtWebEngineQuick>
 
@@ -306,12 +307,9 @@ int main(int argc, char* argv[]) {
     niratan::ui::register_reader_url_schemes();
     QtWebEngineQuick::initialize();
 
-    QTemporaryDir data_root;
-    if (data_root.isValid()) {
-        const QByteArray base = data_root.path().toUtf8();
-        qputenv("HOME", base);
-        qputenv("XDG_DATA_HOME", base + "/data");
-        qputenv("XDG_CACHE_HOME", base + "/cache");
+    niratan::test::TempDataRoot data_root;
+    if (!data_root.isValid()) {
+        return 1;
     }
 
     QGuiApplication app(argc, argv);
