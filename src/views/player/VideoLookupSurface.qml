@@ -8,8 +8,8 @@
 // context provider) and VideoControlsView.swift (VideoControlsMetrics:
 // popupBottomInset 56 floating, 28 compactBottom).
 //
-// The WebEngineView, the dictionary bridge and the mining connections are
-// the reader surface's (src/views/reader/ReaderLookupSurface.qml); only the
+// The web view is the shared DictionaryWebView; the dictionary bridge and the
+// mining connections are the reader surface's (src/views/reader/ReaderLookupSurface.qml); only the
 // placement differs: width is min(viewportWidth - 12, popupWidth), the space
 // is below or above the cue rectangle by 4 px, showBelow is
 // spaceBelow >= spaceAbove || spaceBelow >= popupHeight, the height is
@@ -34,7 +34,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtWebChannel
-import QtWebEngine
 import Niratan
 
 // PopupView.body: the opaque card of Theme.popupBackground with an 8 px
@@ -79,7 +78,6 @@ Rectangle {
         - (surface.selectionAnchor.y + surface.selectionAnchor.height) - surface.gap
     readonly property bool showBelow: surface.spaceBelow >= surface.spaceAbove
         || surface.spaceBelow >= ReaderViewModel.popupHeight
-    property int lastMiningRequest: 0
 
     width: Math.max(1, Math.min(surface.viewportWidth - 2 * surface.borderInset,
                                 ReaderViewModel.popupWidth))
@@ -104,8 +102,7 @@ Rectangle {
 
     // A closed popup keeps no document.
     function clearResults(): void {
-        results.loadingPopupDocument = false
-        results.url = "about:blank"
+        results.clearDocument()
     }
 
     // The document forgets its selection when a child closes.
@@ -114,8 +111,7 @@ Rectangle {
     }
 
     function showResults(html: string): void {
-        results.loadingPopupDocument = true
-        results.url = PopupDocuments.publish(results, html)
+        results.showDocument(html)
     }
 
     Connections {
@@ -150,7 +146,7 @@ Rectangle {
         }
 
         function mineEntry(requestId: int, content: var): void {
-            surface.lastMiningRequest = Math.max(surface.lastMiningRequest, requestId)
+            results.lastMiningRequest = Math.max(results.lastMiningRequest, requestId)
             surface.mineStarted(requestId)
             if (surface.prepareMining)
                 surface.prepareMining()
@@ -159,7 +155,7 @@ Rectangle {
         }
 
         function duplicateCheck(requestId: int, word: var): void {
-            surface.lastMiningRequest = Math.max(surface.lastMiningRequest, requestId)
+            results.lastMiningRequest = Math.max(results.lastMiningRequest, requestId)
             surface.commandIssued()
             surface.miningModel.duplicateCheck(requestId, word)
         }
@@ -257,51 +253,19 @@ Rectangle {
         }
     }
 
-    WebEngineView {
+    DictionaryWebView {
         id: results
-        property bool loadingPopupDocument: false
         // Inside the rounded border, so the corners and the stroke show.
         // A cramped popup never gives the page a negative size.
         anchors.top: actionBar.bottom
         anchors.left: actionBar.left
         width: Math.max(0, surface.width - Theme.lookupContentInsets)
-        height: Math.max(0, surface.height - y - Theme.lookupContentInset)
-                - (results.resyncSize ? 1 : 0)
-        // Chromium drops a resize the view gets while hidden, and the hidden
-        // popup is resized whenever the window or its action bar changes, so
-        // the first popup kept a stale page height past the card. A one pixel
-        // step on showing hands the page the current size.
-        property bool resyncSize: false
-        onVisibleChanged: {
-            if (!visible)
-                return
-            results.resyncSize = true
-            Qt.callLater(() => results.resyncSize = false)
-        }
+        height: Math.max(0, surface.height - y - Theme.lookupContentInset) - results.heightStep
         backgroundColor: Theme.popupBackground
-        property real popupScale: ReaderViewModel.popupScale
-        onPopupScaleChanged: runJavaScript("document.documentElement.style.zoom = " + popupScale)
-
-        webChannel: WebChannel {
-            registeredObjects: [dictionaryBridge]
-        }
-        onNavigationRequested: function(request) {
-            // The generated shell is the only document that may own the bridge.
-            const popupDocument = results.loadingPopupDocument && request.isMainFrame
-                && PopupDocuments.isDocument(results, request.url)
-            if (popupDocument)
-                results.loadingPopupDocument = false
-            else if (request.url.toString() !== "about:blank")
-                request.reject()
-        }
-        onLoadingChanged: function(loadRequest) {
-            if (loadRequest.status === WebEngineView.LoadSucceededStatus && visible) {
-                runJavaScript("document.documentElement.style.zoom = " + popupScale
-                    + "; window.hoshiMiningRequestBase = " + surface.lastMiningRequest
-                    + "; window.hoshiMiningOptions = " + JSON.stringify(surface.miningModel.popupMiningOptions())
-                    + ";\n" + surface.popupModel.bridgeScript)
-            }
-        }
+        bridge: dictionaryBridge
+        popupModel: surface.popupModel
+        miningModel: surface.miningModel
+        popupScale: ReaderViewModel.popupScale
     }
 
     AudioSourceMenu {

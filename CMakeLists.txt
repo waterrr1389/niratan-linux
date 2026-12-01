@@ -416,6 +416,7 @@ qt_add_qml_module(niratan_app
         src/views/components/UnderlineTabBar.qml
         src/views/components/ValueRow.qml
         src/views/dictionary/AnkiMiningToast.qml
+        src/views/dictionary/DictionaryWebView.qml
         src/views/icons/icon_map.js
         src/views/icons/phosphor/regular/cloud.svg
         src/views/icons/phosphor/regular/arrows-clockwise.svg

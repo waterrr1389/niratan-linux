@@ -47,7 +47,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtWebChannel
-import QtWebEngine
 import Niratan
 
 Item {
@@ -226,35 +225,16 @@ Item {
         width: page.width
         height: Math.max(0, page.height - y)
 
-        WebEngineView {
+        DictionaryWebView {
             id: view
 
             objectName: "results"
-            property bool loadingPopupDocument: false
-            // A new document must not consume outstanding replies for the old one.
-            property int lastMiningRequest: 0
             anchors.fill: parent
             visible: model.hasResults
             backgroundColor: Theme.windowBackground
-
-            webChannel: WebChannel {
-                registeredObjects: [dictionaryBridge]
-            }
-            onNavigationRequested: function(request) {
-                const popupDocument = view.loadingPopupDocument && request.isMainFrame
-                    && PopupDocuments.isDocument(view, request.url)
-                if (popupDocument)
-                    view.loadingPopupDocument = false
-                else if (request.url.toString() !== "about:blank")
-                    request.reject()
-            }
-            onLoadingChanged: function(loadRequest) {
-                if (loadRequest.status === WebEngineView.LoadSucceededStatus && view.visible) {
-                    view.runJavaScript("window.hoshiMiningRequestBase = " + lastMiningRequest
-                        + "; window.hoshiMiningOptions = " + JSON.stringify(mining.popupMiningOptions())
-                        + ";\n" + model.bridgeScript)
-                }
-            }
+            bridge: dictionaryBridge
+            popupModel: model
+            miningModel: mining
         }
 
         Label {
@@ -287,8 +267,7 @@ Item {
 
             function onHtmlChanged() {
                 if (model.html.length > 0) {
-                    view.loadingPopupDocument = true
-                    view.url = PopupDocuments.publish(view, model.html)
+                    view.showDocument(model.html)
                 }
             }
 

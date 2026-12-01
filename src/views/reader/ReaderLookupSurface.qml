@@ -30,7 +30,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtWebChannel
-import QtWebEngine
 import Niratan
 
 // PopupView.body: the opaque card of Theme.popupBackground with an 8 px
@@ -92,8 +91,7 @@ Rectangle {
         // NativeReaderView.handleSelection pauses only once results exist.
         if (!child && player !== null && player.playing)
             wasPaused = player.pauseForLookup()
-        results.loadingPopupDocument = true
-        results.url = PopupDocuments.publish(results, html)
+        results.showDocument(html)
     }
 
     // NativeReaderView.handleSelection: the selection's offset picks the cue of
@@ -116,8 +114,7 @@ Rectangle {
     // A closed popup keeps no document, so a reopened one never shows or
     // answers for its previous lookup while the new document loads.
     function clearResults(): void {
-        results.loadingPopupDocument = false
-        results.url = "about:blank"
+        results.clearDocument()
     }
 
     // PopupWebView: the document forgets its selection when a child closes.
@@ -425,53 +422,19 @@ Rectangle {
         color: Theme.separator
     }
 
-    WebEngineView {
+    DictionaryWebView {
         id: results
-        property bool loadingPopupDocument: false
-        // A new document must not consume outstanding replies for the old one.
-        property int lastMiningRequest: 0
         // Inside the rounded border, so the corners and the stroke show.
         // A cramped popup never gives the page a negative size.
         anchors.top: controlsDivider.bottom
         anchors.left: controlsRow.left
         width: Math.max(0, surface.width - Theme.lookupContentInsets)
-        height: Math.max(0, surface.height - y - Theme.lookupContentInset)
-                - (results.resyncSize ? 1 : 0)
-        // Chromium drops a resize the view gets while hidden, and the hidden
-        // popup follows every window resize, so the first popup kept a stale
-        // page height past the card. A one pixel step on showing hands the
-        // page the current size.
-        property bool resyncSize: false
-        onVisibleChanged: {
-            if (!visible)
-                return
-            results.resyncSize = true
-            Qt.callLater(() => results.resyncSize = false)
-        }
+        height: Math.max(0, surface.height - y - Theme.lookupContentInset) - results.heightStep
         backgroundColor: Theme.popupBackground
-        property real popupScale: ReaderViewModel.popupScale
-        onPopupScaleChanged: runJavaScript("document.documentElement.style.zoom = " + popupScale)
-
-        webChannel: WebChannel {
-            registeredObjects: [dictionaryBridge]
-        }
-        onNavigationRequested: function(request) {
-            // The generated shell is the only document that may own the bridge.
-            const popupDocument = results.loadingPopupDocument && request.isMainFrame
-                && PopupDocuments.isDocument(results, request.url)
-            if (popupDocument)
-                results.loadingPopupDocument = false
-            else if (request.url.toString() !== "about:blank")
-                request.reject()
-        }
-        onLoadingChanged: function(loadRequest) {
-            if (loadRequest.status === WebEngineView.LoadSucceededStatus && visible) {
-                runJavaScript("document.documentElement.style.zoom = " + popupScale
-                    + "; window.hoshiMiningRequestBase = " + lastMiningRequest
-                    + "; window.hoshiMiningOptions = " + JSON.stringify(surface.miningModel.popupMiningOptions())
-                    + ";\n" + surface.popupModel.bridgeScript)
-            }
-        }
+        bridge: dictionaryBridge
+        popupModel: surface.popupModel
+        miningModel: surface.miningModel
+        popupScale: ReaderViewModel.popupScale
     }
 
     AudioSourceMenu {
