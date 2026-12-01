@@ -518,6 +518,7 @@ class ReaderPresentationTest : public QObject {
     void appearance_panel_hosts_the_settings_form();
     void side_panel_contains_wheel_input_data();
     void side_panel_contains_wheel_input();
+    void side_panel_takes_keys_from_the_chapter();
     void stored_padding_reaches_the_reader_document();
     void padding_setters_use_swift_ranges();
     void statistics_panel_keeps_the_tracking_context();
@@ -1711,21 +1712,7 @@ void ReaderPresentationTest::side_panel_contains_wheel_input() {
     QVERIFY(reader_->openBook(folder_));
     QTRY_VERIFY(!reader_->restoring());
 
-    auto* button = item_named(window->contentItem(), QStringLiteral("readerAppearanceButton"));
-    QVERIFY(shown(button));
-    QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
-                      button->mapToScene(button->boundingRect().center()).toPoint());
-    auto* panel = item_named(window->contentItem(), QStringLiteral("readerTrailingPanel"));
-    QVERIFY(panel != nullptr);
-    auto* form = item_named(panel, QStringLiteral("settings-appearance"));
-    QVERIFY(form != nullptr);
-    auto* flick = form->property("flickable").value<QQuickItem*>();
-    QVERIFY(flick != nullptr);
-    QTRY_VERIFY(panel->opacity() == 1);
-    QTRY_VERIFY(flick->property("contentHeight").toReal() > flick->height());
-    const QPointF over_form = flick->mapToScene(QPointF(flick->width() / 2, flick->height() / 2));
     const QPointF over_book(100, window->height() / 2);
-
     static const QPointingDevice trackpad(
         QStringLiteral("test touchpad"), 9002, QInputDevice::DeviceType::TouchPad,
         QPointingDevice::PointerType::Finger, QInputDevice::Capability::Position, 1, 0);
@@ -1739,11 +1726,33 @@ void ReaderPresentationTest::side_panel_contains_wheel_input() {
         QCoreApplication::sendEvent(window, &event);
     };
 
+    // With no panel the wheel turns the page, so the checks below are not
+    // passing only because wheel input never reaches the chapter.
     QSignalSpy turns(reader_, &ReaderViewModel::pageTurnRequested);
     wheel(over_book, -120);
     QTRY_COMPARE(turns.count(), 1);
     QTest::qWait(200);
     turns.clear();
+
+    auto* button = item_named(window->contentItem(), QStringLiteral("readerAppearanceButton"));
+    QVERIFY(shown(button));
+    QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
+                      button->mapToScene(button->boundingRect().center()).toPoint());
+    auto* panel = item_named(window->contentItem(), QStringLiteral("readerTrailingPanel"));
+    QVERIFY(panel != nullptr);
+    auto* form = item_named(panel, QStringLiteral("settings-appearance"));
+    QVERIFY(form != nullptr);
+    auto* flick = form->property("flickable").value<QQuickItem*>();
+    QVERIFY(flick != nullptr);
+    QTRY_VERIFY(panel->opacity() == 1);
+    QTRY_VERIFY(flick->property("contentHeight").toReal() > flick->height());
+    const QPointF over_form = flick->mapToScene(QPointF(flick->width() / 2, flick->height() / 2));
+
+    // NativeReaderView's isSidePanelOpen overlay covers the page, so a wheel
+    // over the chapter while a panel is open never turns it.
+    wheel(over_book, -120);
+    QTest::qWait(220);
+    QCOMPARE(turns.count(), 0);
 
     wheel(over_form, -120);
     QTRY_VERIFY(flick->property("contentY").toReal() > 0);
@@ -1756,6 +1765,63 @@ void ReaderPresentationTest::side_panel_contains_wheel_input() {
         QTest::qWait(220);
         QCOMPARE(turns.count(), 0);
     }
+}
+
+// A click on a tool button keeps the keyboard where it was, so a chapter that
+// held focus would still take the arrow keys under an open panel and scroll
+// itself. Opening a panel takes the keyboard from the chapter to the page,
+// whose key handling turns no page while a panel is open.
+void ReaderPresentationTest::side_panel_takes_keys_from_the_chapter() {
+    auto* profile = QWebEngineProfile::defaultProfile();
+    niratan::ui::ReaderSchemeHandler handler;
+    handler.set_view_model(reader_);
+    profile->installUrlSchemeHandler(QByteArrayLiteral("reader"), &handler);
+    const auto remove_handler = qScopeGuard([&] { profile->removeUrlSchemeHandler(&handler); });
+
+    object_.reset();
+    window_.reset();
+    page_ = nullptr;
+    QQmlApplicationEngine engine;
+    engine.loadFromModule(QStringLiteral("Niratan"), QStringLiteral("ReaderWindow"));
+    auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().value(0));
+    QVERIFY(window != nullptr);
+    window->resize(800, 550);
+    window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+    QVERIFY(reader_->openBook(folder_));
+    QTRY_VERIFY(!reader_->restoring());
+
+    auto* web = item_named(window->contentItem(), QStringLiteral("readerWeb"));
+    QVERIFY(web != nullptr);
+    const auto chapter_has_focus = [&] {
+        for (auto* item = window->activeFocusItem(); item; item = item->parentItem()) {
+            if (item == web)
+                return true;
+        }
+        return false;
+    };
+    web->forceActiveFocus();
+    QTRY_VERIFY(chapter_has_focus());
+
+    auto* button = item_named(window->contentItem(), QStringLiteral("readerAppearanceButton"));
+    QVERIFY(shown(button));
+    QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
+                      button->mapToScene(button->boundingRect().center()).toPoint());
+    auto* panel = item_named(window->contentItem(), QStringLiteral("readerTrailingPanel"));
+    QVERIFY(panel != nullptr);
+    QTRY_VERIFY(panel->opacity() == 1);
+    QVERIFY(!chapter_has_focus());
+
+    QSignalSpy turns(reader_, &ReaderViewModel::pageTurnRequested);
+    QTest::keyClick(window, Qt::Key_Right);
+    QTest::keyClick(window, Qt::Key_Space);
+    QTest::qWait(200);
+    QCOMPARE(turns.count(), 0);
+    QVERIFY(!chapter_has_focus());
+
+    // Escape still closes the panel from there.
+    QTest::keyClick(window, Qt::Key_Escape);
+    QTRY_VERIFY(!panel->isVisible());
 }
 
 // AppearanceView's Horizontal/Vertical Padding Steppers reach

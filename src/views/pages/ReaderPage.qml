@@ -221,6 +221,13 @@ Item {
             refreshAppearanceSettings()
     }
     onStatisticsContextActiveChanged: ReaderViewModel.setReaderActive(statisticsContextActive)
+    // A tool button never takes the keyboard, so a chapter that held it would
+    // keep scrolling under the panel; the page's own key handling knows the
+    // panel is open. A panel field that takes focus afterwards keeps it.
+    onSidePanelOpenChanged: {
+        if (sidePanelOpen && web.activeFocus)
+            page.forceActiveFocus()
+    }
     onReaderWindowActiveChanged: {
         if (readerWindowActive) {
             sasayakiSettings.reload()
@@ -576,13 +583,14 @@ Item {
         }
     }
 
-    // isSidePanelOpen: a click on the page closes the panel and never reaches
-    // the chapter. It sits below the bottom controls and the panels, so their
-    // controls stay reachable.
+    // isSidePanelOpen: the overlay covers the page, so a click closes the
+    // panel and neither a click nor a wheel reaches the chapter. It sits below
+    // the bottom controls and the panels, so their controls stay reachable.
     MouseArea {
         anchors.fill: parent
         visible: page.sidePanelOpen
         onClicked: page.closeTool()
+        onWheel: event => event.accepted = true
     }
 
     ReaderTopInfo {
