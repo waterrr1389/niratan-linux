@@ -67,6 +67,7 @@ class VideoNestedLookupTest : public QObject {
     void video_popup_chevrons_follow_the_history();
     void closing_a_popup_does_not_reach_the_video();
     void closing_the_window_closes_its_popups();
+    void the_first_popup_page_fits_its_card();
 
    private:
     bool open_window(bool action_bar);
@@ -458,6 +459,36 @@ void VideoNestedLookupTest::closing_a_popup_does_not_reach_the_video() {
     QTest::qWait(QGuiApplication::styleHints()->mouseDoubleClickInterval() + 200);
     QCOMPARE(toggles.size(), 0);
     QCOMPARE(play.size(), 0);
+}
+
+// A fresh window fits itself to the video before the first lookup, which
+// resizes the hidden popup. The page inside must still take the card's size
+// when the popup shows: its viewport is the web view's height.
+void VideoNestedLookupTest::the_first_popup_page_fits_its_card() {
+    QVERIFY(open_window(true));
+    QQuickItem* surface = find_named(window_->contentItem(), QStringLiteral("videoLookupSurface"));
+    QVERIFY(surface != nullptr);
+    QVERIFY(!shown(surface));
+    // Before the first lookup the popup is laid out for the window the clip
+    // opened in, then the window fits the video and shrinks.
+    window_->resize(1132, 900);
+    QTest::qWait(200);
+    window_->resize(1132, 637);
+    QTest::qWait(200);
+    QVERIFY(open_root());
+    QQuickItem* view = web_view_in(stack().first());
+    QVERIFY(view != nullptr);
+    QTRY_VERIFY_WITH_TIMEOUT(
+        !page_value(stack().first(), QStringLiteral("window.innerHeight")).isEmpty(), 5000);
+    const qreal zoom =
+        page_value(stack().first(),
+                   QStringLiteral("parseFloat(document.documentElement.style.zoom || '1')"))
+            .toDouble();
+    QTRY_VERIFY_WITH_TIMEOUT(
+        qAbs(page_value(stack().first(), QStringLiteral("window.innerHeight * %1").arg(zoom))
+                 .toDouble() -
+             view->height()) <= 2,
+        5000);
 }
 
 // VideoPlayerScreen leaves with its window, popups included; the port keeps
