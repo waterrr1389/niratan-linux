@@ -118,6 +118,10 @@ class SettingsWordAudioTest : public QObject {
         QVERIFY(defaultRow);
         auto* defaultUrl = visual_item(defaultRow, QStringLiteral("audioSourceUrlLabel"));
         QVERIFY(defaultUrl == nullptr || !defaultUrl->isVisible());
+        // The toggle rebuilt the rows; the Column places them on its next
+        // polish, so until then both rows lie at the top and a click on one
+        // lands on the other.
+        QTRY_VERIFY(custom->y() > defaultRow->y());
         QTest::mouseClick(window, Qt::RightButton, Qt::NoModifier, center(defaultRow));
         QVERIFY(!visual_item(content, QStringLiteral("deleteAudioSourceAction")));
         QTest::mouseClick(window, Qt::RightButton, Qt::NoModifier, center(custom));
