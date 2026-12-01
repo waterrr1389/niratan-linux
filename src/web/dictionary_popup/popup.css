@@ -389,6 +389,13 @@ a {
         0 var(--popup-space-1) var(--popup-space-2) rgba(0, 0, 0, 0.1);
 }
 
+/* The two-column layout style sets this gap; a single-column popup needs it
+   too, or the first dictionary box meets the pitch row, whose padded labels
+   overhang their line. */
+.glossary-sections {
+    margin-top: var(--popup-space-8);
+}
+
 .glossary-sections > .glossary-group {
     margin-top: 0;
 }
