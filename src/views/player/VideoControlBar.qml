@@ -175,16 +175,16 @@ Item {
         return Math.min(5, Math.max(0.3, Math.round(value * 10) / 10))
     }
 
-    HoverHandler {
-        onHoveredChanged: bar.barHoverChanged(hovered)
-    }
-
     // VideoControlsView: the floating bar's controlDragSurface takes every
     // click on its padding and gaps; the compact scrim does not hit-test, so
     // there the stage still gets them. During the fade-out the bar swallows
     // all clicks in both layouts.
     InputShield {
         enabled: !bar.interactive || !bar.compactLayout
+    }
+
+    HoverHandler {
+        onHoveredChanged: bar.barHoverChanged(hovered)
     }
 
     Rectangle {

@@ -40,17 +40,19 @@ layers below must accept the press itself, at the moment of the press.
 2. A surface drawn over interactive content (a side panel, a popup or card,
    a sheet over the stage) declares `InputShield {}` from the control kit as
    its first child, so it sits below the surface's own controls. The shield
-   accepts presses of every button and the wheel, and attaches a blocking
-   `HoverHandler` to the surface itself, so hover and tooltips beneath stay
-   off while the surface's own hover handlers still report. Bind its
+   accepts presses of every button, the wheel and hover, so hover and
+   tooltips beneath stay off while the surface's own `HoverHandler`s still
+   report. Do not add `HoverHandler { blocking: true }` to a surface: it
+   also silences the surface's own hover handlers. Bind its
    `enabled` when the surface lets input through in some state, as the
    compact video bar does. Do not spell the parts out in a page. A shield
    only covers what lies beneath its surface: an area declared above it (the
    video stage's hover area over the lookup cards) still sees the pointer.
 3. An empty `TapHandler` blocks nothing. Do not use one as a guard.
-4. Hover state that must clear when a surface covers the control comes from
-   a `HoverHandler`, which a blocking `HoverHandler` above stops; a
-   `MouseArea`'s `containsMouse` is not cleared that way.
+4. A surface that takes hover as an item (an `InputShield`, a modal
+   dialog's dim) clears hover beneath it, both a `HoverHandler`'s `hovered`
+   and a `MouseArea`'s `containsMouse`, so a covered control's tooltip goes
+   away.
 5. A click never takes the keyboard (`focusPolicy: Qt.TabFocus`, see
    AGENTS.md); opening a panel over content that held the keyboard moves it
    to the page, whose key handling knows the panel is open.

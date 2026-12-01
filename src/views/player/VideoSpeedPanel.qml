@@ -89,10 +89,6 @@ Rectangle {
         panel.setSpeed(value)
     }
 
-    HoverHandler {
-        id: panelHover
-    }
-
     // The panel hangs over the stage: clicks, hover and the wheel its
     // controls do not use stop here instead of toggling playback or setting
     // the volume beneath.

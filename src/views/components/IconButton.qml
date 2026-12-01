@@ -44,8 +44,8 @@ Item {
         }
     }
 
-    // Hover from a handler, which a blocking HoverHandler above (a side
-    // panel) stops and clears. Presses from an item rather than a TapHandler:
+    // Hover from a handler, which a surface taking hover above (a side
+    // panel's InputShield) clears. Presses from an item rather than a TapHandler:
     // a handler's passive grab lets a press that a control above already
     // handles reach this button too, so a button under a panel fired.
     HoverHandler {

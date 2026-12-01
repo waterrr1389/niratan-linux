@@ -70,6 +70,7 @@ class VideoNestedLookupTest : public QObject {
     void the_first_popup_page_fits_its_card();
     void floating_bar_padding_does_not_reach_the_video();
     void speed_panel_keeps_input_from_the_video();
+    void floating_bar_hover_reports();
     void compact_bar_padding_reaches_the_video();
 
    private:
@@ -567,6 +568,28 @@ void VideoNestedLookupTest::speed_panel_keeps_input_from_the_video() {
     wheel_at(padding);
     QTest::qWait(200);
     QCOMPARE(volume.size(), 0);
+
+    // The panel still reports hover, which keeps the chrome shown under it.
+    QSignalSpy panel_hover(bar, SIGNAL(speedPanelHoverChanged(bool)));
+    QTest::mouseMove(window_, QPoint(40, 40));
+    QTest::mouseMove(window_, frame.center().toPoint());
+    QTRY_VERIFY(!panel_hover.isEmpty());
+    QVERIFY(panel_hover.last().first().toBool());
+}
+
+// Hovering the floating bar reports it, which keeps the chrome shown under
+// the pointer; the bar's input shield must not swallow that report.
+void VideoNestedLookupTest::floating_bar_hover_reports() {
+    QVERIFY(open_window(true));
+    QQuickItem* bar = find_named(window_->contentItem(), QStringLiteral("videoControlBar"));
+    QVERIFY(bar != nullptr);
+    bar->setProperty("chromeShown", true);
+    QTRY_VERIFY(shown(bar));
+    QSignalSpy hover(bar, SIGNAL(barHoverChanged(bool)));
+    const QRectF frame = scene_rect_of(bar);
+    QTest::mouseMove(window_, QPointF(frame.left() + 4, frame.center().y()).toPoint());
+    QTRY_COMPARE(hover.size(), 1);
+    QVERIFY(hover.first().first().toBool());
 }
 
 // VideoControlsView.compactBottomScrim does not hit-test: in the compact

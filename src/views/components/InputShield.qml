@@ -7,10 +7,11 @@
 // for free; Qt Quick lets input through unless an item takes it.
 //
 // Declare it as the first child of the covering surface, so the controls
-// declared after it keep their own input. It fills its parent. The hover
-// handler is attached to the parent itself: a blocking handler on a child
-// would also hide hover from the parent's own handlers. Disabling the shield
-// lets every kind of input through again.
+// declared after it keep their own input. It fills its parent. It takes
+// hover as an item, not through a blocking HoverHandler: a hovered item ends
+// the search for items beneath it, while the surface's own HoverHandlers
+// still report. A blocking handler would silence those too, wherever it is
+// attached. Disabling the shield lets every kind of input through again.
 
 import QtQuick
 
@@ -19,11 +20,6 @@ MouseArea {
 
     anchors.fill: parent
     acceptedButtons: Qt.AllButtons
+    hoverEnabled: true
     onWheel: event => event.accepted = true
-
-    HoverHandler {
-        parent: shield.parent
-        enabled: shield.enabled
-        blocking: true
-    }
 }
