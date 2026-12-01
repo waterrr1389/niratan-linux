@@ -69,6 +69,7 @@ class VideoNestedLookupTest : public QObject {
     void closing_the_window_closes_its_popups();
     void the_first_popup_page_fits_its_card();
     void floating_bar_padding_does_not_reach_the_video();
+    void speed_panel_keeps_input_from_the_video();
 
    private:
     bool open_window(bool action_bar);
@@ -518,6 +519,53 @@ void VideoNestedLookupTest::floating_bar_padding_does_not_reach_the_video() {
     click_scene(QPointF(frame.left() + 4, frame.center().y()));
     QTest::qWait(interval);
     QCOMPARE(toggles.size(), 0);
+}
+
+// The speed panel hangs above the floating bar over the stage. A click on its
+// padding stays on the panel instead of toggling playback, and a wheel over it
+// does not change the volume.
+void VideoNestedLookupTest::speed_panel_keeps_input_from_the_video() {
+    QVERIFY(open_window(true));
+    QQuickItem* stage = find_type(window_->contentItem(), QLatin1StringView("PlayerStageInput"));
+    QVERIFY(stage != nullptr);
+    QQuickItem* bar = find_named(window_->contentItem(), QStringLiteral("videoControlBar"));
+    QVERIFY(bar != nullptr);
+    QObject* mpv = find_type(window_->contentItem(), QLatin1StringView("MpvItem"));
+    QVERIFY(mpv != nullptr);
+    QSignalSpy toggles(stage, SIGNAL(pauseToggleRequested()));
+    QSignalSpy volume(mpv, SIGNAL(volumeChanged()));
+    stage->setProperty("tapsEnabled", true);
+    bar->setProperty("chromeShown", true);
+    QTRY_VERIFY(shown(bar));
+    const qint64 interval = QGuiApplication::styleHints()->mouseDoubleClickInterval() + 200;
+    const auto wheel_at = [&](QPointF point) {
+        QWheelEvent event(point, window_->mapToGlobal(point), QPoint(), QPoint(0, 120),
+                          Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QCoreApplication::sendEvent(window_, &event);
+    };
+    // On the bare stage the click toggles playback and the wheel sets the
+    // volume, so the checks below are real.
+    click_scene(QPointF(40, 40));
+    QTRY_COMPARE_WITH_TIMEOUT(toggles.size(), 1, interval + 300);
+    QTest::qWait(interval);
+    toggles.clear();
+    mpv->setProperty("volume", 50.0);
+    volume.clear();
+    wheel_at(QPointF(40, 40));
+    QTRY_COMPARE(volume.size(), 1);
+    volume.clear();
+
+    bar->setProperty("speedPanelOpen", true);
+    QQuickItem* panel = find_named(window_->contentItem(), QStringLiteral("speedPanel"));
+    QTRY_VERIFY(panel != nullptr && shown(panel));
+    const QRectF frame = scene_rect_of(panel);
+    const QPointF padding(frame.left() + 4, frame.center().y());
+    click_scene(padding);
+    QTest::qWait(interval);
+    QCOMPARE(toggles.size(), 0);
+    wheel_at(padding);
+    QTest::qWait(200);
+    QCOMPARE(volume.size(), 0);
 }
 
 // VideoPlayerScreen leaves with its window, popups included; the port keeps
