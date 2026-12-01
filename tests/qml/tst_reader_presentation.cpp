@@ -506,6 +506,7 @@ class ReaderPresentationTest : public QObject {
     void tracking_button_toggles_tracking();
     void one_tool_at_a_time();
     void outside_tap_closes_the_panel_only();
+    void right_click_beside_a_panel_stays_off_the_chapter();
     void escape_closes_the_panel_with_web_focus();
     void closing_panel_keeps_content_and_passes_clicks();
     void open_panel_follows_resize_without_lag();
@@ -1317,6 +1318,29 @@ void ReaderPresentationTest::outside_tap_closes_the_panel_only() {
     click_at(QPointF(300, 380));
     QTRY_COMPARE(page_->property("activeTool").toString(), QString());
     QCOMPARE(page_->property("focusMode").toBool(), false);
+}
+
+// NativeReaderView's isSidePanelOpen overlay takes every button: a right
+// click beside an open panel opens no web menu on the chapter, and only a
+// left click closes the panel.
+void ReaderPresentationTest::right_click_beside_a_panel_stays_off_the_chapter() {
+    QQuickItem* web = find("readerWeb");
+    QVERIFY(web != nullptr);
+    QSignalSpy menus(web, SIGNAL(contextMenuRequested(QWebEngineContextMenuRequest*)));
+    QVERIFY(menus.isValid());
+    const QPoint beside(800, 380);
+    // Without a panel the right click reaches the chapter, so the check
+    // below is real.
+    QTest::mouseClick(window_.get(), Qt::RightButton, Qt::NoModifier, beside);
+    QTRY_COMPARE(menus.count(), 1);
+    QTest::keyClick(window_.get(), Qt::Key_Escape);
+    menus.clear();
+
+    QVERIFY(open_tool("readerGoToButton", "goTo"));
+    QTest::mouseClick(window_.get(), Qt::RightButton, Qt::NoModifier, beside);
+    QTest::qWait(300);
+    QCOMPARE(menus.count(), 0);
+    QCOMPARE(page_->property("activeTool").toString(), QStringLiteral("goTo"));
 }
 
 // NativeReaderEscapeDismissal: Escape closes the panel even while the web

@@ -589,7 +589,13 @@ Item {
     MouseArea {
         anchors.fill: parent
         visible: page.sidePanelOpen
-        onClicked: page.closeTool()
+        // Every button stops here, so a right click opens no web menu on the
+        // chapter; only a left click is the dismissing tap.
+        acceptedButtons: Qt.AllButtons
+        onClicked: mouse => {
+            if (mouse.button === Qt.LeftButton)
+                page.closeTool()
+        }
         onWheel: event => event.accepted = true
     }
 
