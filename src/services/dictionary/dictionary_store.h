@@ -28,6 +28,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <filesystem>
 #include <optional>
 #include <string>
@@ -38,6 +39,11 @@
 #include "models/dictionary/dictionary_index.h"
 
 namespace niratan::dictionary {
+
+// A process-wide counter bumped after every successful publish and after a
+// successful remove, following DictionaryManager.dictionaryCatalogGeneration:
+// a lookup or media query rebuilds when it differs from the one it saw.
+std::uint64_t dictionary_content_generation();
 
 struct ImportOutcome {
     bool ok = false;

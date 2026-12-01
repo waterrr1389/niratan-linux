@@ -165,13 +165,12 @@ void MpvRenderer::report_update(void* data) {
     }
 
     // The callback runs on the render thread and the item may already be
-    // destroyed; only the pointer is compared, never dereferenced.
-    {
-        QMutexLocker locker(&g_links_mutex);
-        const auto link = g_links.find(renderer->item_);
-        if (link == g_links.end() || !link->second.item_alive) {
-            return;
-        }
+    // destroyed; the liveness check and the post happen under the same lock so
+    // the destructor cannot unlink the item between them.
+    QMutexLocker locker(&g_links_mutex);
+    const auto link = g_links.find(renderer->item_);
+    if (link == g_links.end() || !link->second.item_alive) {
+        return;
     }
     QMetaObject::invokeMethod(renderer->item_, "update", Qt::QueuedConnection);
 }

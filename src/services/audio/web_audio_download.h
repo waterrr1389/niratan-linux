@@ -10,6 +10,7 @@
 #include <QNetworkAccessManager>
 #include <QUrl>
 
+#include <chrono>
 #include <functional>
 #include <optional>
 
@@ -19,11 +20,20 @@ class WebAudioDownload {
    public:
     using Callback = std::function<void(std::optional<QByteArray>)>;
 
+    // The transfer timeout bounds a host that accepts the connection and then
+    // stalls, as URLSession's default request timeout does for addNote's word
+    // audio.
+    explicit WebAudioDownload(
+        std::chrono::milliseconds transfer_timeout = std::chrono::milliseconds(60000));
+
+    std::chrono::milliseconds transfer_timeout() const;
+
     // Completes on the manager's thread, possibly inline for invalid URLs.
     // Destroying the service cancels outstanding requests.
     void get(const QUrl& url, Callback callback);
 
    private:
+    std::chrono::milliseconds transfer_timeout_;
     QNetworkAccessManager network_;
 };
 

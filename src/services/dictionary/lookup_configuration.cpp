@@ -69,6 +69,7 @@ active_lookup_configuration(const profiles::ProfileRepository& repository,
     configuration.frequency_sort_order =
         parse_frequency_sort_order(settings.frequency_sort_order.value_or(""));
     configuration.frequency_sort_dictionary = settings.frequency_sort_dictionary.value_or("");
+    configuration.content_generation = dictionary_content_generation();
     return configuration;
 }
 

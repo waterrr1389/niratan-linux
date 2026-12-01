@@ -10,6 +10,13 @@
 
 namespace niratan::audio {
 
+WebAudioDownload::WebAudioDownload(std::chrono::milliseconds transfer_timeout)
+    : transfer_timeout_(transfer_timeout) {}
+
+std::chrono::milliseconds WebAudioDownload::transfer_timeout() const {
+    return transfer_timeout_;
+}
+
 void WebAudioDownload::get(const QUrl& url, Callback callback) {
     const auto scheme = url.scheme();
     if (!url.isValid() || (scheme != "http" && scheme != "https" && scheme != "file")) {
@@ -20,6 +27,9 @@ void WebAudioDownload::get(const QUrl& url, Callback callback) {
     QNetworkRequest request(url);
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
                          QNetworkRequest::NoLessSafeRedirectPolicy);
+    // URLSession's default request timeout bounds a host that accepts the
+    // connection and then stalls.
+    request.setTransferTimeout(static_cast<int>(transfer_timeout_.count()));
     auto* reply = network_.get(request);
     QObject::connect(
         reply, &QNetworkReply::finished, &network_, [reply, callback = std::move(callback)] {

@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <filesystem>
 #include <string>
 #include <string_view>
@@ -44,6 +45,9 @@ struct LookupConfiguration {
     std::string language_id = "ja";
     FrequencySortOrder frequency_sort_order = FrequencySortOrder::automatic;
     std::string frequency_sort_dictionary;
+    // DictionaryManager.dictionaryCatalogGeneration: a different value means
+    // an installed dictionary changed and the lookup query must be rebuilt.
+    std::uint64_t content_generation = 0;
 
     bool operator==(const LookupConfiguration&) const = default;
 };

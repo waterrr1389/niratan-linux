@@ -55,7 +55,14 @@ QByteArray FfmpegThumbnailGenerator::run(const QString& path, int maximum_dimens
     if (is_cancelled && is_cancelled()) {
         return {};
     }
-    return process.readAllStandardOutput();
+    // HSMpvRenderThumbnailPNGData returns nil unless the render produced PNG
+    // data: a failed or non-PNG ffmpeg run supplies no poster.
+    const QByteArray output = process.readAllStandardOutput();
+    if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0 ||
+        !output.startsWith(QByteArrayLiteral("\x89PNG\r\n\x1a\n"))) {
+        return {};
+    }
+    return output;
 }
 
 QByteArray FfmpegThumbnailGenerator::generate(const QString& path, int maximum_dimension,

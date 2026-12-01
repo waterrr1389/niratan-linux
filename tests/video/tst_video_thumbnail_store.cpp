@@ -737,16 +737,16 @@ class VideoThumbnailStoreTest : public QObject {
         const QString source = dir.filePath(QStringLiteral("clip.mkv"));
         QVERIFY(write_file(source, "video"));
 
-        qputenv("FIVE_BYTES", "FIVE");
-        qputenv("ZERO_BYTES", "ZERO");
+        qputenv("FIVE_BYTES", QByteArray("\x89PNG\r\n\x1a\nFIVE"));
+        qputenv("ZERO_BYTES", QByteArray("\x89PNG\r\n\x1a\nZERO"));
         qputenv("FIVE", "1");
         qputenv("ZERO", "1");
-        QCOMPARE(generator.generate(source, 384, {}), QByteArrayLiteral("FIVE"));
+        QCOMPARE(generator.generate(source, 384, {}), QByteArray("\x89PNG\r\n\x1a\nFIVE"));
         QCOMPARE(recorded_lines(ss_file), QStringList({QStringLiteral("5")}));
 
         qputenv("FIVE", "0");
         QFile::remove(ss_file);
-        QCOMPARE(generator.generate(source, 384, {}), QByteArrayLiteral("ZERO"));
+        QCOMPARE(generator.generate(source, 384, {}), QByteArray("\x89PNG\r\n\x1a\nZERO"));
         QCOMPARE(recorded_lines(ss_file), QStringList({QStringLiteral("5"), QStringLiteral("0")}));
 
         qputenv("ZERO", "0");
@@ -766,7 +766,8 @@ class VideoThumbnailStoreTest : public QObject {
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
         const QString executable = dir.filePath(QStringLiteral("ffmpeg"));
-        QVERIFY(write_file(executable, "#!/bin/sh\nprintf '%s' 'PATH-PNG'\n"));
+        QVERIFY(write_file(
+            executable, "#!/bin/sh\nprintf '%s' '" + QByteArray("\x89PNG\r\n\x1a\nPATH") + "'\n"));
         QFile::setPermissions(executable, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
         const QByteArray saved_path = qgetenv("PATH");
         qputenv("PATH", dir.path().toUtf8() + ":" + saved_path);
@@ -775,7 +776,39 @@ class VideoThumbnailStoreTest : public QObject {
         FfmpegThumbnailGenerator generator;
         const QByteArray result = generator.generate(source, 384, {});
         qputenv("PATH", saved_path);
-        QCOMPARE(result, QByteArrayLiteral("PATH-PNG"));
+        QCOMPARE(result, QByteArray("\x89PNG\r\n\x1a\nPATH"));
+    }
+
+    // B6: HSMpvRenderThumbnailPNGData returns nil unless the render produced
+    // PNG data, so a failed or non-PNG ffmpeg run caches nothing.
+    void ffmpeg_failure_with_stdout_is_not_cached() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString executable = fake_ffmpeg(dir, "printf '%s' 'PARTIAL'\nexit 1\n");
+        FfmpegThumbnailGenerator generator(executable);
+        const QString source = dir.filePath(QStringLiteral("clip.mkv"));
+        QVERIFY(write_file(source, "video"));
+        QCOMPARE(generator.generate(source, 384, {}), QByteArray{});
+        ThumbnailStore store(fs(dir.path()),
+                             std::make_shared<FfmpegThumbnailGenerator>(executable));
+        const auto request = request_for(source, 5);
+        QVERIFY(!store.generate_url(request, {}).has_value());
+        QVERIFY(!QFileInfo::exists(qs(store.cache_url(request))));
+    }
+
+    void ffmpeg_non_png_stdout_is_not_cached() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString executable = fake_ffmpeg(dir, "printf '%s' 'not a png'\n");
+        FfmpegThumbnailGenerator generator(executable);
+        const QString source = dir.filePath(QStringLiteral("clip.mkv"));
+        QVERIFY(write_file(source, "video"));
+        QCOMPARE(generator.generate(source, 384, {}), QByteArray{});
+        ThumbnailStore store(fs(dir.path()),
+                             std::make_shared<FfmpegThumbnailGenerator>(executable));
+        const auto request = request_for(source, 5);
+        QVERIFY(!store.generate_url(request, {}).has_value());
+        QVERIFY(!QFileInfo::exists(qs(store.cache_url(request))));
     }
 
     void ffmpegCancellationKillsTheProcess() {

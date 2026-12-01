@@ -10,6 +10,7 @@
 #include <QByteArray>
 #include <QUrl>
 
+#include <cstdint>
 #include <filesystem>
 #include <memory>
 #include <vector>
@@ -38,6 +39,9 @@ class DictionaryMediaService {
    private:
     DictionaryStore store_;
     std::vector<std::filesystem::path> directories_;
+    // The generation the query was built from; a publish or remove in another
+    // window bumps it, so the next media request rebuilds its query.
+    std::uint64_t generation_ = 0;
     std::unique_ptr<DictionaryQueryService> query_;
 };
 

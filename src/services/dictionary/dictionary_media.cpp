@@ -43,9 +43,11 @@ MediaResponse DictionaryMediaService::get(const QUrl& url) {
     }
 
     auto directories = store_.installed();
-    if (!query_ || directories_ != directories) {
+    const std::uint64_t generation = dictionary_content_generation();
+    if (!query_ || generation_ != generation || directories_ != directories) {
         query_ = std::make_unique<DictionaryQueryService>("ja", directories);
         directories_ = std::move(directories);
+        generation_ = generation;
     }
     const std::string bytes = query_->media_file(dictionary.toStdString(), path.toStdString());
     if (bytes.empty()) {

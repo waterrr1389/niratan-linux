@@ -22,10 +22,12 @@
 
 #include "models/dictionary/dictionary_config.h"
 #include "models/profiles/dictionary_settings.h"
+#include "services/dictionary/dictionary_store.h"
 #include "services/profiles/profile_repository.h"
 #include "services/storage/app_paths.h"
 
 using niratan::dictionary::active_lookup_configuration;
+using niratan::dictionary::DictionaryStore;
 using niratan::dictionary::DictionaryType;
 using niratan::dictionary::FrequencySortOrder;
 using niratan::dictionary::LookupConfiguration;
@@ -36,6 +38,7 @@ using niratan::profiles::DictionaryProfileSettings;
 using niratan::profiles::ProfileRepository;
 using niratan::profiles::resolved_dictionary_settings;
 using niratan::test::minimal_index;
+using niratan::test::minimal_term_bank;
 using niratan::test::TempDataRoot;
 
 namespace {
@@ -68,6 +71,7 @@ class LookupConfigurationTest : public QObject {
    private slots:
     void fallback_lists_every_installed_dictionary_of_the_default_profile();
     void the_active_profile_configuration_selects_enabled_dictionaries();
+    void a_same_title_publish_changes_the_configuration();
     void frequency_sort_settings_parse_like_swift();
 };
 
@@ -134,6 +138,36 @@ void LookupConfigurationTest::the_active_profile_configuration_selects_enabled_d
     QVERIFY(configuration.pitch_dictionaries.empty());
     QVERIFY(configuration.kanji_dictionaries.empty());
     QCOMPARE(configuration.language_id, std::string("en"));
+}
+
+// B1: LookupEngine.QueryConfiguration.contentGeneration and
+// DictionaryManager.updateDictionaries (equal-title branch): a publish adds a
+// generation to the configuration, so the next lookup rebuilds its query even
+// though the paths are unchanged.
+void LookupConfigurationTest::a_same_title_publish_changes_the_configuration() {
+    TempDataRoot data;
+    QVERIFY(data.isValid());
+    const auto root = niratan::storage::dictionaries_root();
+    const auto zip = std::filesystem::path(data.path().toStdString()) / "dict.zip";
+    niratan::test::write_stored_zip(
+        zip, {{"index.json", minimal_index("Probe")}, {"term_bank_1.json", minimal_term_bank()}});
+    QVERIFY(niratan::dictionary::DictionaryStore(root).import_zip(zip).ok);
+
+    ProfileRepository repository(niratan::storage::data_root());
+    const LookupConfiguration before =
+        active_lookup_configuration(repository, default_dictionary_settings());
+
+    QByteArray revised = niratan::test::minimal_term_bank();
+    revised.replace("to make up one's mind", "to decide");
+    QVERIFY(revised.contains("to decide"));
+    niratan::test::write_stored_zip(
+        zip, {{"index.json", minimal_index("Probe")}, {"term_bank_1.json", revised}});
+    QVERIFY(niratan::dictionary::DictionaryStore(root).import_zip(zip).ok);
+
+    const LookupConfiguration after =
+        active_lookup_configuration(repository, default_dictionary_settings());
+    QVERIFY(before != after);
+    QVERIFY(after.content_generation > before.content_generation);
 }
 
 // B6: only Ascending and Descending select an order; the profile's resolved

@@ -11,6 +11,7 @@
 #include <QString>
 
 #include <algorithm>
+#include <atomic>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -21,13 +22,30 @@
 #include <vector>
 
 namespace niratan::dictionary {
+
 namespace {
 
-std::filesystem::path temporary_sibling(const std::filesystem::path& root) {
+// DictionaryManager.dictionaryCatalogGeneration: shared by every window, so a
+// publish or remove in the settings window reaches a lookup already running.
+std::atomic<std::uint64_t> generation{0};
+
+std::filesystem::path hidden_sibling(const std::filesystem::path& root, const char* prefix) {
     std::random_device device;
     std::mt19937 generator(device());
     std::uniform_int_distribution<unsigned> distribution(0, 0xffffff);
-    return root / (".import-" + std::to_string(distribution(generator)));
+    return root / (prefix + std::to_string(distribution(generator)));
+}
+
+}  // namespace
+
+std::uint64_t dictionary_content_generation() {
+    return generation.load();
+}
+
+namespace {
+
+std::filesystem::path temporary_sibling(const std::filesystem::path& root) {
+    return hidden_sibling(root, ".import-");
 }
 
 // BookStorage.load(DictionaryIndex.self, from:) requires every field.
@@ -167,19 +185,32 @@ ImportOutcome DictionaryStore::import(const std::filesystem::path& zip,
             outcome.error = "cannot create type directory: " + error.message();
             return outcome;
         }
-        // BookStorage.copyFile replaces the destination, so a re-import does
-        // not leave files from the previous version behind.
         if (selected_type && old_title != imported.title &&
             std::filesystem::exists(destination, error)) {
             std::filesystem::remove_all(staging, error);
             outcome.error = "the new dictionary title is already installed";
             return outcome;
         }
-        std::filesystem::remove_all(destination, error);
-        std::filesystem::copy(produced, destination, std::filesystem::copy_options::recursive,
-                              error);
+        // DictionaryManager.updateDictionaries publishes with moveItem: the
+        // copy lands in a hidden sibling and is renamed onto the destination,
+        // so a concurrent type scan never sees a half-written dictionary and
+        // a failed copy leaves the previous revision installed.
+        const auto publish = hidden_sibling(destination.parent_path(), ".publish-");
+        std::filesystem::remove_all(publish, error);
+        if (!error) {
+            std::filesystem::copy(produced, publish, std::filesystem::copy_options::recursive,
+                                  error);
+        }
+        if (!error) {
+            std::filesystem::remove_all(destination, error);
+        }
+        if (!error) {
+            std::filesystem::rename(publish, destination, error);
+        }
         if (error) {
-            std::filesystem::remove_all(staging, error);
+            std::error_code ignored;
+            std::filesystem::remove_all(publish, ignored);
+            std::filesystem::remove_all(staging, ignored);
             outcome.error = "cannot publish imported dictionary: " + error.message();
             return outcome;
         }
@@ -198,6 +229,7 @@ ImportOutcome DictionaryStore::import(const std::filesystem::path& zip,
     outcome.pitch_count = count_as_int(imported.pitch_count);
     outcome.kanji_count = count_as_int(imported.kanji_count);
     outcome.ok = true;
+    generation.fetch_add(1);
     return outcome;
 }
 
@@ -258,7 +290,11 @@ bool DictionaryStore::remove(DictionaryType type, std::string_view title) const 
     }
     std::error_code error;
     std::filesystem::remove_all(root_ / std::string(dictionary_type_name(type)) / title, error);
-    return !error;
+    if (error) {
+        return false;
+    }
+    generation.fetch_add(1);
+    return true;
 }
 
 }  // namespace niratan::dictionary

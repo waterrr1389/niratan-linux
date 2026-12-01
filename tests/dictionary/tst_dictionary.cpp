@@ -57,6 +57,8 @@ class DictionaryTest : public QObject {
     void rejects_zip_without_index();
     void media_and_styles_are_available();
     void resolves_popup_media_by_dictionary_and_decoded_path();
+    void publishing_bumps_the_content_generation();
+    void a_same_title_update_rebuilds_the_media_query();
     void a_type_scan_creates_and_cleans_its_directory();
     void import_writes_each_type_directory();
     void installed_scan_covers_every_type_for_media();
@@ -211,6 +213,60 @@ void DictionaryTest::resolves_popup_media_by_dictionary_and_decoded_path() {
     QCOMPARE(media.get(QUrl("dict://?dictionary=Probe&path=../../etc/passwd")).status,
              MediaStatus::Missing);
     QCOMPARE(media.get(QUrl("dict://?dictionary=Probe")).status, MediaStatus::Invalid);
+}
+
+// B1, B3: DictionaryManager.updateDictionaries and loadDictionaries bump the
+// catalog generation; a remove does too.
+void DictionaryTest::publishing_bumps_the_content_generation() {
+    QTemporaryDir root;
+    QVERIFY(root.isValid());
+    const auto installed = path_in(root, "installed");
+    const auto zip = path_in(root, "dict.zip");
+    write_stored_zip(
+        zip, {{"index.json", minimal_index("Probe")}, {"term_bank_1.json", minimal_term_bank()}});
+    QVERIFY(DictionaryStore(installed).import_zip(zip).ok);
+    const auto generation_before = niratan::dictionary::dictionary_content_generation();
+
+    QByteArray revised = minimal_term_bank();
+    revised.replace("to make up one's mind", "to decide");
+    QVERIFY(revised.contains("to decide"));
+    write_stored_zip(zip, {{"index.json", minimal_index("Probe")}, {"term_bank_1.json", revised}});
+    QVERIFY(DictionaryStore(installed).import_zip(zip).ok);
+    const auto generation_after = niratan::dictionary::dictionary_content_generation();
+    QVERIFY(generation_after > generation_before);
+
+    QVERIFY(DictionaryStore(installed).remove(DictionaryType::term, "Probe"));
+    QVERIFY(niratan::dictionary::dictionary_content_generation() > generation_after);
+}
+
+// B2: DictionaryManager.updateDictionaries (equal-title branch) rebuilds the
+// media query, so the popup serves the new revision's files.
+void DictionaryTest::a_same_title_update_rebuilds_the_media_query() {
+    using niratan::dictionary::MediaStatus;
+
+    QTemporaryDir root;
+    QVERIFY(root.isValid());
+    const auto directory = std::filesystem::path(root.path().toStdString());
+    const auto zip = directory / "dict.zip";
+    write_stored_zip(zip,
+                     {{"index.json", minimal_index("Probe + 名")},
+                      {"term_bank_1.json", minimal_term_bank()},
+                      {"assets/picture.png", QByteArray("PNG-ONE")}});
+    const auto installed = directory / "installed";
+    DictionaryMediaService media(installed);
+    const QUrl image("dict://?dictionary=Probe%20%2B%20%E5%90%8D&path=assets%2Fpicture.png");
+    const auto imported = DictionaryStore(installed).import_zip(zip);
+    QVERIFY2(imported.ok, imported.error.c_str());
+    QCOMPARE(media.get(image).status, MediaStatus::Found);
+    QCOMPARE(media.get(image).bytes, QByteArray("PNG-ONE"));
+
+    write_stored_zip(zip,
+                     {{"index.json", minimal_index("Probe + 名")},
+                      {"term_bank_1.json", minimal_term_bank()},
+                      {"assets/picture.png", QByteArray("PNG-TWO")}});
+    const auto updated = DictionaryStore(installed).import_zip(zip);
+    QVERIFY2(updated.ok, updated.error.c_str());
+    QCOMPARE(media.get(image).bytes, QByteArray("PNG-TWO"));
 }
 
 // B1, B2: getDictionariesFromStorage(type:) creates the type directory and
