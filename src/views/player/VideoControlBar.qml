@@ -183,10 +183,8 @@ Item {
     // click on its padding and gaps; the compact scrim does not hit-test, so
     // there the stage still gets them. During the fade-out the bar swallows
     // all clicks in both layouts.
-    MouseArea {
-        anchors.fill: parent
+    InputShield {
         enabled: !bar.interactive || !bar.compactLayout
-        acceptedButtons: Qt.AllButtons
     }
 
     Rectangle {
@@ -265,10 +263,6 @@ Item {
             height: Theme.chromePlayDiameter
             sourceComponent: bar.compactLayout ? compactRowComponent : floatingRowComponent
         }
-    }
-
-    HoverHandler {
-        id: barHover
     }
 
     Component {

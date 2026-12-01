@@ -96,15 +96,7 @@ Rectangle {
     // The panel hangs over the stage: clicks, hover and the wheel its
     // controls do not use stop here instead of toggling playback or setting
     // the volume beneath.
-    MouseArea {
-        anchors.fill: parent
-        acceptedButtons: Qt.AllButtons
-        onWheel: event => event.accepted = true
-    }
-
-    HoverHandler {
-        blocking: true
-    }
+    InputShield {}
 
     Column {
         id: column

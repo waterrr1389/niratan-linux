@@ -384,6 +384,7 @@ qt_add_qml_module(niratan_app
         src/views/components/GlassSurface.qml
         src/views/components/Icon.qml
         src/views/components/IconButton.qml
+        src/views/components/InputShield.qml
         src/views/components/LinkButton.qml
         src/views/components/MenuPicker.qml
         src/views/components/PageHeader.qml

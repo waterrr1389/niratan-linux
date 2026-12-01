@@ -111,16 +111,7 @@ Item {
     // The Gallery covers the reader: its content takes input first, and the
     // clicks, hover and wheel it does not use stop here instead of reaching
     // the tool buttons and the chapter beneath.
-    MouseArea {
-        anchors.fill: parent
-        acceptedButtons: Qt.AllButtons
-        hoverEnabled: true
-        onWheel: event => event.accepted = true
-    }
-
-    HoverHandler {
-        blocking: true
-    }
+    InputShield {}
 
     Rectangle {
         anchors.fill: parent

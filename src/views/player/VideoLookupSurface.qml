@@ -197,13 +197,9 @@ Rectangle {
         }
     }
 
-    // A click on the card's own chrome never reaches the video below it. An
-    // item that accepts the press, not a TapHandler: a handler only takes a
-    // passive grab, which let the stage toggle playback too.
-    MouseArea {
-        anchors.fill: parent
-        acceptedButtons: Qt.AllButtons
-    }
+    // Input on the card's own chrome never reaches the video below it, which
+    // would toggle playback; the controls and the results lie above.
+    InputShield {}
 
     // PopupView.swift places the action bar outside the scaled results: back
     // and forward at the leading edge, Close at the trailing one.

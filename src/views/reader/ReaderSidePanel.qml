@@ -31,16 +31,7 @@ Rectangle {
     // The panel is an opaque surface above the bottom controls: content takes
     // input first, and hover, clicks and wheel it does not use stop here
     // instead of reaching the tool buttons or the chapter underneath.
-    MouseArea {
-        anchors.fill: parent
-        acceptedButtons: Qt.AllButtons
-        hoverEnabled: true
-        onWheel: event => event.accepted = true
-    }
-
-    HoverHandler {
-        blocking: true
-    }
+    InputShield {}
 
     Item {
         id: contentItem

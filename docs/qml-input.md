@@ -38,12 +38,15 @@ layers below must accept the press itself, at the moment of the press.
    of a control. The Qt overview page shows a button with a default
    `TapHandler`; the `TapHandler` page is the one that applies.
 2. A surface drawn over interactive content (a side panel, a popup or card,
-   a sheet over the stage) lays an accepting item under its own controls:
-   `MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }`,
-   declared before the controls so it sits below them. It adds
-   `onWheel: event => event.accepted = true` when the content beneath reacts
-   to the wheel, and the surface carries `HoverHandler { blocking: true }` so
-   hover and tooltips beneath it stay off.
+   a sheet over the stage) declares `InputShield {}` from the control kit as
+   its first child, so it sits below the surface's own controls. The shield
+   accepts presses of every button and the wheel, and attaches a blocking
+   `HoverHandler` to the surface itself, so hover and tooltips beneath stay
+   off while the surface's own hover handlers still report. Bind its
+   `enabled` when the surface lets input through in some state, as the
+   compact video bar does. Do not spell the parts out in a page. A shield
+   only covers what lies beneath its surface: an area declared above it (the
+   video stage's hover area over the lookup cards) still sees the pointer.
 3. An empty `TapHandler` blocks nothing. Do not use one as a guard.
 4. Hover state that must clear when a surface covers the control comes from
    a `HoverHandler`, which a blocking `HoverHandler` above stops; a
