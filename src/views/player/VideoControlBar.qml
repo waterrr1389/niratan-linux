@@ -179,11 +179,13 @@ Item {
         onHoveredChanged: bar.barHoverChanged(hovered)
     }
 
-    // Swallows clicks only during the fade-out, when the bar is still visible
-    // but no longer accepts input.
+    // VideoControlsView: the floating bar's controlDragSurface takes every
+    // click on its padding and gaps; the compact scrim does not hit-test, so
+    // there the stage still gets them. During the fade-out the bar swallows
+    // all clicks in both layouts.
     MouseArea {
         anchors.fill: parent
-        enabled: !bar.interactive
+        enabled: !bar.interactive || !bar.compactLayout
         acceptedButtons: Qt.AllButtons
     }
 

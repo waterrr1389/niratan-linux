@@ -68,6 +68,7 @@ class VideoNestedLookupTest : public QObject {
     void closing_a_popup_does_not_reach_the_video();
     void closing_the_window_closes_its_popups();
     void the_first_popup_page_fits_its_card();
+    void floating_bar_padding_does_not_reach_the_video();
 
    private:
     bool open_window(bool action_bar);
@@ -489,6 +490,34 @@ void VideoNestedLookupTest::the_first_popup_page_fits_its_card() {
                  .toDouble() -
              view->height()) <= 2,
         5000);
+}
+
+// VideoControlsView.floatingControls: the controlDragSurface behind the
+// floating bar is hit-testable, so a click on its padding stays on the bar
+// and never toggles playback on the stage beneath.
+void VideoNestedLookupTest::floating_bar_padding_does_not_reach_the_video() {
+    QVERIFY(open_window(true));
+    QQuickItem* stage = find_type(window_->contentItem(), QLatin1StringView("PlayerStageInput"));
+    QVERIFY(stage != nullptr);
+    QQuickItem* bar = find_named(window_->contentItem(), QStringLiteral("videoControlBar"));
+    QVERIFY(bar != nullptr);
+    QSignalSpy toggles(stage, SIGNAL(pauseToggleRequested()));
+    // No media loads headless: show the chrome and enable stage taps as a
+    // loaded video does, so a tap on the bare stage toggles playback.
+    stage->setProperty("tapsEnabled", true);
+    bar->setProperty("chromeShown", true);
+    QTRY_VERIFY(shown(bar));
+    QVERIFY(!bar->property("compactLayout").toBool());
+    const qint64 interval = QGuiApplication::styleHints()->mouseDoubleClickInterval() + 200;
+    click_scene(QPointF(40, 40));
+    QTRY_COMPARE_WITH_TIMEOUT(toggles.size(), 1, interval + 300);
+    QTest::qWait(interval);
+    toggles.clear();
+
+    const QRectF frame = scene_rect_of(bar);
+    click_scene(QPointF(frame.left() + 4, frame.center().y()));
+    QTest::qWait(interval);
+    QCOMPARE(toggles.size(), 0);
 }
 
 // VideoPlayerScreen leaves with its window, popups included; the port keeps
