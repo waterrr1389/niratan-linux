@@ -40,7 +40,8 @@ layers below must accept the press itself, at the moment of the press.
 2. A surface drawn over interactive content (a side panel, a popup or card,
    a sheet over the stage) declares `InputShield {}` from the control kit as
    its first child, so it sits below the surface's own controls. The shield
-   accepts presses of every button, the wheel and hover, so hover and
+   takes presses of every button and the wheel, and takes hover as an item
+   (`hoverEnabled`) without accepting the event, so hover and
    tooltips beneath stay off while the surface's own `HoverHandler`s still
    report. Do not add `HoverHandler { blocking: true }` to a surface: it
    also silences the surface's own hover handlers. Bind its
