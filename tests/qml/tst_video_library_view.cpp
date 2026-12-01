@@ -35,6 +35,7 @@
 #include <QDir>
 #include <QFile>
 #include <QGuiApplication>
+#include <QStyleHints>
 #include <QImage>
 #include <QMetaObject>
 #include <QObject>
@@ -375,6 +376,7 @@ class VideoLibraryViewTest : public QObject {
     void sidebar_selects_the_mode_and_the_empty_copy_follows();
     void search_sort_layout_and_add_write_the_model();
     void clicking_a_row_opens_it();
+    void scanning_overlay_keeps_clicks_from_the_library();
     void opening_a_vanished_video_shows_the_error_and_emits_nothing();
     void play_from_beginning_clears_progress_and_sets_the_flag();
     void context_menu_marks_watched_and_clears_progress();
@@ -723,6 +725,40 @@ void VideoLibraryViewTest::clicking_a_row_opens_it() {
     QCOMPARE(spy.at(0).at(1).toUrl(), QUrl::fromLocalFile(fixture.subtitle));
     QCOMPARE(spy.at(0).at(2).toBool(), false);
     QTRY_COMPARE(model->property("selectedItemID").toString(), fixture.alpha);
+}
+
+// The scanning overlay covers the library while folders are scanned: a click
+// on it does not open the video drawn beneath.
+void VideoLibraryViewTest::scanning_overlay_keeps_clicks_from_the_library() {
+    niratan::test::TempDataRoot root;
+    QVERIFY(root.isValid());
+    const Fixture fixture = make_fixture(root.path());
+
+    QQuickWindow window;
+    QString error;
+    std::unique_ptr<QObject> object = create_page(window, QSize(960, 640), error);
+    QVERIFY2(object != nullptr, qPrintable(error));
+    auto* page = qobject_cast<QQuickItem*>(object.get());
+    QVERIFY(page != nullptr);
+    click(shown_item_named(page, QStringLiteral("layoutListButton")));
+    QQuickItem* row = nullptr;
+    QTRY_VERIFY((row = row_with_id(page, fixture.alpha)) != nullptr);
+    QSignalSpy spy(page, SIGNAL(videoOpened(QUrl, QUrl, bool)));
+    const QPoint point = row->mapToScene(row->boundingRect().center()).toPoint();
+    // Without the overlay a real click on the row opens it, so the check
+    // below is real.
+    QTest::mouseClick(&window, Qt::LeftButton, Qt::NoModifier, point);
+    QTRY_COMPARE(spy.count(), 1);
+    spy.clear();
+
+    // No scan runs headless; show the overlay as a running scan does.
+    QQuickItem* overlay = item_named(page, QStringLiteral("scanningOverlay"));
+    QVERIFY(overlay != nullptr);
+    overlay->setVisible(true);
+    QTest::qWait(QGuiApplication::styleHints()->mouseDoubleClickInterval() + 100);
+    QTest::mouseClick(&window, Qt::LeftButton, Qt::NoModifier, point);
+    QTest::qWait(300);
+    QCOMPARE(spy.count(), 0);
 }
 
 // B1, B9: a row whose file disappeared shows the view model's error, emits

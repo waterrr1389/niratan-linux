@@ -362,6 +362,9 @@ Item {
             z: 3
             visible: video.isScanning
 
+            // The scrim covers the library and its toolbar while a scan runs.
+            InputShield {}
+
             Rectangle {
                 anchors.fill: parent
                 color: Theme.windowBackground
