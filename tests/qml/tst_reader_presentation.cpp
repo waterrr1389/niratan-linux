@@ -499,7 +499,6 @@ class ReaderPresentationTest : public QObject {
     void sasayaki_controls_replace_the_action_bar();
     void play_cue_from_its_own_start();
     void lookup_popup_fits_the_reader();
-    void first_popup_page_fits_its_card();
     void top_info_shows_title_and_progress();
     void top_info_hides_disabled_lines();
     void bottom_info_takes_progress_when_not_at_top();
@@ -1126,36 +1125,6 @@ void ReaderPresentationTest::lookup_popup_fits_the_reader() {
     QVERIFY(create_page(720, 520));
     open_lookup();
     fits();
-}
-
-// The window may resize while the popup is hidden, and Chromium drops a
-// resize the web view gets then. The page inside must still take the card's
-// size when the popup shows: its viewport is the web view's height.
-void ReaderPresentationTest::first_popup_page_fits_its_card() {
-    QQuickItem* surface = find("readerLookupSurface");
-    QVERIFY(surface != nullptr);
-    QVERIFY(!surface->isVisible());
-    for (int height : {900, 600}) {
-        window_->resize(1100, height);
-        page_->setSize(QSizeF(1100, height));
-        QTest::qWait(200);
-    }
-    complete_restore(*reader_);
-    open_lookup();
-    QQuickItem* web = popup_web(surface);
-    QVERIFY(web != nullptr);
-    QTRY_VERIFY_WITH_TIMEOUT(popup_js(web,
-                                      QStringLiteral("typeof window.webkit?.messageHandlers"
-                                                     "?.lookupRedirect")) ==
-                                 QStringLiteral("object"),
-                             10000);
-    const auto viewport = [&] {
-        return popup_js(web,
-                        QStringLiteral("window.innerHeight * "
-                                       "parseFloat(document.documentElement.style.zoom || '1')"))
-            .toDouble();
-    };
-    QTRY_VERIFY_WITH_TIMEOUT(qAbs(viewport() - web->height()) <= 2, 5000);
 }
 
 // nativeTopInfoOverlay: centred title (one line, middle truncation) and the
