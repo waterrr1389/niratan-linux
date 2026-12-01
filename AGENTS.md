@@ -148,7 +148,9 @@ drawn inside a page. Existing pages move to the kit when they are next
 changed. As on macOS, a click on a control never takes the keyboard: the
 style and every kit control built on a bare template set
 `focusPolicy: Qt.TabFocus`, so the player and reader keep their shortcuts.
-Only text inputs and open menus take it.
+Only text inputs and open menus take it. Clicks, hover and the wheel follow
+`docs/qml-input.md`: a control or surface drawn over other content keeps its
+input from the layers beneath.
 
 1. The top comment of each QML file names the Swift files and views it
    follows.

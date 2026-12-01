@@ -1,0 +1,63 @@
+# Pointer input in QML views
+
+Rules for clicks, hover and the wheel in `src/views/`, so that a control or a
+surface drawn over other content keeps its input instead of passing it to
+what lies beneath (the chapter, the video stage, the tool buttons).
+
+The Qt documentation matching the installed Qt (6.12.1) is in
+`/usr/share/doc/qt6/` (package `qt6-doc`), as HTML. The pages behind these
+rules:
+
+- `qtquick/qtquickhandlers-index.html`, section "Pointer Grab"
+- `qtquick/qml-qtquick-taphandler.html`, `gesturePolicy`
+- `qtquick/qml-qtquick-hoverhandler.html`, `blocking`
+- `qtquick/qml-qtquick-mousearea.html`, `propagateComposedEvents`
+- `qtquickcontrols/qml-qtquick-controls-abstractbutton.html`
+
+Search them with `rg` rather than relying on memory; Qt's input behaviour has
+changed between releases.
+
+## How a press is delivered
+
+A press visits the items under the point from the top of the Z order down:
+first each item's handlers, then the item. An item can only take an
+exclusive grab, and an item that accepts the press ends the delivery. A
+handler can also take a passive grab, which does not end the delivery; a
+handler holding a passive grab is guaranteed the move and release events
+even when an item or handler above takes a grab. So whatever should stop the
+layers below must accept the press itself, at the moment of the press.
+
+## Rules
+
+1. A button or clickable row is a Qt Quick Controls button (an item that
+   accepts the press), or a `TapHandler` with
+   `gesturePolicy: TapHandler.ReleaseWithinBounds`, which takes an exclusive
+   grab on press and cancels when released outside. The default
+   `DragThreshold` policy only takes a passive grab; use it only to add
+   behaviour to an item that already handles the press, never as the whole
+   of a control. The Qt overview page shows a button with a default
+   `TapHandler`; the `TapHandler` page is the one that applies.
+2. A surface drawn over interactive content (a side panel, a popup or card,
+   a sheet over the stage) lays an accepting item under its own controls:
+   `MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }`,
+   declared before the controls so it sits below them. It adds
+   `onWheel: event => event.accepted = true` when the content beneath reacts
+   to the wheel, and the surface carries `HoverHandler { blocking: true }` so
+   hover and tooltips beneath it stay off.
+3. An empty `TapHandler` blocks nothing. Do not use one as a guard.
+4. Hover state that must clear when a surface covers the control comes from
+   a `HoverHandler`, which a blocking `HoverHandler` above stops; a
+   `MouseArea`'s `containsMouse` is not cleared that way.
+5. A click never takes the keyboard (`focusPolicy: Qt.TabFocus`, see
+   AGENTS.md); opening a panel over content that held the keyboard moves it
+   to the page, whose key handling knows the panel is open.
+
+## Tests
+
+A control or surface that lies over interactive content gets an end-to-end
+test in its real window: a click on the control and on a blank part of the
+surface, a hover across it, and a wheel over it where the content beneath
+scrolls, each checked against what the layer beneath would have done (a
+page turn, a playback toggle, a tool request, a tooltip). First show that
+the layer beneath does react to the same input when nothing covers it, so
+the check cannot pass because the input never arrives.
