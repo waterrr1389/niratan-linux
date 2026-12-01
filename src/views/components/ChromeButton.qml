@@ -42,13 +42,21 @@ Button {
 
     background: Rectangle {
         radius: height / 2
-        color: button.active || button.down || button.hovered
-            ? Theme.cardStroke : Theme.floatingBackground
+        color: Theme.floatingBackground
         border.width: button.active || button.bordered ? Theme.cardBorderWidth : 0
         border.color: Theme.cardStroke
 
-        // Hover and press share the fill above, so a press darkens it
-        // further, as the other kit buttons answer a press.
+        // The tints are translucent, so they lie over the opaque fill instead
+        // of replacing it; otherwise a hovered button shows what is behind
+        // it. Active, hover and press share the first tint, and a press
+        // darkens it further, as the other kit buttons answer a press.
+        Rectangle {
+            anchors.fill: parent
+            radius: parent.radius
+            visible: button.active || button.down || button.hovered
+            color: Theme.cardStroke
+        }
+
         Rectangle {
             anchors.fill: parent
             radius: parent.radius

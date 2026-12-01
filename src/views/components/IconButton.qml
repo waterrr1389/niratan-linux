@@ -53,14 +53,23 @@ Item {
         onTapped: button.clicked()
     }
 
+    // The tints are translucent, so they lie over the opaque fill instead of
+    // replacing it; otherwise a hovered button shows the page behind it.
     Rectangle {
         anchors.fill: parent
         radius: width / 2
-        color: button.prominent ? Theme.accent : button.pressed
-            ? Qt.rgba(Theme.textPrimary.r, Theme.textPrimary.g, Theme.textPrimary.b, 0.16)
-            : button.hovered ? Theme.cardStroke : Theme.cardBackground
+        color: button.prominent ? Theme.accent : Theme.cardBackground
         border.width: 1
         border.color: Qt.rgba(Theme.textPrimary.r, Theme.textPrimary.g, Theme.textPrimary.b, 0.14)
+
+        Rectangle {
+            anchors.fill: parent
+            radius: parent.radius
+            visible: !button.prominent
+            color: button.pressed
+                ? Qt.rgba(Theme.textPrimary.r, Theme.textPrimary.g, Theme.textPrimary.b, 0.16)
+                : button.hovered ? Theme.cardStroke : "transparent"
+        }
     }
 
     Icon {
