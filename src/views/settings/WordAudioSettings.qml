@@ -48,14 +48,6 @@ PanelScaffold {
                             height: visible ? implicitHeight : 0
                         }
 
-                        Rectangle {
-                            anchors.fill: row
-                            color: Theme.pressTint
-                            visible: reorder.dragging &&
-                                     (entry.sourceUrl === reorder.source ||
-                                      entry.sourceUrl === reorder.target)
-                        }
-
                         FormRow {
                             id: row
                             y: divider.height
