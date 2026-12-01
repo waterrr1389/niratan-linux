@@ -17,16 +17,6 @@ learning. When being usable and matching Niratan in every detail conflict,
 usable wins; data that reaches a card, a query or a file still matches Niratan
 exactly. Niratan stays pinned at `609d2d7`; upstream changes are not followed.
 
-The first release is done when these flows work end to end:
-
-1. Open an EPUB, look up a word, add an Anki card.
-2. Play a local video, look up a subtitle word, add an Anki card.
-3. Reading statistics.
-4. Sasayaki audiobook playback alongside the reader.
-5. Profiles, including an English profile with English lookup.
-
-Work that serves none of these flows waits until they all work.
-
 ## Roles
 
 The project is built by agents. The owner is not a GUI developer and does not
@@ -277,7 +267,7 @@ Unicode rules, do the same rather than assuming ASCII.
   - View model tests: `tests/viewmodels/`, services replaced by stubs,
     commands invoked and state and signals checked with `QSignalSpy`. A new
     or changed view model comes with its tests.
-  - Flow tests: one per first-release flow, driving view models and
+  - Flow tests: one per main user flow, driving view models and
     services with fixtures (EPUB, dictionary, AnkiConnect stub) from the
     user action to its result, such as the stub receiving `addNote`. Script
     bridges are exercised by loading the generated page in a headless
@@ -314,10 +304,6 @@ Unicode rules, do the same rather than assuming ASCII.
 - Only the coordinating agent commits, after review. Delegated agents edit
   the files they are given and never run `git commit`, `git add` or
   `git stash`.
-- At most two first-release flows are in progress at once, each in its own
-  git worktree with its own build directory and its own `Audit` session.
-  Within a worktree there is one intent at a time. A flow that shares files
-  with another in-progress flow waits.
 - Never commit `build/`, `cache/`, zip fixtures, media or user data.
 - No AI tool names and no progress words (Step, Phase, FIXED, AC-x) in code,
   comments, commit messages or PR text. Comments explain intent and
