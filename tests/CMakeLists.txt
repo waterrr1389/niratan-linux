@@ -922,6 +922,22 @@ target_link_libraries(tst_reader_sasayaki_navigation PRIVATE niratan_app Qt6::Te
 target_compile_options(tst_reader_sasayaki_navigation PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME reader_sasayaki_navigation COMMAND tst_reader_sasayaki_navigation)
 
+qt_add_executable(tst_reader_statistics_session
+    viewmodels/tst_reader_statistics_session.cpp
+)
+target_link_libraries(tst_reader_statistics_session PRIVATE niratan_app Qt6::Test)
+target_compile_options(tst_reader_statistics_session PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME reader_statistics_session COMMAND tst_reader_statistics_session)
+
+qt_add_executable(tst_sasayaki_playback
+    viewmodels/tst_sasayaki_playback.cpp
+)
+target_link_libraries(tst_sasayaki_playback PRIVATE niratan_app Qt6::Test)
+target_compile_options(tst_sasayaki_playback PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME sasayaki_playback COMMAND tst_sasayaki_playback)
+set_tests_properties(sasayaki_playback PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
 qt_add_executable(tst_reader_navigation_history
     viewmodels/tst_reader_navigation_history.cpp
 )

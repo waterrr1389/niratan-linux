@@ -462,6 +462,15 @@ bool ReaderViewModel::openBook(const QString& folder) {
         return false;
     }
 
+    // ReaderWindowCoordinator.requestOpen: the outgoing book's view flushes its
+    // bookmark and statistics session before the new identity replaces it.
+    const std::int64_t now = now_milliseconds();
+    persist_bookmark();
+    if (state_->tracker) {
+        state_->tracker->stop(now);
+        state_->tracker->save(now, state_->book.display_title());
+    }
+
     state_->book = *metadata;
     state_->highlights = state_->storage.load_highlights(state_->book.folder)
                              .value_or(std::vector<books::Highlight>{});
@@ -604,32 +613,6 @@ QString ReaderViewModel::pageTurnScript(bool forward) const {
     return QStringLiteral("(function() { window.hoshiParagraph?.finishTextAnimation(); "
                           "const result = window.hoshiReader?.paginate?.('%1'); %2 return result; })()")
         .arg(forward ? QStringLiteral("forward") : QStringLiteral("backward"), reveal);
-}
-
-// NativeReaderView.updateProgress and onSaveBookmark with persistBookmark:
-// the reported position becomes the bookmark and the reading position. Swift
-// guards only a synced-bookmark restore here, and the page posts progress only
-// after its own restore completes, so a pending chapter load does not drop a
-// report.
-void ReaderViewModel::updateChapterProgress(double progress) {
-    if (!state_->session || !std::isfinite(progress)) {
-        return;
-    }
-    const double clamped = clamp_progress(progress);
-    if (std::abs(clamped - state_->chapter_progress) < 1e-6) {
-        return;
-    }
-    state_->chapter_progress = clamped;
-    if (state_->tracker) {
-        // The tracker works on the book's global character offset, as
-        // statisticsCharacterPosition does. Restores bypass this path.
-        state_->tracker->update_position(
-            state_->session->character_offset(state_->chapter_index, clamped),
-            now_milliseconds());
-    }
-    emit progressChanged();
-    persist_bookmark();
-    refresh_statistics();
 }
 
 void ReaderViewModel::saveBookmark() { persist_bookmark(); }

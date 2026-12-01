@@ -153,8 +153,10 @@ SasayakiViewModel::~SasayakiViewModel() {
         state_->match_worker.join();
     }
     // Swift's teardown flushes first: a pending target is written as-is, a
-    // paused player writes nothing.
+    // paused player writes nothing. The stop's zero report must not reach the
+    // sidecar, so no report is published from here on.
     flushPlayback();
+    state_->reloading = true;
     if (state_->player != nullptr) {
         state_->player->stop();
     }
@@ -205,9 +207,20 @@ bool SasayakiViewModel::openAudio(const QUrl& file) {
     }
 
     save_playback(state_->position);
+    // SasayakiPlayer.teardown then setupPlayer: the flushed position stays,
+    // and a pending seek, the stop time and the displayed cue belong to the
+    // previous file. The stop and setSource zero reports are suppressed.
+    state_->reloading = true;
     if (state_->player != nullptr) {
         state_->player->stop();
     }
+    state_->pending_seek.reset();
+    state_->seek_timer->stop();
+    state_->seek_start_playback = false;
+    state_->seek_update_cue = true;
+    state_->seek_stop_time.reset();
+    state_->stop_playback_time.reset();
+    clear_displayed_cue();
     state_->audio_path = info.absoluteFilePath();
     state_->audio_name = info.fileName();
     state_->playback.audio_bookmark = state_->audio_path.toUtf8();
@@ -218,6 +231,7 @@ bool SasayakiViewModel::openAudio(const QUrl& file) {
     state_->duration = 0.0;
     state_->last_second = static_cast<int>(std::floor(state_->position));
     open_audio_source();
+    state_->reloading = false;
     save_playback(state_->position);
 
     set_error(QString());

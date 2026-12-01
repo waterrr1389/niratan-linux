@@ -121,6 +121,7 @@ class CueAudioTest : public QObject {
     void exporter_caches_a_successful_export();
     void a_failed_export_is_not_cached();
     void exporter_answers_in_order();
+    void exporter_destruction_removes_its_temporary_file();
 };
 
 void CueAudioTest::expand_cue_data() {
@@ -426,5 +427,36 @@ void CueAudioTest::exporter_answers_in_order() {
     QCOMPARE(finished.at(1).at(0).toByteArray(), QByteArray("second"));
 }
 
+// B5: SasayakiPlayer.cueSentenceAudio removes its temporary files in a defer,
+// so destroying the exporter while ffmpeg runs leaves none behind.
+void CueAudioTest::exporter_destruction_removes_its_temporary_file() {
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const QString args_file = directory.filePath(QStringLiteral("args.txt"));
+    qputenv("ARGS_FILE", args_file.toUtf8());
+    const QString script = write_script(directory.path(),
+                                        "#!/bin/sh\n"
+                                        "for last; do :; done\n"
+                                        "printf '%s\\n' \"$@\" > \"$ARGS_FILE\"\n"
+                                        "printf x > \"$last\"\n"
+                                        "sleep 5\n");
+
+    QString output_path;
+    {
+        CueAudioExporter exporter(script);
+        exporter.start(clip_request({}, 1.0, 2.0));
+        QTRY_VERIFY_WITH_TIMEOUT(QFileInfo::exists(args_file), 5000);
+        const auto arguments = read_file(args_file);
+        for (const QByteArray& line : arguments.split('\n')) {
+            if (!line.trimmed().isEmpty()) {
+                output_path = QString::fromUtf8(line);
+            }
+        }
+        QTRY_VERIFY_WITH_TIMEOUT(QFileInfo::exists(output_path), 5000);
+    }
+    QVERIFY2(!QFileInfo::exists(output_path), qPrintable(output_path));
+}
+
 QTEST_GUILESS_MAIN(CueAudioTest)
+
 #include "tst_cue_audio.moc"

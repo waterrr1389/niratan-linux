@@ -98,8 +98,13 @@ QVariantList SasayakiViewModel::chapters() const {
 void SasayakiViewModel::open_audio_source() {
     state_->needs_initial_seek = true;
     ensure_player();
+    // SasayakiPlayer.setupPlayer: setSource reports the new, still unloaded
+    // stream as zero; the flushed position is kept and LoadedMedia seeks to it.
+    const bool was_reloading = state_->reloading;
+    state_->reloading = true;
     state_->player->setSource(QUrl::fromLocalFile(state_->audio_path));
     state_->player->setPlaybackRate(state_->rate);
+    state_->reloading = was_reloading;
 
     // SasayakiPlayer.loadAudiobookMetadata resets first, reads metadata and
     // then chapters, and clears the loading flag in the same task.

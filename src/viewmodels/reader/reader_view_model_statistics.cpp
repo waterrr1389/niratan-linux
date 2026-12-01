@@ -11,6 +11,14 @@
 
 namespace niratan::viewmodels {
 
+namespace {
+
+double clamp_progress(double progress) {
+    return std::min(std::max(progress, 0.0), 1.0);
+}
+
+}  // namespace
+
 int ReaderViewModel::statistics_today_characters() const {
     return state_->statistics_today_characters;
 }
@@ -60,10 +68,42 @@ void ReaderViewModel::tickTracking() {
     }
 }
 
+// NativeReaderView.updateProgress and onSaveBookmark with persistBookmark:
+// the reported position becomes the bookmark and the reading position. Swift
+// guards only a synced-bookmark restore here, and the page posts progress only
+// after its own restore completes, so a pending chapter load does not drop a
+// report.
+void ReaderViewModel::updateChapterProgress(double progress) {
+    if (!state_->session || !std::isfinite(progress)) {
+        return;
+    }
+    const double clamped = clamp_progress(progress);
+    if (std::abs(clamped - state_->chapter_progress) < 1e-6) {
+        return;
+    }
+    state_->chapter_progress = clamped;
+    if (state_->tracker) {
+        // The tracker works on the book's global character offset, as
+        // statisticsCharacterPosition does. Restores bypass this path.
+        state_->tracker->update_position(
+            state_->session->character_offset(state_->chapter_index, clamped), now_milliseconds());
+    }
+    emit progressChanged();
+    persist_bookmark();
+    refresh_statistics();
+}
+
 void ReaderViewModel::setReaderActive(bool active) {
+    // NativeReaderView.reconcileStatisticsFocus: flushStats when the context
+    // becomes inactive, but only from a session that was tracking and running.
+    const bool was_tracking =
+        state_->tracker && state_->tracker->is_tracking() && !state_->tracker->is_paused();
     state_->reader_active = active;
     if (state_->tracker) {
         state_->tracker->set_context_active(active, now_milliseconds());
+    }
+    if (!active && was_tracking) {
+        save_statistics();
     }
     refresh_statistics();
 }
