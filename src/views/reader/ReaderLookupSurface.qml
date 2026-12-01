@@ -280,6 +280,13 @@ Rectangle {
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.AllButtons
+        // The results scroll themselves; a wheel over the border or the
+        // action bar must not turn the chapter behind the card.
+        onWheel: event => event.accepted = true
+    }
+
+    HoverHandler {
+        blocking: true
     }
 
     // PopupView.actionBar and sasayakiControls(for:includesActionBar:): one

@@ -1813,6 +1813,23 @@ void ReaderPresentationTest::side_panel_contains_wheel_input() {
     wheel(gallery->mapToScene(QPointF(gallery->width() / 2, 20)), -120);
     QTest::qWait(220);
     QCOMPARE(turns.count(), 0);
+
+    // An open lookup card keeps the wheel over its border and action bar;
+    // only the results inside it scroll.
+    QTest::keyClick(window, Qt::Key_Escape);
+    QTRY_VERIFY(!shown(gallery));
+    send(*reader_, QStringLiteral("textSelected"),
+         QJsonObject{{"token", revision(*reader_)},
+                     {"text", kWord},
+                     {"sentence", kWord},
+                     {"rect", QJsonObject{{"x", 100}, {"y", 100}, {"width", 30}, {"height", 30}}},
+                     {"normalizedOffset", 0}});
+    auto* surface = item_named(window->contentItem(), QStringLiteral("readerLookupSurface"));
+    QVERIFY(surface != nullptr);
+    QTRY_VERIFY(surface->isVisible());
+    wheel(surface->mapToScene(QPointF(surface->width() / 2, 3)), -120);
+    QTest::qWait(220);
+    QCOMPARE(turns.count(), 0);
 }
 
 // A click on a tool button keeps the keyboard where it was, so a chapter that
