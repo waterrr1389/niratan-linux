@@ -70,6 +70,7 @@ class VideoNestedLookupTest : public QObject {
     void the_first_popup_page_fits_its_card();
     void floating_bar_padding_does_not_reach_the_video();
     void speed_panel_keeps_input_from_the_video();
+    void compact_bar_padding_reaches_the_video();
 
    private:
     bool open_window(bool action_bar);
@@ -566,6 +567,26 @@ void VideoNestedLookupTest::speed_panel_keeps_input_from_the_video() {
     wheel_at(padding);
     QTest::qWait(200);
     QCOMPARE(volume.size(), 0);
+}
+
+// VideoControlsView.compactBottomScrim does not hit-test: in the compact
+// layout a click between the row's clusters still reaches the stage.
+void VideoNestedLookupTest::compact_bar_padding_reaches_the_video() {
+    QVERIFY(open_window(true));
+    QQuickItem* stage = find_type(window_->contentItem(), QLatin1StringView("PlayerStageInput"));
+    QVERIFY(stage != nullptr);
+    QQuickItem* bar = find_named(window_->contentItem(), QStringLiteral("videoControlBar"));
+    QVERIFY(bar != nullptr);
+    QSignalSpy toggles(stage, SIGNAL(pauseToggleRequested()));
+    stage->setProperty("tapsEnabled", true);
+    bar->setProperty("layoutMode", QStringLiteral("compactBottom"));
+    bar->setProperty("chromeShown", true);
+    QTRY_VERIFY(shown(bar));
+    QVERIFY(bar->property("compactLayout").toBool());
+    const QRectF frame = scene_rect_of(bar);
+    click_scene(QPointF(frame.left() + 2, frame.center().y()));
+    QTRY_COMPARE_WITH_TIMEOUT(toggles.size(), 1,
+                              QGuiApplication::styleHints()->mouseDoubleClickInterval() + 500);
 }
 
 // VideoPlayerScreen leaves with its window, popups included; the port keeps
