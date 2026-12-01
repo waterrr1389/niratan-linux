@@ -519,6 +519,7 @@ class ReaderPresentationTest : public QObject {
     void side_panel_contains_wheel_input_data();
     void side_panel_contains_wheel_input();
     void side_panel_takes_keys_from_the_chapter();
+    void side_panel_covers_the_tool_buttons();
     void stored_padding_reaches_the_reader_document();
     void padding_setters_use_swift_ranges();
     void statistics_panel_keeps_the_tracking_context();
@@ -1822,6 +1823,69 @@ void ReaderPresentationTest::side_panel_takes_keys_from_the_chapter() {
     // Escape still closes the panel from there.
     QTest::keyClick(window, Qt::Key_Escape);
     QTRY_VERIFY(!panel->isVisible());
+}
+
+// NativeReaderSidePanel is an opaque overlay above the bottom controls, so the
+// tool buttons it covers take no hover and no click through it.
+void ReaderPresentationTest::side_panel_covers_the_tool_buttons() {
+    auto* profile = QWebEngineProfile::defaultProfile();
+    niratan::ui::ReaderSchemeHandler handler;
+    handler.set_view_model(reader_);
+    profile->installUrlSchemeHandler(QByteArrayLiteral("reader"), &handler);
+    const auto remove_handler = qScopeGuard([&] { profile->removeUrlSchemeHandler(&handler); });
+
+    object_.reset();
+    window_.reset();
+    page_ = nullptr;
+    QQmlApplicationEngine engine;
+    engine.loadFromModule(QStringLiteral("Niratan"), QStringLiteral("ReaderWindow"));
+    auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().value(0));
+    QVERIFY(window != nullptr);
+    window->resize(800, 550);
+    window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+    QVERIFY(reader_->openBook(folder_));
+    QTRY_VERIFY(!reader_->restoring());
+
+    auto* button = item_named(window->contentItem(), QStringLiteral("readerAppearanceButton"));
+    QVERIFY(shown(button));
+    const QPoint over_button = button->mapToScene(button->boundingRect().center()).toPoint();
+    QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, over_button);
+    auto* panel = item_named(window->contentItem(), QStringLiteral("readerTrailingPanel"));
+    QVERIFY(panel != nullptr);
+    QTRY_VERIFY(panel->opacity() == 1);
+    QVERIFY(panel->contains(panel->mapFromScene(over_button)));
+
+    // The panel opens over the button the pointer just clicked: moving inside
+    // the panel leaves the button, so its tooltip does not stay over the panel.
+    for (int x = over_button.x(); x >= over_button.x() - 60; x -= 4)
+        QTest::mouseMove(window, QPoint(x, over_button.y()));
+    QTRY_VERIFY(!button->property("hovered").toBool());
+
+    // The pointer leaves for the chapter, then comes back across the panel to
+    // the covered button in many small moves, as a real pointer does.
+    for (int x = over_button.x(); x >= 100; x -= 8)
+        QTest::mouseMove(window, QPoint(x, over_button.y()));
+    QTRY_VERIFY(!button->property("hovered").toBool());
+    for (int x = 100; x <= over_button.x(); x += 8)
+        QTest::mouseMove(window, QPoint(x, over_button.y()));
+    QTest::mouseMove(window, over_button);
+    QTest::qWait(50);
+    QVERIFY(!button->property("hovered").toBool());
+
+    // A click there belongs to the panel, whatever it lands on; the covered
+    // button never requests its tool.
+    auto* controls = item_named(window->contentItem(), QStringLiteral("readerBottomControls"));
+    QVERIFY(controls != nullptr);
+    QSignalSpy requests(controls, SIGNAL(toolRequested(QString)));
+    // A blank part of the panel, between its header and its form.
+    const QPoint blank = panel->mapToScene(QPointF(panel->width() / 2, 4)).toPoint();
+    QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, blank);
+    QTest::qWait(100);
+    QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, over_button);
+    QTest::qWait(100);
+    QCOMPARE(requests.count(), 0);
+    QVERIFY(panel->isVisible());
 }
 
 // AppearanceView's Horizontal/Vertical Padding Steppers reach

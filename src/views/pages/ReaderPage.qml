@@ -600,6 +600,7 @@ Item {
     }
 
     ReaderBottomControls {
+        objectName: "readerBottomControls"
         anchors.fill: parent
         visible: !page.focusMode
         player: sasayaki

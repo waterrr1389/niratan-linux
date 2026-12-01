@@ -34,7 +34,7 @@ Item {
     Accessible.onPressAction: button.clicked()
 
     readonly property bool hovered: hoverHandler.hovered
-    readonly property bool pressed: tapHandler.pressed
+    readonly property bool pressed: pressArea.pressed
 
     Keys.onPressed: function (event) {
         if (event.key === Qt.Key_Space || event.key === Qt.Key_Return
@@ -44,13 +44,18 @@ Item {
         }
     }
 
+    // Hover from a handler, which a blocking HoverHandler above (a side
+    // panel) stops and clears. Presses from an item rather than a TapHandler:
+    // a handler's passive grab lets a press that a control above already
+    // handles reach this button too, so a button under a panel fired.
     HoverHandler {
         id: hoverHandler
     }
 
-    TapHandler {
-        id: tapHandler
-        onTapped: button.clicked()
+    MouseArea {
+        id: pressArea
+        anchors.fill: parent
+        onClicked: button.clicked()
     }
 
     // The tints are translucent, so they lie over the opaque fill instead of
