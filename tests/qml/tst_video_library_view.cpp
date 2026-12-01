@@ -378,6 +378,7 @@ class VideoLibraryViewTest : public QObject {
     void clicking_a_row_opens_it();
     void scanning_overlay_keeps_clicks_from_the_library();
     void alerts_keep_clicks_from_the_library();
+    void cover_size_popover_keeps_clicks_from_the_grid();
     void opening_a_vanished_video_shows_the_error_and_emits_nothing();
     void play_from_beginning_clears_progress_and_sets_the_flag();
     void context_menu_marks_watched_and_clears_progress();
@@ -800,6 +801,52 @@ void VideoLibraryViewTest::alerts_keep_clicks_from_the_library() {
     QObject* menu = nullptr;
     QTRY_VERIFY((menu = page->findChild<QObject*>(menu_name)) != nullptr);
     QTRY_VERIFY(menu->property("visible").toBool());
+}
+
+// The cover-size popover hangs below the toolbar over the poster grid: a click
+// on its lower padding stays on it instead of opening the card beneath.
+void VideoLibraryViewTest::cover_size_popover_keeps_clicks_from_the_grid() {
+    niratan::test::TempDataRoot root;
+    QVERIFY(root.isValid());
+    const Fixture fixture = make_fixture(root.path());
+
+    QQuickWindow window;
+    QString error;
+    std::unique_ptr<QObject> object = create_page(window, QSize(960, 640), error);
+    QVERIFY2(object != nullptr, qPrintable(error));
+    auto* page = qobject_cast<QQuickItem*>(object.get());
+    QVERIFY(page != nullptr);
+    click(shown_item_named(page, QStringLiteral("layoutPostersButton")));
+    QTRY_VERIFY(card_with_id(page, fixture.alpha) != nullptr);
+    QQuickItem* cover_size = nullptr;
+    QTRY_VERIFY((cover_size = shown_item_named(page, QStringLiteral("coverSizeButton"))) !=
+                nullptr);
+    click(cover_size);
+    QQuickItem* slider = nullptr;
+    QTRY_VERIFY((slider = shown_item_named(page, QStringLiteral("coverSizeSlider"))) != nullptr);
+    QQuickItem* panel = shown_item_named(page, QStringLiteral("coverSizePanel"));
+    QVERIFY(panel != nullptr);
+    const QRectF frame = panel->mapRectToScene(panel->boundingRect());
+
+    // A point of the popover's lower padding that lies over a card.
+    QPointF point;
+    for (const QString& id : {fixture.alpha, fixture.beta}) {
+        QQuickItem* card = card_with_id(page, id);
+        if (card == nullptr) {
+            continue;
+        }
+        const QRectF overlap = card->mapRectToScene(card->boundingRect()) & frame;
+        if (!overlap.isEmpty() && overlap.bottom() == frame.bottom()) {
+            point = QPointF(overlap.center().x(), frame.bottom() - 3);
+            break;
+        }
+    }
+    QVERIFY2(!point.isNull(), "no card lies under the popover's lower padding");
+    QSignalSpy spy(page, SIGNAL(videoOpened(QUrl, QUrl, bool)));
+    QTest::mouseClick(&window, Qt::LeftButton, Qt::NoModifier, point.toPoint());
+    QTest::qWait(300);
+    QCOMPARE(spy.count(), 0);
+    QVERIFY(panel->isVisible());
 }
 
 // B1, B9: a row whose file disappeared shows the view model's error, emits

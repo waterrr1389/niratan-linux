@@ -156,6 +156,7 @@ Item {
     Rectangle {
         id: coverSizePanel
 
+        objectName: "coverSizePanel"
         parent: toolbar
         visible: false
         width: coverSizeRow.implicitWidth + 2 * Theme.popoverPadding
@@ -168,6 +169,9 @@ Item {
         color: Theme.floatingBackground
         border.width: Theme.hairlineWidth
         border.color: Theme.floatingStroke
+
+        // The popover hangs over the poster grid.
+        InputShield {}
 
         CoverSizeSlider {
             id: coverSizeRow

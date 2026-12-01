@@ -205,6 +205,9 @@ Item {
         VideoLibraryToolbar {
             id: toolbar
 
+            // Above the content header and the grid, which its cover-size
+            // popover hangs over; the scanning overlay stays above it.
+            z: 1
             width: parent.width
             height: page.toolbarHeight
             model: video
