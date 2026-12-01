@@ -68,11 +68,9 @@ Item {
             opacity: Theme.alertScrimOpacity
         }
 
-        // Swallows clicks that would otherwise reach the library behind the
-        // alert; the card below stays interactive.
-        MouseArea {
-            anchors.fill: parent
-        }
+        // Keeps input off the library behind the alert; the card stays
+        // interactive.
+        InputShield {}
 
         AlertCard {
             title: errorDialog.title
@@ -119,11 +117,8 @@ Item {
             opacity: Theme.alertScrimOpacity
         }
 
-        // Swallows clicks that would otherwise reach the library behind the
-        // confirmation.
-        MouseArea {
-            anchors.fill: parent
-        }
+        // Keeps input off the library behind the confirmation.
+        InputShield {}
 
         AlertCard {
             title: deleteCollectionDialog.title

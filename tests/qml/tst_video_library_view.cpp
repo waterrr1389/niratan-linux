@@ -377,6 +377,7 @@ class VideoLibraryViewTest : public QObject {
     void search_sort_layout_and_add_write_the_model();
     void clicking_a_row_opens_it();
     void scanning_overlay_keeps_clicks_from_the_library();
+    void alerts_keep_clicks_from_the_library();
     void opening_a_vanished_video_shows_the_error_and_emits_nothing();
     void play_from_beginning_clears_progress_and_sets_the_flag();
     void context_menu_marks_watched_and_clears_progress();
@@ -759,6 +760,46 @@ void VideoLibraryViewTest::scanning_overlay_keeps_clicks_from_the_library() {
     QTest::mouseClick(&window, Qt::LeftButton, Qt::NoModifier, point);
     QTest::qWait(300);
     QCOMPARE(spy.count(), 0);
+}
+
+// An alert covers the library: a right click on its dim does not open the
+// context menu of the row beneath.
+void VideoLibraryViewTest::alerts_keep_clicks_from_the_library() {
+    niratan::test::TempDataRoot root;
+    QVERIFY(root.isValid());
+    const Fixture fixture = make_fixture(root.path());
+
+    QQuickWindow window;
+    QString error;
+    std::unique_ptr<QObject> object = create_page(window, QSize(960, 640), error);
+    QVERIFY2(object != nullptr, qPrintable(error));
+    auto* page = qobject_cast<QQuickItem*>(object.get());
+    QVERIFY(page != nullptr);
+    click(shown_item_named(page, QStringLiteral("layoutListButton")));
+    QQuickItem* row = nullptr;
+    QTRY_VERIFY((row = row_with_id(page, fixture.alpha)) != nullptr);
+    // The row's left edge lies on the dim, outside the centred alert card.
+    const QPoint point = row->mapToScene(QPointF(8, row->height() / 2)).toPoint();
+    const QString menu_name = QStringLiteral("videoContextMenu");
+
+    for (const QString& name :
+         {QStringLiteral("errorDialog"), QStringLiteral("deleteCollectionDialog")}) {
+        auto* dialog = page->findChild<QQuickItem*>(name);
+        QVERIFY(dialog != nullptr);
+        dialog->setVisible(true);
+        QTest::mouseClick(&window, Qt::RightButton, Qt::NoModifier, point);
+        QTest::qWait(300);
+        QObject* menu = page->findChild<QObject*>(menu_name);
+        QVERIFY2(menu == nullptr || !menu->property("visible").toBool(), qPrintable(name));
+        dialog->setVisible(false);
+    }
+
+    // Without an alert the same right click opens the menu, so the checks
+    // above are real.
+    QTest::mouseClick(&window, Qt::RightButton, Qt::NoModifier, point);
+    QObject* menu = nullptr;
+    QTRY_VERIFY((menu = page->findChild<QObject*>(menu_name)) != nullptr);
+    QTRY_VERIFY(menu->property("visible").toBool());
 }
 
 // B1, B9: a row whose file disappeared shows the view model's error, emits
