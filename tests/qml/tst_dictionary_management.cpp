@@ -233,6 +233,10 @@ class DictionaryManagementTest : public QObject {
         QQuickItem* card = nullptr;
         QTRY_VERIFY((card = item_named(page, QStringLiteral("dictionaryUpdatesCard"))));
         QTRY_VERIFY_WITH_TIMEOUT(card->isVisible(), 1000);
+        // The card turns visible once the library loads, and its column only
+        // places it on its next polish; until then it lies at the top, where
+        // a click on its button lands on another row.
+        QTRY_VERIFY(card->y() > 0);
         QQuickItem* check = item_named(page, QStringLiteral("checkDictionaryUpdates"));
         QVERIFY(check);
         QVERIFY(check->isEnabled());
