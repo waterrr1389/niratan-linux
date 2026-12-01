@@ -66,6 +66,7 @@ class VideoNestedLookupTest : public QObject {
     void closing_a_child_popup_after_the_screenshot_answer_keeps_its_audio_clip();
     void video_popup_chevrons_follow_the_history();
     void closing_a_popup_does_not_reach_the_video();
+    void closing_the_window_closes_its_popups();
 
    private:
     bool open_window(bool action_bar);
@@ -457,6 +458,27 @@ void VideoNestedLookupTest::closing_a_popup_does_not_reach_the_video() {
     QTest::qWait(QGuiApplication::styleHints()->mouseDoubleClickInterval() + 200);
     QCOMPARE(toggles.size(), 0);
     QCOMPARE(play.size(), 0);
+}
+
+// VideoPlayerScreen leaves with its window, popups included; the port keeps
+// the window, so closing it closes the lookup and a reopened window shows none.
+void VideoNestedLookupTest::closing_the_window_closes_its_popups() {
+    QVERIFY(open_window(true));
+    QVERIFY(open_root());
+    QVERIFY(click_popup_word(stack().first(), QStringLiteral("空")));
+    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(2), 10000);
+
+    window_->close();
+    QTRY_VERIFY(!window_->isVisible());
+    QVERIFY(!lookup_->property("hasPopup").toBool());
+
+    const QString video = QDir(root_->path()).filePath(QStringLiteral("Alpha.mkv"));
+    QVERIFY(QMetaObject::invokeMethod(
+        window_, "openVideo", Q_ARG(QVariant, QVariant(QUrl::fromLocalFile(video))),
+        Q_ARG(QVariant, QVariant(QUrl())), Q_ARG(QVariant, QVariant(false))));
+    QVERIFY(QTest::qWaitForWindowExposed(window_));
+    QTest::qWait(200);
+    QCOMPARE(stack().size(), qsizetype(0));
 }
 
 bool VideoNestedLookupTest::configure_anki(AnkiStub& stub, const QStringList& fields,

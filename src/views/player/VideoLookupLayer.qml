@@ -49,6 +49,14 @@ Item {
     required property MpvItem engine
     required property MiningViewModel miningModel
     property url videoFile
+    // VideoPlayerScreen leaves with its window, popups included. The port
+    // keeps the window and clears the clip instead (PlayerPage.unloadVideo),
+    // so the popups close then; one kept while hidden came back with a blank
+    // web view.
+    onVideoFileChanged: {
+        if (lookupLayer.videoFile.toString().length === 0)
+            lookupLayer.closeLookup()
+    }
     property bool paused: false
     property bool shiftPressed: false
     property real bottomInset: 56
