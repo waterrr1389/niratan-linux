@@ -122,6 +122,10 @@ Item {
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             height: parent.height * Theme.videoPosterScrimShare
+            // Overlays draw above the thumbnail's corner mask, so the scrim
+            // rounds its own bottom corners to stay inside the artwork.
+            bottomLeftRadius: artwork.radius
+            bottomRightRadius: artwork.radius
             visible: card.hasPlayback
             gradient: Gradient {
                 GradientStop { position: 0.0; color: "transparent" }
