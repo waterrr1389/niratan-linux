@@ -436,6 +436,18 @@ Rectangle {
         anchors.left: controlsRow.left
         width: Math.max(0, surface.width - Theme.lookupContentInsets)
         height: Math.max(0, surface.height - y - Theme.lookupContentInset)
+                - (results.resyncSize ? 1 : 0)
+        // Chromium drops a resize the view gets while hidden, and the hidden
+        // popup follows every window resize, so the first popup kept a stale
+        // page height past the card. A one pixel step on showing hands the
+        // page the current size.
+        property bool resyncSize: false
+        onVisibleChanged: {
+            if (!visible)
+                return
+            results.resyncSize = true
+            Qt.callLater(() => results.resyncSize = false)
+        }
         backgroundColor: Theme.popupBackground
         property real popupScale: ReaderViewModel.popupScale
         onPopupScaleChanged: runJavaScript("document.documentElement.style.zoom = " + popupScale)
