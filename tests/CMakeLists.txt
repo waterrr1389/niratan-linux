@@ -11,6 +11,8 @@ qt_add_executable(tst_test_environment
 target_link_libraries(tst_test_environment PRIVATE Qt6::Gui Qt6::Test)
 target_compile_options(tst_test_environment PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME test_environment COMMAND tst_test_environment)
+set_tests_properties(test_environment PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
 qt_add_executable(tst_local_audio
     audio/tst_local_audio.cpp
