@@ -1,20 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Nested lookups in the video window, following Features/Video/
-// VideoPlayerScreen.swift (popupView: onTextSelected closes children and
-// presents a child; isVertical and isFullWidth false; popupView's
-// miningContextProvider, one per popup), Features/Video/
-// VideoLookupCoordinator.swift (present, dismiss, closeAll,
-// shouldResumePlayback), Features/Popup/PopupPresentationCoordinator.swift
-// (closeChildren, dismiss), Features/Popup/PopupView.swift (actionBar,
+// Lookups inside the video popup, following the owner decision that departs
+// from Features/Popup/PopupPresentationCoordinator.swift (present): a
+// selection inside the card looks the text up in the same card as one more
+// step of its history, and the card keeps its place. The rest follows
+// Features/Video/VideoPlayerScreen.swift (popupView's miningContextProvider),
+// Features/Video/VideoLookupCoordinator.swift (dismiss, closeAll,
+// shouldResumePlayback), Features/Popup/PopupView.swift (actionBar,
 // historyBackButton, historyForwardButton, mineEntry) and
 // Features/Video/VideoMiningSelectionResolution.swift (resolve: a provider
-// that passes no selection mines the cue's text).
+// that passes no selection mines the cue's text). Each step mines as the child
+// popup it replaces did, through its own MiningViewModel (activeMining).
 //
 // The real VideoWindow gets a subtitle cue; real mouse events click the cue
-// and then a word inside the popup's own document. The popups are the
-// videoLookupSurface items; a child reports child == true. Each popup's action
-// bar holds lookupBackButton, lookupForwardButton and lookupCloseButton.
+// and then a word inside the popup's own document. The card is the
+// videoLookupSurface item; its action bar holds lookupBackButton,
+// lookupForwardButton and lookupCloseButton.
 
 #include "models/profiles/reader_settings.h"
 #include "services/anki/anki_config.h"
@@ -56,14 +57,14 @@ class VideoNestedLookupTest : public QObject {
     Q_OBJECT
 
    private slots:
-    void a_word_in_a_video_popup_opens_a_child();
-    void a_child_closes_without_resuming_playback();
-    void a_tap_inside_a_video_popup_closes_its_children();
-    void a_child_mine_uses_the_cue_sentence();
-    void a_child_mine_with_a_screenshot_adds_the_card();
-    void closing_a_child_popup_keeps_its_pending_mine();
-    void closing_a_child_popup_before_its_screenshot_request_keeps_the_mine();
-    void closing_a_child_popup_after_the_screenshot_answer_keeps_its_audio_clip();
+    void a_word_in_a_video_popup_looks_it_up_in_place();
+    void closing_after_nested_steps_resumes_only_the_root_pause();
+    void a_tap_on_no_word_keeps_the_step();
+    void each_step_mines_the_cue_sentence();
+    void a_nested_mine_with_a_screenshot_adds_the_card();
+    void closing_the_card_keeps_a_nested_pending_mine();
+    void closing_the_card_before_a_nested_screenshot_request_keeps_the_mine();
+    void closing_the_card_after_a_nested_screenshot_answer_keeps_its_audio_clip();
     void video_popup_chevrons_follow_the_history();
     void closing_a_popup_does_not_reach_the_video();
     void closing_the_window_closes_its_popups();
@@ -84,6 +85,8 @@ class VideoNestedLookupTest : public QObject {
                         const QList<QPair<QString, QString>>& mappings);
     void click_scene(QPointF point);
     bool open_root();
+    QString shown_expression(QQuickItem* surface);
+    MiningViewModel* open_nested_step(QQuickItem** card);
 
     std::unique_ptr<niratan::test::TempDataRoot> root_;
     std::unique_ptr<QQmlApplicationEngine> engine_;
@@ -120,10 +123,11 @@ QObject* popup_model_of(QQuickItem* surface) {
     return surface->property("popupModel").value<QObject*>();
 }
 
-// A video popup's own MiningViewModel; the root surface and every child carry
-// one, as VideoPlayerScreen.popupView keeps one provider per popup.
+// The MiningViewModel of the step the card shows: the card's own at the root
+// step, the step's own at a nested one, as each child popup had one
+// (VideoPlayerScreen.popupView keeps one provider per popup).
 QObject* mining_of(QQuickItem* surface) {
-    return surface->property("miningModel").value<QObject*>();
+    return surface->property("activeMining").value<QObject*>();
 }
 
 QRectF scene_rect_of(QQuickItem* item) {
@@ -337,48 +341,75 @@ bool VideoNestedLookupTest::open_root() {
     return QTest::qWaitFor([&] { return stack().size() == 1; }, 10000);
 }
 
-// B1, B2, B3, B10: a selection inside a video popup opens a child over it,
-// anchored at the selected word, and the video lookup keeps its popup.
-void VideoNestedLookupTest::a_word_in_a_video_popup_opens_a_child() {
-    QVERIFY(open_window(true));
-    QVERIFY2(open_root(), "the subtitle click did not open the popup");
-    QQuickItem* root = stack().first();
-    QVERIFY(!root->property("child").toBool());
-    const QString root_html = popup_model_of(root)->property("html").toString();
-
-    QRectF word;
-    QVERIFY2(click_popup_word(root, QStringLiteral("空"), &word),
-             "the popup document never showed the glossary word");
-    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(2), 10000);
-    QQuickItem* child = stack().at(1);
-    QVERIFY(child->property("child").toBool());
-    QVERIFY(root->isVisible());
-    QCOMPARE(popup_model_of(root)->property("html").toString(), root_html);
-    QCOMPARE(popup_model_of(child)->property("matchedText").toString(), QStringLiteral("空"));
-    QVERIFY(lookup_->property("hasPopup").toBool());
-
-    const QRectF anchor = child->property("selectionAnchor").toRectF();
-    QVERIFY2(qAbs(anchor.x() - word.x()) < 3 && qAbs(anchor.y() - word.y()) < 3 &&
-                 anchor.width() > 0 && anchor.height() > 0,
-             qPrintable(QStringLiteral("anchor %1,%2 for word %3,%4")
-                            .arg(anchor.x())
-                            .arg(anchor.y())
-                            .arg(word.x())
-                            .arg(word.y())));
-    const QRectF frame = scene_rect_of(child);
-    QVERIFY(frame.left() >= 0 && frame.top() >= 0 && frame.right() <= window_->width() &&
-            frame.bottom() <= window_->height());
-
-    // Another word of the parent closes the child first: one child at a time.
-    QVERIFY(click_popup_word(root, QStringLiteral("座"), nullptr));
-    QTRY_COMPARE_WITH_TIMEOUT(popup_model_of(stack().last())->property("matchedText").toString(),
-                              QStringLiteral("座"), 10000);
-    QCOMPARE(stack().size(), qsizetype(2));
+// The expression of the first entry the card's document shows now.
+QString VideoNestedLookupTest::shown_expression(QQuickItem* surface) {
+    return page_value(surface,
+                      QStringLiteral("String(window.lookupEntries?.[0]?.expression ?? '')"));
 }
 
-// B4, B10: VideoLookupCoordinator.dismiss and closeAll: closing a child never
-// resumes playback; closing the whole stack resumes once.
-void VideoNestedLookupTest::a_child_closes_without_resuming_playback() {
+// A selection inside the video card looks the word up in the same card: one
+// card, new content, one back step; the card keeps its anchor and frame. A
+// selection at a middle step drops the forward steps, and one without entries
+// changes nothing.
+void VideoNestedLookupTest::a_word_in_a_video_popup_looks_it_up_in_place() {
+    QVERIFY(open_window(true));
+    QVERIFY2(open_root(), "the subtitle click did not open the popup");
+    QQuickItem* card = stack().first();
+    QObject* model = popup_model_of(card);
+    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(card), QStringLiteral("星"), 10000);
+    const QRectF frame = scene_rect_of(card);
+    const QRectF anchor = card->property("selectionAnchor").toRectF();
+    QObject* root_mining = mining_of(card);
+    QVERIFY(root_mining != nullptr);
+
+    QVERIFY2(click_popup_word(card, QStringLiteral("空")),
+             "the popup document never showed the glossary word");
+    QTRY_COMPARE_WITH_TIMEOUT(model->property("backCount").toInt(), 1, 10000);
+    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(card), QStringLiteral("空"), 10000);
+    QCOMPARE(stack().size(), qsizetype(1));
+    QCOMPARE(model->property("forwardCount").toInt(), 0);
+    QCOMPARE(scene_rect_of(card), frame);
+    QCOMPARE(card->property("selectionAnchor").toRectF(), anchor);
+    QVERIFY(lookup_->property("hasPopup").toBool());
+    QVERIFY(mining_of(card) != nullptr && mining_of(card) != root_mining);
+
+    // Back to the root step, then another word there: the forward step goes.
+    click_scene(scene_rect_of(find_named(card, QStringLiteral("lookupBackButton"))).center());
+    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(card), QStringLiteral("星"), 10000);
+    QCOMPARE(model->property("forwardCount").toInt(), 1);
+    QCOMPARE(mining_of(card), root_mining);
+    QVERIFY(click_popup_word(card, QStringLiteral("座")));
+    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(card), QStringLiteral("座"), 10000);
+    QCOMPARE(model->property("backCount").toInt(), 1);
+    QCOMPARE(model->property("forwardCount").toInt(), 0);
+    QCOMPARE(stack().size(), qsizetype(1));
+
+    // "seat" has no Japanese to look up: nothing changes.
+    QVERIFY(click_popup_word(card, QStringLiteral("seat")));
+    QTest::qWait(300);
+    QCOMPARE(shown_expression(card), QStringLiteral("座"));
+    QCOMPARE(model->property("backCount").toInt(), 1);
+    QCOMPARE(stack().size(), qsizetype(1));
+}
+
+// Opens the root card and selects 空 in it; returns the nested step's own
+// mining model, or null when the step did not open.
+MiningViewModel* VideoNestedLookupTest::open_nested_step(QQuickItem** card) {
+    if (!open_root()) {
+        return nullptr;
+    }
+    *card = stack().first();
+    if (!click_popup_word(*card, QStringLiteral("空")) ||
+        !QTest::qWaitFor([&] { return shown_expression(*card) == QStringLiteral("空"); }, 10000)) {
+        return nullptr;
+    }
+    return qobject_cast<MiningViewModel*>(mining_of(*card));
+}
+
+// B4, B10: VideoLookupCoordinator.dismiss and closeAll: moving through the
+// steps never touches playback; closing the card resumes the pause the root
+// lookup recorded, once.
+void VideoNestedLookupTest::closing_after_nested_steps_resumes_only_the_root_pause() {
     QVERIFY(open_window(true));
     QSignalSpy pause(lookup_, SIGNAL(pauseRequested()));
     QSignalSpy play(lookup_, SIGNAL(playRequested()));
@@ -387,39 +418,25 @@ void VideoNestedLookupTest::a_child_closes_without_resuming_playback() {
     QVERIFY(QMetaObject::invokeMethod(lookup_, "setPlaying", Q_ARG(bool, true)));
     QVERIFY(open_root());
     QCOMPARE(pause.size(), 1);
-    QQuickItem* root = stack().first();
+    QQuickItem* card = stack().first();
 
-    QVERIFY(click_popup_word(root, QStringLiteral("空")));
-    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(2), 10000);
-    QCOMPARE(pause.size(), 1);
-    QCOMPARE(page_value(root, QStringLiteral("window.hoshiSelection.selection !== null")),
-             QStringLiteral("true"));
-
-    QQuickItem* child_close = find_named(stack().at(1), QStringLiteral("lookupCloseButton"));
-    QVERIFY(shown(child_close));
-    click_scene(scene_rect_of(child_close).center());
-    QTRY_COMPARE(stack().size(), qsizetype(1));
-    QTRY_COMPARE_WITH_TIMEOUT(
-        page_value(root, QStringLiteral("window.hoshiSelection.selection === null")),
-        QStringLiteral("true"), 5000);
+    QVERIFY(click_popup_word(card, QStringLiteral("空")));
+    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(card), QStringLiteral("空"), 10000);
+    click_scene(scene_rect_of(find_named(card, QStringLiteral("lookupBackButton"))).center());
+    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(card), QStringLiteral("星"), 10000);
+    click_scene(scene_rect_of(find_named(card, QStringLiteral("lookupForwardButton"))).center());
+    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(card), QStringLiteral("空"), 10000);
     QTest::qWait(200);
+    QCOMPARE(pause.size(), 1);
     QCOMPARE(play.size(), 0);
-    QVERIFY(lookup_->property("hasPopup").toBool());
+    QCOMPARE(stack().size(), qsizetype(1));
 
-    QVERIFY(click_popup_word(root, QStringLiteral("空")));
-    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(2), 10000);
-    // The reopened child covers the root's Close, so it closes first.
-    QQuickItem* reopened_close = find_named(stack().at(1), QStringLiteral("lookupCloseButton"));
-    QVERIFY(shown(reopened_close));
-    click_scene(scene_rect_of(reopened_close).center());
-    QTRY_COMPARE(stack().size(), qsizetype(1));
-    QCOMPARE(play.size(), 0);
-    QQuickItem* root_close = find_named(root, QStringLiteral("lookupCloseButton"));
-    QVERIFY(shown(root_close));
-    click_scene(scene_rect_of(root_close).center());
+    click_scene(scene_rect_of(find_named(card, QStringLiteral("lookupCloseButton"))).center());
     QTRY_COMPARE(stack().size(), qsizetype(0));
     QTRY_COMPARE(play.size(), 1);
     QVERIFY(!lookup_->property("hasPopup").toBool());
+    QCOMPARE(popup_model_of(card)->property("backCount").toInt(), 0);
+    QCOMPARE(popup_model_of(card)->property("forwardCount").toInt(), 0);
 }
 
 // A click on the popup's Close belongs to the popup: the video stage under
@@ -618,7 +635,9 @@ void VideoNestedLookupTest::closing_the_window_closes_its_popups() {
     QVERIFY(open_window(true));
     QVERIFY(open_root());
     QVERIFY(click_popup_word(stack().first(), QStringLiteral("空")));
-    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(2), 10000);
+    QTRY_COMPARE_WITH_TIMEOUT(popup_model_of(stack().first())->property("backCount").toInt(), 1,
+                              10000);
+    QCOMPARE(stack().size(), qsizetype(1));
 
     window_->close();
     QTRY_VERIFY(!window_->isVisible());
@@ -645,40 +664,44 @@ bool VideoNestedLookupTest::configure_anki(AnkiStub& stub, const QStringList& fi
     store.settings().transport->url = stub.url();
     store.settings().selected_deck = "Mining";
     store.settings().selected_note_type = "Lapis";
+    // A step may be mined again after Back or Forward; the duplicate gate
+    // would stop that card before it reaches the stub.
+    store.settings().allow_dupes = true;
     for (const auto& [field, value] : mappings) {
         store.settings().field_mappings[field.toStdString()] = value.toStdString();
     }
     return store.save().ok;
 }
 
-// B3: VideoPlayerScreen's popup onTapOutside, handleTapInsidePopup: a tap
-// inside a popup that hits no word closes that popup's children, keeps the
-// popup and never resumes playback.
-void VideoNestedLookupTest::a_tap_inside_a_video_popup_closes_its_children() {
+// B3: VideoPlayerScreen's popup onTapOutside: a tap inside the card that hits
+// no word keeps the card and the step it shows, and never resumes playback.
+void VideoNestedLookupTest::a_tap_on_no_word_keeps_the_step() {
     QVERIFY(open_window(true));
     QSignalSpy play(lookup_, SIGNAL(playRequested()));
     QVERIFY(QMetaObject::invokeMethod(lookup_, "setLookupSettings", Q_ARG(bool, true),
                                       Q_ARG(int, 300)));
     QVERIFY(QMetaObject::invokeMethod(lookup_, "setPlaying", Q_ARG(bool, true)));
     QVERIFY(open_root());
-    QQuickItem* root = stack().first();
-    QVERIFY(click_popup_word(root, QStringLiteral("空")));
-    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(2), 10000);
+    QQuickItem* card = stack().first();
+    QVERIFY(click_popup_word(card, QStringLiteral("空")));
+    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(card), QStringLiteral("空"), 10000);
 
     // The entry heading is no lookup target.
-    QVERIFY(click_popup_word(root, QStringLiteral("星"), nullptr, false));
-    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(1), 10000);
-    QVERIFY(root->isVisible());
+    QVERIFY(click_popup_word(card, QStringLiteral("空"), nullptr, false));
+    QTest::qWait(300);
+    QCOMPARE(stack().size(), qsizetype(1));
+    QCOMPARE(shown_expression(card), QStringLiteral("空"));
+    QCOMPARE(popup_model_of(card)->property("backCount").toInt(), 1);
     QVERIFY(lookup_->property("hasPopup").toBool());
-    QTest::qWait(200);
     QCOMPARE(play.size(), 0);
 }
 
 // B4: VideoPlayerScreen.popupView's miningContextProvider ignores the popup's
 // own sentence (`_`), and VideoMiningSelectionResolution.resolve falls back to
-// the cue text, so a child mine mines the active cue rather than the popup
-// selection.
-void VideoNestedLookupTest::a_child_mine_uses_the_cue_sentence() {
+// the cue text, so a mine at a nested step mines the active cue rather than
+// the selection, as the child popup did; back at the root step the root's
+// mine carries the same cue fields for its own entry.
+void VideoNestedLookupTest::each_step_mines_the_cue_sentence() {
     QVERIFY(open_window(true));
     AnkiStub anki;
     QVERIFY(configure_anki(anki, {"Expression", "Sentence", "Sub", "Start", "End"},
@@ -688,42 +711,64 @@ void VideoNestedLookupTest::a_child_mine_uses_the_cue_sentence() {
                             {"Start", "{video-cue-start}"},
                             {"End", "{video-cue-end}"}}));
     QVERIFY(open_root());
-    QQuickItem* root = stack().first();
-    QVERIFY(click_popup_word(root, QStringLiteral("空")));
-    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(2), 10000);
-    QQuickItem* child = stack().at(1);
-    QTRY_COMPARE_WITH_TIMEOUT(page_value(child, QStringLiteral("typeof window.mineEntryAtIndex")),
+    QQuickItem* card = stack().first();
+    QVERIFY(click_popup_word(card, QStringLiteral("空")));
+    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(card), QStringLiteral("空"), 10000);
+    QTRY_COMPARE_WITH_TIMEOUT(page_value(card, QStringLiteral("typeof window.mineEntryAtIndex")),
                               QStringLiteral("function"), 10000);
 
-    anki.requests.clear();
-    page_value(child, QStringLiteral("(mineEntryAtIndex(0), 'sent')"));
-    QTRY_VERIFY_WITH_TIMEOUT(anki.actions().contains(QStringLiteral("addNote")), 10000);
-    const QJsonObject fields =
-        anki.params(QStringLiteral("addNote")).value("note").toObject().value("fields").toObject();
+    const auto mine = [&] {
+        anki.requests.clear();
+        page_value(card, QStringLiteral("(mineEntryAtIndex(0), 'sent')"));
+        if (!QTest::qWaitFor([&] { return anki.actions().contains(QStringLiteral("addNote")); },
+                             10000)) {
+            return QJsonObject();
+        }
+        return anki.params(QStringLiteral("addNote"))
+            .value("note")
+            .toObject()
+            .value("fields")
+            .toObject();
+    };
+    QJsonObject fields = mine();
     QCOMPARE(fields.value("Expression").toString(), QStringLiteral("空"));
     QCOMPARE(fields.value("Sentence").toString(), QStringLiteral("星を見る"));
     QCOMPARE(fields.value("Sub").toString(), QStringLiteral("星を見る"));
     QCOMPARE(fields.value("Start").toString(), QStringLiteral("0:00:00.000"));
     QCOMPARE(fields.value("End").toString(), QStringLiteral("0:00:10.000"));
+
+    // The root step mines its own subtitle selection, which bolds the looked
+    // up word as any root mine does (tst_flow_video_mining).
+    click_scene(scene_rect_of(find_named(card, QStringLiteral("lookupBackButton"))).center());
+    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(card), QStringLiteral("星"), 10000);
+    fields = mine();
+    QCOMPARE(fields.value("Expression").toString(), QStringLiteral("星"));
+    QCOMPARE(fields.value("Sentence").toString(), QStringLiteral("<b>星</b>を見る"));
+    QCOMPARE(fields.value("Sub").toString(), QStringLiteral("星を見る"));
+    QCOMPARE(fields.value("Start").toString(), QStringLiteral("0:00:00.000"));
+    QCOMPARE(fields.value("End").toString(), QStringLiteral("0:00:10.000"));
+
+    click_scene(scene_rect_of(find_named(card, QStringLiteral("lookupForwardButton"))).center());
+    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(card), QStringLiteral("空"), 10000);
+    fields = mine();
+    QCOMPARE(fields.value("Expression").toString(), QStringLiteral("空"));
+    QCOMPARE(fields.value("Sentence").toString(), QStringLiteral("星を見る"));
 }
 
 // B2: VideoPlayerScreen.popupView's miningContextProvider answers its own
 // popup, and VideoMiningCoordinator.context takes a fresh capture per call: a
-// child's screenshot request reaches the engine and the popup's own answer
-// completes the card.
-void VideoNestedLookupTest::a_child_mine_with_a_screenshot_adds_the_card() {
+// nested step's screenshot request reaches the engine and the step's own
+// answer completes the card.
+void VideoNestedLookupTest::a_nested_mine_with_a_screenshot_adds_the_card() {
     QVERIFY(open_window(true));
     AnkiStub anki;
     QVERIFY(configure_anki(anki, {"Expression", "Picture"},
                            {{"Expression", "{expression}"}, {"Picture", "{video-screenshot}"}}));
     anki.responses["getMediaDirPath"] = {{"result", root_->path() + "/media"}};
     QVERIFY(QDir().mkpath(root_->path() + "/media"));
-    QVERIFY(open_root());
-    QVERIFY(click_popup_word(stack().first(), QStringLiteral("空")));
-    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(2), 10000);
-    QQuickItem* child = stack().at(1);
-    auto* mining = qobject_cast<MiningViewModel*>(mining_of(child));
-    QVERIFY(mining != nullptr);
+    QQuickItem* card = nullptr;
+    auto* mining = open_nested_step(&card);
+    QVERIFY2(mining != nullptr, "the nested step did not open");
     QQuickItem* mpv = find_type(window_->contentItem(), QLatin1StringView("MpvItem"));
     QVERIFY(mpv != nullptr);
 
@@ -740,11 +785,11 @@ void VideoNestedLookupTest::a_child_mine_with_a_screenshot_adds_the_card() {
                                                        Q_ARG(bool, true));
                          });
                      });
-    QTRY_COMPARE_WITH_TIMEOUT(page_value(child, QStringLiteral("typeof window.mineEntryAtIndex")),
+    QTRY_COMPARE_WITH_TIMEOUT(page_value(card, QStringLiteral("typeof window.mineEntryAtIndex")),
                               QStringLiteral("function"), 10000);
 
     anki.requests.clear();
-    page_value(child, QStringLiteral("(mineEntryAtIndex(0), 'sent')"));
+    page_value(card, QStringLiteral("(mineEntryAtIndex(0), 'sent')"));
     QTRY_VERIFY_WITH_TIMEOUT(anki.actions().contains(QStringLiteral("addNote")), 10000);
     const QJsonObject fields =
         anki.params(QStringLiteral("addNote")).value("note").toObject().value("fields").toObject();
@@ -754,21 +799,18 @@ void VideoNestedLookupTest::a_child_mine_with_a_screenshot_adds_the_card() {
              qPrintable(fields.value("Picture").toString()));
 }
 
-// B3: PopupView.mineEntry's task owns its capture, so closing the popup while
-// the screenshot is pending does not drop the attempt.
-void VideoNestedLookupTest::closing_a_child_popup_keeps_its_pending_mine() {
+// B3: PopupView.mineEntry's task owns its capture, so closing the card while a
+// nested step's screenshot is pending does not drop the attempt.
+void VideoNestedLookupTest::closing_the_card_keeps_a_nested_pending_mine() {
     QVERIFY(open_window(true));
     AnkiStub anki;
     QVERIFY(configure_anki(anki, {"Expression", "Picture"},
                            {{"Expression", "{expression}"}, {"Picture", "{video-screenshot}"}}));
     anki.responses["getMediaDirPath"] = {{"result", root_->path() + "/media"}};
     QVERIFY(QDir().mkpath(root_->path() + "/media"));
-    QVERIFY(open_root());
-    QVERIFY(click_popup_word(stack().first(), QStringLiteral("空")));
-    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(2), 10000);
-    QQuickItem* child = stack().at(1);
-    auto* mining = qobject_cast<MiningViewModel*>(mining_of(child));
-    QVERIFY(mining != nullptr);
+    QQuickItem* card = nullptr;
+    auto* mining = open_nested_step(&card);
+    QVERIFY2(mining != nullptr, "the nested step did not open");
     QQuickItem* mpv = find_type(window_->contentItem(), QLatin1StringView("MpvItem"));
     QVERIFY(mpv != nullptr);
 
@@ -782,17 +824,17 @@ void VideoNestedLookupTest::closing_a_child_popup_keeps_its_pending_mine() {
                          }
                          file.close();
                      });
-    QTRY_COMPARE_WITH_TIMEOUT(page_value(child, QStringLiteral("typeof window.mineEntryAtIndex")),
+    QTRY_COMPARE_WITH_TIMEOUT(page_value(card, QStringLiteral("typeof window.mineEntryAtIndex")),
                               QStringLiteral("function"), 10000);
 
     anki.requests.clear();
-    page_value(child, QStringLiteral("(mineEntryAtIndex(0), 'sent')"));
+    page_value(card, QStringLiteral("(mineEntryAtIndex(0), 'sent')"));
     QTRY_VERIFY_WITH_TIMEOUT(!requested->isEmpty(), 10000);
 
-    QQuickItem* close = find_named(child, QStringLiteral("lookupCloseButton"));
+    QQuickItem* close = find_named(card, QStringLiteral("lookupCloseButton"));
     QVERIFY(shown(close));
     click_scene(scene_rect_of(close).center());
-    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(1), 5000);
+    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(0), 5000);
 
     QVERIFY(QMetaObject::invokeMethod(
         mpv, "screenshotSaved", Q_ARG(QUrl, QUrl::fromLocalFile(*requested)), Q_ARG(bool, true)));
@@ -803,21 +845,18 @@ void VideoNestedLookupTest::closing_a_child_popup_keeps_its_pending_mine() {
 }
 
 // B3: PopupView.mineEntry's task owns the capture from the command to its
-// reply, so a child that closes while the media directory is still unanswered
-// keeps mining.
-void VideoNestedLookupTest::closing_a_child_popup_before_its_screenshot_request_keeps_the_mine() {
+// reply, so a card that closes while a nested step's media directory is still
+// unanswered keeps mining.
+void VideoNestedLookupTest::closing_the_card_before_a_nested_screenshot_request_keeps_the_mine() {
     QVERIFY(open_window(true));
     AnkiStub anki;
     QVERIFY(configure_anki(anki, {"Expression", "Picture"},
                            {{"Expression", "{expression}"}, {"Picture", "{video-screenshot}"}}));
     anki.responses["getMediaDirPath"] = {{"result", root_->path() + "/media"}};
     QVERIFY(QDir().mkpath(root_->path() + "/media"));
-    QVERIFY(open_root());
-    QVERIFY(click_popup_word(stack().first(), QStringLiteral("空")));
-    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(2), 10000);
-    QQuickItem* child = stack().at(1);
-    auto* mining = qobject_cast<MiningViewModel*>(mining_of(child));
-    QVERIFY(mining != nullptr);
+    QQuickItem* card = nullptr;
+    auto* mining = open_nested_step(&card);
+    QVERIFY2(mining != nullptr, "the nested step did not open");
     QQuickItem* mpv = find_type(window_->contentItem(), QLatin1StringView("MpvItem"));
     QVERIFY(mpv != nullptr);
 
@@ -834,18 +873,18 @@ void VideoNestedLookupTest::closing_a_child_popup_before_its_screenshot_request_
                                                        Q_ARG(bool, true));
                          });
                      });
-    QTRY_COMPARE_WITH_TIMEOUT(page_value(child, QStringLiteral("typeof window.mineEntryAtIndex")),
+    QTRY_COMPARE_WITH_TIMEOUT(page_value(card, QStringLiteral("typeof window.mineEntryAtIndex")),
                               QStringLiteral("function"), 10000);
 
     anki.deferred_action = QStringLiteral("getMediaDirPath");
     anki.requests.clear();
-    page_value(child, QStringLiteral("(mineEntryAtIndex(0), 'sent')"));
+    page_value(card, QStringLiteral("(mineEntryAtIndex(0), 'sent')"));
     QTRY_VERIFY_WITH_TIMEOUT(anki.deferred_socket != nullptr, 5000);
 
-    QQuickItem* close = find_named(child, QStringLiteral("lookupCloseButton"));
+    QQuickItem* close = find_named(card, QStringLiteral("lookupCloseButton"));
     QVERIFY(shown(close));
     click_scene(scene_rect_of(close).center());
-    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(1), 5000);
+    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(0), 5000);
 
     anki.release_response();
     QTRY_VERIFY_WITH_TIMEOUT(anki.actions().contains(QStringLiteral("addNote")), 10000);
@@ -854,10 +893,10 @@ void VideoNestedLookupTest::closing_a_child_popup_before_its_screenshot_request_
     QCOMPARE(fields.value("Expression").toString(), QStringLiteral("空"));
 }
 
-// B3: the same task keeps a child alive after the screenshot answer while its
-// clip is still exported; only replyReady ends it.
+// B3: the same task keeps a nested step's model alive after the screenshot
+// answer while its clip is still exported; only replyReady ends it.
 void VideoNestedLookupTest::
-    closing_a_child_popup_after_the_screenshot_answer_keeps_its_audio_clip() {
+    closing_the_card_after_a_nested_screenshot_answer_keeps_its_audio_clip() {
     QVERIFY(open_window(true));
     AnkiStub anki;
     QVERIFY(configure_anki(anki, {"Expression", "Picture", "Clip"},
@@ -873,12 +912,9 @@ void VideoNestedLookupTest::
     script.close();
     QVERIFY(QFile::setPermissions(ffmpeg, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
 
-    QVERIFY(open_root());
-    QVERIFY(click_popup_word(stack().first(), QStringLiteral("空")));
-    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(2), 10000);
-    QQuickItem* child = stack().at(1);
-    auto* mining = qobject_cast<MiningViewModel*>(mining_of(child));
-    QVERIFY(mining != nullptr);
+    QQuickItem* card = nullptr;
+    auto* mining = open_nested_step(&card);
+    QVERIFY2(mining != nullptr, "the nested step did not open");
     mining->set_ffmpeg_path(ffmpeg);
     QQuickItem* mpv = find_type(window_->contentItem(), QLatin1StringView("MpvItem"));
     QVERIFY(mpv != nullptr);
@@ -893,17 +929,17 @@ void VideoNestedLookupTest::
                          }
                          file.close();
                      });
-    QTRY_COMPARE_WITH_TIMEOUT(page_value(child, QStringLiteral("typeof window.mineEntryAtIndex")),
+    QTRY_COMPARE_WITH_TIMEOUT(page_value(card, QStringLiteral("typeof window.mineEntryAtIndex")),
                               QStringLiteral("function"), 10000);
 
     anki.requests.clear();
-    page_value(child, QStringLiteral("(mineEntryAtIndex(0), 'sent')"));
+    page_value(card, QStringLiteral("(mineEntryAtIndex(0), 'sent')"));
     QTRY_VERIFY_WITH_TIMEOUT(!requested->isEmpty(), 10000);
 
-    QQuickItem* close = find_named(child, QStringLiteral("lookupCloseButton"));
+    QQuickItem* close = find_named(card, QStringLiteral("lookupCloseButton"));
     QVERIFY(shown(close));
     click_scene(scene_rect_of(close).center());
-    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(1), 5000);
+    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(0), 5000);
 
     QVERIFY(QMetaObject::invokeMethod(
         mpv, "screenshotSaved", Q_ARG(QUrl, QUrl::fromLocalFile(*requested)), Q_ARG(bool, true)));

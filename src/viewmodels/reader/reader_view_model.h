@@ -95,8 +95,8 @@
 // book's cover reference. The reader's existing gallery server also serves the
 // cover on Swift's fixed port 18765. If that port is unavailable, the gallery
 // uses an ephemeral port and coverUrl is empty, but the local attachment path
-// remains. No cover means both cover values are empty. Nested popup selections
-// have their own context. The cover bytes are installed on the server when
+// remains. No cover means both cover values are empty. A selection inside the
+// lookup popup has its own context. The cover bytes are installed on the server when
 // coverUrl is read, where Swift installs them while building the card; the
 // URL is the same either way. Rect fields must be JSON numbers: a boolean,
 // which Swift's cgFloatValue reads as 0 or 1, is rejected, as no reader

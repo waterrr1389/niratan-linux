@@ -127,6 +127,8 @@ class DictionaryPopupModelTest : public QObject {
     void dictionary_file_edits_render_the_open_popup();
     void inline_lookup_requests_answer_from_the_current_entries();
     void history_counts_mirror_the_script_stacks();
+    void a_selection_is_a_history_step_carrying_its_value();
+    void steps_leaving_the_history_are_released_once();
 
    private:
     std::unique_ptr<TempDataRoot> root_;
@@ -516,8 +518,8 @@ void DictionaryPopupModelTest::inline_lookup_requests_answer_from_the_current_en
     QCOMPARE(selected.value(QStringLiteral("entryCount")).toInt(), 1);
     QCOMPARE(selected.value(QStringLiteral("matchedCharacterCount")).toInt(), 6);
 
-    // A selection inside the popup's own document never replaces it; the
-    // hosting surface opens a child popup instead (PopupPresentationCoordinator).
+    // A selection inside the popup's own document is a history step of its
+    // own (lookupSelection), never a plain replacement of the document.
     QVERIFY(model.metaObject()->indexOfMethod("textSelected(QString)") < 0);
     const QString document = model.html();
     QVERIFY(document.contains(QStringLiteral("decide")));
@@ -614,6 +616,171 @@ void DictionaryPopupModelTest::history_counts_mirror_the_script_stacks() {
     model.clear();
     QCOMPARE(model.back_count(), 0);
     QCOMPARE(model.forward_count(), 0);
+}
+
+namespace {
+
+// lookupSelection and step are reached by name, so this file builds against a
+// model without them and fails at run time instead.
+int select_in_place(DictionaryPopupModel& model, const QString& text, const QVariant& step) {
+    int count = -1;
+    if (!QMetaObject::invokeMethod(&model, "lookupSelection", Q_RETURN_ARG(int, count),
+                                   Q_ARG(QString, text), Q_ARG(QVariant, step))) {
+        return -1;
+    }
+    return count;
+}
+
+QVariant step_of(const DictionaryPopupModel& model) {
+    return model.property("step");
+}
+
+QStringList released_names(const QSignalSpy& spy) {
+    QStringList names;
+    for (const QList<QVariant>& arguments : spy) {
+        for (const QVariant& step : arguments.at(0).toList()) {
+            names.append(step.toString());
+        }
+    }
+    names.sort();
+    return names;
+}
+
+}  // namespace
+
+// Owner decision, departing from PopupPresentationCoordinator.present: a
+// selection inside the card looks the text up in the same card as one more
+// step of the history popup.js keeps (redirect, backStack, forwardStack). The
+// step carries the host's data for it, the root step has none, and a
+// selection without entries changes nothing.
+void DictionaryPopupModelTest::a_selection_is_a_history_step_carrying_its_value() {
+    ProfileRepository profiles{niratan::storage::data_root()};
+    QVERIFY(!profiles.set_active_profile("default-ja").has_value());
+    const auto directory = profiles.profile_directory("default-ja");
+    QVERIFY(directory.has_value());
+    QVERIFY(write_text(*directory / "dictionary_config.json", probe_config()));
+    QVERIFY(write_profile_settings(*directory, "Expand All"));
+
+    DictionaryPopupModel model;
+    QVERIFY2(model.metaObject()->indexOfSignal("stepChanged()") >= 0, "the model has no step");
+    QSignalSpy step_changes(&model, SIGNAL(stepChanged()));
+    QSignalSpy history(&model, &DictionaryPopupModel::historyChanged);
+    model.lookup(QStringLiteral("decide"));
+    QVERIFY(model.has_results());
+    const QString document = model.html();
+    QVERIFY(!step_of(model).isValid());
+
+    // No entries: no step, the entries and the document stay.
+    history.clear();
+    step_changes.clear();
+    QCOMPARE(select_in_place(model, QStringLiteral("zzzz"), QStringLiteral("a")), 0);
+    QCOMPARE(model.back_count(), 0);
+    QCOMPARE(model.forward_count(), 0);
+    QVERIFY(!step_of(model).isValid());
+    QCOMPARE(history.size(), 0);
+    QCOMPARE(step_changes.size(), 0);
+    QCOMPARE(model.getEntries(0, 1).size(), 1);
+
+    // Entries: one back step carrying the selection's data; the document the
+    // surface loaded stays, the script renders the entries in place.
+    QCOMPARE(select_in_place(model, QStringLiteral("decide"), QStringLiteral("a")), 1);
+    QCOMPARE(model.back_count(), 1);
+    QCOMPARE(model.forward_count(), 0);
+    QCOMPARE(step_of(model), QVariant(QStringLiteral("a")));
+    QVERIFY(history.size() >= 1);
+    QCOMPARE(step_changes.size(), 1);
+    QCOMPARE(model.html(), document);
+    QCOMPARE(model.getEntries(0, 1).first().toMap().value(QStringLiteral("expression")).toString(),
+             QStringLiteral("decide"));
+
+    // A link redirect stays inside the step it was followed from.
+    QCOMPARE(model.lookupRedirect(QStringLiteral("decide")), 1);
+    QCOMPARE(model.back_count(), 2);
+    QCOMPARE(step_of(model), QVariant(QStringLiteral("a")));
+
+    // Back and forward carry each step's data along.
+    model.navigateBack();
+    QCOMPARE(step_of(model), QVariant(QStringLiteral("a")));
+    model.navigateBack();
+    QVERIFY(!step_of(model).isValid());
+    QCOMPARE(model.back_count(), 0);
+    QCOMPARE(model.forward_count(), 2);
+    model.navigateForward();
+    QCOMPARE(step_of(model), QVariant(QStringLiteral("a")));
+    QCOMPARE(model.back_count(), 1);
+    QCOMPARE(model.forward_count(), 1);
+
+    // A selection at a middle step drops the forward steps.
+    QCOMPARE(select_in_place(model, QStringLiteral("decide"), QStringLiteral("b")), 1);
+    QCOMPARE(model.back_count(), 2);
+    QCOMPARE(model.forward_count(), 0);
+    QCOMPARE(step_of(model), QVariant(QStringLiteral("b")));
+    model.navigateBack();
+    QCOMPARE(step_of(model), QVariant(QStringLiteral("a")));
+    model.navigateBack();
+    QVERIFY(!step_of(model).isValid());
+
+    // A new root lookup and clear return to the root step.
+    model.navigateForward();
+    model.lookup(QStringLiteral("decide"));
+    QVERIFY(!step_of(model).isValid());
+    QCOMPARE(select_in_place(model, QStringLiteral("decide"), QStringLiteral("c")), 1);
+    model.clear();
+    QVERIFY(!step_of(model).isValid());
+    QCOMPARE(model.back_count(), 0);
+}
+
+// A step's data is released once, when no step of the history holds it any
+// more: forward steps a selection or redirect drops, and every step on a new
+// root lookup or clear. The root step has no data to release.
+void DictionaryPopupModelTest::steps_leaving_the_history_are_released_once() {
+    ProfileRepository profiles{niratan::storage::data_root()};
+    QVERIFY(!profiles.set_active_profile("default-ja").has_value());
+    const auto directory = profiles.profile_directory("default-ja");
+    QVERIFY(directory.has_value());
+    QVERIFY(write_text(*directory / "dictionary_config.json", probe_config()));
+    QVERIFY(write_profile_settings(*directory, "Expand All"));
+
+    DictionaryPopupModel model;
+    QVERIFY2(model.metaObject()->indexOfSignal("stepsReleased(QVariantList)") >= 0,
+             "the model releases no steps");
+    QSignalSpy released(&model, SIGNAL(stepsReleased(QVariantList)));
+    model.lookup(QStringLiteral("decide"));
+    QCOMPARE(select_in_place(model, QStringLiteral("decide"), QStringLiteral("a")), 1);
+    QCOMPARE(select_in_place(model, QStringLiteral("decide"), QStringLiteral("b")), 1);
+    QCOMPARE(model.lookupRedirect(QStringLiteral("decide")), 1);
+    QCOMPARE(released.size(), 0);
+
+    // Back twice: b's redirect step and b itself are forward; a selection drops
+    // both, which hold the same data, so b is released once.
+    model.navigateBack();
+    model.navigateBack();
+    QCOMPARE(step_of(model), QVariant(QStringLiteral("a")));
+    QCOMPARE(select_in_place(model, QStringLiteral("decide"), QStringLiteral("c")), 1);
+    QCOMPARE(released_names(released), QStringList{QStringLiteral("b")});
+
+    // Back to a, then a redirect from a: c is dropped; a is still held.
+    released.clear();
+    model.navigateBack();
+    QCOMPARE(model.lookupRedirect(QStringLiteral("decide")), 1);
+    QCOMPARE(released_names(released), QStringList{QStringLiteral("c")});
+
+    // A new root lookup releases every remaining step's data once.
+    released.clear();
+    model.lookup(QStringLiteral("decide"));
+    QCOMPARE(released_names(released), QStringList{QStringLiteral("a")});
+
+    released.clear();
+    QCOMPARE(select_in_place(model, QStringLiteral("decide"), QStringLiteral("d")), 1);
+    model.navigateBack();
+    model.clear();
+    QCOMPARE(released_names(released), QStringList{QStringLiteral("d")});
+
+    // Nothing to release: no signal.
+    released.clear();
+    model.lookup(QStringLiteral("decide"));
+    model.clear();
+    QCOMPARE(released.size(), 0);
 }
 
 QTEST_MAIN(DictionaryPopupModelTest)

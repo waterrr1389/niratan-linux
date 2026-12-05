@@ -21,14 +21,17 @@
 // empty, so the gesture does nothing there either.
 //
 // prepareMining runs before each mine so the page sets the video mining
-// context on the mining view model first.
+// context on the mining view model of the step shown (activeMining) first.
 //
-// Nested popups follow VideoPlayerScreen.popupView and PopupWebView.
-// Coordinator.didReceive: a selection inside the document emits
-// childLookupRequested with the text, its sentence and the rectangle mapped
-// to the layer; the layer owns the stack. The action bar carries the history
-// chevrons before Close and appears for history as well (PopupView.actionBar);
-// a tap inside the document that hits no word emits tapped.
+// A selection inside the document (PopupWebView.Coordinator.didReceive) is
+// looked up in this same card as one more history step
+// (DictionaryPopupModel.lookupSelection); the card keeps its place. This is an
+// owner decision that departs from PopupPresentationCoordinator.present,
+// which opens a child popup on top. Each nested step mines as that child does,
+// with its own MiningViewModel the layer creates for the selection's sentence
+// (stepMining) and disposes of when the step leaves the history
+// (releaseMining). The action bar carries the history chevrons before Close
+// and appears for history as well (PopupView.actionBar).
 
 pragma ComponentBehavior: Bound
 
@@ -49,17 +52,20 @@ Rectangle {
 
     required property DictionaryPopupModel popupModel
     required property MiningViewModel miningModel
-    // A child popup of the video lookup stack.
-    property bool child: false
     property rect selectionAnchor
     // Floating control bar 56; compact bottom bar 28.
     property real bottomInset: 56
     // Called before the popup's mine command reaches mineEntry.
     property var prepareMining: null
+    // Creates the MiningViewModel of a nested step for the selection's
+    // sentence; releaseMining disposes of one whose step left the history.
+    property var stepMining: null
+    property var releaseMining: null
+    readonly property bool atRoot: lookupSteps.atRoot
+    // The mining model of the step shown now.
+    readonly property MiningViewModel activeMining: lookupSteps.activeMining
 
     signal dismissRequested()
-    signal childLookupRequested(string text, string sentence, rect anchor)
-    signal tapped()
     // A mining command of this popup ran, so the toast follows it.
     signal commandIssued()
     // The popup sent a mine command; its capture owns the model until
@@ -105,9 +111,8 @@ Rectangle {
         results.clearDocument()
     }
 
-    // The document forgets its selection when a child closes.
-    function clearDocumentSelection(): void {
-        results.runJavaScript("window.hoshiSelection?.clearSelection()")
+    function showAnkiNoteButton(entryIndex: int, noteId: string): void {
+        results.runJavaScript("window.hoshiShowAnkiNoteButton?.(" + entryIndex + ", '" + noteId + "');")
     }
 
     function showResults(html: string): void {
@@ -127,8 +132,22 @@ Rectangle {
             dictionaryBridge.replyReady(requestId, payload)
         }
         function onAnkiNoteButtonRequested(entryIndex, noteId) {
-            results.runJavaScript("window.hoshiShowAnkiNoteButton?.(" + entryIndex + ", '" + noteId + "');")
+            if (surface.atRoot)
+                surface.showAnkiNoteButton(entryIndex, noteId)
         }
+    }
+
+    LookupSteps {
+        id: lookupSteps
+
+        popupModel: surface.popupModel
+        rootMining: surface.miningModel
+        stepMining: surface.stepMining
+        releaseMining: surface.releaseMining
+        runJavaScript: script => results.runJavaScript(script)
+        onReplyReady: (requestId, payload) => dictionaryBridge.replyReady(requestId, payload)
+        onAnkiNoteButtonRequested: (entryIndex, noteId) =>
+            surface.showAnkiNoteButton(entryIndex, noteId)
     }
 
     QtObject {
@@ -151,23 +170,23 @@ Rectangle {
             if (surface.prepareMining)
                 surface.prepareMining()
             surface.commandIssued()
-            surface.miningModel.mineEntry(requestId, content)
+            surface.activeMining.mineEntry(requestId, content)
         }
 
         function duplicateCheck(requestId: int, word: var): void {
             results.lastMiningRequest = Math.max(results.lastMiningRequest, requestId)
             surface.commandIssued()
-            surface.miningModel.duplicateCheck(requestId, word)
+            surface.activeMining.duplicateCheck(requestId, word)
         }
 
         function openAnkiNote(noteIds: var): void {
             surface.commandIssued()
-            surface.miningModel.openAnkiNote(noteIds)
+            surface.activeMining.openAnkiNote(noteIds)
         }
 
         function miningFeedback(result: var): void {
             surface.commandIssued()
-            surface.miningModel.miningFeedback(result)
+            surface.activeMining.miningFeedback(result)
         }
 
         // PopupWebView.Coordinator's inline lookup handlers.
@@ -185,15 +204,9 @@ Rectangle {
                                         surface.popupModel.queryTextSelected(String(data.text)))
         }
 
+        // PopupWebView.Coordinator.didReceive: looked up in this card.
         function textSelected(data: var): void {
-            const rect = data.rect
-            const origin = results.mapToItem(surface.parent, rect.x, rect.y)
-            surface.childLookupRequested(String(data.text), String(data.sentence),
-                                         Qt.rect(origin.x, origin.y, rect.width, rect.height))
-        }
-
-        function popupTapped(): void {
-            surface.tapped()
+            lookupSteps.select(String(data.text), String(data.sentence))
         }
     }
 

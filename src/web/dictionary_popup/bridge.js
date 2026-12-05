@@ -4,6 +4,7 @@
 // request/reply handlers settle the page's promises; feedback and selection
 // are one-way. The inline lookup handlers (getEntries, lookupRedirect,
 // queryTextSelected) work the same way the mining handlers do.
+// hoshiShowSelectionStep relies on popup.js's global redirect.
 
 (() => {
     if (!window.renderPopup || !window.qt?.webChannelTransport) return;
@@ -75,6 +76,14 @@
                 messageHandlers.tapOutside.postMessage(null);
             }
         });
+        // A selection inside the card that the host looked up in place (an
+        // owner decision; Swift opens a child popup): the highlight goes
+        // first, so Back restores the earlier step without it, and the
+        // entries render as one more history step, as a link redirect does.
+        window.hoshiShowSelectionStep = count => {
+            window.hoshiSelection?.clearSelection();
+            redirect(count);
+        };
         if (window.hoshiMiningOptions) Object.assign(window, window.hoshiMiningOptions);
         window.hoshiUseInlineActionButtons = true;
         window.renderPopup();

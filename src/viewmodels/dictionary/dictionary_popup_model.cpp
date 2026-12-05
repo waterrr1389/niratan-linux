@@ -9,6 +9,7 @@
 #include <QMediaPlayer>
 #include <QUrl>
 
+#include <algorithm>
 #include <cmath>
 #include <memory>
 #include <optional>
@@ -66,8 +67,11 @@ struct DictionaryPopupModel::State {
     // The entry maps the popup script fetches with getEntries.
     QJsonArray entries;
     int search_text_size = 26;
-    int back_count = 0;
-    int forward_count = 0;
+    // The value of every back and forward step of the script's history, in
+    // stack order, and of the step shown now; the root step's is invalid.
+    std::vector<QVariant> back_steps;
+    std::vector<QVariant> forward_steps;
+    QVariant step;
     bool page = false;
     // Created on the first word audio: a QAudioOutput brings up the
     // multimedia backend, whose hardware decoder probe would otherwise delay
@@ -87,14 +91,8 @@ int matched_character_count(const std::string& matched) {
     return static_cast<int>(QString::fromStdString(matched).toUcs4().size());
 }
 
-// Stores the history counts and reports whether they changed.
-template <typename State> bool apply_history(State& state, int back, int forward) {
-    if (state.back_count == back && state.forward_count == forward) {
-        return false;
-    }
-    state.back_count = back;
-    state.forward_count = forward;
-    return true;
+bool holds(const std::vector<QVariant>& steps, const QVariant& value) {
+    return std::find(steps.cbegin(), steps.cend(), value) != steps.cend();
 }
 
 // Rebuilds the profile query when its configuration changed and runs the
@@ -284,9 +282,22 @@ int DictionaryPopupModel::lookupRedirect(const QString& query) {
         return 0;
     }
     state_->entries = lookup_entries_json(outcome.entries);
-    if (apply_history(*state_, state_->back_count + 1, 0)) {
-        emit historyChanged();
+    push_step(state_->step);
+    return static_cast<int>(state_->entries.size());
+}
+
+int DictionaryPopupModel::lookupSelection(const QString& text, const QVariant& step) {
+    const QString query = text.trimmed();
+    if (query.isEmpty()) {
+        return 0;
     }
+    state_->settings_watch.reload();
+    const LookupOutcome outcome = perform_lookup(*state_, query);
+    if (!outcome.ok || outcome.entries.empty()) {
+        return 0;
+    }
+    state_->entries = lookup_entries_json(outcome.entries);
+    push_step(step);
     return static_cast<int>(state_->entries.size());
 }
 
@@ -322,39 +333,94 @@ QVariantList DictionaryPopupModel::getEntries(int start, int count) {
 }
 
 int DictionaryPopupModel::back_count() const {
-    return state_->back_count;
+    return static_cast<int>(state_->back_steps.size());
 }
 
 int DictionaryPopupModel::forward_count() const {
-    return state_->forward_count;
+    return static_cast<int>(state_->forward_steps.size());
 }
 
 bool DictionaryPopupModel::can_go_back() const {
-    return state_->back_count > 0;
+    return !state_->back_steps.empty();
 }
 
 bool DictionaryPopupModel::can_go_forward() const {
-    return state_->forward_count > 0;
+    return !state_->forward_steps.empty();
+}
+
+QVariant DictionaryPopupModel::step() const {
+    return state_->step;
 }
 
 void DictionaryPopupModel::navigateBack() {
-    if (state_->back_count <= 0) {
+    if (state_->back_steps.empty()) {
         return;
     }
-    if (apply_history(*state_, state_->back_count - 1, state_->forward_count + 1)) {
-        emit historyChanged();
-    }
+    state_->forward_steps.push_back(state_->step);
+    QVariant previous = std::move(state_->back_steps.back());
+    state_->back_steps.pop_back();
+    move_to(std::move(previous));
     emit navigationRequested(false);
 }
 
 void DictionaryPopupModel::navigateForward() {
-    if (state_->forward_count <= 0) {
+    if (state_->forward_steps.empty()) {
         return;
     }
-    if (apply_history(*state_, state_->back_count + 1, state_->forward_count - 1)) {
+    state_->back_steps.push_back(state_->step);
+    QVariant next = std::move(state_->forward_steps.back());
+    state_->forward_steps.pop_back();
+    move_to(std::move(next));
+    emit navigationRequested(true);
+}
+
+void DictionaryPopupModel::move_to(QVariant step) {
+    const bool changed = state_->step != step;
+    state_->step = std::move(step);
+    emit historyChanged();
+    if (changed) {
+        emit stepChanged();
+    }
+}
+
+void DictionaryPopupModel::push_step(QVariant step) {
+    const QVariantList dropped(state_->forward_steps.begin(), state_->forward_steps.end());
+    state_->forward_steps.clear();
+    state_->back_steps.push_back(state_->step);
+    move_to(std::move(step));
+    release_steps(dropped);
+}
+
+void DictionaryPopupModel::reset_history() {
+    const bool counted = !state_->back_steps.empty() || !state_->forward_steps.empty();
+    QVariantList dropped(state_->back_steps.begin(), state_->back_steps.end());
+    dropped.append(QVariantList(state_->forward_steps.begin(), state_->forward_steps.end()));
+    dropped.append(state_->step);
+    state_->back_steps.clear();
+    state_->forward_steps.clear();
+    const bool changed = state_->step.isValid();
+    state_->step = QVariant();
+    if (counted) {
         emit historyChanged();
     }
-    emit navigationRequested(true);
+    if (changed) {
+        emit stepChanged();
+    }
+    release_steps(dropped);
+}
+
+void DictionaryPopupModel::release_steps(const QVariantList& dropped) {
+    QVariantList released;
+    for (const QVariant& value : dropped) {
+        if (!value.isValid() || value == state_->step || holds(state_->back_steps, value) ||
+            holds(state_->forward_steps, value) || released.contains(value)) {
+            continue;
+        }
+        released.append(value);
+    }
+    if (!released.isEmpty()) {
+        emit stepsReleased(released);
+    }
 }
 
 bool DictionaryPopupModel::has_results() const {
@@ -408,9 +474,7 @@ void DictionaryPopupModel::lookup(const QString& text) {
 }
 
 void DictionaryPopupModel::run_lookup() {
-    if (apply_history(*state_, 0, 0)) {
-        emit historyChanged();
-    }
+    reset_history();
     set_audio_error({});
     const LookupOutcome outcome = perform_lookup(*state_, state_->last_query);
     if (!outcome.ok) {
@@ -504,9 +568,7 @@ void DictionaryPopupModel::clear() {
 }
 
 void DictionaryPopupModel::clear_results() {
-    if (apply_history(*state_, 0, 0)) {
-        emit historyChanged();
-    }
+    reset_history();
     set_audio_error({});
     state_->entries = {};
     state_->html.clear();

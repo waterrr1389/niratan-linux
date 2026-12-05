@@ -8,15 +8,21 @@
 // NativeMac/NativeReaderView.swift (handleSelection's cue and auto-pause,
 // closePopup(resumePausedPlayback:)).
 //
-// Nested popups follow PopupPresentationCoordinator and PopupWebView.
-// Coordinator.didReceive: a selection inside the popup's document emits
-// childLookupRequested with the selected text, its sentence and the rectangle
-// mapped to the surface's parent; the host page owns the stack, creates the
-// child and closes the popup's earlier children first. The action bar holds
-// back and forward chevrons before Close (PopupView.actionBar), enabled by the
-// popup model's history counts, and a tap inside the document that hits no
-// word emits tapped (PopupView.onTapOutside). A child has no Sasayaki cue and
-// never pauses or resumes playback.
+// A selection inside the popup's document (PopupWebView.Coordinator.
+// didReceive) is looked up in this same card as one more history step
+// (DictionaryPopupModel.lookupSelection); the card keeps its place, size and
+// controls. This is an owner decision that departs from
+// PopupPresentationCoordinator.present, which opens a child popup on top.
+// Each nested step mines as that child does: with its own MiningViewModel,
+// which the host creates for the selection's sentence (stepMining), and
+// without a Sasayaki cue, and only the root lookup pauses or resumes
+// playback. The Sasayaki controls of the root lookup's cue stay at every
+// step under the root's rule (a cue and audio), so the bar keeps its shape
+// while navigating; this is an owner decision beyond Swift, whose child popup
+// has no cue and no controls. activeMining is the model of the step shown
+// now. The action bar holds back and forward
+// chevrons before Close (PopupView.actionBar), enabled by the popup model's
+// history counts.
 //
 // Deliberate Linux differences: the card is the solid PLAN.md surface in both
 // popupDisableTransparency states (the setting keeps its stored value but the
@@ -49,25 +55,29 @@ Rectangle {
     required property MiningViewModel miningModel
     // Absent on the dictionary page, which has no audiobook.
     property SasayakiViewModel player: null
-    // A child popup: no cue, no pause, laid out without the root's flags.
-    property bool child: false
-    // PopupView shows the bar for history; NativeDictionaryPopupView does not.
-    property bool historyShowsActionBar: true
+    // Creates the MiningViewModel of a nested step for the selection's
+    // sentence; releaseMining disposes of one whose step left the history.
+    property var stepMining: null
+    property var releaseMining: null
     property rect selectionAnchor
     // The cue captured at selection time and the pause this lookup recorded
     // (NativeReaderPopup.sasayakiCue and NativeReaderModel.wasPaused).
     property var popupCue: ({})
     property bool wasPaused: false
+    readonly property bool atRoot: lookupSteps.atRoot
+    // The mining model of the step shown now.
+    readonly property MiningViewModel activeMining: lookupSteps.activeMining
+    // The root lookup's cue, which the controls play at every step.
     readonly property bool hasPopupCue: visible && popupCue.id !== undefined
-    // PopupView.popupContent's showsActionBar.
+    // PopupView.popupContent's showsActionBar, on the dictionary page too: an
+    // owner decision departing from NativeDictionaryPopupView, whose bar
+    // follows popupActionBar alone, so nested steps can always be navigated.
     readonly property bool showsActionBar: ReaderViewModel.popupActionBar
-        || (historyShowsActionBar && (popupModel.canGoBack || popupModel.canGoForward))
+        || popupModel.canGoBack || popupModel.canGoForward
     readonly property bool showsSasayakiControls: hasPopupCue && player !== null && player.hasAudio
     readonly property bool showsControls: showsActionBar || showsSasayakiControls
     readonly property bool cuePlaying: player !== null && (player.playing || wasPaused)
     signal dismissRequested(bool resumePausedPlayback)
-    signal childLookupRequested(string text, string sentence, rect anchor)
-    signal tapped()
     // A mining command of this popup ran, so the page toast follows it.
     signal commandIssued()
 
@@ -89,7 +99,7 @@ Rectangle {
 
     function showResults(html: string): void {
         // NativeReaderView.handleSelection pauses only once results exist.
-        if (!child && player !== null && player.playing)
+        if (player !== null && player.playing)
             wasPaused = player.pauseForLookup()
         results.showDocument(html)
     }
@@ -117,9 +127,8 @@ Rectangle {
         results.clearDocument()
     }
 
-    // PopupWebView: the document forgets its selection when a child closes.
-    function clearDocumentSelection(): void {
-        results.runJavaScript("window.hoshiSelection?.clearSelection()")
+    function showAnkiNoteButton(entryIndex: int, noteId: string): void {
+        results.runJavaScript("window.hoshiShowAnkiNoteButton?.(" + entryIndex + ", '" + noteId + "');")
     }
 
     // The header control clears the remembered pause before toggling.
@@ -167,7 +176,8 @@ Rectangle {
             dictionaryBridge.replyReady(requestId, payload)
         }
         function onAnkiNoteButtonRequested(entryIndex, noteId) {
-            results.runJavaScript("window.hoshiShowAnkiNoteButton?.(" + entryIndex + ", '" + noteId + "');")
+            if (surface.atRoot)
+                surface.showAnkiNoteButton(entryIndex, noteId)
         }
         function onSasayakiAudioRequested(cueId, sentence, format, bitrate) {
             surface.player.requestCueAudio(cueId, sentence, format, bitrate)
@@ -189,6 +199,19 @@ Rectangle {
         }
     }
 
+    LookupSteps {
+        id: lookupSteps
+
+        popupModel: surface.popupModel
+        rootMining: surface.miningModel
+        stepMining: surface.stepMining
+        releaseMining: surface.releaseMining
+        runJavaScript: script => results.runJavaScript(script)
+        onReplyReady: (requestId, payload) => dictionaryBridge.replyReady(requestId, payload)
+        onAnkiNoteButtonRequested: (entryIndex, noteId) =>
+            surface.showAnkiNoteButton(entryIndex, noteId)
+    }
+
     QtObject {
         id: dictionaryBridge
         objectName: "dictionaryBridge"
@@ -206,26 +229,28 @@ Rectangle {
         function mineEntry(requestId: int, content: var): void {
             results.lastMiningRequest = Math.max(results.lastMiningRequest, requestId)
             // PopupView.mineEntry: the selection's cue goes with the mine, and
-            // an empty id means this lookup has no cue audio.
-            surface.miningModel.setSasayakiCue(surface.popupCue.id !== undefined ? surface.popupCue.id : "")
+            // an empty id means this step has no cue audio.
+            const mining = surface.activeMining
+            mining.setSasayakiCue(surface.atRoot && surface.popupCue.id !== undefined
+                                  ? surface.popupCue.id : "")
             surface.commandIssued()
-            surface.miningModel.mineEntry(requestId, content)
+            mining.mineEntry(requestId, content)
         }
 
         function duplicateCheck(requestId: int, word: var): void {
             results.lastMiningRequest = Math.max(results.lastMiningRequest, requestId)
             surface.commandIssued()
-            surface.miningModel.duplicateCheck(requestId, word)
+            surface.activeMining.duplicateCheck(requestId, word)
         }
 
         function openAnkiNote(noteIds: var): void {
             surface.commandIssued()
-            surface.miningModel.openAnkiNote(noteIds)
+            surface.activeMining.openAnkiNote(noteIds)
         }
 
         function miningFeedback(result: var): void {
             surface.commandIssued()
-            surface.miningModel.miningFeedback(result)
+            surface.activeMining.miningFeedback(result)
         }
 
         // PopupWebView.Coordinator's inline lookup handlers.
@@ -243,17 +268,9 @@ Rectangle {
                                         surface.popupModel.queryTextSelected(String(data.text)))
         }
 
-        // PopupWebView.Coordinator.didReceive: the rectangle is in this
-        // document; the child is anchored at it in the host's coordinates.
+        // PopupWebView.Coordinator.didReceive: looked up in this card.
         function textSelected(data: var): void {
-            const rect = data.rect
-            const origin = results.mapToItem(surface.parent, rect.x, rect.y)
-            surface.childLookupRequested(String(data.text), String(data.sentence),
-                                         Qt.rect(origin.x, origin.y, rect.width, rect.height))
-        }
-
-        function popupTapped(): void {
-            surface.tapped()
+            lookupSteps.select(String(data.text), String(data.sentence))
         }
     }
 

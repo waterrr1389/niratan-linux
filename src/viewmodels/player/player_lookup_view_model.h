@@ -9,8 +9,8 @@
 // Features/Video/Subtitles/SubtitleOverlayView.swift.
 //
 // The view model keeps the root lookup popup; every subtitle click replaces
-// it (replacingExisting: true). The video layer owns the child popups of a
-// selection inside a popup. A lookup candidate comes from
+// it (replacingExisting: true). A selection inside the popup is a history
+// step of the same popup, which the video layer drives. A lookup candidate comes from
 // services/dictionary/text_selection with the active profile's language and
 // scan length, and the root popup is the DictionaryPopupModel the page shows.
 //

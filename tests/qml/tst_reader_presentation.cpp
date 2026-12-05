@@ -57,8 +57,10 @@
 #include "views/dictionary/audio_scheme_handler.h"
 #include "views/reader/reader_scheme_handler.h"
 #include "models/profiles/reader_settings.h"
+#include "services/anki/anki_config.h"
 #include "services/books/book_storage.h"
 #include "services/dictionary/dictionary_store.h"
+#include "services/profiles/profile_repository.h"
 #include "services/settings/settings_store.h"
 #include "services/storage/app_paths.h"
 #include "viewmodels/reader/reader_view_model.h"
@@ -104,10 +106,12 @@
 #include <utility>
 #include <vector>
 
+#include "anki_stub.h"
 #include "data_root.h"
 #include "epub_fixture.h"
 #include "yomitan_fixture.h"
 
+using niratan::test::AnkiStub;
 using niratan::viewmodels::ReaderViewModel;
 using niratan::viewmodels::SasayakiViewModel;
 
@@ -535,14 +539,14 @@ class ReaderPresentationTest : public QObject {
     void backward_wheel_restores_last_page_data();
     void backward_wheel_restores_last_page();
     void history_link_wiring();
-    void a_word_in_a_popup_opens_a_child_on_top();
-    void selecting_in_a_popup_closes_its_children_first();
-    void closing_a_child_reveals_the_parent();
-    void a_child_ignores_the_root_layout_flags();
+    void a_word_in_a_popup_looks_it_up_in_place();
+    void a_selection_at_a_middle_step_drops_the_forward_steps();
+    void back_and_forward_restore_each_step();
+    void a_nested_step_keeps_the_card_layout();
     void chevrons_follow_the_popup_history();
     void chevrons_stay_whole_beside_the_sasayaki_controls();
-    void a_child_closes_without_resuming_sasayaki();
-    void outside_taps_close_children_then_the_stack();
+    void a_nested_step_keeps_the_root_cue_controls();
+    void a_tap_on_no_word_keeps_the_step_and_outside_closes_the_card();
 
    private:
     bool apply_settings(const niratan::profiles::ReaderProfileSettings& settings);
@@ -561,6 +565,7 @@ class ReaderPresentationTest : public QObject {
                          QRectF* rect);
     bool click_popup_word(QQuickItem* surface, const QString& text, QRectF* rect = nullptr);
     void make_popup_history(QQuickItem* surface);
+    QString shown_expression(QQuickItem* surface);
     void load_matched_audio(SasayakiViewModel*& player);
     QObject* find_object(const char* name) const;
     QVariant run_reader_javascript(QQuickItem* web, const QString& script);
@@ -2748,8 +2753,8 @@ QVariant ReaderPresentationTest::popup_js(QQuickItem* web, const QString& script
     return run_reader_javascript(web, script);
 }
 
-// The visible lookup surfaces in stacking order, root first. Every popup of
-// the stack is a readerLookupSurface; a child reports child == true.
+// The visible lookup cards. There is at most one per root lookup (an owner
+// decision): a selection inside it is looked up in place.
 QList<QQuickItem*> ReaderPresentationTest::popup_stack() const {
     QList<QQuickItem*> stack;
     for (QQuickItem* surface : items_named(page_, QStringLiteral("readerLookupSurface"))) {
@@ -2858,123 +2863,130 @@ QRectF scene_rect_of(QQuickItem* item) {
 
 }  // namespace
 
-// B1, B2: PopupWebView.Coordinator.didReceive textSelected and
-// NativeReaderView.handleSelection: a selection inside the popup opens a child
-// on top, anchored at the selected text, while the parent keeps its document.
-void ReaderPresentationTest::a_word_in_a_popup_opens_a_child_on_top() {
+// The expression of the first entry the card's document shows now.
+QString ReaderPresentationTest::shown_expression(QQuickItem* surface) {
+    QQuickItem* web = popup_web(surface);
+    return web == nullptr
+        ? QString()
+        : popup_js(web, QStringLiteral("String(window.lookupEntries?.[0]?.expression ?? '')"))
+              .toString();
+}
+
+// Owner decision, departing from PopupPresentationCoordinator.present: a
+// selection inside the card (PopupWebView.Coordinator.didReceive textSelected)
+// looks the text up in the same card, which keeps its place, size and
+// controls, and records one back step.
+void ReaderPresentationTest::a_word_in_a_popup_looks_it_up_in_place() {
     auto settings = base_settings();
     settings.popup_action_bar = true;
     QVERIFY(apply_settings(settings));
     open_lookup();
     QTRY_COMPARE(popup_stack().size(), qsizetype(1));
-    QQuickItem* root = popup_stack().first();
-    QVERIFY(!root->property("child").toBool());
-    const QString root_html = popup_model_of(root)->property("html").toString();
-    QVERIFY(!root_html.isEmpty());
+    QQuickItem* card = popup_stack().first();
+    QObject* model = popup_model_of(card);
+    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(card), kWord, 10000);
+    const QRectF frame = scene_rect_of(card);
+    const QRectF anchor = card->property("selectionAnchor").toRectF();
+    const QString document = model->property("html").toString();
 
-    QRectF word;
-    QVERIFY2(click_popup_word(root, QStringLiteral("生徒"), &word),
+    QVERIFY2(click_popup_word(card, QStringLiteral("生徒")),
              "the popup document never showed the glossary word");
-    QTRY_COMPARE_WITH_TIMEOUT(popup_stack().size(), qsizetype(2), 10000);
-    QQuickItem* child = popup_stack().at(1);
-    QVERIFY(child->property("child").toBool());
-    QVERIFY(root->isVisible());
-    QCOMPARE(popup_model_of(root)->property("html").toString(), root_html);
-    QCOMPARE(popup_model_of(child)->property("matchedText").toString(), QStringLiteral("生徒"));
-    QVERIFY(popup_model_of(child) != popup_model_of(root));
-
-    // The child is anchored at the selected text mapped to page coordinates.
-    const QRectF anchor = child->property("selectionAnchor").toRectF();
-    QVERIFY2(qAbs(anchor.x() - word.x()) < 3 && qAbs(anchor.y() - word.y()) < 3 &&
-                 anchor.width() > 0 && anchor.height() > 0,
-             qPrintable(QStringLiteral("anchor %1,%2 %3x%4 for word %5,%6")
-                            .arg(anchor.x())
-                            .arg(anchor.y())
-                            .arg(anchor.width())
-                            .arg(anchor.height())
-                            .arg(word.x())
-                            .arg(word.y())));
-    const QRectF frame = scene_rect_of(child);
-    QVERIFY(frame.left() >= 0 && frame.top() >= 0 && frame.right() <= page_->width() &&
-            frame.bottom() <= page_->height());
-    QVERIFY(child->z() >= root->z());
-    // The child has its own action bar with its own Close.
-    QVERIFY(shown(item_named(child, QStringLiteral("lookupCloseButton"))));
+    QTRY_COMPARE_WITH_TIMEOUT(model->property("backCount").toInt(), 1, 10000);
+    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(card), QStringLiteral("生徒"), 10000);
+    QCOMPARE(popup_stack().size(), qsizetype(1));
+    QCOMPARE(popup_stack().first(), card);
+    QCOMPARE(model->property("forwardCount").toInt(), 0);
+    QCOMPARE(model->property("html").toString(), document);
+    QCOMPARE(scene_rect_of(card), frame);
+    QCOMPARE(card->property("selectionAnchor").toRectF(), anchor);
+    QCOMPARE(items_named(page_, QStringLiteral("lookupCloseButton")).size(), qsizetype(1));
+    QVERIFY(shown(item_named(card, QStringLiteral("lookupCloseButton"))));
+    QVERIFY(shown(item_named(card, QStringLiteral("lookupBackButton"))));
 }
 
-// B3: a selection in a popup closes that popup's children first, so siblings
-// never stack, and a selection without a result adds no child.
-void ReaderPresentationTest::selecting_in_a_popup_closes_its_children_first() {
+// A selection while forward steps exist drops them, as popup.js redirect
+// does; a selection without entries changes nothing.
+void ReaderPresentationTest::a_selection_at_a_middle_step_drops_the_forward_steps() {
     open_lookup();
     QTRY_COMPARE(popup_stack().size(), qsizetype(1));
-    QQuickItem* root = popup_stack().first();
-    QVERIFY(click_popup_word(root, QStringLiteral("生徒")));
-    QTRY_COMPARE_WITH_TIMEOUT(popup_stack().size(), qsizetype(2), 10000);
-    QCOMPARE(popup_model_of(popup_stack().at(1))->property("matchedText").toString(),
-             QStringLiteral("生徒"));
+    QQuickItem* card = popup_stack().first();
+    QObject* model = popup_model_of(card);
+    QVERIFY(click_popup_word(card, QStringLiteral("生徒")));
+    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(card), QStringLiteral("生徒"), 10000);
+    QVERIFY(QMetaObject::invokeMethod(model, "navigateBack"));
+    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(card), kWord, 10000);
+    QCOMPARE(model->property("forwardCount").toInt(), 1);
 
-    QVERIFY(click_popup_word(root, QStringLiteral("場所")));
-    QTRY_COMPARE_WITH_TIMEOUT(
-        popup_model_of(popup_stack().last())->property("matchedText").toString(),
-        QStringLiteral("場所"), 10000);
-    QCOMPARE(popup_stack().size(), qsizetype(2));
+    QVERIFY(click_popup_word(card, QStringLiteral("場所")));
+    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(card), QStringLiteral("場所"), 10000);
+    QCOMPARE(model->property("backCount").toInt(), 1);
+    QCOMPARE(model->property("forwardCount").toInt(), 0);
+    QCOMPARE(popup_stack().size(), qsizetype(1));
 
-    // The English gloss has no Japanese scan: no child, and the old one goes.
-    QVERIFY(click_popup_word(root, QStringLiteral("school")));
-    QTRY_COMPARE_WITH_TIMEOUT(popup_stack().size(), qsizetype(1), 10000);
-    QVERIFY(root->isVisible());
+    // The English gloss has no Japanese scan: the card stays as it is.
+    QVERIFY(QMetaObject::invokeMethod(model, "navigateBack"));
+    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(card), kWord, 10000);
+    QVERIFY(click_popup_word(card, QStringLiteral("school")));
+    QTest::qWait(300);
+    QCOMPARE(shown_expression(card), kWord);
+    QCOMPARE(model->property("backCount").toInt(), 0);
+    QCOMPARE(model->property("forwardCount").toInt(), 1);
+    QCOMPARE(popup_stack().size(), qsizetype(1));
 }
 
-// B4: PopupPresentationCoordinator.dismiss and NativeReaderView.closePopup:
-// closing a child reveals the parent and clears its selection highlight;
-// closing the root removes the whole stack.
-void ReaderPresentationTest::closing_a_child_reveals_the_parent() {
+// The chevrons move through the selection steps: back restores the previous
+// content, forward the next; Close closes the card.
+void ReaderPresentationTest::back_and_forward_restore_each_step() {
     auto settings = base_settings();
     settings.popup_action_bar = true;
     QVERIFY(apply_settings(settings));
     open_lookup();
     QTRY_COMPARE(popup_stack().size(), qsizetype(1));
-    QQuickItem* root = popup_stack().first();
-    QVERIFY(click_popup_word(root, QStringLiteral("生徒")));
-    QTRY_COMPARE_WITH_TIMEOUT(popup_stack().size(), qsizetype(2), 10000);
-    QQuickItem* web = popup_web(root);
-    QCOMPARE(popup_js(web, QStringLiteral("window.hoshiSelection.selection !== null")).toString(),
+    QQuickItem* card = popup_stack().first();
+    QObject* model = popup_model_of(card);
+    QVERIFY(click_popup_word(card, QStringLiteral("生徒")));
+    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(card), QStringLiteral("生徒"), 10000);
+
+    click(item_named(card, QStringLiteral("lookupBackButton")));
+    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(card), kWord, 10000);
+    QCOMPARE(model->property("backCount").toInt(), 0);
+    QCOMPARE(model->property("forwardCount").toInt(), 1);
+    QQuickItem* web = popup_web(card);
+    QCOMPARE(
+        popup_js(web, QStringLiteral("backStack.length + ',' + forwardStack.length")).toString(),
+        QStringLiteral("0,1"));
+    // The step the selection came from shows no stale selection.
+    QCOMPARE(popup_js(web, QStringLiteral("window.hoshiSelection.selection === null")).toString(),
              QStringLiteral("true"));
 
-    click(item_named(popup_stack().at(1), QStringLiteral("lookupCloseButton")));
-    QTRY_COMPARE(popup_stack().size(), qsizetype(1));
-    QVERIFY(root->isVisible());
-    QTRY_COMPARE_WITH_TIMEOUT(
-        popup_js(web, QStringLiteral("window.hoshiSelection.selection === null")).toString(),
-        QStringLiteral("true"), 5000);
+    click(item_named(card, QStringLiteral("lookupForwardButton")));
+    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(card), QStringLiteral("生徒"), 10000);
+    QCOMPARE(model->property("backCount").toInt(), 1);
+    QCOMPARE(model->property("forwardCount").toInt(), 0);
 
-    QVERIFY(click_popup_word(root, QStringLiteral("生徒")));
-    QTRY_COMPARE_WITH_TIMEOUT(popup_stack().size(), qsizetype(2), 10000);
-    click(item_named(root, QStringLiteral("lookupCloseButton")));
+    click(item_named(card, QStringLiteral("lookupCloseButton")));
     QTRY_COMPARE(popup_stack().size(), qsizetype(0));
+    QCOMPARE(model->property("backCount").toInt(), 0);
 }
 
-// B2, D2: PopupView passes isVertical and isFullWidth false for a popup
-// selection; the root keeps the profile's flags.
-void ReaderPresentationTest::a_child_ignores_the_root_layout_flags() {
+// The card keeps the root's layout flags at every step.
+void ReaderPresentationTest::a_nested_step_keeps_the_card_layout() {
     auto settings = base_settings();
     settings.popup_full_width = true;
     settings.vertical_writing = true;
     QVERIFY(apply_settings(settings));
     open_lookup();
     QTRY_COMPARE(popup_stack().size(), qsizetype(1));
-    QQuickItem* root = popup_stack().first();
-    QVERIFY(root->property("fullWidth").toBool());
-    QVERIFY(root->property("vertical").toBool());
-    QVERIFY(click_popup_word(root, QStringLiteral("生徒")));
-    QTRY_COMPARE_WITH_TIMEOUT(popup_stack().size(), qsizetype(2), 10000);
-    QQuickItem* child = popup_stack().at(1);
-    QVERIFY(!child->property("fullWidth").toBool());
-    QVERIFY(!child->property("vertical").toBool());
-    QVERIFY(root->property("fullWidth").toBool());
-    QVERIFY(root->property("vertical").toBool());
-    QVERIFY(child->width() <= settings.popup_width + 1);
-    QVERIFY(child->width() < root->width());
+    QQuickItem* card = popup_stack().first();
+    QVERIFY(card->property("fullWidth").toBool());
+    QVERIFY(card->property("vertical").toBool());
+    const QRectF frame = scene_rect_of(card);
+    QVERIFY(click_popup_word(card, QStringLiteral("生徒")));
+    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(card), QStringLiteral("生徒"), 10000);
+    QCOMPARE(popup_stack().size(), qsizetype(1));
+    QVERIFY(card->property("fullWidth").toBool());
+    QVERIFY(card->property("vertical").toBool());
+    QCOMPARE(scene_rect_of(card), frame);
 }
 
 // B5, B6, B7: PopupView.actionBar, historyBackButton, historyForwardButton and
@@ -3081,10 +3093,14 @@ void ReaderPresentationTest::chevrons_stay_whole_beside_the_sasayaki_controls() 
     }
 }
 
-// B1, B4, D5: the child shows no Sasayaki controls and records no pause of its
-// own; closing it never resumes playback, closing the root resumes the pause
-// the root recorded.
-void ReaderPresentationTest::a_child_closes_without_resuming_sasayaki() {
+// B1, B4, D5: the card keeps the root lookup's Sasayaki controls at every
+// step, under the root's rule (a cue and audio), an owner decision beyond
+// Swift, where the child popup has no cue and no controls. They act on the
+// root cue: Replay plays it. A note mined at a nested step still carries no
+// cue: the step's mining model asks for no cue clip and the {sasayaki-audio}
+// field stays empty. The card records only the root's pause, and closing it
+// from a nested step resumes that pause.
+void ReaderPresentationTest::a_nested_step_keeps_the_root_cue_controls() {
     auto settings = base_settings();
     settings.popup_action_bar = true;
     QVERIFY(apply_settings(settings));
@@ -3096,51 +3112,138 @@ void ReaderPresentationTest::a_child_closes_without_resuming_sasayaki() {
 
     open_lookup();
     QTRY_COMPARE(popup_stack().size(), qsizetype(1));
-    QQuickItem* root = popup_stack().first();
+    QQuickItem* card = popup_stack().first();
     QTRY_VERIFY_WITH_TIMEOUT(!player->playing(), 10000);
-    QVERIFY(shown(item_named(root, QStringLiteral("lookupSasayakiControls"))));
+    QQuickItem* controls = item_named(card, QStringLiteral("lookupSasayakiControls"));
+    QVERIFY(shown(controls));
+    QVERIFY(card->property("hasPopupCue").toBool());
+    const QRectF controls_rect = scene_rect_of(controls);
 
-    QVERIFY(click_popup_word(root, QStringLiteral("生徒")));
-    QTRY_COMPARE_WITH_TIMEOUT(popup_stack().size(), qsizetype(2), 10000);
-    QQuickItem* child = popup_stack().at(1);
-    QVERIFY(!shown(item_named(child, QStringLiteral("lookupSasayakiControls"))));
-    QVERIFY(!child->property("hasPopupCue").toBool());
+    QVERIFY(click_popup_word(card, QStringLiteral("生徒")));
+    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(card), QStringLiteral("生徒"), 10000);
+    QVERIFY(shown(controls));
+    QVERIFY(card->property("hasPopupCue").toBool());
+    QCOMPARE(scene_rect_of(controls), controls_rect);
     QVERIFY(!player->playing());
 
-    click(item_named(child, QStringLiteral("lookupCloseButton")));
-    QTRY_COMPARE(popup_stack().size(), qsizetype(1));
+    click(item_named(card, QStringLiteral("lookupBackButton")));
+    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(card), kWord, 10000);
+    QVERIFY(shown(controls));
+    click(item_named(card, QStringLiteral("lookupForwardButton")));
+    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(card), QStringLiteral("生徒"), 10000);
+    QVERIFY(shown(controls));
     QTest::qWait(300);
-    QVERIFY2(!player->playing(), "closing a child resumed Sasayaki");
+    QVERIFY2(!player->playing(), "moving through the steps resumed Sasayaki");
 
-    click(item_named(root, QStringLiteral("lookupCloseButton")));
+    click(item_named(card, QStringLiteral("lookupCloseButton")));
     QTRY_COMPARE(popup_stack().size(), qsizetype(0));
     QTRY_VERIFY_WITH_TIMEOUT(player->playing(), 10000);
-}
 
-// B3: a tap inside a popup that hits no word closes that popup's children and
-// keeps the popup; a tap outside every popup closes the stack.
-void ReaderPresentationTest::outside_taps_close_children_then_the_stack() {
+    // Replay at a nested step plays the root lookup's cue.
     open_lookup();
     QTRY_COMPARE(popup_stack().size(), qsizetype(1));
-    QQuickItem* root = popup_stack().first();
-    QVERIFY(click_popup_word(root, QStringLiteral("生徒")));
-    QTRY_COMPARE_WITH_TIMEOUT(popup_stack().size(), qsizetype(2), 10000);
+    card = popup_stack().first();
+    QTRY_VERIFY_WITH_TIMEOUT(!player->playing(), 10000);
+    const QVariant cue = card->property("popupCue");
+    const QString root_cue = cue.metaType() == QMetaType::fromType<QJSValue>()
+        ? cue.value<QJSValue>().property(QStringLiteral("id")).toString()
+        : cue.toMap().value(QStringLiteral("id")).toString();
+    QVERIFY(!root_cue.isEmpty());
+    QVERIFY(click_popup_word(card, QStringLiteral("生徒")));
+    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(card), QStringLiteral("生徒"), 10000);
+    click(item_named(card, QStringLiteral("lookupSasayakiReplay")));
+    QTRY_VERIFY_WITH_TIMEOUT(player->playing(), 10000);
+    QCOMPARE(player->property("currentCueId").toString(), root_cue);
+    player->togglePlayback();
+    QTRY_VERIFY(!player->playing());
 
-    // The entry heading is no lookup target: HandleTapInsidePopup.
+    // A mine at the nested step carries no cue.
+    AnkiStub anki;
+    anki.responses["version"] = {{"result", 6}};
+    anki.responses["deckNames"] = {{"result", QJsonArray{"Mining"}}};
+    anki.responses["modelNames"] = {{"result", QJsonArray{"Lapis"}}};
+    anki.responses["findNotes"] = {{"result", QJsonArray{}}};
+    anki.model_field_responses["Lapis"] = {
+        {"result", QJsonArray{"Expression", "Sentence", "SentenceAudio"}}};
+    {
+        const auto data_root = niratan::storage::data_root();
+        niratan::profiles::ProfileRepository profiles{data_root};
+        niratan::anki::AnkiConfigStore store{data_root, profiles};
+        store.settings().transport->url = anki.url();
+        store.settings().selected_deck = "Mining";
+        store.settings().selected_note_type = "Lapis";
+        store.settings().field_mappings = {{"Expression", "{expression}"},
+                                           {"Sentence", "{sentence}"},
+                                           {"SentenceAudio", "{sasayaki-audio}"}};
+        QVERIFY(store.save().ok);
+    }
+    QObject* step_mining = card->property("activeMining").value<QObject*>();
+    QVERIFY(step_mining != nullptr);
+    QVERIFY(step_mining != card->property("miningModel").value<QObject*>());
+    QSignalSpy cue_audio(step_mining, SIGNAL(sasayakiAudioRequested(QString, QString, int, int)));
+    QQuickItem* web = popup_web(card);
+    QJsonArray box;
+    QVERIFY(QTest::qWaitFor(
+        [&] {
+            box = QJsonDocument::fromJson(popup_js(web, QStringLiteral(R"JS((function() {
+                          const slot = document.querySelector(
+                              '.button-slot[data-kind="mine"][data-entry-index="0"]');
+                          if (!slot || slot.dataset.enabled !== 'true') return '';
+                          const box = slot.getBoundingClientRect();
+                          return JSON.stringify([box.x, box.y, box.width, box.height]);
+                      })())JS"))
+                                              .toString()
+                                              .toUtf8())
+                      .array();
+            return box.size() == 4;
+        },
+        10000));
+    click_at(web->mapToScene(QPointF(box.at(0).toDouble() + box.at(2).toDouble() / 2,
+                                     box.at(1).toDouble() + box.at(3).toDouble() / 2)));
+    QTRY_VERIFY_WITH_TIMEOUT(anki.actions().contains(QStringLiteral("addNote")), 10000);
+    const QJsonObject fields = anki.params(QStringLiteral("addNote"))
+                                   .value(QStringLiteral("note"))
+                                   .toObject()
+                                   .value(QStringLiteral("fields"))
+                                   .toObject();
+    QCOMPARE(fields.value(QStringLiteral("Expression")).toString(), QStringLiteral("生徒"));
+    QVERIFY(!fields.value(QStringLiteral("Sentence")).toString().isEmpty());
+    QCOMPARE(fields.value(QStringLiteral("SentenceAudio")).toString(), QString());
+    QCOMPARE(cue_audio.size(), 0);
+    click(item_named(card, QStringLiteral("lookupCloseButton")));
+    QTRY_COMPARE(popup_stack().size(), qsizetype(0));
+}
+
+// B3: a tap inside the card that hits no word keeps the step it shows; a tap
+// outside the card closes it, and the next root lookup starts a new history.
+void ReaderPresentationTest::a_tap_on_no_word_keeps_the_step_and_outside_closes_the_card() {
+    open_lookup();
+    QTRY_COMPARE(popup_stack().size(), qsizetype(1));
+    QQuickItem* card = popup_stack().first();
+    QObject* model = popup_model_of(card);
+    QVERIFY(click_popup_word(card, QStringLiteral("生徒")));
+    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(card), QStringLiteral("生徒"), 10000);
+
+    // The entry heading is no lookup target.
     QRectF heading;
     QVERIFY(QTest::qWaitFor(
         [&] {
-            return popup_word_rect(root, QStringLiteral(".entry"), QStringLiteral("学"), &heading);
+            return popup_word_rect(card, QStringLiteral(".entry"), QStringLiteral("生"), &heading);
         },
         10000));
     click_at(heading.center());
-    QTRY_COMPARE_WITH_TIMEOUT(popup_stack().size(), qsizetype(1), 10000);
-    QVERIFY(root->isVisible());
+    QTest::qWait(300);
+    QCOMPARE(popup_stack().size(), qsizetype(1));
+    QCOMPARE(model->property("backCount").toInt(), 1);
+    QCOMPARE(shown_expression(card), QStringLiteral("生徒"));
 
-    QVERIFY(click_popup_word(root, QStringLiteral("生徒")));
-    QTRY_COMPARE_WITH_TIMEOUT(popup_stack().size(), qsizetype(2), 10000);
     send(*reader_, QStringLiteral("tapOutside"), {{"token", revision(*reader_)}});
     QTRY_COMPARE(popup_stack().size(), qsizetype(0));
+    open_lookup();
+    QTRY_COMPARE(popup_stack().size(), qsizetype(1));
+    QCOMPARE(model->property("backCount").toInt(), 0);
+    QCOMPARE(model->property("forwardCount").toInt(), 0);
+    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(popup_stack().first()), kWord, 10000);
 }
 
 int main(int argc, char* argv[]) {

@@ -29,14 +29,21 @@
 // The mining toast is a Linux addition (Decision D2): Swift's `onMine` awaits
 // `mineAnkiEntry` and drops the result, so the Mac page shows no feedback.
 //
-// Nested popups (`nestedPopups`, `NativeDictionaryPopupView`): a selection in
-// the results document closes every popup and opens the first one over the
-// results (`handleTextSelection`, `closePopups`); a selection inside a popup
-// closes that popup's children and opens a child. The results document itself
-// keeps its inline link and query history in the script and shows no chevrons.
-// A popup's action bar follows `popupActionBar` alone, history does not force
-// it. A new search, a tap in the results that hits no word and closing the
-// last popup return to the unchanged results.
+// The lookup card (`NativeDictionaryPopupView`): a selection in the results
+// document replaces the card over the results with a new lookup
+// (`handleTextSelection`, `closePopups`); one without entries closes it. A
+// selection inside the card is looked up in the same card as one more history
+// step, an owner decision that departs from `nestedPopups` and
+// PopupPresentationCoordinator.present, so the page shows at most one card.
+// The results document itself keeps its inline link and query history in the
+// script and shows no chevrons. The card shows its action bar while
+// `popupActionBar` is on or it has history, as PopupView.swift's
+// showsActionBar does; this departs from NativeDictionaryPopupView, whose bar
+// follows `popupActionBar` alone, for the same owner decision, so nested
+// steps can be navigated with default settings. Without the bar, a tap in the
+// results outside the card closes it. A new search, a tap in
+// the results that hits no word and closing the card return to the unchanged
+// results.
 //
 // Not ported: the swipe back/forward gesture, `initialQuery`/`shouldFocus` (the Linux app has
 // no `hoshi://` open route) and the dictionary entry shortcuts (no global
@@ -56,74 +63,22 @@ Item {
     // floats while the main sidebar is collapsed.
     property real toolbarInset: 0
 
-    // The popup stack over the results, first popup first. Each entry owns its
-    // popup model, its mining model and the anchor the selection mapped to
-    // page coordinates.
-    ListModel {
-        id: popups
-        dynamicRoles: true
-    }
     // The mining model whose command ran last drives the toast.
-    property var toastMining: mining
+    property MiningViewModel toastMining: mining
+    // Where the selection that opened the card sits, in page coordinates.
+    property rect cardAnchor
 
-    // Keeps the first position + 1 popups; -1 closes them all.
-    function closePopupsAbove(position) {
-        const first = position + 1
-        if (popups.count <= first)
-            return false
-        const models = []
-        for (let i = first; i < popups.count; ++i) {
-            const entry = popups.get(i)
-            models.push(entry.entryModel, entry.entryMining)
-        }
-        if (models.includes(page.toastMining))
-            page.toastMining = mining
-        popups.remove(first, popups.count - first)
-        Qt.callLater(() => models.forEach(entry => entry.destroy()))
-        return true
+    // DictionarySearchView.handleTextSelection: the card over the results
+    // takes the new lookup; one without entries leaves no card.
+    function openCard(text, sentence, anchor) {
+        cardMining.setContext(sentence, "", "", "")
+        page.cardAnchor = anchor
+        cardModel.lookup(text)
     }
 
-    // The popup at `position` closes with its children; its parent, the
-    // results for the first popup, forgets its selection.
-    function closePopup(position) {
-        page.closePopupsAbove(position - 1)
-        if (position === 0)
-            view.runJavaScript("window.hoshiSelection?.clearSelection()")
-        else
-            (popupSurfaces.itemAt(position - 1) as ReaderLookupSurface).clearDocumentSelection()
-    }
-
-    // A selection inside the popup at `position` (-1 for the results): the
-    // popups above it close first, and a lookup without results adds none.
-    function openPopup(position, text, sentence, anchor) {
-        page.closePopupsAbove(position)
-        const popupModel = popupModelComponent.createObject(page) as DictionaryPopupModel
-        popupModel.lookup(text)
-        if (!popupModel.hasResults) {
-            popupModel.destroy()
-            return
-        }
-        const popupMining = miningComponent.createObject(page) as MiningViewModel
-        popupMining.setContext(sentence, "", "", "")
-        popups.append({ "entryModel": popupModel, "entryMining": popupMining,
-                        "entryAnchor": anchor })
-    }
-
-    Component {
-        id: popupModelComponent
-
-        DictionaryPopupModel {
-            dark: Theme.dark
-            background: Theme.popupBackground
-            textColor: Theme.popupText
-        }
-    }
-
-    Component {
-        id: miningComponent
-
-        MiningViewModel {
-        }
+    function closeCard() {
+        cardModel.clear()
+        view.runJavaScript("window.hoshiSelection?.clearSelection()")
     }
 
     DictionaryPopupModel {
@@ -140,6 +95,26 @@ Item {
         onReplyReady: (requestId, payload) => dictionaryBridge.replyReady(requestId, payload)
         onAnkiNoteButtonRequested: (entryIndex, noteId) => {
             view.runJavaScript("window.hoshiShowAnkiNoteButton?.(" + entryIndex + ", '" + noteId + "');")
+        }
+    }
+
+    // The card's own models, declared after the page's so the page's model
+    // stays the first DictionaryPopupModel the page holds.
+    DictionaryPopupModel {
+        id: cardModel
+        dark: Theme.dark
+        background: Theme.popupBackground
+        textColor: Theme.popupText
+    }
+
+    MiningViewModel {
+        id: cardMining
+    }
+
+    Component {
+        id: stepMiningComponent
+
+        MiningViewModel {
         }
     }
 
@@ -189,18 +164,18 @@ Item {
             dictionaryBridge.replyReady(requestId, model.queryTextSelected(String(data.text)))
         }
 
-        // DictionarySearchView.handleTextSelection: the popups sit over the
-        // results, so a selection in the results starts a new stack.
+        // DictionarySearchView.handleTextSelection: the card sits over the
+        // results, so a selection in the results starts a new lookup there.
         function textSelected(data: var): void {
             const rect = data.rect
             const origin = view.mapToItem(page, rect.x, rect.y)
-            page.openPopup(-1, String(data.text), String(data.sentence),
-                           Qt.rect(origin.x, origin.y, rect.width, rect.height))
+            page.openCard(String(data.text), String(data.sentence),
+                          Qt.rect(origin.x, origin.y, rect.width, rect.height))
         }
 
         function popupTapped(): void {
-            if (page.closePopupsAbove(-1))
-                view.runJavaScript("window.hoshiSelection?.clearSelection()")
+            if (cardModel.hasResults)
+                page.closeCard()
         }
     }
 
@@ -212,7 +187,7 @@ Item {
         y: Theme.spacingSm
         width: page.width - page.toolbarInset
         onSubmitted: {
-            page.closePopupsAbove(-1)
+            cardModel.clear()
             model.lookup(searchBar.text)
         }
     }
@@ -274,44 +249,43 @@ Item {
         }
     }
 
+    // The card exists only while it has results, so the page holds no
+    // second document, bridge or audio menu without one.
     Repeater {
-        id: popupSurfaces
-
-        model: popups
+        model: cardModel.hasResults ? 1 : 0
 
         ReaderLookupSurface {
-            id: popupSurface
-
-            required property var entryModel
-            required property var entryMining
-            required property var entryAnchor
-            required property int index
+            id: cardSurface
 
             objectName: "dictionaryLookupSurface"
-            child: popupSurface.index > 0
             vertical: false
             fullWidth: false
-            historyShowsActionBar: false
-            z: 1 + popupSurface.index
-            popupModel: entryModel
-            miningModel: entryMining
-            selectionAnchor: entryAnchor
-            Component.onCompleted: showResults(popupModel.html)
-            onDismissRequested: page.closePopup(popupSurface.index)
-            onChildLookupRequested: (text, sentence, anchor) =>
-                page.openPopup(popupSurface.index, text, sentence, anchor)
-            onTapped: {
-                if (page.closePopupsAbove(popupSurface.index))
-                    popupSurface.clearDocumentSelection()
+            z: 1
+            popupModel: cardModel
+            miningModel: cardMining
+            selectionAnchor: page.cardAnchor
+            // A nested step mines the selection's sentence, as Swift's child
+            // popup does.
+            stepMining: sentence => {
+                const stepModel = stepMiningComponent.createObject(page) as MiningViewModel
+                stepModel.setContext(sentence, "", "", "")
+                return stepModel
             }
-            onCommandIssued: page.toastMining = popupSurface.entryMining
+            releaseMining: stepModel => {
+                if (page.toastMining === stepModel)
+                    page.toastMining = cardMining
+                stepModel.destroy()
+            }
+            Component.onCompleted: showResults(cardModel.html)
+            onDismissRequested: page.closeCard()
+            onCommandIssued: page.toastMining = cardSurface.activeMining
 
             Connections {
-                target: popupSurface.popupModel
+                target: cardModel
 
                 function onHtmlChanged() {
-                    if (popupSurface.popupModel.hasResults)
-                        popupSurface.showResults(popupSurface.popupModel.html)
+                    if (cardModel.hasResults)
+                        cardSurface.showResults(cardModel.html)
                 }
             }
         }

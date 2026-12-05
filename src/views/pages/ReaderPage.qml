@@ -100,7 +100,6 @@ Item {
     }
 
     function dismissLookup(resumePausedPlayback) {
-        popupStack.closeAbove(-1)
         lookupSurface.dismiss(resumePausedPlayback !== false)
         lookupModel.clear()
         web.runJavaScript("window.hoshiSelection?.clearSelection()")
@@ -368,7 +367,6 @@ Item {
             sasayaki.prepareTransition()
         }
         function onLookupRequested(text, sentence, anchor) {
-            popupStack.closeAbove(-1)
             lookupSurface.selectionAnchor = anchor
             lookupSurface.captureCue()
             mining.setContext(sentence, ReaderViewModel.documentTitle, ReaderViewModel.coverUrl, ReaderViewModel.coverPath)
@@ -381,7 +379,6 @@ Item {
                 page.focusMode = !page.focusMode
         }
         function onChapterUrlChanged() {
-            popupStack.closeAbove(-1)
             lookupModel.clear()
         }
         function onInternalLinkJumpRequested(fragment) {
@@ -408,9 +405,19 @@ Item {
         id: mining
     }
 
+    // The mining model whose command ran last drives the toast.
+    property MiningViewModel toastMining: mining
+
     AnkiMiningToast {
-        status: popupStack.toastMining.toastStatus
-        message: popupStack.toastMining.toastMessage
+        status: page.toastMining.toastStatus
+        message: page.toastMining.toastMessage
+    }
+
+    Component {
+        id: stepMiningComponent
+
+        MiningViewModel {
+        }
     }
 
     SasayakiViewModel {
@@ -542,21 +549,20 @@ Item {
         z: 1
         visible: ReaderViewModel.hasBook && lookupModel.hasResults
         onDismissRequested: resume => page.dismissLookup(resume)
-        onChildLookupRequested: (text, sentence, anchor) => popupStack.open(-1, text, sentence, anchor)
-        onTapped: {
-            if (popupStack.closeAbove(-1))
-                lookupSurface.clearDocumentSelection()
+        // A nested step mines the selection's sentence with the book's title
+        // and cover, as Swift's child popup does.
+        stepMining: sentence => {
+            const stepModel = stepMiningComponent.createObject(page) as MiningViewModel
+            stepModel.setContext(sentence, ReaderViewModel.documentTitle, ReaderViewModel.coverUrl,
+                                 ReaderViewModel.coverPath)
+            return stepModel
         }
-        onCommandIssued: popupStack.toastMining = mining
-    }
-
-    // PopupPresentationCoordinator.present on top of the root popup.
-    ReaderPopupStack {
-        id: popupStack
-        anchors.fill: parent
-        z: 2
-        rootMining: mining
-        rootSurface: lookupSurface
+        releaseMining: stepModel => {
+            if (page.toastMining === stepModel)
+                page.toastMining = mining
+            stepModel.destroy()
+        }
+        onCommandIssued: page.toastMining = lookupSurface.activeMining
     }
 
     ColumnLayout {

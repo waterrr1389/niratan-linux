@@ -52,23 +52,34 @@
 // matchedText.count, which counts grapheme clusters).
 //
 // A text selection inside a popup's document (PopupWebView.Coordinator
-// textSelected) is not a model command: the surface hosting the document
-// turns it into a child popup with its own DictionaryPopupModel, and the model
-// the selection came from keeps its document (PopupPresentationCoordinator.
-// present on top of the stack).
+// textSelected) is looked up in the same popup: lookupSelection runs the
+// lookup, replaces the stored entries and records one history step, and the
+// hosting surface renders the entries in place (popup.js redirect). This is an
+// owner decision that departs from PopupPresentationCoordinator.present, which
+// puts a child popup on top of the stack: every surface shows at most one
+// popup card per root lookup. A selection without entries changes nothing.
 //
 // History (PopupView.backCount/forwardCount, popup.js backStack/forwardStack):
-// the counts mirror the script's stacks. A lookupRedirect that returns entries
-// adds one back step and clears forward; one that returns none changes nothing,
-// as the script then does not redirect either. navigateBack moves one step and
-// adds one forward step, navigateForward the reverse, and both do nothing when
-// their count is zero. Each emits navigationRequested(forward) so the surface
-// runs window.navigateBack() or window.navigateForward() in its document. A
-// root lookup and clear reset both counts; queryTextSelected leaves them
-// alone, because only lookupRedirect is wired in a popup
-// (NativeDictionaryPopupView passes no onQueryTextSelected), and the
-// dictionary page's own document, which has no chevrons, never reads them.
+// the counts mirror the script's stacks. A lookupRedirect or lookupSelection
+// that returns entries adds one back step and clears forward; one that returns
+// none changes nothing, as the script then does not redirect either.
+// navigateBack moves one step and adds one forward step, navigateForward the
+// reverse, and both do nothing when their count is zero. Each emits
+// navigationRequested(forward) so the surface runs window.navigateBack() or
+// window.navigateForward() in its document. A root lookup and clear reset both
+// counts; queryTextSelected leaves them alone, because only lookupRedirect and
+// lookupSelection are wired in a popup (NativeDictionaryPopupView passes no
+// onQueryTextSelected), and the dictionary page's own document, which has no
+// chevrons, never reads them.
 //
+// Each step carries an opaque value the surface passes to lookupSelection
+// (step); the root step's value is invalid and a redirect keeps the value of
+// the step it was followed from. The surface uses it to keep per step what a
+// child popup owns in Swift, such as its mining context. Back and forward move
+// the value with the step. stepsReleased reports the values no step holds any
+// more, each once: the forward steps a new step drops, and every step on a
+// root lookup or clear.
+
 // Features/Popup/WordAudioPlayer.swift (play) replaces the current clip with
 // the resolved URL. The web script resolves the configured sources; the
 // model accepts only HTTP(S) clip URLs and reports player errors to the view.
@@ -86,6 +97,7 @@
 #include <QObject>
 #include <QString>
 #include <QStringList>
+#include <QVariant>
 #include <QVariantList>
 #include <QVariantMap>
 #include <QtQml/qqmlregistration.h>
@@ -108,6 +120,7 @@ class DictionaryPopupModel : public QObject {
     Q_PROPERTY(int forwardCount READ forward_count NOTIFY historyChanged)
     Q_PROPERTY(bool canGoBack READ can_go_back NOTIFY historyChanged)
     Q_PROPERTY(bool canGoForward READ can_go_forward NOTIFY historyChanged)
+    Q_PROPERTY(QVariant step READ step NOTIFY stepChanged)
     Q_PROPERTY(bool page READ page WRITE setPage NOTIFY pageChanged)
     Q_PROPERTY(bool dark READ dark WRITE setDark NOTIFY themeChanged)
     Q_PROPERTY(QColor background READ background WRITE setBackground NOTIFY themeChanged)
@@ -129,6 +142,8 @@ class DictionaryPopupModel : public QObject {
     int forward_count() const;
     bool can_go_back() const;
     bool can_go_forward() const;
+    // The value of the step shown now; invalid at the root step.
+    QVariant step() const;
     // Whether this is the dictionary page's host, which shows the query heading.
     bool page() const;
     void setPage(bool page);
@@ -149,6 +164,8 @@ class DictionaryPopupModel : public QObject {
     Q_INVOKABLE void selectAudioSource(int entryIndex, int sourceIndex);
     // The popup's inline lookups; see the header comment for how they differ.
     Q_INVOKABLE int lookupRedirect(const QString& query);
+    // A selection inside the popup's document; returns the entry count.
+    Q_INVOKABLE int lookupSelection(const QString& text, const QVariant& step);
     Q_INVOKABLE QVariantMap queryTextSelected(const QString& text);
     Q_INVOKABLE QVariantList getEntries(int start, int count);
     Q_INVOKABLE void navigateBack();
@@ -156,6 +173,8 @@ class DictionaryPopupModel : public QObject {
 
    signals:
     void historyChanged();
+    void stepChanged();
+    void stepsReleased(const QVariantList& steps);
     void navigationRequested(bool forward);
     void htmlChanged();
     void errorChanged();
@@ -171,6 +190,11 @@ class DictionaryPopupModel : public QObject {
     void run_lookup();
     void clear_results();
     void set_audio_error(const QString& error);
+    // History steps; see the header comment.
+    void move_to(QVariant step);
+    void push_step(QVariant step);
+    void reset_history();
+    void release_steps(const QVariantList& dropped);
 
     struct State;
     std::unique_ptr<State> state_;

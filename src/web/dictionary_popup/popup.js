@@ -1535,6 +1535,11 @@ async function playEntryAudio(entryIndex, sourceIndex = null) {
     }
 }
 
+// The reply marks the buttons of the step the mine started from, even when
+// Back or Forward shows another step meanwhile; restoring that step shows
+// them. Swift's popup.js looks the buttons up in the shown document, where
+// each step is a popup of its own; this departs from it for the owner
+// decision that a selection inside the card is a step of the same card.
 async function mineEntryAtIndex(entryIndex) {
     const entry = window.lookupEntries?.[entryIndex];
     if (!entry) { return; }
@@ -1572,11 +1577,11 @@ async function mineEntryAtIndex(entryIndex) {
     }
 
     if (result?.status === 'added' && result.noteID) {
-        showAnkiNoteButton(entryIndex, result.noteID);
+        showAnkiNoteButton(entryIndex, result.noteID, viewNoteSlot);
     }
     try {
         const duplicateLookup = await webkit.messageHandlers.duplicateCheck.postMessage(expression);
-        applyAnkiDuplicateLookup(entryIndex, duplicateLookup);
+        applyAnkiDuplicateLookup(entryIndex, duplicateLookup, { mine: mineSlot, viewNote: viewNoteSlot });
     } catch {
         const isDuplicate = result?.status === 'added' || result?.status === 'duplicate';
         updateButtonSlot(mineSlot, {
@@ -2002,6 +2007,10 @@ async function lookupKanji(kanji) {
     }
 }
 
+// A history step keeps its word-audio and dictionary choices, so Back and
+// Forward show and mine them again; Swift's popup.js clears them on restore.
+// This departs from Swift for the owner decision that a selection inside the
+// card is a step of the same card.
 function snapshot() {
     const container = document.getElementById('entries-container');
     return {
@@ -2010,6 +2019,9 @@ function snapshot() {
         lookupEntries: window.lookupEntries,
         entryCount: window.entryCount,
         currentDictionaryEntryIndex,
+        audioUrls,
+        audioLists,
+        selectedDictionaries,
     };
 }
 
@@ -2019,9 +2031,9 @@ function restore(s) {
     window.lookupEntries = s.lookupEntries;
     window.entryCount = s.entryCount;
     currentDictionaryEntryIndex = s.currentDictionaryEntryIndex || 0;
-    audioUrls = {};
-    audioLists = {};
-    selectedDictionaries = {};
+    audioUrls = s.audioUrls;
+    audioLists = s.audioLists;
+    selectedDictionaries = s.selectedDictionaries;
     normalizeDictionaryEntries();
     window.hoshiFocusDictionaryEntry(currentDictionaryEntryIndex, false);
     requestAnimationFrame(syncButtonFrames);

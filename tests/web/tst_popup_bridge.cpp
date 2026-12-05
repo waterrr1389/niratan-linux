@@ -145,6 +145,8 @@ class PopupBridgeTest : public QObject {
     void inline_lookup_requests_reach_the_bridge();
     void history_navigation_moves_between_snapshots();
     void a_popup_selection_posts_its_text_sentence_and_rect();
+    void a_selection_step_clears_the_selection_and_redirects();
+    void each_step_keeps_its_word_audio_choice();
 };
 
 void PopupBridgeTest::preferred_word_audio_falls_back_on_missing_or_unavailable_source() {
@@ -586,8 +588,9 @@ void PopupBridgeTest::history_navigation_moves_between_snapshots() {
 }
 
 // B1, B2: PopupWebView.Coordinator.didReceive textSelected carries the
-// selected text, its sentence and the rectangle in the document, which the
-// host maps to page coordinates for the child popup.
+// selected text, its sentence and the rectangle in the document. A card host
+// looks the text up in place; the dictionary page anchors its card at the
+// rectangle of a selection in its own results.
 void PopupBridgeTest::a_popup_selection_posts_its_text_sentence_and_rect() {
     MiningPopup popup;
     QSignalSpy selected(&popup.probe, &MiningBridgeProbe::textSelectedReceived);
@@ -626,6 +629,102 @@ void PopupBridgeTest::a_popup_selection_posts_its_text_sentence_and_rect() {
     }
     QVERIFY(rect.value(QStringLiteral("width")).toDouble() > 0);
     QVERIFY(rect.value(QStringLiteral("y")).toDouble() >= 0);
+}
+
+// The owner decision that departs from PopupPresentationCoordinator.present:
+// the host answers a selection with entries by showing them in the same
+// document as one more history step. The selection's highlight goes first, so
+// the step it came from shows none when Back restores it, and forward steps
+// are dropped as popup.js redirect drops them.
+void PopupBridgeTest::a_selection_step_clears_the_selection_and_redirects() {
+    MiningPopup popup;
+    QVERIFY(popup.load());
+    QTRY_COMPARE_WITH_TIMEOUT(popup.js(QStringLiteral("typeof window.hoshiShowSelectionStep")),
+                              QStringLiteral("function"), 2000);
+    const auto depth = [&] {
+        return popup.js(QStringLiteral("backStack.length + ',' + forwardStack.length"));
+    };
+    popup.js(QStringLiteral("redirect(1); window.navigateBack(); 'done'"));
+    QCOMPARE(depth(), QStringLiteral("0,1"));
+    popup.js(QStringLiteral(R"JS(
+        window.hoshiSelection.selection = { text: '決' };
+        window.hoshiShowSelectionStep(1);
+        'done';
+    )JS"));
+    QCOMPARE(depth(), QStringLiteral("1,0"));
+    QCOMPARE(popup.js(QStringLiteral("String(window.hoshiSelection.selection)")),
+             QStringLiteral("null"));
+    QCOMPARE(popup.js(QStringLiteral("String(window.entryCount)")), QStringLiteral("1"));
+}
+
+// An owner decision beyond Swift's popup.js, whose redirect and restore drop
+// the word-audio choices: a history snapshot keeps each step's chosen audio
+// source (audioUrls, audioLists) and dictionary (selectedDictionaries), so a
+// step shows and mines its own choice again after Back or Forward.
+void PopupBridgeTest::each_step_keeps_its_word_audio_choice() {
+    MiningPopup popup;
+    QSignalSpy mine(&popup.probe, &MiningBridgeProbe::mineReceived);
+    QVERIFY(popup.load());
+    QTRY_COMPARE_WITH_TIMEOUT(popup.js("typeof window.webkit?.messageHandlers?.mineEntry"),
+                              QStringLiteral("object"), 2000);
+    // The nested step's lookup answers with another word.
+    connect(&popup.probe, &MiningBridgeProbe::entriesReceived, this, [&](int id, const QVariant&) {
+        QJsonObject other = entries_fixture().first().toObject();
+        other.insert(QStringLiteral("expression"), QStringLiteral("other"));
+        other.insert(QStringLiteral("reading"), QStringLiteral("other"));
+        emit popup.probe.replyReady(id, QJsonArray{other}.toVariantList());
+    });
+    popup.js(QStringLiteral(R"JS(
+        window.audioSources = ['first', 'second'];
+        window.audioSourceNames = ['First', 'Second'];
+        window.needsAudio = true;
+        window.fetchAudioSources = async (template, expression) =>
+            [{url: 'http://' + template + '/' + expression}];
+        'done';
+    )JS"));
+    // The audio source menu's choice: playEntryAudio(entry, source).
+    const auto choose_second = [&] {
+        popup.js(
+            QStringLiteral("window.chosen = 'waiting'; "
+                           "playEntryAudio(0, 1).then(() => { window.chosen = 'done'; }); 'sent'"));
+        return QTest::qWaitFor([&] { return popup.js("window.chosen") == "done"; }, 2000);
+    };
+    const auto selected_source = [&] {
+        popup.js(QStringLiteral(
+            "window.menuProbe = 'waiting'; "
+            "getAudioMenu(0).then(menu => { window.menuProbe = String(menu.selected); }); 'sent'"));
+        if (!QTest::qWaitFor([&] { return popup.js("window.menuProbe") != "waiting"; }, 2000)) {
+            return QStringLiteral("no menu");
+        }
+        return popup.js("window.menuProbe");
+    };
+    const auto mined_audio = [&] {
+        const auto before = mine.size();
+        popup.js(QStringLiteral("mineEntryAtIndex(0); 'sent'"));
+        if (!QTest::qWaitFor([&] { return mine.size() > before; }, 2000)) {
+            return QStringLiteral("no mine");
+        }
+        return mine.last().at(1).toMap().value(QStringLiteral("audio")).toString();
+    };
+
+    QVERIFY(choose_second());
+    QCOMPARE(selected_source(), QStringLiteral("1"));
+
+    popup.js(QStringLiteral("redirect(1); 'done'"));
+    QTRY_COMPARE_WITH_TIMEOUT(popup.js("String(window.lookupEntries?.[0]?.expression)"),
+                              QStringLiteral("other"), 2000);
+    QCOMPARE(selected_source(), QStringLiteral("-1"));
+    QVERIFY(choose_second());
+
+    popup.js(QStringLiteral("window.navigateBack(); 'done'"));
+    QCOMPARE(popup.js("String(window.lookupEntries?.[0]?.expression)"), QStringLiteral("decide"));
+    QCOMPARE(selected_source(), QStringLiteral("1"));
+    QCOMPARE(mined_audio(), QStringLiteral("http://second/decide"));
+
+    popup.js(QStringLiteral("window.navigateForward(); 'done'"));
+    QCOMPARE(popup.js("String(window.lookupEntries?.[0]?.expression)"), QStringLiteral("other"));
+    QCOMPARE(selected_source(), QStringLiteral("1"));
+    QCOMPARE(mined_audio(), QStringLiteral("http://second/other"));
 }
 
 int main(int argc, char* argv[]) {

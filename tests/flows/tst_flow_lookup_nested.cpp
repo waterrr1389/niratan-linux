@@ -1,21 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Flow 1, nested: open an EPUB, look up a word, look up a word inside the
-// popup and add the card of the child lookup.
+// popup card and add the card of each step.
 //
 // The real ReaderPage runs with the real popup documents; the reader's
-// textSelected message and a real mouse click inside the popup open the
-// popups, and the popup page's own mining script posts each card to a loopback
+// textSelected message and a real mouse click inside the card drive the
+// lookups, and the card's own mining script posts each note to a loopback
 // AnkiConnect stub. Followed:
 //
-// - NativeMac/NativeReaderView.swift (handleSelection, popups, popupLayer,
-//   closeChildPopups(parent:)) and Features/Popup/PopupPresentationCoordinator
-//   .swift (present on top of the stack, closeChildren, dismiss).
+// - The owner decision that departs from Features/Popup/
+//   PopupPresentationCoordinator.swift (present): a selection inside the card
+//   looks the text up in the same card as one more history step, and Back and
+//   Forward move through the steps (PopupView.actionBar, popup.js navigate).
 // - Features/Popup/PopupView.swift (mineEntry and its document context) and
 //   Features/Popup/PopupWebView.swift (Coordinator.didReceive textSelected,
-//   userContentController): each popup's mine command reaches the popup that
-//   asked, so a child's card carries the child's sentence and entry, never the
-//   parent's.
+//   userContentController): each step mines with the context the child popup
+//   it replaces had, so a nested step's note carries the selection's sentence
+//   and entry, and the root step's note the reader's.
 // - Core/AnkiManager.swift (mineAnkiEntry, addNoteAnkiConnect) and Models/
 //   Anki.swift (MiningContext).
 
@@ -142,7 +143,7 @@ class FlowLookupNestedTest : public QObject {
    private slots:
     void initTestCase();
     void cleanupTestCase();
-    void look_up_a_word_inside_the_popup_and_mine_each_card();
+    void look_up_a_word_inside_the_card_and_mine_each_step();
 
    private:
     QList<QQuickItem*> stack() const;
@@ -270,9 +271,10 @@ QJsonObject FlowLookupNestedTest::mine_from(QQuickItem* surface) {
     return anki_.params(QStringLiteral("addNote")).value(QStringLiteral("note")).toObject();
 }
 
-// B1, B2, B12, B14: select in the reader, select inside the popup, see the
-// child on top, mine the child's card and then the parent's, close both.
-void FlowLookupNestedTest::look_up_a_word_inside_the_popup_and_mine_each_card() {
+// B1, B2, B12, B14: select in the reader, select inside the card, mine the
+// nested step's note, go back and mine the root step's note, go forward and
+// mine the nested step's note again, then close the card.
+void FlowLookupNestedTest::look_up_a_word_inside_the_card_and_mine_each_step() {
     const std::filesystem::path data_root = niratan::storage::data_root();
 
     // Anki settings as the user saves them: deck, note type and mappings.
@@ -342,61 +344,71 @@ void FlowLookupNestedTest::look_up_a_word_inside_the_popup_and_mine_each_card() 
            QJsonObject{{"currentIndex", 0},
                        {"sentences", QJsonArray{QJsonObject{{"id", "0"}, {"text", kSentence}}}}}}});
     QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(1), 10000);
-    QQuickItem* parent_popup = stack().first();
+    QQuickItem* card = stack().first();
+    QObject* model = card->property("popupModel").value<QObject*>();
+    QVERIFY(model != nullptr);
 
-    QVERIFY2(click_popup_word(parent_popup, kChildWord),
-             "the popup never showed the glossary word");
-    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(2), 10000);
-    QQuickItem* child_popup = stack().at(1);
-    QVERIFY(child_popup->property("child").toBool());
-    QVERIFY(parent_popup->isVisible());
+    QVERIFY2(click_popup_word(card, kChildWord), "the popup never showed the glossary word");
     QTRY_COMPARE_WITH_TIMEOUT(
-        page_value(child_popup, QStringLiteral("window.lookupEntries?.[0]?.expression")),
-        kChildWord, 10000);
+        page_value(card, QStringLiteral("window.lookupEntries?.[0]?.expression")), kChildWord,
+        10000);
+    QCOMPARE(stack().size(), qsizetype(1));
+    QCOMPARE(model->property("backCount").toInt(), 1);
 
-    // The child's card: its own entry and its own sentence from the popup's
-    // document, never the parent's reader sentence.
-    const QJsonObject child_note = mine_from(child_popup);
-    QVERIFY2(!child_note.isEmpty(), "the child's mine never reached Anki");
-    const QJsonObject child_fields = child_note.value("fields").toObject();
-    QCOMPARE(child_fields.value("Expression").toString(), kChildWord);
-    QVERIFY(child_fields.value("Sentence")
-                .toString()
-                .contains(QStringLiteral("<b>") + kChildWord + QStringLiteral("</b>")));
-    QVERIFY(!child_fields.value("Sentence").toString().contains(QStringLiteral("今日")));
-    QVERIFY(child_fields.value("Definition").toString().contains(QStringLiteral("student")));
-    // The page's toast shows the result of the last command from any popup.
+    // The nested step's note: its own entry and its own sentence from the
+    // card's document, never the reader's sentence.
+    const auto check_nested = [&](const QJsonObject& note) {
+        QVERIFY2(!note.isEmpty(), "the nested step's mine never reached Anki");
+        const QJsonObject fields = note.value("fields").toObject();
+        QCOMPARE(fields.value("Expression").toString(), kChildWord);
+        QVERIFY(fields.value("Sentence")
+                    .toString()
+                    .contains(QStringLiteral("<b>") + kChildWord + QStringLiteral("</b>")));
+        QVERIFY(!fields.value("Sentence").toString().contains(QStringLiteral("今日")));
+        QVERIFY(fields.value("Definition").toString().contains(QStringLiteral("student")));
+    };
+    check_nested(mine_from(card));
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    // The page's toast shows the result of the last command from any step.
     QQuickItem* toast = find_type(page_, QLatin1StringView("AnkiMiningToast"));
     QVERIFY(toast != nullptr);
     QTRY_COMPARE_WITH_TIMEOUT(toast->property("displayedStatus").toString(),
                               QStringLiteral("added"), 5000);
     anki_.responses["addNote"] = {{"error", "Card failed"}};
 
-    // The parent's card still carries the reader's sentence and its entry.
-    const QJsonObject parent_note = mine_from(parent_popup);
-    QVERIFY2(!parent_note.isEmpty(), "the parent's mine never reached Anki");
-    const QJsonObject parent_fields = parent_note.value("fields").toObject();
-    QCOMPARE(parent_fields.value("Expression").toString(), kWord);
-    QCOMPARE(parent_fields.value("Sentence").toString(),
+    const auto click_control = [&](const char* name) {
+        QQuickItem* control = find_named(card, QString::fromLatin1(name));
+        QVERIFY(shown(control));
+        QTest::mouseClick(
+            window_.get(), Qt::LeftButton, Qt::NoModifier,
+            control->mapToScene(QPointF(control->width() / 2, control->height() / 2)).toPoint());
+    };
+
+    // Back at the root step, the note carries the reader's sentence and entry.
+    click_control("lookupBackButton");
+    QTRY_COMPARE_WITH_TIMEOUT(
+        page_value(card, QStringLiteral("window.lookupEntries?.[0]?.expression")), kWord, 10000);
+    const QJsonObject root_note = mine_from(card);
+    QVERIFY2(!root_note.isEmpty(), "the root step's mine never reached Anki");
+    const QJsonObject root_fields = root_note.value("fields").toObject();
+    QCOMPARE(root_fields.value("Expression").toString(), kWord);
+    QCOMPARE(root_fields.value("Sentence").toString(),
              QStringLiteral("今日は<b>学校</b>に行きます。"));
-    QVERIFY(parent_fields.value("Definition").toString().contains(QStringLiteral("school")));
+    QVERIFY(root_fields.value("Definition").toString().contains(QStringLiteral("school")));
     QTRY_COMPARE_WITH_TIMEOUT(toast->property("displayedStatus").toString(),
                               QStringLiteral("failed"), 5000);
 
-    // Closing the child returns to the parent; closing the parent clears all.
-    QQuickItem* child_close = find_named(child_popup, QStringLiteral("lookupCloseButton"));
-    QVERIFY(shown(child_close));
-    QTest::mouseClick(
-        window_.get(), Qt::LeftButton, Qt::NoModifier,
-        child_close->mapToScene(QPointF(child_close->width() / 2, child_close->height() / 2))
-            .toPoint());
-    QTRY_COMPARE(stack().size(), qsizetype(1));
-    QQuickItem* parent_close = find_named(parent_popup, QStringLiteral("lookupCloseButton"));
-    QVERIFY(shown(parent_close));
-    QTest::mouseClick(
-        window_.get(), Qt::LeftButton, Qt::NoModifier,
-        parent_close->mapToScene(QPointF(parent_close->width() / 2, parent_close->height() / 2))
-            .toPoint());
+    // Forward again: the nested step's context comes back with it.
+    click_control("lookupForwardButton");
+    QTRY_COMPARE_WITH_TIMEOUT(
+        page_value(card, QStringLiteral("window.lookupEntries?.[0]?.expression")), kChildWord,
+        10000);
+    check_nested(mine_from(card));
+
+    // Close closes the card from any step.
+    click_control("lookupCloseButton");
     QTRY_COMPARE(stack().size(), qsizetype(0));
 }
 
