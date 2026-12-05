@@ -385,6 +385,7 @@ class VideoLibraryViewTest : public QObject {
     void narrow_page_moves_the_modes_into_the_title_menu();
     void poster_grid_opens_a_card_and_cover_size_follows_the_layout();
     void large_library_creates_only_viewport_delegates();
+    void rows_scroll_on_a_drag_and_open_on_a_sliding_click();
     void selection_keeps_the_visible_delegates();
     void context_menu_is_created_on_demand_for_rows_and_cards();
     void list_row_shows_favorite_metadata_and_progress();
@@ -1132,6 +1133,105 @@ void VideoLibraryViewTest::large_library_creates_only_viewport_delegates() {
     check_layout(QStringLiteral("videoLibraryList"), QStringLiteral("videoRow"), row_with_id);
     const QString warnings = warnings_after(QStringLiteral("large video library"));
     QVERIFY2(warnings.isEmpty(), qPrintable(warnings));
+}
+
+// The list and the poster grid scroll when a press on a row or card is
+// dragged, and open nothing; a click opens the item, also when the pointer
+// slides sideways past the drag distance before it is released on it.
+void VideoLibraryViewTest::rows_scroll_on_a_drag_and_open_on_a_sliding_click() {
+    niratan::test::TempDataRoot root;
+    QVERIFY(root.isValid());
+    const QString folder = root.path() + QStringLiteral("/Anime");
+    for (int i = 1; i <= 60; ++i) {
+        QVERIFY(!touch_file(folder + QStringLiteral("/Episode %1.mkv").arg(i, 2, 10, u'0'), 1)
+                     .isEmpty());
+    }
+    niratan::video::LibraryStore store(niratan::storage::data_root() / "video_library.json");
+    const auto source = store.add_source(std::filesystem::path(folder.toStdString()));
+    QVERIFY(store.scan_source(source.id));
+    seed_thumbnail_cache();
+
+    QQuickWindow window;
+    QString error;
+    std::unique_ptr<QObject> object = create_page(window, QSize(960, 640), error);
+    QVERIFY2(object != nullptr, qPrintable(error));
+    auto* page = qobject_cast<QQuickItem*>(object.get());
+    QVERIFY(page != nullptr);
+    auto* model = find_model(page);
+    QVERIFY(model != nullptr);
+    QSignalSpy opened(page, SIGNAL(videoOpened(QUrl, QUrl, bool)));
+    const int interval = QGuiApplication::styleHints()->mouseDoubleClickInterval();
+    const int distance = QGuiApplication::styleHints()->startDragDistance();
+
+    const auto check_layout = [&](const QString& view_name, const QString& delegate_name) {
+        QQuickItem* view = nullptr;
+        QTRY_VERIFY((view = shown_item_named(page, view_name)) != nullptr);
+        QVERIFY(QMetaObject::invokeMethod(view, "positionViewAtBeginning"));
+        QTest::qWait(100);
+        const QRectF viewport = view->mapRectToScene(view->boundingRect());
+        // The lowest delegate whose centre lies well inside the viewport.
+        const auto lowest = [&]() -> QQuickItem* {
+            QQuickItem* found = nullptr;
+            for (QQuickItem* item : items_named(page, delegate_name)) {
+                const QPointF centre = item->mapToScene(item->boundingRect().center());
+                if (shown(item) && viewport.adjusted(0, 0, 0, -40).contains(centre) &&
+                    (found == nullptr ||
+                     centre.y() > found->mapToScene(found->boundingRect().center()).y())) {
+                    found = item;
+                }
+            }
+            return found;
+        };
+        QQuickItem* item = lowest();
+        QVERIFY(item != nullptr);
+        const QPointF start = item->mapToScene(item->boundingRect().center());
+        QVERIFY(start.y() - 300 > viewport.top());
+
+        // A drag upwards from the item scrolls the view and opens nothing.
+        const qreal before = view->property("contentY").toReal();
+        QTest::mousePress(&window, Qt::LeftButton, Qt::NoModifier, start.toPoint());
+        for (int step = 1; step <= 30; ++step) {
+            QTest::mouseMove(&window, (start - QPointF(0, 10 * step)).toPoint());
+        }
+        QTest::mouseRelease(&window, Qt::LeftButton, Qt::NoModifier,
+                            (start - QPointF(0, 300)).toPoint());
+        QTRY_VERIFY(!view->property("moving").toBool());
+        QVERIFY2(view->property("contentY").toReal() > before + 200,
+                 qPrintable(QStringLiteral("%1 scrolled from %2 to %3")
+                                .arg(view_name)
+                                .arg(before)
+                                .arg(view->property("contentY").toReal())));
+        QTest::qWait(interval + 50);
+        QCOMPARE(opened.count(), 0);
+
+        QVERIFY(QMetaObject::invokeMethod(view, "positionViewAtBeginning"));
+        QTest::qWait(100);
+        item = lowest();
+        QVERIFY(item != nullptr);
+        const QPointF centre = item->mapToScene(item->boundingRect().center());
+        QTest::mouseClick(&window, Qt::LeftButton, Qt::NoModifier, centre.toPoint());
+        QTRY_COMPARE(opened.count(), 1);
+
+        // A click that slides sideways past the drag distance, released on the item.
+        QTest::qWait(interval + 50);
+        const QPointF end = centre + QPointF(distance + 4, 0);
+        QVERIFY(item->contains(item->mapFromScene(end)));
+        QTest::mousePress(&window, Qt::LeftButton, Qt::NoModifier, centre.toPoint());
+        for (int step = 1; step <= 7; ++step) {
+            QTest::mouseMove(&window, (centre + (end - centre) * (step / 7.0)).toPoint());
+        }
+        QTest::mouseRelease(&window, Qt::LeftButton, Qt::NoModifier, end.toPoint());
+        QTRY_COMPARE(opened.count(), 2);
+        opened.clear();
+        QTest::qWait(interval + 50);
+    };
+    QVERIFY(model->setProperty("layoutMode", QStringLiteral("list")));
+    check_layout(QStringLiteral("videoLibraryList"), QStringLiteral("videoRow"));
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    QVERIFY(model->setProperty("layoutMode", QStringLiteral("posters")));
+    check_layout(QStringLiteral("videoLibraryPosterList"), QStringLiteral("videoCard"));
 }
 
 void VideoLibraryViewTest::selection_keeps_the_visible_delegates() {

@@ -121,10 +121,12 @@ Item {
     }
 
     TapHandler {
+        gesturePolicy: TapHandler.ReleaseWithinBounds
         onTapped: row.clicked()
     }
 
     TapHandler {
+        gesturePolicy: TapHandler.ReleaseWithinBounds
         acceptedButtons: Qt.RightButton
         onTapped: (eventPoint) => row.contextMenuRequested(eventPoint.position)
     }

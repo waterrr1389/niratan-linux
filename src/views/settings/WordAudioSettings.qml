@@ -110,6 +110,7 @@ PanelScaffold {
                         }
 
                         TapHandler {
+                            gesturePolicy: TapHandler.ReleaseWithinBounds
                             enabled: entry.modelData.isCustom
                             acceptedButtons: Qt.RightButton
                             onTapped: menu.popup()

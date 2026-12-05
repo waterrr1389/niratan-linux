@@ -27,6 +27,7 @@
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QSignalSpy>
+#include <QStyleHints>
 #include <QUrl>
 #include <QTest>
 #include <QtWebEngineQuick/QtWebEngineQuick>
@@ -101,6 +102,7 @@ class LibraryDragTest : public QObject {
    private slots:
     void initTestCase();
     void library_drag_wires_books_and_custom_shelves();
+    void a_shelf_row_drags_in_small_steps();
     void a_book_drags_in_the_main_window_data();
     void a_book_drags_in_the_main_window();
 };
@@ -231,6 +233,87 @@ void LibraryDragTest::library_drag_wires_books_and_custom_shelves() {
     const std::vector<BookShelf> shelf_order{second, first};
     QTRY_COMPARE(storage.load_shelves(), shelf_order);
     QCOMPARE(model->selected_shelf(), QStringLiteral("shelf:First"));
+    QTest::qWait(50);
+    QVERIFY2(g_warnings.isEmpty(), qPrintable(g_warnings.join('\n')));
+}
+
+// LibraryShelfSidebar's onMove with a real pointer: a press on a custom shelf
+// row dragged in small steps past the next row moves that shelf there, without
+// selecting or renaming anything; a click on a row still selects it.
+void LibraryDragTest::a_shelf_row_drags_in_small_steps() {
+    using niratan::books::BookShelf;
+    using niratan::books::BookStorage;
+    using niratan::viewmodels::LibraryViewModel;
+    niratan::test::TempDataRoot root;
+    QVERIFY(root.isValid());
+    const BookStorage storage(niratan::storage::data_root());
+    add_book(storage, "Alpha");
+    const BookShelf first{"First", {"Alpha"}};
+    const BookShelf second{"Second", {}};
+    const BookShelf third{"Third", {}};
+    QVERIFY(storage.save_shelves({first, second, third}));
+
+    QQmlEngine engine;
+    QQuickWindow window;
+    window.resize(1100, 680);
+    QQmlComponent component(
+        &engine, QUrl(QStringLiteral("qrc:/qt/qml/Niratan/src/views/pages/LibraryPage.qml")));
+    QVERIFY2(!component.isError(), qPrintable(component.errorString()));
+    std::unique_ptr<QObject> object(component.beginCreate(engine.rootContext()));
+    QVERIFY(object);
+    auto* page = qobject_cast<QQuickItem*>(object.get());
+    QVERIFY(page);
+    page->setParentItem(window.contentItem());
+    page->setWidth(window.width());
+    page->setHeight(window.height());
+    component.completeCreate();
+    auto* model = page->findChild<LibraryViewModel*>();
+    QVERIFY(model);
+    auto* column = page->findChild<QObject*>(QStringLiteral("libraryShelfColumn"));
+    QVERIFY(column);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+
+    const auto row = [page](const QString& title) {
+        return item_named(page, QStringLiteral("libraryCustomShelfRow"), title);
+    };
+    const auto names = [model] {
+        QStringList result;
+        for (const QVariant& shelf : model->shelves()) {
+            result.append(shelf.toMap().value(QStringLiteral("name")).toString());
+        }
+        return result;
+    };
+    model->setSelectedShelf(QStringLiteral("shelf:Third"));
+    QTRY_VERIFY(row(QStringLiteral("First")) && row(QStringLiteral("Second")) &&
+                row(QStringLiteral("Third")));
+    QTRY_VERIFY(column->property("shelfDraggingEnabled").toBool());
+    QCOMPARE(names(), (QStringList{"First", "Second", "Third"}));
+    QSignalSpy renamed(column, SIGNAL(editingShelfChanged()));
+
+    // First, dragged into the lower half of Second, lands after Second.
+    const QPointF from = center(row(QStringLiteral("First")));
+    const QQuickItem* target = row(QStringLiteral("Second"));
+    const QPointF to = target->mapToScene(QPointF(target->width() / 2, target->height() * 0.8));
+    QTest::mousePress(&window, Qt::LeftButton, Qt::NoModifier, from.toPoint());
+    for (int step = 1; step <= 30; ++step) {
+        QTest::mouseMove(&window, (from + (to - from) * (step / 30.0)).toPoint());
+    }
+    QTest::mouseRelease(&window, Qt::LeftButton, Qt::NoModifier, to.toPoint());
+    QTRY_COMPARE(names(), (QStringList{"Second", "First", "Third"}));
+    const std::vector<BookShelf> moved{second, first, third};
+    QCOMPARE(storage.load_shelves(), moved);
+    QTest::qWait(QGuiApplication::styleHints()->mouseDoubleClickInterval() + 50);
+    QCOMPARE(model->selected_shelf(), QStringLiteral("shelf:Third"));
+    QCOMPARE(column->property("editingShelf").toString(), QString());
+    QCOMPARE(renamed.count(), 0);
+
+    // A plain click still selects the row it lands on.
+    QTRY_VERIFY(row(QStringLiteral("Second")));
+    QTest::mouseClick(&window, Qt::LeftButton, Qt::NoModifier,
+                      center(row(QStringLiteral("Second"))));
+    QTRY_COMPARE(model->selected_shelf(), QStringLiteral("shelf:Second"));
+    QCOMPARE(storage.load_shelves(), moved);
     QTest::qWait(50);
     QVERIFY2(g_warnings.isEmpty(), qPrintable(g_warnings.join('\n')));
 }

@@ -51,6 +51,7 @@ Item {
         height: parent.height
 
         TapHandler {
+            gesturePolicy: TapHandler.ReleaseWithinBounds
             onTapped: header.clicked()
         }
 

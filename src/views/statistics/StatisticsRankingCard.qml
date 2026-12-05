@@ -85,6 +85,7 @@ StatisticsCard {
             }
             TapHandler {
                 id: rankTap
+                gesturePolicy: TapHandler.ReleaseWithinBounds
                 onTapped: card.host.openBookDetails(rankRow.modelData)
             }
 

@@ -93,9 +93,17 @@ Item {
         secondary: true
         monospacedDigits: true
 
-        TapHandler {
-            enabled: stepper.editable
-            onTapped: stepper.beginEdit(String(stepper.value), true)
+        // On a plain item, not the label: a Label takes the press itself and
+        // drops it, so whatever lies beneath (a panel's Flickable) would take
+        // the grab from the handler.
+        Item {
+            anchors.fill: parent
+
+            TapHandler {
+                enabled: stepper.editable
+                gesturePolicy: TapHandler.ReleaseWithinBounds
+                onTapped: stepper.beginEdit(String(stepper.value), true)
+            }
         }
     }
 
@@ -142,6 +150,7 @@ Item {
         Item {
             id: upHalf
 
+            objectName: "stepperUp"
             width: parent.width
             height: parent.height / 2
             enabled: stepper.stepSize > 0 && stepper.value < stepper.to
@@ -149,6 +158,7 @@ Item {
             TapHandler {
                 id: upTap
 
+                gesturePolicy: TapHandler.ReleaseWithinBounds
                 onTapped: stepper.stepped(Math.min(stepper.to, stepper.value + stepper.stepSize))
             }
 
@@ -170,6 +180,7 @@ Item {
         Item {
             id: downHalf
 
+            objectName: "stepperDown"
             y: parent.height / 2
             width: parent.width
             height: parent.height / 2
@@ -178,6 +189,7 @@ Item {
             TapHandler {
                 id: downTap
 
+                gesturePolicy: TapHandler.ReleaseWithinBounds
                 onTapped: stepper.stepped(Math.max(stepper.from, stepper.value - stepper.stepSize))
             }
 

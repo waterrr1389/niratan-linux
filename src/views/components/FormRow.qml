@@ -106,6 +106,7 @@ Item {
 
     TapHandler {
         enabled: row.clickable
+        gesturePolicy: TapHandler.ReleaseWithinBounds
         onTapped: row.tapped()
     }
 

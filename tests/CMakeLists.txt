@@ -1200,6 +1200,16 @@ add_test(NAME control_kit COMMAND tst_control_kit)
 set_tests_properties(control_kit PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
 
+qt_add_executable(tst_control_input
+    qml/tst_control_input.cpp
+)
+target_include_directories(tst_control_input PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_control_input PRIVATE niratan_qml Qt6::Test Qt6::Quick Qt6::QuickControls2)
+target_compile_options(tst_control_input PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME control_input COMMAND tst_control_input)
+set_tests_properties(control_input PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
+
 qt_add_executable(tst_dictionary_view
     qml/tst_dictionary_view.cpp
 )

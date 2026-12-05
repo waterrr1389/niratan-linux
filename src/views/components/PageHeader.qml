@@ -66,6 +66,7 @@ Item {
         Item {
             id: back
 
+            objectName: "pageHeaderBack"
             visible: header.showBack
             Layout.preferredWidth: 40
             Layout.preferredHeight: 40
@@ -94,6 +95,7 @@ Item {
 
             TapHandler {
                 id: backTap
+                gesturePolicy: TapHandler.ReleaseWithinBounds
                 onTapped: header.backRequested()
             }
 

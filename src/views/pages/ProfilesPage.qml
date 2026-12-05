@@ -73,6 +73,7 @@ PanelScaffold {
                     implicitHeight: profileRow.implicitHeight
 
                     TapHandler {
+                        gesturePolicy: TapHandler.ReleaseWithinBounds
                         acceptedButtons: Qt.RightButton
                         onTapped: profileMenu.popup(profileRow)
                     }

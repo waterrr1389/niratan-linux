@@ -99,6 +99,7 @@ Rectangle {
                 }
 
                 TapHandler {
+                    gesturePolicy: TapHandler.ReleaseWithinBounds
                     onTapped: tabItem.clicked()
                 }
             }

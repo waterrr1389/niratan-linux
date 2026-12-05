@@ -100,10 +100,12 @@ Item {
     }
 
     TapHandler {
+        gesturePolicy: TapHandler.ReleaseWithinBounds
         onTapped: card.clicked()
     }
 
     TapHandler {
+        gesturePolicy: TapHandler.ReleaseWithinBounds
         acceptedButtons: Qt.RightButton
         onTapped: (eventPoint) => card.contextMenuRequested(eventPoint.position)
     }

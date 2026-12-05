@@ -43,6 +43,7 @@ Item {
     TapHandler {
         id: tap
 
+        gesturePolicy: TapHandler.ReleaseWithinBounds
         onTapped: row.clicked()
     }
 

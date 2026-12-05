@@ -75,6 +75,7 @@ Column {
                     TapHandler {
                         id: rowTap
 
+                        gesturePolicy: TapHandler.ReleaseWithinBounds
                         onTapped: episodeRow.clicked()
                     }
 

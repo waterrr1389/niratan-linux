@@ -24,8 +24,10 @@ first each item's handlers, then the item. An item can only take an
 exclusive grab, and an item that accepts the press ends the delivery. A
 handler can also take a passive grab, which does not end the delivery; a
 handler holding a passive grab is guaranteed the move and release events
-even when an item or handler above takes a grab. So whatever should stop the
-layers below must accept the press itself, at the moment of the press.
+even when an item or handler above takes a grab. While no exclusive grab is
+taken, the handlers beneath see the press as well and react to the same
+click. So whatever should stop the layers below must accept the press
+itself, at the moment of the press.
 
 ## Rules
 
@@ -37,6 +39,25 @@ layers below must accept the press itself, at the moment of the press.
    behaviour to an item that already handles the press, never as the whole
    of a control. The Qt overview page shows a button with a default
    `TapHandler`; the `TapHandler` page is the one that applies.
+   - Rows and cards inside a `ListView`, `GridView` or `Flickable` take the
+     same policy. The view filters its children's events and takes the grab
+     once a press moves past the drag distance in a direction it scrolls, so
+     a press-drag on a row still scrolls the view (and a `DragHandler` on
+     the view still starts), while a click that slides across the row still
+     clicks. Verified on Qt 6.12.1 for every policy; the default only loses
+     the sliding click.
+   - A handler for a button the item does not otherwise take (the right
+     button on a `Button`, which only takes the left) is the whole control
+     for that button and takes the same policy.
+   - Put the handler on a plain `Item`, not on a `Text` or `Label`: those
+     take the press for their links and drop it, so an item beneath or an
+     enclosing `Flickable` then takes the grab from the handler and the
+     click is lost.
+   - Two `ReleaseWithinBounds` handlers cannot share one press: give the
+     left button one handler with `onTapped` and `onDoubleTapped`. `tapped`
+     is emitted on every click at once; `exclusiveSignals:
+     TapHandler.SingleTap | TapHandler.DoubleTap` holds a single click back
+     for the double-click interval.
 2. A surface drawn over interactive content (a side panel, a popup or card,
    a sheet over the stage) declares `InputShield {}` from the control kit as
    its first child, so it sits below the surface's own controls. The shield

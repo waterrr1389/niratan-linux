@@ -274,6 +274,7 @@ Item {
                 onClicked: modeMenuPopup.popup()
 
                 TapHandler {
+                    gesturePolicy: TapHandler.ReleaseWithinBounds
                     onTapped: modeMenuButton.clicked()
                 }
             }

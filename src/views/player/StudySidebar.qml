@@ -289,6 +289,7 @@ Rectangle {
                                         historyRecord.modelData.id)
 
                                     TapHandler {
+                                        gesturePolicy: TapHandler.ReleaseWithinBounds
                                         acceptedButtons: Qt.RightButton
                                         onTapped: historyContextMenu.popup()
                                     }

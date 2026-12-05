@@ -30,6 +30,7 @@ Button {
     TapHandler {
         enabled: row.hasContextMenu
         acceptedButtons: Qt.RightButton
+        gesturePolicy: TapHandler.ReleaseWithinBounds
         onTapped: row.contextMenuRequested()
     }
 }

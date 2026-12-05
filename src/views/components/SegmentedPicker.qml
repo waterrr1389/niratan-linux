@@ -166,6 +166,7 @@ Item {
 
                 TapHandler {
                     enabled: picker.segmentEnabled(segment.index)
+                    gesturePolicy: TapHandler.ReleaseWithinBounds
                     onTapped: segment.clicked()
                 }
             }

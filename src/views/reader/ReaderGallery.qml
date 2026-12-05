@@ -258,6 +258,7 @@ Item {
                             }
 
                             TapHandler {
+                                gesturePolicy: TapHandler.ReleaseWithinBounds
                                 onTapped: gallery.showPreview(thumbnail.modelData.index)
                             }
                         }
@@ -332,6 +333,7 @@ Item {
 
         // NativeFullscreenImageView.onReveal: a click reveals this image only.
         TapHandler {
+            gesturePolicy: TapHandler.ReleaseWithinBounds
             onTapped: gallery.revealCurrent()
         }
 

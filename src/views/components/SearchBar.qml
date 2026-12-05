@@ -108,6 +108,7 @@ Item {
                 }
 
                 TapHandler {
+                    gesturePolicy: TapHandler.ReleaseWithinBounds
                     onTapped: clearButton.clicked()
                 }
 

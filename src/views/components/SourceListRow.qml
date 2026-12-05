@@ -65,20 +65,20 @@ Item {
         id: hover
     }
 
+    // One handler for the left button, since two cannot share the grab of one
+    // press. LibraryShelfSidebar's primaryAction: a double click starts the
+    // rename, while every click still selects at once (tapped is not held
+    // back for a possible second click).
     TapHandler {
+        gesturePolicy: TapHandler.ReleaseWithinBounds
         onTapped: row.clicked()
+        onDoubleTapped: row.doubleClicked()
     }
 
     TapHandler {
         acceptedButtons: Qt.RightButton
+        gesturePolicy: TapHandler.ReleaseWithinBounds
         onTapped: row.contextMenuRequested()
-    }
-
-    // LibraryShelfSidebar's primaryAction: a double click starts the rename
-    // while the single-click selection above still happens first.
-    TapHandler {
-        acceptedButtons: Qt.LeftButton
-        onDoubleTapped: row.doubleClicked()
     }
 
     // Tight insets so "Currently Reading" and a two-digit badge fit the
