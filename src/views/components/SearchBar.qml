@@ -7,6 +7,13 @@
 // the text is not empty. Return submits and drops focus; the caller reads
 // `text`.
 //
+// On a page (no toolbar, no submit button) the bar departs from
+// DictionarySearchBar's 12 pt vertical padding and body-size text by an
+// owner decision: Linux toolbar items are taller than macOS ones, so at the
+// Swift values the page bar came out only a few pixels taller than the
+// library's toolbar field and read as a misalignment. It takes the
+// pageSearch metrics and title-size text instead.
+//
 // The field is objectName "field" and the clear control objectName
 // "clearButton", so the QML load test can reach them. `placeholderText` is
 // empty by default, as CustomSearchField's TextField("") is; the video library
@@ -29,8 +36,13 @@ Item {
     // In a window toolbar the bar takes the toolbar item height so it lines
     // up with the button groups beside it.
     property bool inToolbar: false
-    readonly property int verticalInset: showSubmitButton || inToolbar ? Theme.spacingXs
-                                                                       : Theme.spacingMd
+    // Without a toolbar or submit button the bar is a page's main search
+    // field: larger text and more room, so it does not read as a toolbar
+    // field that came out a few pixels too tall.
+    readonly property bool pageField: !showSubmitButton && !inToolbar
+    readonly property int verticalInset: pageField ? Theme.pageSearchVerticalPadding
+                                                   : Theme.spacingXs
+    readonly property int iconSize: pageField ? Theme.pageSearchIconSize : 16
 
     signal submitted()
 
@@ -51,8 +63,8 @@ Item {
 
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 10
-            anchors.rightMargin: 10
+            anchors.leftMargin: searchBar.pageField ? Theme.pageSearchHorizontalPadding : 10
+            anchors.rightMargin: anchors.leftMargin
             anchors.topMargin: searchBar.verticalInset
             anchors.bottomMargin: searchBar.verticalInset
             spacing: 10
@@ -61,7 +73,7 @@ Item {
                 id: leadingIcon
 
                 name: "magnifyingglass"
-                size: 16
+                size: searchBar.iconSize
                 color: Theme.textSecondary
                 Layout.alignment: Qt.AlignVCenter
             }
@@ -79,7 +91,7 @@ Item {
                 topPadding: 0
                 bottomPadding: 0
                 color: Theme.textPrimary
-                font.pixelSize: Theme.fontBody
+                font.pixelSize: searchBar.pageField ? Theme.fontTitle : Theme.fontBody
                 placeholderText: ""
                 selectByMouse: true
                 activeFocusOnTab: true
@@ -95,8 +107,8 @@ Item {
                 id: clearButton
 
                 objectName: "clearButton"
-                implicitWidth: 22
-                implicitHeight: 22
+                implicitWidth: searchBar.pageField ? Theme.pageSearchClearSize : 22
+                implicitHeight: implicitWidth
                 visible: !searchBar.showSubmitButton && field.text.length > 0
                 Layout.alignment: Qt.AlignVCenter
 
@@ -115,7 +127,7 @@ Item {
                 Icon {
                     anchors.centerIn: parent
                     name: "xmark.circle.fill"
-                    size: 16
+                    size: searchBar.iconSize
                     color: Theme.textSecondary
                 }
             }

@@ -275,6 +275,12 @@ QtObject {
     readonly property int librarySearchMinimumWidth: 140
     readonly property int librarySearchMaximumWidth: 260
     readonly property real librarySearchShare: 0.32
+    // The dictionary page's search bar is the page's main control, so it sits
+    // clearly above the toolbar item height instead of a few pixels over it.
+    readonly property int pageSearchVerticalPadding: 15
+    readonly property int pageSearchHorizontalPadding: 14
+    readonly property int pageSearchIconSize: 18
+    readonly property int pageSearchClearSize: 24
 
     // The bookshelf card (BookView.swift ShelfBookCard, ShelfCoverFrame,
     // ShelfProgressStrip): a 3 px frame around the portrait cover, the
