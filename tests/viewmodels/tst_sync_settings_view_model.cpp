@@ -37,6 +37,62 @@ bool authorize_library(oauth_fixture::AuthFixture& fixture, const ttu_fixture::L
             .save({"access", "refresh", oauth_fixture::client_id, {}});
 }
 
+// A book whose two sides both left the baseline: this device read to 600 of
+// 1000 characters at remote_ms + 3000, Drive holds 250 at remote_ms, and both
+// last agreed at remote_ms - 10000 (ttu_baseline.h's file format).
+struct ConflictSetup {
+    oauth_fixture::AuthFixture fixture;
+    ttu_fixture::Library library;
+    std::unique_ptr<SyncSettingsViewModel> model;
+    QString folder;
+
+    bool start() {
+        if (!fixture.start() || !library.start() ||
+            !library.bookmark(600, ttu_fixture::remote_ms + 3000)) {
+            return false;
+        }
+        const QJsonObject baseline{{"localModified", qint64{ttu_fixture::remote_ms - 10000}},
+                                   {"remoteModified", qint64{ttu_fixture::remote_ms - 10000}}};
+        if (!ttu_fixture::write(library.path() / "ttu_sync_baseline.json",
+                                QJsonDocument(baseline).toJson())) {
+            return false;
+        }
+        auto options = config(fixture);
+        if (!authorize_library(fixture, library, options)) {
+            return false;
+        }
+        fixture.endpoint.enable_tree();
+        ttu_fixture::seed_folders(fixture.endpoint);
+        ttu_fixture::seed_media(fixture.endpoint);
+        model = std::make_unique<SyncSettingsViewModel>(std::move(options));
+        model->setEnabled(true);
+        model->setAutoSync(true);
+        folder = QString::fromStdString(library.book.folder);
+        return model->auto_sync_enabled();
+    }
+
+    qsizetype uploads() const {
+        return std::ranges::count_if(fixture.endpoint.requests(), [](const auto& request) {
+            return request.path.startsWith(QStringLiteral("/upload/"));
+        });
+    }
+
+    std::optional<books::Bookmark> bookmark() const {
+        return library.storage.load_bookmark(library.book.folder);
+    }
+
+    static books::Bookmark local() {
+        return {1, 0.125, 600,
+                (ttu_fixture::remote_ms + 3000) / 1000.0 - ttu_fixture::unix_reference};
+    }
+
+    // Runs the bookshelf Sync entry to a pending conflict.
+    bool conflict_from_bookshelf() {
+        model->syncBook(folder);
+        return QTest::qWaitFor([&] { return !model->syncing(); }, 5000) && model->hasConflict();
+    }
+};
+
 }  // namespace
 
 class SyncSettingsViewModelTest : public QObject {
@@ -448,6 +504,194 @@ class SyncSettingsViewModelTest : public QObject {
         QVERIFY(!model.syncing());
         QVERIFY(!model.syncError().isEmpty());
         QCOMPARE(failed.front().front().toString(), model.syncError());
+    }
+
+    // Progress conflicts (owner decisions in the header): the bookshelf entry
+    // asks in the main window and changes nothing.
+    void bookshelf_conflict_asks_in_the_library() {
+        ConflictSetup setup;
+        QVERIFY(setup.start());
+        auto& model = *setup.model;
+        QSignalSpy changed(&model, &SyncSettingsViewModel::conflictChanged);
+        QSignalSpy finished(&model, &SyncSettingsViewModel::syncFinished);
+        QVERIFY(setup.conflict_from_bookshelf());
+        QVERIFY(changed.size() >= 1);
+        QCOMPARE(model.conflictFolder(), setup.folder);
+        QCOMPARE(model.conflictTitle(), QStringLiteral("Display Title"));
+        QCOMPARE(model.conflictPlace(), QStringLiteral("library"));
+        QCOMPARE(model.conflictLocalProgress(), 0.6);
+        QCOMPARE(model.conflictLocalDate(),
+                 QDateTime::fromMSecsSinceEpoch(ttu_fixture::remote_ms + 3000, QTimeZone::utc()));
+        QCOMPARE(model.conflictRemoteProgress(), 0.25);
+        QCOMPARE(model.conflictRemoteDate(),
+                 QDateTime::fromMSecsSinceEpoch(ttu_fixture::remote_ms, QTimeZone::utc()));
+        QCOMPARE(finished.size(), 1);
+        QCOMPARE(finished.front().front().toInt(), int(sync::TtuResult::Kind::conflict));
+        QCOMPARE(setup.uploads(), 0);
+        QCOMPARE(setup.bookmark(), std::optional{ConflictSetup::local()});
+    }
+
+    // The open sync asks over the open book and reports nothing imported.
+    void reader_open_conflict_asks_in_the_reader() {
+        ConflictSetup setup;
+        QVERIFY(setup.start());
+        auto& model = *setup.model;
+        QSignalSpy reader(&model, &SyncSettingsViewModel::readerSyncFinished);
+        model.syncReaderOpen(setup.folder);
+        QTRY_COMPARE_WITH_TIMEOUT(reader.size(), 1, 5000);
+        QCOMPARE(reader.front(), (QVariantList{setup.folder, false}));
+        QVERIFY(model.hasConflict());
+        QCOMPARE(model.conflictPlace(), QStringLiteral("reader"));
+        QCOMPARE(model.conflictFolder(), setup.folder);
+        QCOMPARE(setup.uploads(), 0);
+        QCOMPARE(setup.bookmark(), std::optional{ConflictSetup::local()});
+    }
+
+    // The close no longer forces an export: over a conflict it uploads
+    // nothing and asks in the main window.
+    void reader_close_conflict_uploads_nothing_and_asks_in_the_library() {
+        ConflictSetup setup;
+        QVERIFY(setup.start());
+        auto& model = *setup.model;
+        model.syncReaderClose(setup.folder, true);
+        QVERIFY(model.syncing());
+        QTRY_VERIFY_WITH_TIMEOUT(!model.syncing(), 5000);
+        QVERIFY(model.hasConflict());
+        QCOMPARE(model.conflictPlace(), QStringLiteral("library"));
+        QCOMPARE(setup.uploads(), 0);
+        QCOMPARE(setup.bookmark(), std::optional{ConflictSetup::local()});
+    }
+
+    // Closing without a bookmark write while the open sync's question is
+    // pending moves it to the main window without syncing again.
+    void reader_close_moves_a_pending_reader_question() {
+        ConflictSetup setup;
+        QVERIFY(setup.start());
+        auto& model = *setup.model;
+        QSignalSpy reader(&model, &SyncSettingsViewModel::readerSyncFinished);
+        model.syncReaderOpen(setup.folder);
+        QTRY_COMPARE_WITH_TIMEOUT(reader.size(), 1, 5000);
+        QCOMPARE(model.conflictPlace(), QStringLiteral("reader"));
+        const auto requests = setup.fixture.endpoint.requests().size();
+        QSignalSpy changed(&model, &SyncSettingsViewModel::conflictChanged);
+        model.syncReaderClose(setup.folder, false);
+        QVERIFY(!model.syncing());
+        QCOMPARE(changed.size(), 1);
+        QVERIFY(model.hasConflict());
+        QCOMPARE(model.conflictPlace(), QStringLiteral("library"));
+        QTest::qWait(200);
+        QCOMPARE(setup.fixture.endpoint.requests().size(), requests);
+    }
+
+    // Keep this device exports the local position and clears the question.
+    void keep_this_device_exports_and_clears() {
+        ConflictSetup setup;
+        QVERIFY(setup.start());
+        auto& model = *setup.model;
+        QVERIFY(setup.conflict_from_bookshelf());
+        QSignalSpy resolved(&model, &SyncSettingsViewModel::conflictResolved);
+        QSignalSpy finished(&model, &SyncSettingsViewModel::syncFinished);
+        QSignalSpy changed(&model, &SyncSettingsViewModel::conflictChanged);
+        model.keepThisDevice();
+        QVERIFY(!model.hasConflict());
+        QCOMPARE(changed.size(), 1);
+        QVERIFY(model.syncing());
+        QTRY_COMPARE_WITH_TIMEOUT(resolved.size(), 1, 5000);
+        QCOMPARE(resolved.front(), (QVariantList{setup.folder, false}));
+        QVERIFY(!model.syncing());
+        QCOMPARE(finished.size(), 0);
+        QVERIFY(model.syncError().isEmpty());
+        const auto& requests = setup.fixture.endpoint.requests();
+        const auto patch = std::ranges::find_if(requests, [](const auto& request) {
+            return request.method == "PATCH" && request.path == "/upload/drive/v3/files/p";
+        });
+        QVERIFY(patch != requests.end());
+        const auto media = QJsonDocument::fromJson(patch->media).object();
+        QCOMPARE(media.value("exploredCharCount").toInt(), 600);
+        QCOMPARE(media.value("lastBookmarkModified").toInteger(), ttu_fixture::remote_ms + 3000);
+    }
+
+    // Use the other device imports the remote position and tells an open
+    // reader to reload it.
+    void use_other_device_imports_and_reloads() {
+        ConflictSetup setup;
+        QVERIFY(setup.start());
+        auto& model = *setup.model;
+        QVERIFY(setup.conflict_from_bookshelf());
+        QSignalSpy resolved(&model, &SyncSettingsViewModel::conflictResolved);
+        QSignalSpy reader(&model, &SyncSettingsViewModel::readerSyncFinished);
+        model.useOtherDevice();
+        QVERIFY(!model.hasConflict());
+        QTRY_COMPARE_WITH_TIMEOUT(resolved.size(), 1, 5000);
+        QCOMPARE(resolved.front(), (QVariantList{setup.folder, true}));
+        QCOMPARE(reader.size(), 1);
+        QCOMPARE(reader.front(), (QVariantList{setup.folder, true}));
+        QCOMPARE(setup.uploads(), 0);
+        QCOMPARE(
+            setup.bookmark(),
+            (std::optional{books::Bookmark{
+                1, 0.0625, 250, ttu_fixture::remote_ms / 1000.0 - ttu_fixture::unix_reference}}));
+    }
+
+    // Decide later writes nothing; the next sync of the book asks again.
+    void decide_later_writes_nothing_and_asks_again() {
+        ConflictSetup setup;
+        QVERIFY(setup.start());
+        auto& model = *setup.model;
+        QVERIFY(setup.conflict_from_bookshelf());
+        const auto requests = setup.fixture.endpoint.requests().size();
+        QSignalSpy changed(&model, &SyncSettingsViewModel::conflictChanged);
+        model.decideLater();
+        QCOMPARE(changed.size(), 1);
+        QVERIFY(!model.hasConflict());
+        QCOMPARE(model.conflictPlace(), QString());
+        QVERIFY(!model.syncing());
+        QTest::qWait(200);
+        QCOMPARE(setup.fixture.endpoint.requests().size(), requests);
+        QCOMPARE(setup.bookmark(), std::optional{ConflictSetup::local()});
+        QSignalSpy reader(&model, &SyncSettingsViewModel::readerSyncFinished);
+        model.syncReaderOpen(setup.folder);
+        QTRY_COMPARE_WITH_TIMEOUT(reader.size(), 1, 5000);
+        QVERIFY(model.hasConflict());
+        QCOMPARE(model.conflictPlace(), QStringLiteral("reader"));
+    }
+
+    // The answers need a pending conflict.
+    void answers_need_a_pending_conflict() {
+        ConflictSetup setup;
+        QVERIFY(setup.start());
+        auto& model = *setup.model;
+        QSignalSpy changed(&model, &SyncSettingsViewModel::conflictChanged);
+        QSignalSpy resolved(&model, &SyncSettingsViewModel::conflictResolved);
+        model.keepThisDevice();
+        model.useOtherDevice();
+        model.decideLater();
+        QVERIFY(!model.syncing());
+        QTest::qWait(200);
+        QVERIFY(setup.fixture.endpoint.requests().empty());
+        QCOMPARE(changed.size(), 0);
+        QCOMPARE(resolved.size(), 0);
+        // Without one, a conflict found by a sync is what enables them.
+        QVERIFY(setup.conflict_from_bookshelf());
+        QVERIFY(changed.size() >= 1);
+    }
+
+    // A later result for the same book without a conflict clears the
+    // question: here Drive reaches this device's position.
+    void a_clean_result_clears_the_question() {
+        ConflictSetup setup;
+        QVERIFY(setup.start());
+        auto& model = *setup.model;
+        QVERIFY(setup.conflict_from_bookshelf());
+        setup.fixture.endpoint.put_file(
+            "p", "progress_1_6_1690000005000_0.6.json", "book-id",
+            R"({"dataId":7,"exploredCharCount":600,"progress":0.6,"lastBookmarkModified":1690000005000})");
+        QSignalSpy changed(&model, &SyncSettingsViewModel::conflictChanged);
+        model.syncBook(setup.folder);
+        QTRY_VERIFY_WITH_TIMEOUT(!model.syncing(), 5000);
+        QVERIFY(!model.hasConflict());
+        QCOMPARE(changed.size(), 1);
+        QCOMPARE(setup.uploads(), 0);
     }
 };
 

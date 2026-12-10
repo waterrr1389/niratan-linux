@@ -288,6 +288,11 @@ Item {
                 syncErrorDialog.open()
         }
 
+        // An answer to a conflict reloads the shown progress.
+        function onConflictResolved() {
+            dialogs.model.refresh()
+        }
+
         function onSyncFinished(kind, title, characterCount) {
             const messages = [
                 qsTr("%1 is already synced").arg(title),
@@ -302,6 +307,20 @@ Item {
             syncResultDialog.message = messages[kind]
             syncResultDialog.open()
         }
+    }
+
+    // A reading progress conflict found by the bookshelf Sync entry or by a
+    // reader window's close asks here (SyncSettingsViewModel).
+    SyncConflictDialog {
+        active: SyncSettingsViewModel.hasConflict && SyncSettingsViewModel.conflictPlace === "library"
+        bookTitle: SyncSettingsViewModel.conflictTitle
+        localProgress: SyncSettingsViewModel.conflictLocalProgress
+        localDate: SyncSettingsViewModel.conflictLocalDate
+        remoteProgress: SyncSettingsViewModel.conflictRemoteProgress
+        remoteDate: SyncSettingsViewModel.conflictRemoteDate
+        onKeepThisDevice: SyncSettingsViewModel.keepThisDevice()
+        onUseOtherDevice: SyncSettingsViewModel.useOtherDevice()
+        onDecideLater: SyncSettingsViewModel.decideLater()
     }
 
     AlertDialog {

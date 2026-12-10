@@ -42,7 +42,8 @@ struct RemoteSidecars {
 void read_remote(TtuDrive& drive, const DriveSyncFiles& files, bool stats, bool audio,
                  std::function<void(RemoteSidecars)> callback);
 double reference_seconds(std::int64_t milliseconds);
-void import_progress(books::BookStorage& storage, std::string_view folder,
+// True when the bookmark was saved; a book without bookinfo saves nothing.
+bool import_progress(books::BookStorage& storage, std::string_view folder,
                      const TtuProgress& value);
 void import_audio(books::BookStorage& storage, std::string_view folder, const TtuAudioBook& value);
 

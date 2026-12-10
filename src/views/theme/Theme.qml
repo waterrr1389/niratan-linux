@@ -314,6 +314,15 @@ ThemeMetrics {
     readonly property int dialogWidth: 480
     readonly property int wideDialogWidth: 580
     readonly property int dialogEditorHeight: 240
+    // The reading progress conflict sheet, following
+    // FushiConflictResolutionView: 520 wide, its header lines 6 apart, and the
+    // book's card drawn in a quaternary fill at half strength with radius 12
+    // and padding 14.
+    readonly property int conflictSheetWidth: 520
+    readonly property int conflictHeaderSpacing: 6
+    readonly property int insetCardRadius: 12
+    readonly property int insetCardPadding: 14
+    readonly property color insetCardFill: dark ? "#14FFFFFF" : "#0A000000"
     // A SwiftUI .alert: a narrow card, its title, message, field and buttons
     // stacked with the alert spacing.
     readonly property int alertWidth: 320

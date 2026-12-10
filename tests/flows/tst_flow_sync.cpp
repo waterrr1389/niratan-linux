@@ -21,6 +21,7 @@
 #include "services/sync/drive_files.h"
 #include "services/sync/oauth_client.h"
 #include "services/sync/oauth_credentials.h"
+#include "services/sync/ttu_baseline.h"
 #include "services/sync/ttu_naming.h"
 #include "services/sync/ttu_convert.h"
 #include "services/sync/ttu_sync.h"
@@ -492,6 +493,103 @@ class SyncFlowTest : public QObject {
                  "ttu-reader-data/吾輩%2F猫~ttu-dend~/"
                  "statistics_1_6_1790813400000_1200_600.0_7200_7200_7200.0_7200_600.0_600.0_1200.0_"
                  "1200.0_7200.0_7200.0_na.json");
+    }
+
+    // Progress conflicts (owner decision in sync_settings_view_model.h): this
+    // device keeps a reader open while another device reads further and
+    // uploads; a page turned here afterwards carries a newer date. The close
+    // used to force an export that replaced the other device's position on
+    // Drive, which that device then pulled. Now the close uploads nothing and
+    // asks, and the answer decides which position both sides keep.
+    void reader_close_keeps_a_position_another_device_uploaded() {
+        oauth_fixture::AuthFixture fixture;
+        QVERIFY(fixture.start());
+        auto& drive = fixture.endpoint;
+        drive.enable_tree();
+        const auto epub = fixture.directory.filePath("conflict.epub").toStdString();
+        QVERIFY(test::write_epub(epub, title, "あいうえおかきくけこ", "さしすせそたちつてと"));
+        Device here;
+        Device other;
+        VERIFY_FLOW_CALL(here.open(epub, fixture));
+        VERIFY_FLOW_CALL(other.open(epub, fixture));
+        for (auto* device : {&here, &other}) {
+            device->model->setSyncMode("Auto");
+            device->model->setAutoSync(true);
+            device->model->setSyncStatistics(false);
+            device->model->setSyncAudioBook(false);
+            QVERIFY(device->model->auto_sync_enabled());
+        }
+        VERIFY_FLOW_CALL(here.sign_in(fixture));
+        VERIFY_FLOW_CALL(other.sign_in(fixture));
+        const auto here_folder = QString::fromStdString(here.folder);
+
+        // Both devices start at 6 of 20 characters.
+        QVERIFY(here.storage.save_bookmark(here.folder, {0, 0.6, 6, 711692802.0}));
+        VERIFY_FLOW_CALL(here.sync_book(TtuResult::Kind::exported, 6));
+        VERIFY_FLOW_CALL(other.sync_book(TtuResult::Kind::imported, 6));
+
+        // This device opens the book; Drive matches, so nothing changes.
+        QSignalSpy opened(here.model.get(), &SyncSettingsViewModel::readerSyncFinished);
+        here.model->syncReaderOpen(here_folder);
+        QTRY_COMPARE_WITH_TIMEOUT(opened.size(), 1, 5000);
+        QCOMPARE(opened.front(), (QVariantList{here_folder, false}));
+        QVERIFY(!here.model->hasConflict());
+
+        // It reads to 7 and leaves the window open.
+        QVERIFY(here.storage.save_bookmark(here.folder, {0, 0.7, 7, 711692804.0}));
+        // The other device reads to 14 and uploads.
+        const books::Bookmark further{1, 0.4, 14, 711692806.0};
+        QVERIFY(other.storage.save_bookmark(other.folder, further));
+        VERIFY_FLOW_CALL(other.sync_book(TtuResult::Kind::exported, 14));
+        // Back here one page is turned, later than the upload, and the window
+        // closes.
+        const books::Bookmark turned{0, 0.8, 8, 711692808.0};
+        QVERIFY(here.storage.save_bookmark(here.folder, turned));
+        const auto before_close = drive.requests().size();
+        here.model->syncReaderClose(here_folder, true);
+        QTRY_VERIFY_WITH_TIMEOUT(!here.model->syncing(), 5000);
+        for (auto i = before_close; i < drive.requests().size(); ++i) {
+            const auto& request = drive.requests().at(i);
+            QVERIFY2(!request.path.startsWith(QStringLiteral("/upload/")),
+                     qPrintable(QStringLiteral("the close uploaded %1")
+                                    .arg(write_metadata(request).value("name").toString())));
+        }
+        QVERIFY(here.model->syncError().isEmpty());
+        QVERIFY(here.model->hasConflict());
+        QCOMPARE(here.model->conflictPlace(), QStringLiteral("library"));
+        QCOMPARE(here.model->conflictLocalProgress(), 0.4);
+        QCOMPARE(here.model->conflictRemoteProgress(), 0.7);
+        QCOMPARE(here.storage.load_bookmark(here.folder), std::optional{turned});
+
+        // The other device still finds its own position on Drive.
+        VERIFY_FLOW_CALL(other.sync_book(TtuResult::Kind::synced, 0));
+        QCOMPARE(other.storage.load_bookmark(other.folder), std::optional{further});
+
+        // Choosing the other device's position brings it here.
+        QSignalSpy resolved(here.model.get(), &SyncSettingsViewModel::conflictResolved);
+        here.model->useOtherDevice();
+        QTRY_COMPARE_WITH_TIMEOUT(resolved.size(), 1, 5000);
+        QVERIFY(!here.model->hasConflict());
+        const auto taken = here.storage.load_bookmark(here.folder);
+        QVERIFY(taken);
+        QCOMPARE(taken->character_count, 14);
+        const auto taken_ms = sync::bookmark_milliseconds(*taken);
+        QVERIFY(taken_ms);
+        QCOMPARE(sync::load_ttu_baseline(here.storage, here.folder),
+                 (std::optional{sync::TtuBaseline{*taken_ms, 1690000006000}}));
+
+        // From now on both sides agree: the next open and close change nothing.
+        opened.clear();
+        here.model->syncReaderOpen(here_folder);
+        QTRY_COMPARE_WITH_TIMEOUT(opened.size(), 1, 5000);
+        QVERIFY(!here.model->hasConflict());
+        const auto settled = drive.requests().size();
+        here.model->syncReaderClose(here_folder, true);
+        QTRY_VERIFY_WITH_TIMEOUT(!here.model->syncing(), 5000);
+        QVERIFY(!here.model->hasConflict());
+        for (auto i = settled; i < drive.requests().size(); ++i) {
+            QVERIFY(!drive.requests().at(i).path.startsWith(QStringLiteral("/upload/")));
+        }
     }
 };
 

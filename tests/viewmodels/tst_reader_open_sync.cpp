@@ -178,10 +178,13 @@ void complete_restore(ReaderViewModel& reader) {
                                          .toJson(QJsonDocument::Compact)));
 }
 
+// Also removes the ttu sync baseline, so each test starts as a first sync.
 void remove_bookmark() {
-    const QFile file(QString::fromStdString((book_root() / "bookmark.json").string()));
-    if (file.exists()) {
-        QFile::remove(file.fileName());
+    for (const auto* name : {"bookmark.json", "ttu_sync_baseline.json"}) {
+        const QFile file(QString::fromStdString((book_root() / name).string()));
+        if (file.exists()) {
+            QFile::remove(file.fileName());
+        }
     }
 }
 

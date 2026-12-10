@@ -3,6 +3,9 @@
 #include "ttu_progress.h"
 
 #include <charconv>
+#include <cmath>
+#include <cstdlib>
+#include <limits>
 #include <map>
 
 namespace niratan::sync {
@@ -73,6 +76,55 @@ SyncDirection determine_direction(const std::optional<books::Bookmark>& local,
         return SyncDirection::import_from_ttu;
     }
     return SyncDirection::synced;
+}
+
+std::optional<std::int64_t> bookmark_milliseconds(const books::Bookmark& bookmark) {
+    if (!bookmark.last_modified) {
+        return std::nullopt;
+    }
+    const auto milliseconds = (*bookmark.last_modified + reference_epoch) * 1000;
+    constexpr auto minimum = static_cast<double>(std::numeric_limits<std::int64_t>::min());
+    if (!std::isfinite(milliseconds) || milliseconds < minimum || milliseconds >= -minimum) {
+        return std::nullopt;
+    }
+    return static_cast<std::int64_t>(milliseconds);
+}
+
+ProgressAction resolve_progress(const std::optional<books::Bookmark>& local,
+                                const std::optional<DriveFile>& progress_file,
+                                const std::optional<TtuBaseline>& baseline,
+                                std::optional<int> remote_characters) {
+    const auto local_ms = local ? bookmark_milliseconds(*local) : std::nullopt;
+    const auto remote_ms =
+        progress_file ? parse_progress_timestamp(progress_file->name) : std::nullopt;
+    if (!local_ms) {
+        return remote_ms ? ProgressAction::pull : ProgressAction::synced;
+    }
+    if (!remote_ms) {
+        return ProgressAction::push;
+    }
+    if (!baseline) {
+        const auto direction = determine_direction(local, progress_file);
+        return direction == SyncDirection::import_from_ttu ? ProgressAction::pull
+            : direction == SyncDirection::export_to_ttu    ? ProgressAction::push
+                                                           : ProgressAction::synced;
+    }
+    const auto local_moved = std::abs(*local_ms - baseline->local_ms) > 1;
+    const auto remote_moved = *remote_ms != baseline->remote_ms;
+    if (!local_moved) {
+        return remote_moved ? ProgressAction::pull : ProgressAction::synced;
+    }
+    if (!remote_moved) {
+        return ProgressAction::push;
+    }
+    if (remote_characters && std::abs(local->character_count - *remote_characters) <= 1) {
+        return ProgressAction::synced;
+    }
+    return ProgressAction::conflict;
+}
+
+std::int64_t push_timestamp(std::int64_t local_ms, std::optional<std::int64_t> remote_ms) {
+    return remote_ms && *remote_ms >= local_ms ? *remote_ms + 1 : local_ms;
 }
 
 bool should_import_audio_book(const std::optional<DriveFile>& remote_file,

@@ -156,6 +156,7 @@ qt_add_library(niratan_core ${niratan_library_type}
     src/services/sync/sync_config.cpp
     src/services/sync/oauth_client.cpp
     src/services/sync/ttu_progress.cpp
+    src/services/sync/ttu_baseline.cpp
     src/services/sync/ttu_drive.cpp
     src/services/sync/ttu_sync.cpp
     src/services/sync/ttu_sync_sidecars.cpp
@@ -409,6 +410,7 @@ qt_add_qml_module(niratan_app
         src/views/components/ToolbarButton.qml
         src/views/components/ToolbarGroup.qml
         src/views/components/AlertDialog.qml
+        src/views/components/SyncConflictDialog.qml
         src/views/components/HeroCard.qml
         src/views/components/MetricLabel.qml
         src/views/components/ProgressTrack.qml

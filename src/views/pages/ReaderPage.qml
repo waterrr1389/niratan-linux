@@ -21,10 +21,12 @@
 // side panel even while the chapter has focus; in the gallery it first closes
 // the preview and then the gallery.
 //
-// Swift's ReaderLyricsModeView and the Fushi conflict sheet have no Linux
-// backing and are not drawn; ッツ auto sync runs on book open and window close
-// through SyncSettingsViewModel, and an imported result reloads the reader and
-// the audiobook position. The web view keeps the live chapter, restore
+// Swift's ReaderLyricsModeView has no Linux backing and is not drawn; ッツ auto
+// sync runs on book open and window close through SyncSettingsViewModel, and
+// an imported result reloads the reader and the audiobook position. A reading
+// progress conflict found when the book opens asks over the page in
+// SyncConflictDialog, the ttu counterpart of the reader's Fushi conflict
+// sheet (an owner decision; Swift has no ttu prompt). The web view keeps the live chapter, restore
 // revision, selection and highlight menu, page turns, lookup anchoring, cue
 // callbacks and the activated-link policy of the WebKit coordinator. A matching
 // same-spine link runs in the open document and reports its progress back as a
@@ -256,6 +258,19 @@ Item {
         function onReaderSyncFinished(folder, imported) {
             ReaderViewModel.readerSyncFinished(folder, imported)
         }
+    }
+
+    SyncConflictDialog {
+        active: SyncSettingsViewModel.hasConflict && SyncSettingsViewModel.conflictPlace === "reader"
+            && SyncSettingsViewModel.conflictFolder === ReaderViewModel.bookFolder
+        bookTitle: SyncSettingsViewModel.conflictTitle
+        localProgress: SyncSettingsViewModel.conflictLocalProgress
+        localDate: SyncSettingsViewModel.conflictLocalDate
+        remoteProgress: SyncSettingsViewModel.conflictRemoteProgress
+        remoteDate: SyncSettingsViewModel.conflictRemoteDate
+        onKeepThisDevice: SyncSettingsViewModel.keepThisDevice()
+        onUseOtherDevice: SyncSettingsViewModel.useOtherDevice()
+        onDecideLater: SyncSettingsViewModel.decideLater()
     }
 
     // NativeReaderEscapeDismissal: Escape closes an open side panel even while

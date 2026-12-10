@@ -5,6 +5,7 @@
 #include "models/sasayaki/sasayaki.h"
 
 #include "services/statistics/statistics_storage.h"
+#include "ttu_baseline.h"
 #include "ttu_sync_sidecars.h"
 
 #include <QFile>
@@ -62,6 +63,7 @@ struct SyncRun {
     std::string folder;
     std::filesystem::path root;
     std::optional<books::Bookmark> bookmark;
+    std::optional<TtuBaseline> baseline;
     DriveSyncFiles files = DriveSyncFiles({});
     Rows local_stats;
     std::optional<sasayaki::SasayakiPlaybackData> local_playback;
@@ -157,6 +159,7 @@ struct TtuSync::State {
         run->root = *root;
         run->folder = std::move(folder);
         run->bookmark = storage.load_bookmark(run->book.folder);
+        run->baseline = load_ttu_baseline(storage, run->book.folder);
         drive.list_sync_files(run->folder, [this, guard = owner, run](auto files, auto error) {
             if (!guard) {
                 return;
@@ -205,18 +208,93 @@ struct TtuSync::State {
                                });
     }
 
+    // A requested direction is the user's choice; otherwise resolve_progress
+    // decides, reading the progress file only when both sides moved.
     void decide(const Run& run) {
+        if (run->requested_direction) {
+            proceed(run, *run->requested_direction);
+            return;
+        }
+        const auto action =
+            resolve_progress(run->bookmark, run->files.progress, run->baseline, std::nullopt);
+        if (action != ProgressAction::conflict) {
+            proceed(run, direction_for(action));
+            return;
+        }
+        drive.get_progress_file(
+            run->files.progress->id, [this, guard = owner, run](auto progress, auto error) {
+                if (!guard) {
+                    return;
+                }
+                if (!progress) {
+                    fail(run, std::move(error));
+                    return;
+                }
+                const auto checked = resolve_progress(run->bookmark, run->files.progress,
+                                                      run->baseline, progress->explored_char_count);
+                if (checked == ProgressAction::conflict) {
+                    report_conflict(run, *progress);
+                } else {
+                    proceed(run, direction_for(checked));
+                }
+            });
+    }
+
+    static SyncDirection direction_for(ProgressAction action) {
+        return action == ProgressAction::pull ? SyncDirection::import_from_ttu
+            : action == ProgressAction::push  ? SyncDirection::export_to_ttu
+                                              : SyncDirection::synced;
+    }
+
+    static std::optional<std::int64_t> remote_milliseconds(const Run& run) {
+        return run->files.progress ? parse_progress_timestamp(run->files.progress->name)
+                                   : std::nullopt;
+    }
+
+    // Nothing is written; the result carries both positions for the prompt.
+    void report_conflict(const Run& run, const TtuProgress& remote) {
+        const auto info = storage.load_book_info(run->book.folder);
+        const auto& local = *run->bookmark;
+        const TtuConflict conflict{info && info->character_count > 0
+                                       ? static_cast<double>(local.character_count) /
+                                           info->character_count
+                                       : 0.0,
+                                   bookmark_milliseconds(local).value_or(0), remote.progress,
+                                   remote_milliseconds(run).value_or(0)};
+        run->callback(TtuResult{TtuResult::Kind::conflict, run->book.display_title(), 0, conflict},
+                      std::nullopt);
+    }
+
+    void record_synced(const Run& run) {
+        const auto local = run->bookmark ? bookmark_milliseconds(*run->bookmark) : std::nullopt;
+        const auto remote = remote_milliseconds(run);
+        if (local && remote) {
+            save_ttu_baseline(storage, run->book.folder, {*local, *remote});
+        }
+    }
+
+    // The bookmark an import just saved, paired with the progress file's date.
+    void record_import(std::string_view folder, const std::optional<DriveFile>& file) {
+        const auto saved = storage.load_bookmark(folder);
+        const auto local = saved ? bookmark_milliseconds(*saved) : std::nullopt;
+        const auto remote = file ? parse_progress_timestamp(file->name) : std::nullopt;
+        if (local && remote) {
+            save_ttu_baseline(storage, folder, {*local, *remote});
+        }
+    }
+
+    void proceed(const Run& run, SyncDirection direction) {
         using enum SyncDirection;
-        const auto direction = run->requested_direction.value_or(
-            determine_direction(run->bookmark, run->files.progress));
         if (direction == synced) {
+            record_synced(run);
             if (run->options.import_only && run->options.sync_audio_book &&
                 should_import_audio_book(run->files.audio_book, playback_mtime(run->root))) {
                 import_newer_audio(run);
             } else {
                 complete(run, TtuResult::Kind::synced);
             }
-        } else if (run->options.import_only && direction != import_from_ttu) {
+        } else if ((run->options.import_only && direction != import_from_ttu) ||
+                   (run->options.push_only && direction == import_from_ttu)) {
             complete(run, TtuResult::Kind::skipped);
         } else {
             run->local_stats = run->options.sync_stats
@@ -264,12 +342,22 @@ struct TtuSync::State {
             complete(run, TtuResult::Kind::skipped);
             return;
         }
-        import_progress(storage, run->book.folder, *remote.progress);
+        if (import_progress(storage, run->book.folder, *remote.progress)) {
+            record_import(run->book.folder, run->files.progress);
+        }
+        // A pull the decision chose keeps what this device has not uploaded
+        // yet: its statistics days merge, and its listening position stays
+        // unless Drive's is newer. A requested import takes Drive's side.
+        const bool chosen = !run->requested_direction;
         if (remote.stats && !remote.stats->empty()) {
-            statistics::import_daily_statistics(run->root, *remote.stats, run->options.stats_mode,
+            statistics::import_daily_statistics(run->root, *remote.stats,
+                                                chosen ? statistics::StatisticsSyncMode::merge
+                                                       : run->options.stats_mode,
                                                 reset_minutes, zone);
         }
-        if (remote.audio) {
+        if (remote.audio &&
+            (!chosen ||
+             should_import_audio_book(run->files.audio_book, playback_mtime(run->root)))) {
             import_audio(storage, run->book.folder, *remote.audio);
         }
         complete(run, TtuResult::Kind::imported, remote.progress->explored_char_count);
@@ -285,19 +373,20 @@ struct TtuSync::State {
             then(std::nullopt);
             return;
         }
+        const auto stamp = push_timestamp(*ms, remote_milliseconds(run));
         const TtuProgress progress{
             remote.progress ? remote.progress->data_id : 0, bookmark.character_count,
             info->character_count > 0
                 ? static_cast<double>(bookmark.character_count) / info->character_count
                 : 0.0,
-            *ms};
-        bookmark.last_modified = reference_seconds(*ms);
+            stamp};
+        bookmark.last_modified = reference_seconds(stamp);
         drive.update_progress_file(
             run->folder, file_id(run->files.progress), progress,
-            [this, guard = owner, run, bookmark, then = std::move(then)](Error error) {
+            [this, guard = owner, run, bookmark, stamp, then = std::move(then)](Error error) {
                 if (guard) {
-                    if (!error) {
-                        storage.save_bookmark(run->book.folder, bookmark);
+                    if (!error && storage.save_bookmark(run->book.folder, bookmark)) {
+                        save_ttu_baseline(storage, run->book.folder, {stamp, stamp});
                     }
                     then(std::move(error));
                 }
@@ -388,8 +477,8 @@ struct TtuSync::State {
             run->callback(std::nullopt, failures[0]);
             return;
         }
-        if (run->remote.progress) {
-            import_progress(storage, folder, *run->remote.progress);
+        if (run->remote.progress && import_progress(storage, folder, *run->remote.progress)) {
+            record_import(folder, run->files.progress);
         }
         if (failures[1]) {
             run->callback(std::nullopt, failures[1]);
@@ -449,6 +538,7 @@ void TtuSync::sync_book(books::BookMetadata book, std::optional<SyncDirection> d
                                                     options,
                                                     std::move(callback),
                                                     true,
+                                                    {},
                                                     {},
                                                     {},
                                                     {},

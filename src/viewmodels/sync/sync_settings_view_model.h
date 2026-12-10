@@ -20,11 +20,44 @@
 // it through ReaderViewModel.readerSyncFinished, which reloads only for an
 // import. syncReaderClose is flushAutoSync's export: with auto sync on, the
 // reader having persisted a bookmark and nothing else syncing, it sends the
-// bookmark, statistics and audiobook with exportToTtu. It is skipped while
+// bookmark, statistics and audiobook unless the progress decision below says
+// otherwise. It is skipped while
 // another sync still runs, leaving the remote at its last completed write.
 // Both reader commands report failures through syncError without raising
 // syncFailed, as Swift swallows them, and neither blocks the reader or its
 // window.
+//
+// Progress conflicts
+// ------------------
+// Owner decisions; Swift has no ttu prompt. A sync without a direction that
+// reports TtuResult::Kind::conflict (ttu_progress.h) changed nothing on either
+// side; the model then holds one pending conflict: the book, its title, both
+// progress fractions and both dates, and the place that asks. conflictPlace
+// is "reader" for the open sync, which asks over the open book, and "library"
+// for the bookshelf Sync entry and the reader close, which ask in the main
+// window. syncReaderClose no longer forces an export: it syncs with push_only,
+// so a close uploads only when Drive is still where both last agreed, and a
+// close over a conflict uploads nothing and asks in the main window. A close
+// that wrote no bookmark while the open sync's question is still pending moves
+// that question to the main window without syncing. A newer conflict
+// replaces the pending one; a later result for the same book without a
+// conflict clears it.
+//
+// keepThisDevice exports the book with exportToTtu, useOtherDevice imports it
+// with importFromTtu, each with the stored options, and both clear the
+// pending conflict when they start. useOtherDevice then emits
+// readerSyncFinished(folder, true) so an open reader reloads the imported
+// position; both emit conflictResolved on success, and a failure is reported
+// through syncError like the reader commands. decideLater clears the pending
+// conflict and writes nothing, so the next sync of that book (an open, a
+// close, the bookshelf entry) asks again. All three do nothing without a
+// pending conflict or while a sync runs. The bookshelf entry still emits
+// syncFinished for a conflict, with Kind::conflict, which the result alert
+// ignores.
+//
+// set_instance_drive_base replaces the Drive endpoint the process instance is
+// built with and has effect only before the first instance() call; window
+// tests point it at a local fake Drive.
 //
 // statisticsSyncMode is StatisticsSyncMode's stored raw value ("Merge" or
 // "Replace"); a change is written immediately and ttu_options passes it for
@@ -34,7 +67,9 @@
 
 #include "services/sync/oauth_client.h"
 
+#include <QDateTime>
 #include <QTimeZone>
+#include <QUrl>
 #include <QtQmlIntegration/qqmlintegration.h>
 
 #include <memory>
@@ -75,6 +110,15 @@ class SyncSettingsViewModel : public QObject {
     Q_PROPERTY(bool sasayakiEnabled READ sasayakiEnabled NOTIFY sasayakiEnabledChanged)
     Q_PROPERTY(bool syncing READ syncing NOTIFY syncingChanged)
     Q_PROPERTY(QString syncError READ syncError NOTIFY syncErrorChanged)
+    Q_PROPERTY(bool hasConflict READ hasConflict NOTIFY conflictChanged)
+    Q_PROPERTY(QString conflictFolder READ conflictFolder NOTIFY conflictChanged)
+    Q_PROPERTY(QString conflictTitle READ conflictTitle NOTIFY conflictChanged)
+    // "reader" or "library"; empty without a conflict.
+    Q_PROPERTY(QString conflictPlace READ conflictPlace NOTIFY conflictChanged)
+    Q_PROPERTY(double conflictLocalProgress READ conflictLocalProgress NOTIFY conflictChanged)
+    Q_PROPERTY(QDateTime conflictLocalDate READ conflictLocalDate NOTIFY conflictChanged)
+    Q_PROPERTY(double conflictRemoteProgress READ conflictRemoteProgress NOTIFY conflictChanged)
+    Q_PROPERTY(QDateTime conflictRemoteDate READ conflictRemoteDate NOTIFY conflictChanged)
 
    public:
     struct Config {
@@ -90,6 +134,7 @@ class SyncSettingsViewModel : public QObject {
     ~SyncSettingsViewModel() override;
     static SyncSettingsViewModel* instance(sync::LoopbackAuthorization::BrowserOpener opener = {});
     static SyncSettingsViewModel* create(QQmlEngine*, QJSEngine*);
+    static void set_instance_drive_base(QUrl base);
     bool has_credentials() const;
     bool enabled() const;
     QString syncMode() const;
@@ -108,6 +153,14 @@ class SyncSettingsViewModel : public QObject {
     bool sasayakiEnabled() const;
     bool syncing() const;
     QString syncError() const;
+    bool hasConflict() const;
+    QString conflictFolder() const;
+    QString conflictTitle() const;
+    QString conflictPlace() const;
+    double conflictLocalProgress() const;
+    QDateTime conflictLocalDate() const;
+    double conflictRemoteProgress() const;
+    QDateTime conflictRemoteDate() const;
 
     void setEnabled(bool value);
     void setSyncMode(QString value);
@@ -128,9 +181,13 @@ class SyncSettingsViewModel : public QObject {
     Q_INVOKABLE void syncBook(QString folder, QString direction = {});
     // One import-only sync for the book the reader just opened.
     Q_INVOKABLE void syncReaderOpen(const QString& folder);
-    // Exports the open book when the reader persisted a bookmark; ignored
-    // while another sync runs.
+    // Uploads the open book when the reader persisted a bookmark and Drive
+    // did not move; ignored while another sync runs.
     Q_INVOKABLE void syncReaderClose(const QString& folder, bool bookmarkEdited);
+    // Answers to the pending progress conflict.
+    Q_INVOKABLE void keepThisDevice();
+    Q_INVOKABLE void useOtherDevice();
+    Q_INVOKABLE void decideLater();
 
     sync::TtuSyncOptions ttu_options(bool import_only) const;
     bool auto_sync_enabled() const;
@@ -159,9 +216,13 @@ class SyncSettingsViewModel : public QObject {
     // The reader open sync finished; imported tells the page to reload the
     // bookmark, statistics and audiobook position.
     void readerSyncFinished(QString folder, bool imported);
+    void conflictChanged();
+    // A conflict answer finished; usedOtherDevice is true for useOtherDevice.
+    void conflictResolved(QString folder, bool usedOtherDevice);
 
    private:
     bool refresh_provider();
+    void resolve_conflict(bool use_other_device);
 
     struct State;
     std::unique_ptr<State> state_;

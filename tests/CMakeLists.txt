@@ -470,6 +470,18 @@ target_link_libraries(tst_ttu_sync PRIVATE niratan_core Qt6::Test)
 target_compile_options(tst_ttu_sync PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME ttu_sync COMMAND tst_ttu_sync)
 
+qt_add_executable(tst_ttu_progress sync/tst_ttu_progress.cpp)
+target_include_directories(tst_ttu_progress PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_ttu_progress PRIVATE niratan_core Qt6::Test)
+target_compile_options(tst_ttu_progress PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME ttu_progress COMMAND tst_ttu_progress)
+
+qt_add_executable(tst_ttu_conflict sync/tst_ttu_conflict.cpp fakes/fake_drive_server.cpp)
+target_include_directories(tst_ttu_conflict PRIVATE ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/tests)
+target_link_libraries(tst_ttu_conflict PRIVATE niratan_core Qt6::Test)
+target_compile_options(tst_ttu_conflict PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME ttu_conflict COMMAND tst_ttu_conflict)
+
 qt_add_executable(tst_ttu_convert sync/tst_ttu_convert.cpp)
 target_include_directories(tst_ttu_convert PRIVATE ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/tests)
 target_link_libraries(tst_ttu_convert PRIVATE niratan_core Qt6::Test)
@@ -1323,6 +1335,23 @@ target_link_libraries(tst_reader_auto_sync PRIVATE niratan_qml Qt6::Test
 target_compile_options(tst_reader_auto_sync PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME reader_auto_sync COMMAND tst_reader_auto_sync)
 set_tests_properties(reader_auto_sync PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
+
+qt_add_executable(tst_sync_conflict_window
+    qml/tst_sync_conflict_window.cpp
+    fakes/fake_drive_server.cpp
+)
+target_include_directories(tst_sync_conflict_window PRIVATE
+    ${CMAKE_SOURCE_DIR}/src
+    ${CMAKE_SOURCE_DIR}/tests
+    ${CMAKE_CURRENT_SOURCE_DIR}/viewmodels
+    ${CMAKE_CURRENT_SOURCE_DIR}/flows
+)
+target_link_libraries(tst_sync_conflict_window PRIVATE niratan_qml Qt6::Test
+    Qt6::Quick Qt6::QuickControls2 Qt6::WebEngineQuick)
+target_compile_options(tst_sync_conflict_window PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME sync_conflict_window COMMAND tst_sync_conflict_window)
+set_tests_properties(sync_conflict_window PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
 
 qt_add_executable(tst_library_views

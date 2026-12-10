@@ -22,6 +22,11 @@ auto data_file(const std::string& root, std::string_view name) -> decltype(stora
     return storage::resolve_within(root, name).value_or(decltype(storage::data_root()){});
 }
 
+QUrl& instance_drive_base() {
+    static QUrl base;
+    return base;
+}
+
 }  // namespace
 
 struct SyncSettingsViewModel::State {
@@ -34,10 +39,18 @@ struct SyncSettingsViewModel::State {
     sync::TtuDrive drive;
     sync::TtuConverter converter;
     sync::TtuSync syncer;
+    struct Conflict {
+        QString folder;
+        QString title;
+        QString place;
+        sync::TtuConflict values;
+    };
+
     bool connecting = false;
     bool syncing = false;
     QString error;
     QString sync_error;
+    std::optional<Conflict> conflict;
 
     explicit State(Config config)
         : store(data_file(config.data_root, "settings.json")),
@@ -83,6 +96,27 @@ struct SyncSettingsViewModel::State {
         }
     }
 
+    void set_conflict(SyncSettingsViewModel& view, std::optional<Conflict> value) {
+        if (!conflict && !value) {
+            return;
+        }
+        conflict = std::move(value);
+        emit view.conflictChanged();
+    }
+
+    // A conflict result asks at `place`; any other result for the book whose
+    // question is pending settles it.
+    void take_result(SyncSettingsViewModel& view, const QString& folder,
+                     const sync::TtuResult& result, const QString& place) {
+        if (result.kind == sync::TtuResult::Kind::conflict && result.conflict) {
+            set_conflict(
+                view,
+                Conflict{folder, QString::fromStdString(result.title), place, *result.conflict});
+        } else if (conflict && conflict->folder == folder) {
+            set_conflict(view, std::nullopt);
+        }
+    }
+
     template <class T, class Write>
     bool save(SyncSettingsViewModel& view, T& field, T value, Write write) {
         if (field == value) {
@@ -118,7 +152,7 @@ SyncSettingsViewModel::~SyncSettingsViewModel() = default;
 SyncSettingsViewModel*
 SyncSettingsViewModel::instance(sync::LoopbackAuthorization::BrowserOpener opener) {
     static auto* model = [&] {
-        Config config{storage::data_root().string(), {}, {}, {}};
+        Config config{storage::data_root().string(), {}, instance_drive_base(), {}};
         config.auth.browser_opener = std::move(opener);
         return new SyncSettingsViewModel(std::move(config));
     }();
@@ -313,6 +347,7 @@ void SyncSettingsViewModel::syncReaderOpen(const QString& folder) {
             state_->syncing = false;
             emit syncingChanged();
             if (result) {
+                state_->take_result(*this, folder, *result, QStringLiteral("reader"));
                 emit readerSyncFinished(folder, result->kind == sync::TtuResult::Kind::imported);
             } else {
                 state_->set_sync_error(
@@ -324,6 +359,13 @@ void SyncSettingsViewModel::syncReaderOpen(const QString& folder) {
 }
 
 void SyncSettingsViewModel::syncReaderClose(const QString& folder, bool bookmarkEdited) {
+    // The open book's question outlives its window: it moves to the main window.
+    if (state_->conflict && state_->conflict->folder == folder &&
+        state_->conflict->place == QStringLiteral("reader")) {
+        auto moved = *state_->conflict;
+        moved.place = QStringLiteral("library");
+        state_->set_conflict(*this, std::move(moved));
+    }
     if (!auto_sync_enabled() || !bookmarkEdited || syncing()) {
         return;
     }
@@ -339,15 +381,19 @@ void SyncSettingsViewModel::syncReaderClose(const QString& folder, bool bookmark
     }
     state_->syncing = true;
     emit syncingChanged();
+    auto options = ttu_options(false);
+    options.push_only = true;
     state_->syncer.sync_book(
-        std::move(*book), sync::SyncDirection::export_to_ttu, ttu_options(false),
-        [this, guard = QPointer(this)](auto result, auto failure) {
+        std::move(*book), std::nullopt, options,
+        [this, guard = QPointer(this), folder](auto result, auto failure) {
             if (!guard) {
                 return;
             }
             state_->syncing = false;
             emit syncingChanged();
-            if (!result) {
+            if (result) {
+                state_->take_result(*this, folder, *result, QStringLiteral("library"));
+            } else {
                 state_->set_sync_error(
                     *this,
                     QString::fromStdString(
@@ -438,13 +484,15 @@ void SyncSettingsViewModel::syncBook(QString folder, QString direction) {
     state_->syncing = true;
     emit syncingChanged();
     state_->syncer.sync_book(std::move(*book), forced, ttu_options(false),
-                             [this, guard = QPointer(this)](auto result, auto failure) {
+                             [this, guard = QPointer(this), folder](auto result, auto failure) {
                                  if (!guard) {
                                      return;
                                  }
                                  state_->syncing = false;
                                  emit syncingChanged();
                                  if (result) {
+                                     state_->take_result(*this, folder, *result,
+                                                         QStringLiteral("library"));
                                      emit syncFinished(int(result->kind),
                                                        QString::fromStdString(result->title),
                                                        result->character_count);
@@ -458,12 +506,110 @@ void SyncSettingsViewModel::syncBook(QString folder, QString direction) {
 }
 
 sync::TtuSyncOptions SyncSettingsViewModel::ttu_options(bool import_only) const {
-    return {enabled() && uploadBooks(), enabled() && syncStatistics(),
-            state_->preferences.statistics_mode, sasayakiEnabled() && syncAudioBook(), import_only};
+    return {enabled() && uploadBooks(),
+            enabled() && syncStatistics(),
+            state_->preferences.statistics_mode,
+            sasayakiEnabled() && syncAudioBook(),
+            import_only,
+            false};
 }
 
 bool SyncSettingsViewModel::auto_sync_enabled() const {
     return enabled() && autoSync() && state_->preferences.provider == settings::SyncProvider::ttu;
+}
+
+void SyncSettingsViewModel::set_instance_drive_base(QUrl base) {
+    instance_drive_base() = std::move(base);
+}
+
+bool SyncSettingsViewModel::hasConflict() const {
+    return state_->conflict.has_value();
+}
+
+QString SyncSettingsViewModel::conflictFolder() const {
+    return state_->conflict ? state_->conflict->folder : QString();
+}
+
+QString SyncSettingsViewModel::conflictTitle() const {
+    return state_->conflict ? state_->conflict->title : QString();
+}
+
+QString SyncSettingsViewModel::conflictPlace() const {
+    return state_->conflict ? state_->conflict->place : QString();
+}
+
+double SyncSettingsViewModel::conflictLocalProgress() const {
+    return state_->conflict ? state_->conflict->values.local_progress : 0.0;
+}
+
+QDateTime SyncSettingsViewModel::conflictLocalDate() const {
+    return state_->conflict ? QDateTime::fromMSecsSinceEpoch(state_->conflict->values.local_ms)
+                            : QDateTime();
+}
+
+double SyncSettingsViewModel::conflictRemoteProgress() const {
+    return state_->conflict ? state_->conflict->values.remote_progress : 0.0;
+}
+
+QDateTime SyncSettingsViewModel::conflictRemoteDate() const {
+    return state_->conflict ? QDateTime::fromMSecsSinceEpoch(state_->conflict->values.remote_ms)
+                            : QDateTime();
+}
+
+void SyncSettingsViewModel::keepThisDevice() {
+    resolve_conflict(false);
+}
+
+void SyncSettingsViewModel::useOtherDevice() {
+    resolve_conflict(true);
+}
+
+void SyncSettingsViewModel::decideLater() {
+    state_->set_conflict(*this, std::nullopt);
+}
+
+// Both answers are the forced sync the manual Import and Export entries run;
+// the question closes as soon as the answer starts.
+void SyncSettingsViewModel::resolve_conflict(bool use_other_device) {
+    if (!state_->conflict || syncing()) {
+        return;
+    }
+    const auto folder = state_->conflict->folder;
+    state_->set_conflict(*this, std::nullopt);
+    clearSyncError();
+    if (!authenticated()) {
+        state_->set_sync_error(*this, tr("Not authenticated\nPlease sign in"));
+        return;
+    }
+    auto book = state_->books.load_metadata(folder.toStdString());
+    if (!book) {
+        state_->set_sync_error(*this, tr("Book not found"));
+        return;
+    }
+    state_->syncing = true;
+    emit syncingChanged();
+    const auto direction = use_other_device ? sync::SyncDirection::import_from_ttu
+                                            : sync::SyncDirection::export_to_ttu;
+    state_->syncer.sync_book(
+        std::move(*book), direction, ttu_options(false),
+        [this, guard = QPointer(this), folder, use_other_device](auto result, auto failure) {
+            if (!guard) {
+                return;
+            }
+            state_->syncing = false;
+            emit syncingChanged();
+            if (!result) {
+                state_->set_sync_error(
+                    *this,
+                    QString::fromStdString(
+                        failure.value_or(sync::GoogleDriveError{}).description()));
+                return;
+            }
+            if (use_other_device) {
+                emit readerSyncFinished(folder, result->kind == sync::TtuResult::Kind::imported);
+            }
+            emit conflictResolved(folder, use_other_device);
+        });
 }
 
 }  // namespace niratan::viewmodels

@@ -53,15 +53,17 @@ double reference_seconds(std::int64_t milliseconds) {
     return milliseconds / 1000.0 - 978307200.0;
 }
 
-void import_progress(books::BookStorage& storage, std::string_view folder,
+bool import_progress(books::BookStorage& storage, std::string_view folder,
                      const TtuProgress& value) {
-    if (const auto info = storage.load_book_info(folder)) {
-        const auto [chapter, progress] =
-            info->resolve_character_position(value.explored_char_count).value_or(std::pair{0, 0.0});
-        storage.save_bookmark(folder,
-                              {chapter, progress, value.explored_char_count,
-                               reference_seconds(value.last_bookmark_modified)});
+    const auto info = storage.load_book_info(folder);
+    if (!info) {
+        return false;
     }
+    const auto [chapter, progress] =
+        info->resolve_character_position(value.explored_char_count).value_or(std::pair{0, 0.0});
+    return storage.save_bookmark(folder,
+                                 {chapter, progress, value.explored_char_count,
+                                  reference_seconds(value.last_bookmark_modified)});
 }
 
 void import_audio(books::BookStorage& storage, std::string_view folder, const TtuAudioBook& value) {

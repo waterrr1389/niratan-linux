@@ -7,6 +7,30 @@
 // the saved bookmark with the same truncated Unix milliseconds sent to Drive.
 // Zip conversion is injected; without a converter no zip transfer is started.
 // An import without a converter or extracted book reports unavailable.
+//
+// Without a requested direction the progress decision is resolve_progress
+// (ttu_progress.h) over the book's baseline (ttu_baseline.h), not
+// determine_direction alone. When both sides moved, the progress file is read
+// before deciding, so a conflict result carries both positions. A conflict
+// writes nothing: no Drive file, no bookmark, no statistics or audiobook, no
+// baseline. import_only skips a push, as before; push_only, the reader close,
+// skips a pull, so the reader never moves a closing book and the next open
+// imports instead. A requested direction is the user's own choice (the manual
+// Import and Export entries and both answers to a conflict) and bypasses the
+// decision. Every export stamps the progress file and the saved bookmark with
+// push_timestamp. The baseline is written after each import or export that
+// wrote progress and after a synced result where both sides have a date,
+// including the import of a new Drive book; a skipped, conflicting or failed
+// sync leaves it unchanged.
+//
+// A pull the decision chose (no requested direction) keeps what a skipped
+// close left on this device (owner decision): statistics import with Merge
+// whatever the stored mode, so local-only days survive and reach Drive with
+// the next upload, and the audiobook position is imported only when Drive's
+// audioBook file is newer than the local playback file (should_import_audio_book,
+// the rule the import-only synced path already uses). A requested import, the
+// manual Import entry and "use the other device", keeps Swift's behaviour:
+// the stored statistics mode and Drive's audiobook position.
 
 #pragma once
 
@@ -32,6 +56,7 @@ struct TtuSyncOptions {
     statistics::StatisticsSyncMode stats_mode = statistics::StatisticsSyncMode::merge;
     bool sync_audio_book = false;
     bool import_only = false;
+    bool push_only = false;
 };
 
 class TtuSync : public QObject {
