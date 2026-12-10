@@ -9,6 +9,11 @@
 
 #include <QPointer>
 #include <QQmlEngine>
+#include <QTimer>
+
+#include <deque>
+#include <functional>
+#include <utility>
 
 namespace niratan::viewmodels {
 namespace {
@@ -51,6 +56,15 @@ struct SyncSettingsViewModel::State {
     QString error;
     QString sync_error;
     std::optional<Conflict> conflict;
+    // Upload while reading: the delay, the book with an upload pending (empty
+    // when none) and whether a playback save is part of it, the book whose
+    // reader question was put off, and the reader commands waiting for the
+    // running sync.
+    QTimer upload_timer;
+    QString upload_folder;
+    bool upload_playback = false;
+    QString quiet_folder;
+    std::deque<std::function<void()>> waiting;
 
     explicit State(Config config)
         : store(data_file(config.data_root, "settings.json")),
@@ -117,6 +131,75 @@ struct SyncSettingsViewModel::State {
         }
     }
 
+    // Runs `start` now, or in order once no sync runs.
+    void when_idle(std::function<void()> start) {
+        waiting.push_back(std::move(start));
+        run_waiting();
+    }
+
+    void run_waiting() {
+        while (!syncing && !waiting.empty()) {
+            auto next = std::move(waiting.front());
+            waiting.pop_front();
+            next();
+        }
+    }
+
+    // Ends the running sync; the waiting commands start after the caller has
+    // reported its result.
+    void finish_sync(SyncSettingsViewModel& view) {
+        syncing = false;
+        emit view.syncingChanged();
+        if (!waiting.empty()) {
+            QMetaObject::invokeMethod(&view, [this] { run_waiting(); }, Qt::QueuedConnection);
+        }
+    }
+
+    // runAutoExport: sends the pending upload after the running sync, with
+    // the close's push_only decision. Failures are swallowed; a conflict asks
+    // in the reader unless its question there was put off.
+    void upload_pending(SyncSettingsViewModel& view) {
+        if (upload_folder.isEmpty()) {
+            return;
+        }
+        if (syncing) {
+            waiting.push_back([this, &view] { upload_pending(view); });
+            return;
+        }
+        const auto folder = std::exchange(upload_folder, QString());
+        upload_playback = false;
+        auto book = books.load_metadata(folder.toStdString());
+        if (!view.authenticated() || !book) {
+            return;
+        }
+        syncing = true;
+        emit view.syncingChanged();
+        auto options = view.ttu_options(false);
+        options.push_only = true;
+        syncer.sync_book(
+            std::move(*book), std::nullopt, options,
+            [this, guard = QPointer(&view), folder](auto result, auto) {
+                if (!guard) {
+                    return;
+                }
+                finish_sync(*guard);
+                if (result &&
+                    (result->kind != sync::TtuResult::Kind::conflict || quiet_folder != folder)) {
+                    take_result(*guard, folder, *result, QStringLiteral("reader"));
+                }
+            });
+    }
+
+    // scheduleAutoExport: marks the upload pending; a running delay is not
+    // restarted.
+    void schedule_upload(const QString& folder, bool playback) {
+        upload_playback = playback || (upload_playback && upload_folder == folder);
+        upload_folder = folder;
+        if (!upload_timer.isActive()) {
+            upload_timer.start();
+        }
+    }
+
     template <class T, class Write>
     bool save(SyncSettingsViewModel& view, T& field, T value, Write write) {
         if (field == value) {
@@ -145,7 +228,15 @@ struct SyncSettingsViewModel::State {
 };
 
 SyncSettingsViewModel::SyncSettingsViewModel(Config config, QObject* parent)
-    : QObject(parent), state_(std::make_unique<State>(std::move(config))) {}
+    : QObject(parent), state_(std::make_unique<State>(std::move(config))) {
+    state_->upload_timer.setSingleShot(true);
+    // A coarse timer this long rounds to whole seconds, hiding how much of the
+    // delay is left.
+    state_->upload_timer.setTimerType(Qt::PreciseTimer);
+    state_->upload_timer.setInterval(std::chrono::seconds(30));
+    connect(&state_->upload_timer, &QTimer::timeout, this,
+            [this] { state_->upload_pending(*this); });
+}
 
 SyncSettingsViewModel::~SyncSettingsViewModel() = default;
 
@@ -323,9 +414,15 @@ void SyncSettingsViewModel::setStatisticsSyncMode(QString value) {
 }
 
 void SyncSettingsViewModel::syncReaderOpen(const QString& folder) {
-    if (!auto_sync_enabled() || syncing()) {
-        return;
+    if (state_->quiet_folder == folder) {
+        state_->quiet_folder.clear();
     }
+    if (auto_sync_enabled()) {
+        state_->when_idle([this, folder] { start_reader_open(folder); });
+    }
+}
+
+void SyncSettingsViewModel::start_reader_open(const QString& folder) {
     clearSyncError();
     if (!authenticated()) {
         state_->set_sync_error(*this, tr("Not authenticated\nPlease sign in"));
@@ -344,8 +441,7 @@ void SyncSettingsViewModel::syncReaderOpen(const QString& folder) {
             if (!guard) {
                 return;
             }
-            state_->syncing = false;
-            emit syncingChanged();
+            state_->finish_sync(*this);
             if (result) {
                 state_->take_result(*this, folder, *result, QStringLiteral("reader"));
                 emit readerSyncFinished(folder, result->kind == sync::TtuResult::Kind::imported);
@@ -366,9 +462,25 @@ void SyncSettingsViewModel::syncReaderClose(const QString& folder, bool bookmark
         moved.place = QStringLiteral("library");
         state_->set_conflict(*this, std::move(moved));
     }
-    if (!auto_sync_enabled() || !bookmarkEdited || syncing()) {
-        return;
+    if (state_->quiet_folder == folder) {
+        state_->quiet_folder.clear();
     }
+    // flushAutoSync: the close takes over the pending upload. The reader
+    // saves its bookmark again on every close, so only a pending playback
+    // save makes a close without a bookmark edit send.
+    bool listened = false;
+    if (state_->upload_folder == folder) {
+        listened = state_->upload_playback;
+        state_->upload_timer.stop();
+        state_->upload_folder.clear();
+        state_->upload_playback = false;
+    }
+    if (auto_sync_enabled() && (bookmarkEdited || listened)) {
+        state_->when_idle([this, folder] { start_reader_close(folder); });
+    }
+}
+
+void SyncSettingsViewModel::start_reader_close(const QString& folder) {
     clearSyncError();
     if (!authenticated()) {
         state_->set_sync_error(*this, tr("Not authenticated\nPlease sign in"));
@@ -389,8 +501,7 @@ void SyncSettingsViewModel::syncReaderClose(const QString& folder, bool bookmark
             if (!guard) {
                 return;
             }
-            state_->syncing = false;
-            emit syncingChanged();
+            state_->finish_sync(*this);
             if (result) {
                 state_->take_result(*this, folder, *result, QStringLiteral("library"));
             } else {
@@ -488,8 +599,7 @@ void SyncSettingsViewModel::syncBook(QString folder, QString direction) {
                                  if (!guard) {
                                      return;
                                  }
-                                 state_->syncing = false;
-                                 emit syncingChanged();
+                                 state_->finish_sync(*this);
                                  if (result) {
                                      state_->take_result(*this, folder, *result,
                                                          QStringLiteral("library"));
@@ -556,6 +666,38 @@ QDateTime SyncSettingsViewModel::conflictRemoteDate() const {
                             : QDateTime();
 }
 
+void SyncSettingsViewModel::readerBookmarkSaved(const QString& folder) {
+    if (auto_sync_enabled()) {
+        state_->schedule_upload(folder, false);
+    }
+}
+
+void SyncSettingsViewModel::readerPlaybackSaved(const QString& folder) {
+    if (auto_sync_enabled() && sasayakiEnabled() && syncAudioBook()) {
+        state_->schedule_upload(folder, true);
+    }
+}
+
+void SyncSettingsViewModel::set_reader_upload_delay(std::chrono::milliseconds delay) {
+    state_->upload_timer.setInterval(delay);
+}
+
+bool SyncSettingsViewModel::reader_upload_scheduled() const {
+    return state_->upload_timer.isActive();
+}
+
+std::chrono::milliseconds SyncSettingsViewModel::reader_upload_remaining() const {
+    return state_->upload_timer.isActive() ? state_->upload_timer.remainingTimeAsDuration()
+                                           : std::chrono::milliseconds{};
+}
+
+void SyncSettingsViewModel::run_reader_upload_now() {
+    if (state_->upload_timer.isActive()) {
+        state_->upload_timer.stop();
+        state_->upload_pending(*this);
+    }
+}
+
 void SyncSettingsViewModel::keepThisDevice() {
     resolve_conflict(false);
 }
@@ -565,6 +707,9 @@ void SyncSettingsViewModel::useOtherDevice() {
 }
 
 void SyncSettingsViewModel::decideLater() {
+    if (state_->conflict && state_->conflict->place == QStringLiteral("reader")) {
+        state_->quiet_folder = state_->conflict->folder;
+    }
     state_->set_conflict(*this, std::nullopt);
 }
 
@@ -596,8 +741,7 @@ void SyncSettingsViewModel::resolve_conflict(bool use_other_device) {
             if (!guard) {
                 return;
             }
-            state_->syncing = false;
-            emit syncingChanged();
+            state_->finish_sync(*this);
             if (!result) {
                 state_->set_sync_error(
                     *this,

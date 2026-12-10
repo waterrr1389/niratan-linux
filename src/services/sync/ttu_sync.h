@@ -23,6 +23,21 @@
 // including the import of a new Drive book; a skipped, conflicting or failed
 // sync leaves it unchanged.
 //
+// A push_only sync whose decision is synced (neither side's progress moved,
+// as when the reader only listened) still sends what Swift's forced export
+// would (owner decision): the merged statistics, and the audiobook position
+// when the local playback file is newer than Drive's audioBook file or Drive
+// has none. The progress file and the bookmark are not written; the baseline
+// is rewritten with the dates both sides already hold, as for any synced
+// result. The result stays synced.
+//
+// A pull the decision chose reads the local bookmark again just before
+// writing; when it differs from the one the decision saw (the open reader
+// saved a page meanwhile), nothing is imported and the result is skipped, so
+// the reader's newer position stays and its own upload carries it. Swift
+// overwrites it (SyncManager.syncBookOnce loads the bookmark once and
+// importProgress saves over it). A requested import writes regardless.
+//
 // A pull the decision chose (no requested direction) keeps what a skipped
 // close left on this device (owner decision): statistics import with Merge
 // whatever the stored mode, so local-only days survive and reach Drive with

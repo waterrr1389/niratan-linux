@@ -243,6 +243,7 @@ void SasayakiViewModel::flushPlayback() {
     emit positionChanged();
     update_audiobook_chapter();
     save_playback(state_->position);
+    emit playbackSaved();
 }
 
 void SasayakiViewModel::setRate(double rate) {
@@ -432,6 +433,7 @@ void SasayakiViewModel::apply_position(double seconds) {
     if (written.has_value()) {
         state_->last_second = static_cast<int>(std::floor(state_->position));
         save_playback(*written);
+        emit playbackSaved();
     }
     update_cue();
 }
@@ -445,6 +447,7 @@ void SasayakiViewModel::persist_position(double seconds) {
     emit positionChanged();
     update_audiobook_chapter();
     save_playback(state_->position);
+    emit playbackSaved();
 }
 
 void SasayakiViewModel::save_playback(double position) {

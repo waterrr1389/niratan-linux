@@ -18,6 +18,7 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QUrl>
@@ -50,6 +51,7 @@ class SasayakiPlaybackTest : public QObject {
     void cleanup();
     void teardown_keeps_the_flushed_position();
     void opening_audio_keeps_the_position();
+    void position_saves_report_playback_saved();
 
    private:
     bool open_book();
@@ -267,6 +269,28 @@ void SasayakiPlaybackTest::opening_audio_keeps_the_position() {
     // A pending seek from the old file would land the new one elsewhere.
     QTest::qWait(1600);
     QCOMPARE(model.position(), 5.0);
+}
+
+// SasayakiPlayer calls onPlayback after saving the position (tick, seek,
+// flush), not after a rate or delay change.
+void SasayakiPlaybackTest::position_saves_report_playback_saved() {
+    const QString wav = write_audio(QStringLiteral("clip.wav"), 12);
+    QVERIFY(!wav.isEmpty());
+    SasayakiViewModel model;
+    QSignalSpy saved(&model, &SasayakiViewModel::playbackSaved);
+    QVERIFY(model.openAudio(QUrl::fromLocalFile(wav)));
+    QTRY_VERIFY_WITH_TIMEOUT(model.duration() > 0.0, 10000);
+    saved.clear();
+    model.seek(5.0);
+    QTRY_VERIFY_WITH_TIMEOUT(model.position() > 4.9, 5000);
+    QVERIFY(saved.size() >= 1);
+    saved.clear();
+    model.setRate(1.5);
+    model.setDelay(0.3);
+    QCOMPARE(saved.size(), 0);
+    model.seek(7.0);
+    QTRY_VERIFY_WITH_TIMEOUT(model.position() > 6.9, 5000);
+    QVERIFY(saved.size() >= 1);
 }
 
 QTEST_MAIN(SasayakiPlaybackTest)

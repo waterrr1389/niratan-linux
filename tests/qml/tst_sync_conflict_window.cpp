@@ -209,6 +209,7 @@ class SyncConflictWindowTest : public QObject {
     void reader_open_conflict_is_answered_in_the_reader();
     void reader_close_conflict_is_answered_in_the_library();
     void bookshelf_sync_conflict_keeps_input_and_decides_later();
+    void reading_uploads_while_the_reader_stays_open();
 
    private:
     bool show_reader();
@@ -248,6 +249,7 @@ void SyncConflictWindowTest::init() {
 }
 
 void SyncConflictWindowTest::cleanup() {
+    sync_->set_reader_upload_delay(std::chrono::seconds(30));
     if (sync_->hasConflict()) {
         sync_->decideLater();
     }
@@ -423,6 +425,35 @@ void SyncConflictWindowTest::bookshelf_sync_conflict_keeps_input_and_decides_lat
     QCOMPARE(storage().load_bookmark(kFolder.toStdString()),
              (std::optional{niratan::books::Bookmark{
                  1, 0.495, 505, (kRemoteMs + 3000) / 1000.0 - kUnixReference}}));
+}
+
+// Upload while reading: a page the reader saves in its real window reaches
+// Drive after the delay through ReaderPage's relay, while the window stays
+// open (NativeReaderView.scheduleAutoExport).
+void SyncConflictWindowTest::reading_uploads_while_the_reader_stays_open() {
+    QVERIFY(write_local(kRemoteMs));
+    QVERIFY(write_baseline(kRemoteMs, kRemoteMs));
+    sync_->set_reader_upload_delay(std::chrono::milliseconds(200));
+    QVERIFY(show_reader());
+    QSignalSpy opened(sync_, &SyncSettingsViewModel::readerSyncFinished);
+    QVERIFY(reader_->openBook(kFolder));
+    complete_restore(*reader_);
+    QTRY_COMPARE_WITH_TIMEOUT(opened.size(), 1, 5000);
+    QTRY_VERIFY(!sync_->syncing());
+    const auto start = server_.requests().size();
+    reader_->updateChapterProgress(0.7);
+    QCOMPARE(uploads_since(server_, start), 0);
+    QTRY_VERIFY_WITH_TIMEOUT(uploads_since(server_, start) > 0, 15000);
+    QTRY_VERIFY(!sync_->syncing());
+    const auto& requests = server_.requests();
+    const auto patch = std::find_if(requests.begin() + start, requests.end(), [](const auto& r) {
+        return r.method == "PATCH" && r.path == QStringLiteral("/upload/drive/v3/files/p");
+    });
+    QVERIFY(patch != requests.end());
+    QCOMPARE(QJsonDocument::fromJson(patch->media).object().value("exploredCharCount").toInt(),
+             kFirstCharacters + 700);
+    QVERIFY(reader_window_->isVisible());
+    QVERIFY(!sync_->hasConflict());
 }
 
 int main(int argc, char* argv[]) {

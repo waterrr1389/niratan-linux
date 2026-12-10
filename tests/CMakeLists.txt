@@ -785,6 +785,15 @@ target_link_libraries(tst_sync_settings_view_model PRIVATE niratan_app Qt6::Test
 target_compile_options(tst_sync_settings_view_model PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME sync_settings_view_model COMMAND tst_sync_settings_view_model)
 
+qt_add_executable(tst_reader_upload
+    viewmodels/tst_reader_upload.cpp
+    fakes/fake_drive_server.cpp
+)
+target_include_directories(tst_reader_upload PRIVATE ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/tests)
+target_link_libraries(tst_reader_upload PRIVATE niratan_app Qt6::Test)
+target_compile_options(tst_reader_upload PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME reader_upload COMMAND tst_reader_upload)
+
 qt_add_executable(tst_settings_store
     settings/tst_settings_store.cpp
 )

@@ -38,6 +38,9 @@ class FakeDriveServer : public QTcpServer {
     bool start();
     QUrl base_url() const;
     void enqueue(Reply reply);
+    // Holds the reply to the next request for `path` until release(), so a
+    // test can act while a sync waits on it.
+    void hold_next(QString path);
     void release();
     void enable_tree(int page_size = 0);
     void put_file(QString id, QString name, QString parent, QByteArray media = {},
@@ -57,6 +60,7 @@ class FakeDriveServer : public QTcpServer {
     void respond(QTcpSocket* socket, const Reply& reply);
     QList<File> tree_;
     bool tree_enabled_ = false;
+    QString hold_path_;
     int page_size_ = 0;
     int next_file_ = 0;
     QPointer<QTcpSocket> held_socket_;

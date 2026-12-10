@@ -219,7 +219,9 @@ class ReaderOpenSyncTest : public QObject {
     void close_flushes_an_edited_bookmark();
     void close_without_an_edit_sends_nothing_then_an_edit_does();
     void close_failure_sets_the_sync_error();
-    void close_while_syncing_sends_nothing();
+    void close_while_syncing_runs_after_it();
+    void page_turned_during_the_open_import_survives();
+    void bookmark_writes_are_reported();
 
    private:
     niratan::test::TempDataRoot data_root_;
@@ -457,9 +459,9 @@ void ReaderOpenSyncTest::close_failure_sets_the_sync_error() {
     QVERIFY(uploads(server).empty());
 }
 
-// B4: a close during a running sync leaves the remote at its last completed
-// write instead of starting a second transfer.
-void ReaderOpenSyncTest::close_while_syncing_sends_nothing() {
+// flushAutoSync after runAutoExport awaits the export in flight: a close
+// during a running sync waits for it and then sends the session's bookmark.
+void ReaderOpenSyncTest::close_while_syncing_runs_after_it() {
     FakeDriveServer server;
     QVERIFY(server.start());
     server.enable_tree();
@@ -468,14 +470,86 @@ void ReaderOpenSyncTest::close_while_syncing_sends_nothing() {
     QVERIFY(write_settings());
     QVERIFY(authorize());
     auto sync = make_sync(server);
+    QVERIFY(write_bookmark(1, 0.125, kFirstCharacters + 125, ttu_fixture::remote_ms + 2000));
 
     QVERIFY(reader_->openBook(kFolder));
     QSignalSpy finished(sync.get(), &SyncSettingsViewModel::readerSyncFinished);
+    server.hold_next(QStringLiteral("/drive/v3/files"));
     sync->syncReaderOpen(kFolder);
     QVERIFY(sync->syncing());
-    sync->syncReaderClose(kFolder, true);
-    QTRY_COMPARE(finished.size(), 1);
+    reader_->updateChapterProgress(0.5);
+    const bool edited = reader_->bookmark_edited();
+    QVERIFY(edited);
+    reader_->closeBook();
+    sync->syncReaderClose(kFolder, edited);
+    QTest::qWait(100);
     QVERIFY(uploads(server).empty());
+    server.release();
+    QTRY_COMPARE(finished.size(), 1);
+    QTRY_VERIFY_WITH_TIMEOUT(request_at(server, "/upload/drive/v3/files/p", "PATCH") != nullptr,
+                             5000);
+    QTRY_VERIFY(!sync->syncing());
+    const auto* progress = request_at(server, "/upload/drive/v3/files/p", "PATCH");
+    QCOMPARE(QJsonDocument::fromJson(progress->media).object().value("exploredCharCount").toInt(),
+             kFirstCharacters + 500);
+    QVERIFY(sync->syncError().isEmpty());
+}
+
+// A page turned while the open sync's import waits on Drive survives: the
+// import writes nothing, reports no import, and the reader keeps its page.
+// Swift's SyncManager.syncBookOnce would overwrite it (see ttu_sync.h).
+void ReaderOpenSyncTest::page_turned_during_the_open_import_survives() {
+    FakeDriveServer server;
+    QVERIFY(server.start());
+    server.enable_tree();
+    ttu_fixture::seed_folders(server);
+    ttu_fixture::seed_media(server);
+    QVERIFY(write_settings());
+    QVERIFY(authorize());
+    auto sync = make_sync(server);
+    // Older than Drive's 250 characters, so the open sync imports.
+    QVERIFY(write_bookmark(1, 0.125, kFirstCharacters + 125, ttu_fixture::remote_ms - 1000));
+
+    QVERIFY(reader_->openBook(kFolder));
+    complete_restore(*reader_);
+    QSignalSpy finished(sync.get(), &SyncSettingsViewModel::readerSyncFinished);
+    server.hold_next(QStringLiteral("/drive/v3/files/p"));
+    sync->syncReaderOpen(kFolder);
+    QTRY_VERIFY(request_at(server, "/drive/v3/files/p", "GET") != nullptr);
+    QVERIFY(finished.isEmpty());
+
+    // The reader turns a page while the import waits on Drive.
+    reader_->updateChapterProgress(0.5);
+    QCOMPARE(reader_->character_offset(), kFirstCharacters + 500);
+    server.release();
+    QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 1, 5000);
+    const bool imported = finished.front().at(1).toBool();
+    // The page relays the result as ReaderPage does.
+    reader_->readerSyncFinished(kFolder, imported);
+    QVERIFY(!imported);
+    const niratan::books::BookStorage storage(niratan::storage::data_root());
+    const auto saved = storage.load_bookmark(kFolder.toStdString());
+    QVERIFY(saved);
+    QCOMPARE(saved->character_count, kFirstCharacters + 500);
+    QCOMPARE(reader_->chapter_index(), 1);
+    QCOMPARE(reader_->chapter_progress(), 0.5);
+    QVERIFY(uploads(server).empty());
+}
+
+// persistBookmark ends in scheduleAutoExport: every bookmark write is
+// reported, and a reload of a synced bookmark writes nothing.
+void ReaderOpenSyncTest::bookmark_writes_are_reported() {
+    QVERIFY(write_bookmark(1, 0.125, kFirstCharacters + 125, ttu_fixture::remote_ms));
+    QVERIFY(reader_->openBook(kFolder));
+    complete_restore(*reader_);
+    QSignalSpy saved(reader_, &ReaderViewModel::bookmarkSaved);
+    reader_->updateChapterProgress(0.5);
+    QCOMPARE(saved.size(), 1);
+    reader_->updateChapterProgress(0.6);
+    QCOMPARE(saved.size(), 2);
+    reader_->reloadBookmark();
+    complete_restore(*reader_);
+    QCOMPARE(saved.size(), 2);
 }
 
 QTEST_GUILESS_MAIN(ReaderOpenSyncTest)

@@ -132,6 +132,11 @@
 // reader wrote from one that only looked at a page. It stays true after the
 // bookmark is exported; it changes only on the next open.
 //
+// bookmarkSaved is emitted after every successful bookmark write the session
+// makes, as persistBookmark ends in scheduleAutoExport; the page relays it to
+// SyncSettingsViewModel.readerBookmarkSaved. reloadBookmark writes nothing and
+// so never emits it.
+//
 // reloadBookmark() applies a bookmark a sync wrote to disk: the stored chapter
 // and progress replace the open position and the chapter reloads at that
 // progress, the statistics history is re-read so an external writer such as
@@ -498,6 +503,7 @@ class ReaderViewModel : public QObject {
     // The back or forward target, its text or the displayed profile changed.
     void historyChanged();
     void bookmarkEditedChanged();
+    void bookmarkSaved();
     // An imported open sync applied a new audiobook position; the page reloads
     // the Sasayaki sidecar.
     void audiobookReloadRequested();

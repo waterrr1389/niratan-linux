@@ -18,14 +18,37 @@
 // disabled, Auto Sync is off or the provider is not ttu. readerSyncFinished
 // reports the result and whether the sync imported something; the page replays
 // it through ReaderViewModel.readerSyncFinished, which reloads only for an
-// import. syncReaderClose is flushAutoSync's export: with auto sync on, the
-// reader having persisted a bookmark and nothing else syncing, it sends the
-// bookmark, statistics and audiobook unless the progress decision below says
-// otherwise. It is skipped while
-// another sync still runs, leaving the remote at its last completed write.
-// Both reader commands report failures through syncError without raising
-// syncFailed, as Swift swallows them, and neither blocks the reader or its
-// window.
+// import. syncReaderClose is flushAutoSync's export: with auto sync on and the
+// reader having persisted a bookmark or a pending playback save, it sends the bookmark, statistics
+// and audiobook unless the progress decision below says otherwise. While another sync runs it waits
+// for it and then runs (see Upload while reading). Both reader commands report failures through
+// syncError without raising syncFailed, as Swift swallows them, and neither blocks the reader or
+// its window.
+//
+// Upload while reading
+// --------------------
+// Following NativeMac/NativeReaderView.swift (scheduleAutoExport,
+// runAutoExport, flushAutoSync; persistBookmark and setupSasayakiPlayer's
+// onPlayback call scheduleAutoExport). readerBookmarkSaved is relayed for
+// every bookmark write and readerPlaybackSaved for every playback position
+// write, the latter only counting while Sasayaki and its sync are on
+// (syncAudioBook). Either does nothing unless auto_sync_enabled(). Otherwise
+// it marks an upload pending for the book and, when no delay is running,
+// starts one of 30 s (set_reader_upload_delay changes it); later saves do not
+// restart it. When it ends, a pending upload runs: the same decision as the
+// close (push_only, never over a moved Drive file and never a pull), with the
+// stored options. A conflict it finds asks in the reader; after the reader's
+// question is answered with decideLater, uploads while that book stays open
+// stay quiet (they still write nothing) and the close asks in the main window.
+// An upload failure is not reported, as runAutoExport swallows it with try?;
+// the close still reports its own. syncReaderClose cancels the delay and its
+// pending upload, then syncs as above, which covers it; syncReaderOpen leaves
+// a running delay alone.
+//
+// A reader command or a delayed upload that arrives while another sync runs
+// waits for it and runs next, as runAutoExport awaits the export in flight,
+// so the position saved in the session is never dropped. The bookshelf
+// commands keep refusing while a sync runs.
 //
 // Progress conflicts
 // ------------------
@@ -72,6 +95,7 @@
 #include <QUrl>
 #include <QtQmlIntegration/qqmlintegration.h>
 
+#include <chrono>
 #include <memory>
 #include <string>
 
@@ -182,8 +206,20 @@ class SyncSettingsViewModel : public QObject {
     // One import-only sync for the book the reader just opened.
     Q_INVOKABLE void syncReaderOpen(const QString& folder);
     // Uploads the open book when the reader persisted a bookmark and Drive
-    // did not move; ignored while another sync runs.
+    // did not move; runs after a sync that is still running.
     Q_INVOKABLE void syncReaderClose(const QString& folder, bool bookmarkEdited);
+    // Relays of the reader's bookmark and playback writes; see Upload while
+    // reading.
+    Q_INVOKABLE void readerBookmarkSaved(const QString& folder);
+    Q_INVOKABLE void readerPlaybackSaved(const QString& folder);
+    void set_reader_upload_delay(std::chrono::milliseconds delay);
+    // Whether a delay is running, and how long it has left (zero when none
+    // runs).
+    bool reader_upload_scheduled() const;
+    std::chrono::milliseconds reader_upload_remaining() const;
+    // Ends a running delay now, as if it had elapsed; nothing runs without
+    // a pending upload.
+    void run_reader_upload_now();
     // Answers to the pending progress conflict.
     Q_INVOKABLE void keepThisDevice();
     Q_INVOKABLE void useOtherDevice();
@@ -223,6 +259,8 @@ class SyncSettingsViewModel : public QObject {
    private:
     bool refresh_provider();
     void resolve_conflict(bool use_other_device);
+    void start_reader_open(const QString& folder);
+    void start_reader_close(const QString& folder);
 
     struct State;
     std::unique_ptr<State> state_;

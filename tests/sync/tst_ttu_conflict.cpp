@@ -508,6 +508,98 @@ class TtuConflictTest : public QObject {
         QCOMPARE(local_days(library), (std::map<std::string, int>{{"2023-07-22", 1200}}));
     }
 
+    // An upload (the close or one while reading) where neither side's
+    // progress moved still sends the statistics and, when the local playback
+    // file is newer than Drive's audioBook file, the audiobook position. The
+    // progress file and the bookmark stay as they are, and the baseline keeps
+    // the dates both sides still hold.
+    void unmoved_upload_sends_statistics_and_a_newer_audiobook_data() {
+        QTest::addColumn<bool>("local_audio_newer");
+        QTest::newRow("local audio newer") << true;
+        QTest::newRow("Drive audio newer") << false;
+    }
+
+    void unmoved_upload_sends_statistics_and_a_newer_audiobook() {
+        QFETCH(bool, local_audio_newer);
+        Fixture fixture;
+        QVERIFY(fixture.start());
+        auto& library = fixture.library;
+        QVERIFY(skipped_session(fixture));
+        QVERIFY(write_baseline(library, remote_ms - 5000, remote_ms));
+        // Drive's audioBook file is stamped 1690000001000 (ttu_fixture).
+        QVERIFY(set_modified(playback_path(library),
+                             local_audio_newer ? remote_ms + 5000 : remote_ms - 5000));
+        const auto result = fixture.run(std::nullopt, options_for("close"));
+        QVERIFY(!result.error);
+        QVERIFY(result.value);
+        QCOMPARE(result.value->kind, TtuResult::Kind::synced);
+
+        const auto& requests = fixture.server.requests();
+        const auto write_to = [&](const QString& path) {
+            return std::ranges::find_if(requests, [&](const auto& request) {
+                return request.method == "PATCH" && request.path == path;
+            });
+        };
+        QVERIFY(write_to(QStringLiteral("/upload/drive/v3/files/p")) == requests.end());
+        const auto stats = write_to(QStringLiteral("/upload/drive/v3/files/s"));
+        QVERIFY(stats != requests.end());
+        std::map<std::string, int> uploaded;
+        for (const auto item : QJsonDocument::fromJson(stats->media).array()) {
+            const auto object = item.toObject();
+            uploaded[object.value("dateKey").toString().toStdString()] =
+                object.value("charactersRead").toInt();
+        }
+        QCOMPARE(uploaded, (std::map<std::string, int>{{"2023-07-22", 1200}, {"2023-07-24", 77}}));
+        const auto audio = write_to(QStringLiteral("/upload/drive/v3/files/a"));
+        if (local_audio_newer) {
+            QVERIFY(audio != requests.end());
+            QCOMPARE(QJsonDocument::fromJson(audio->media).object().value("playbackPosition"),
+                     QJsonValue(99.0));
+        } else {
+            QVERIFY(audio == requests.end());
+        }
+        QCOMPARE(library.storage.load_bookmark(library.book.folder),
+                 std::optional{bookmark_at(100, remote_ms - 5000)});
+        QCOMPARE(read_baseline(library), (std::optional{TtuBaseline{remote_ms - 5000, remote_ms}}));
+    }
+
+    // A page the reader saves while a chosen pull waits on Drive survives:
+    // the import writes nothing and reports skipped. A requested import still
+    // writes Drive's position.
+    void pull_keeps_a_page_saved_during_the_sync_data() {
+        QTest::addColumn<bool>("forced");
+        QTest::newRow("chosen pull") << false;
+        QTest::newRow("requested import") << true;
+    }
+
+    void pull_keeps_a_page_saved_during_the_sync() {
+        QFETCH(bool, forced);
+        Fixture fixture;
+        QVERIFY(fixture.start());
+        auto& library = fixture.library;
+        QVERIFY(library.bookmark(100, remote_ms - 1000));
+        fixture.server.hold_next(QStringLiteral("/drive/v3/files/p"));
+        Result<TtuResult> result;
+        fixture.sync->sync_book(
+            library.book, forced ? std::optional{SyncDirection::import_from_ttu} : std::nullopt,
+            options_for("open"), result.receive());
+        QTRY_VERIFY(requested(fixture.server, "/drive/v3/files/p"));
+        QVERIFY(!result.done);
+        QVERIFY(library.bookmark(333, remote_ms + 50000));
+        fixture.server.release();
+        QTRY_VERIFY_WITH_TIMEOUT(result.done, 5000);
+        QVERIFY(!result.error);
+        QVERIFY(result.value);
+        QCOMPARE(result.value->kind, forced ? TtuResult::Kind::imported : TtuResult::Kind::skipped);
+        QCOMPARE(library.storage.load_bookmark(library.book.folder)->character_count,
+                 forced ? 250 : 333);
+        if (!forced) {
+            QVERIFY(!std::filesystem::exists(baseline_path(library)));
+            QCOMPARE(library.storage.load_sasayaki_playback(library.book.folder), std::nullopt);
+            QVERIFY(local_days(library).empty());
+        }
+    }
+
     // Importing a book from Drive records the imported position.
     void drive_book_import_records_the_baseline() {
         FakeDriveServer server;

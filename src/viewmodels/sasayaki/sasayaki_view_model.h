@@ -80,6 +80,12 @@
 // chapterTransitionStarted signal) and restoreCompleted() after it installs
 // the restored chapter's cue ranges. Without match data the displayed cue does
 // not change, as in Swift, while the SRT timeline still seeks and navigates.
+//
+// playbackSaved follows SasayakiPlayer's onPlayback callback: it is emitted
+// after each write of the playback position (a position tick, a seek that
+// lands, a flush), not after a rate or delay change, which Swift saves without
+// calling onPlayback. The page relays it to
+// SyncSettingsViewModel.readerPlaybackSaved.
 
 #pragma once
 
@@ -268,6 +274,7 @@ class SasayakiViewModel : public QObject {
     void audiobookMetadataChanged();
     void audiobookChaptersChanged();
     void matchApplied();
+    void playbackSaved();
     // The cue to highlight, or an empty id to clear the highlight; `reveal`
     // scrolls to it only when auto-scroll is on and playback has started.
     void activeCueChanged(const QString& id, bool reveal);

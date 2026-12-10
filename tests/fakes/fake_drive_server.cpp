@@ -81,9 +81,13 @@ FakeDriveServer::FakeDriveServer() {
                     }
                     parse_multipart(request);
                     requests_.append(request);
-                    const auto reply = !replies_.isEmpty() ? replies_.dequeue()
-                        : tree_enabled_                    ? tree_reply(request)
-                                                           : Reply{500, "Unexpected request"};
+                    auto reply = !replies_.isEmpty() ? replies_.dequeue()
+                        : tree_enabled_              ? tree_reply(request)
+                                                     : Reply{500, "Unexpected request"};
+                    if (!hold_path_.isEmpty() && request.path == hold_path_) {
+                        reply.hold = true;
+                        hold_path_.clear();
+                    }
                     if (reply.hold) {
                         held_socket_ = socket;
                         held_reply_ = reply;
@@ -105,6 +109,10 @@ QUrl FakeDriveServer::base_url() const {
 
 void FakeDriveServer::enqueue(Reply reply) {
     replies_.enqueue(std::move(reply));
+}
+
+void FakeDriveServer::hold_next(QString path) {
+    hold_path_ = std::move(path);
 }
 
 void FakeDriveServer::release() {

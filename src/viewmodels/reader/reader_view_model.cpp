@@ -803,6 +803,7 @@ void ReaderViewModel::persist_bookmark() {
         state_->bookmark_edited = true;
         emit bookmarkEditedChanged();
     }
+    emit bookmarkSaved();
 }
 
 std::string ReaderViewModel::shell_document(const std::string& path) {

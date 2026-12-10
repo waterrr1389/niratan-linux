@@ -290,6 +290,9 @@ struct TtuSync::State {
             if (run->options.import_only && run->options.sync_audio_book &&
                 should_import_audio_book(run->files.audio_book, playback_mtime(run->root))) {
                 import_newer_audio(run);
+            } else if (run->options.push_only && run->bookmark &&
+                       (run->options.sync_stats || run->options.sync_audio_book)) {
+                transfer(run, synced);
             } else {
                 complete(run, TtuResult::Kind::synced);
             }
@@ -297,26 +300,43 @@ struct TtuSync::State {
                    (run->options.push_only && direction == import_from_ttu)) {
             complete(run, TtuResult::Kind::skipped);
         } else {
-            run->local_stats = run->options.sync_stats
-                ? statistics::load_statistics(run->root, reset_minutes, zone).daily
-                : Rows{};
-            run->local_playback = run->options.sync_audio_book
-                ? storage.load_sasayaki_playback(run->book.folder)
-                : std::nullopt;
-            detail::read_remote(drive, run->files, run->options.sync_stats,
-                                run->options.sync_audio_book,
-                                [this, guard = owner, run, direction](RemoteSidecars remote) {
-                                    if (guard) {
-                                        if (auto error = remote.reads.failure()) {
-                                            fail(run, std::move(error));
-                                        } else if (direction == import_from_ttu) {
-                                            apply_import(run, remote);
-                                        } else {
-                                            export_sidecars(run, remote);
-                                        }
-                                    }
-                                });
+            transfer(run, direction);
         }
+    }
+
+    // Reads the remote sidecars, then imports, exports, or (synced) sends the
+    // statistics and a newer audiobook position without progress.
+    void transfer(const Run& run, SyncDirection direction) {
+        run->local_stats = run->options.sync_stats
+            ? statistics::load_statistics(run->root, reset_minutes, zone).daily
+            : Rows{};
+        run->local_playback = run->options.sync_audio_book
+            ? storage.load_sasayaki_playback(run->book.folder)
+            : std::nullopt;
+        const bool read_audio = run->options.sync_audio_book && direction != SyncDirection::synced;
+        detail::read_remote(drive, run->files, run->options.sync_stats, read_audio,
+                            [this, guard = owner, run, direction](RemoteSidecars remote) {
+                                if (guard) {
+                                    if (auto error = remote.reads.failure()) {
+                                        fail(run, std::move(error));
+                                    } else if (direction == SyncDirection::import_from_ttu) {
+                                        apply_import(run, remote);
+                                    } else {
+                                        export_sidecars(run, remote,
+                                                        direction == SyncDirection::export_to_ttu);
+                                    }
+                                }
+                            });
+    }
+
+    // The local playback file is newer than Drive's audioBook file, or Drive
+    // has none.
+    bool local_audio_newer(const Run& run) const {
+        const auto local = playback_mtime(run->root);
+        const auto remote = run->files.audio_book
+            ? parse_audio_book_timestamp(run->files.audio_book->name)
+            : std::nullopt;
+        return local && (!remote || *local > *remote);
     }
 
     void import_newer_audio(const Run& run) {
@@ -338,7 +358,11 @@ struct TtuSync::State {
     }
 
     void apply_import(const Run& run, const RemoteSidecars& remote) {
-        if (!remote.progress) {
+        // A pull the decision chose imports nothing when the reader saved a
+        // page while Drive was read; that page is uploaded later.
+        const bool chosen = !run->requested_direction;
+        if (!remote.progress ||
+            (chosen && storage.load_bookmark(run->book.folder) != run->bookmark)) {
             complete(run, TtuResult::Kind::skipped);
             return;
         }
@@ -348,7 +372,6 @@ struct TtuSync::State {
         // A pull the decision chose keeps what this device has not uploaded
         // yet: its statistics days merge, and its listening position stays
         // unless Drive's is newer. A requested import takes Drive's side.
-        const bool chosen = !run->requested_direction;
         if (remote.stats && !remote.stats->empty()) {
             statistics::import_daily_statistics(run->root, *remote.stats,
                                                 chosen ? statistics::StatisticsSyncMode::merge
@@ -393,18 +416,24 @@ struct TtuSync::State {
             });
     }
 
-    void export_sidecars(const Run& run, const RemoteSidecars& remote) {
+    // With `progress` false (an unmoved push_only sync) the progress file is
+    // left alone, the audiobook goes only when the local one is newer, and
+    // the result is synced.
+    void export_sidecars(const Run& run, const RemoteSidecars& remote, bool progress) {
         if (!run->bookmark) {
             complete(run, TtuResult::Kind::skipped);
             return;
         }
         const auto batch = std::make_shared<Batch<3>>();
-        const auto then = [this, guard = owner, run, batch](std::size_t index, Error error) {
+        const auto then = [this, guard = owner, run, batch, progress](std::size_t index,
+                                                                      Error error) {
             if (guard && batch->finished(index, std::move(error))) {
                 if (auto failure = batch->failure()) {
                     fail(run, std::move(failure));
-                } else {
+                } else if (progress) {
                     complete(run, TtuResult::Kind::exported, run->bookmark->character_count);
+                } else {
+                    complete(run, TtuResult::Kind::synced);
                 }
             }
         };
@@ -412,14 +441,18 @@ struct TtuSync::State {
             ? merge_statistics(remote.stats.value_or(Rows{}), run->local_stats,
                                run->options.stats_mode)
             : Rows{};
-        export_progress(run, remote, [then](Error error) { then(0, std::move(error)); });
+        if (progress) {
+            export_progress(run, remote, [then](Error error) { then(0, std::move(error)); });
+        } else {
+            then(0, {});
+        }
         if (!stats.empty()) {
             drive.update_stats_file(run->folder, file_id(run->files.statistics), std::move(stats),
                                     [then](Error error) { then(1, std::move(error)); });
         } else {
             then(1, {});
         }
-        if (run->local_playback) {
+        if (run->local_playback && (progress || local_audio_newer(run))) {
             auto value = TtuAudioBook{run->book.title, run->local_playback->last_position,
                                       statistics::current_time_milliseconds()};
             drive.update_audio_book_file(run->folder, file_id(run->files.audio_book),

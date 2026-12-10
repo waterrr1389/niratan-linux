@@ -495,6 +495,53 @@ class SyncFlowTest : public QObject {
                  "1200.0_7200.0_7200.0_na.json");
     }
 
+    // Upload while reading (NativeReaderView.scheduleAutoExport): this device
+    // keeps the book open and reads on; once the delay passes, Drive holds
+    // the new position and the other device takes it, with no close.
+    void reading_uploads_without_closing_the_reader() {
+        oauth_fixture::AuthFixture fixture;
+        QVERIFY(fixture.start());
+        auto& drive = fixture.endpoint;
+        drive.enable_tree();
+        const auto epub = fixture.directory.filePath("reading.epub").toStdString();
+        QVERIFY(test::write_epub(epub, title, "あいうえおかきくけこ", "さしすせそたちつてと"));
+        Device here;
+        Device other;
+        VERIFY_FLOW_CALL(here.open(epub, fixture));
+        VERIFY_FLOW_CALL(other.open(epub, fixture));
+        for (auto* device : {&here, &other}) {
+            device->model->setSyncMode("Auto");
+            device->model->setAutoSync(true);
+            device->model->setSyncStatistics(false);
+            device->model->setSyncAudioBook(false);
+            device->model->set_reader_upload_delay(std::chrono::milliseconds(200));
+        }
+        VERIFY_FLOW_CALL(here.sign_in(fixture));
+        VERIFY_FLOW_CALL(other.sign_in(fixture));
+        const auto here_folder = QString::fromStdString(here.folder);
+
+        QVERIFY(here.storage.save_bookmark(here.folder, {0, 0.6, 6, 711692802.0}));
+        VERIFY_FLOW_CALL(here.sync_book(TtuResult::Kind::exported, 6));
+        VERIFY_FLOW_CALL(other.sync_book(TtuResult::Kind::imported, 6));
+
+        // This device opens the book and reads to 14; the reader relays the
+        // write, as ReaderPage does.
+        QSignalSpy opened(here.model.get(), &SyncSettingsViewModel::readerSyncFinished);
+        here.model->syncReaderOpen(here_folder);
+        QTRY_COMPARE_WITH_TIMEOUT(opened.size(), 1, 5000);
+        const auto before = drive.requests().size();
+        QVERIFY(here.storage.save_bookmark(here.folder, {1, 0.4, 14, 711692810.0}));
+        here.model->readerBookmarkSaved(here_folder);
+        QCOMPARE(drive.requests().size(), before);
+
+        // The delay passes; Drive now holds 14 while the reader stays open.
+        QTRY_VERIFY_WITH_TIMEOUT(
+            named_write(drive, before, u"progress_1_6_1690000010000_0.7.json") != nullptr, 15000);
+        QTRY_VERIFY(!here.model->syncing());
+        VERIFY_FLOW_CALL(other.sync_book(TtuResult::Kind::imported, 14));
+        QCOMPARE(other.storage.load_bookmark(other.folder)->character_count, 14);
+    }
+
     // Progress conflicts (owner decision in sync_settings_view_model.h): this
     // device keeps a reader open while another device reads further and
     // uploads; a page turned here afterwards carries a newer date. The close

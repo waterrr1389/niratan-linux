@@ -22,7 +22,8 @@
 // the preview and then the gallery.
 //
 // Swift's ReaderLyricsModeView has no Linux backing and is not drawn; ッツ auto
-// sync runs on book open and window close through SyncSettingsViewModel, and
+// sync runs on book open, 30 s after reading saves a position (the reader's
+// scheduleAutoExport) and on window close through SyncSettingsViewModel, and
 // an imported result reloads the reader and the audiobook position. A reading
 // progress conflict found when the book opens asks over the page in
 // SyncConflictDialog, the ttu counterpart of the reader's Fushi conflict
@@ -239,13 +240,17 @@ Item {
 
     // ッツ auto sync: each book open runs one import-only sync, and an imported
     // result reloads the reader (ReaderViewModel.readerSyncFinished) and the
-    // audiobook position this page owns.
+    // audiobook position this page owns. Every bookmark and playback position
+    // write schedules the delayed upload while reading (scheduleAutoExport).
     Connections {
         target: ReaderViewModel
 
         function onBookChanged() {
             if (ReaderViewModel.hasBook)
                 SyncSettingsViewModel.syncReaderOpen(ReaderViewModel.bookFolder)
+        }
+        function onBookmarkSaved() {
+            SyncSettingsViewModel.readerBookmarkSaved(ReaderViewModel.bookFolder)
         }
         function onAudiobookReloadRequested() {
             sasayaki.reloadPlayback()
@@ -469,6 +474,10 @@ Item {
         }
         function onMatchApplied() {
             page.applySasayakiCues()
+        }
+        function onPlaybackSaved() {
+            if (ReaderViewModel.hasBook)
+                SyncSettingsViewModel.readerPlaybackSaved(ReaderViewModel.bookFolder)
         }
     }
 
