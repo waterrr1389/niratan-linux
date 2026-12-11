@@ -62,6 +62,15 @@ class AnkiQueueBackend : public QObject {
     // sendQueuedNotes with the stored configuration.
     void send_queued_notes();
 
+    // AnkiQueue.isSending: true from the start of a send pass to its end.
+    bool sending() const;
+
+   signals:
+    // The queue changed from any writer (a mining host, the sender, the
+    // settings page), after the change is stored.
+    void queueChanged();
+    void sendingChanged();
+
    private:
     AnkiQueueBackend();
 

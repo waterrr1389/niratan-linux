@@ -172,6 +172,7 @@ class NoteQueueTest : public QObject {
     void store_media_keeps_the_first_bytes();
     void media_files_are_the_files_a_field_names();
     void remove_queued_keeps_media_another_entry_names();
+    void every_change_notifies_once_after_it_is_stored();
     void matching_follows_word_model_and_scope_data();
     void matching_follows_word_model_and_scope();
     void reachability_follows_every_reply();
@@ -389,6 +390,48 @@ void NoteQueueTest::remove_queued_keeps_media_another_entry_names() {
     queue.remove_queued(second);
     QVERIFY(queue.notes().empty());
     QVERIFY(!std::filesystem::exists(root / "anki_media_queue" / "shared.mp3"));
+}
+
+// anki/queue-settings: AnkiQueue is @Observable, so AnkiView and AnkiQueueView
+// follow notes from any writer. Each change is heard once, with the stored
+// file and the media already matching notes().
+void NoteQueueTest::every_change_notifies_once_after_it_is_stored() {
+    QTemporaryDir data;
+    QVERIFY(data.isValid());
+    const std::filesystem::path root = data.path().toStdString();
+    NoteQueue queue(root);
+    QVERIFY(put_media(root, "own.png", "o"));
+    std::vector<std::size_t> heard;
+    std::vector<qsizetype> stored;
+    std::vector<bool> media_left;
+    queue.set_change_observer([&] {
+        heard.push_back(queue.notes().size());
+        stored.push_back(
+            QJsonDocument::fromJson(read_file(root / "anki_note_queue.json")).array().size());
+        media_left.push_back(std::filesystem::exists(root / "anki_media_queue" / "own.png"));
+    });
+    const QueuedNote first = note("a", 1.0, {{"P", "<img src=\"own.png\">"}});
+    const QueuedNote second = note("b", 2.0);
+
+    queue.add(first);
+    QCOMPARE(heard, (std::vector<std::size_t>{1}));
+    QCOMPARE(stored, (std::vector<qsizetype>{1}));
+    queue.add(second);
+    QCOMPARE(heard, (std::vector<std::size_t>{1, 2}));
+
+    queue.set_error("model was not found", second.pending);
+    QCOMPARE(heard, (std::vector<std::size_t>{1, 2, 2}));
+    queue.set_error("no such entry", note("c", 3.0).pending);
+    QCOMPARE(heard.size(), std::size_t(3));
+
+    queue.remove_queued(first);
+    QCOMPARE(heard, (std::vector<std::size_t>{1, 2, 2, 1}));
+    QCOMPARE(stored, (std::vector<qsizetype>{1, 2, 2, 1}));
+    QCOMPARE(media_left.back(), false);
+
+    queue.remove(second.pending);
+    QCOMPARE(heard, (std::vector<std::size_t>{1, 2, 2, 1, 0}));
+    QCOMPARE(stored.back(), qsizetype(0));
 }
 
 // B6: AnkiSyncManager.matches, wordKey (NFC) and deckMatches.

@@ -344,11 +344,13 @@ const std::vector<QueuedNote>& NoteQueue::notes() const {
 void NoteQueue::add(QueuedNote note) {
     notes_.push_back(std::move(note));
     save();
+    notify();
 }
 
 void NoteQueue::remove(const PendingNote& pending) {
     std::erase_if(notes_, [&pending](const QueuedNote& note) { return note.pending == pending; });
     save();
+    notify();
 }
 
 void NoteQueue::set_error(std::string message, const PendingNote& pending) {
@@ -358,10 +360,14 @@ void NoteQueue::set_error(std::string message, const PendingNote& pending) {
     }
     found->last_error = std::move(message);
     save();
+    notify();
 }
 
 void NoteQueue::remove_queued(const QueuedNote& note) {
-    remove(note.pending);
+    // One notification, once the media match the remaining entries.
+    std::erase_if(notes_,
+                  [&note](const QueuedNote& queued) { return queued.pending == note.pending; });
+    save();
     for (const std::filesystem::path& file : media_files(note)) {
         const std::string name = file.filename().string();
         if (std::ranges::none_of(
@@ -369,6 +375,17 @@ void NoteQueue::remove_queued(const QueuedNote& note) {
             std::error_code ignored;
             std::filesystem::remove(file, ignored);
         }
+    }
+    notify();
+}
+
+void NoteQueue::set_change_observer(std::function<void()> observer) {
+    observer_ = std::move(observer);
+}
+
+void NoteQueue::notify() const {
+    if (observer_) {
+        observer_();
     }
 }
 

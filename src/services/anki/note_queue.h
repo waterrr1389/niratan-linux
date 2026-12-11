@@ -146,12 +146,20 @@ class NoteQueue {
     bool contains_match(std::string_view word, std::string_view note_type, std::string_view deck,
                         DuplicateScope scope, bool check_all_models) const;
 
+    // Hoshi's @Observable AnkiQueue.notes: the observer runs once after each
+    // add, remove, remove_queued and set_error that marks an entry, once the
+    // file is written (remove_queued after its media are deleted), and sees
+    // the new notes(). A set_error that matches nothing does not notify.
+    void set_change_observer(std::function<void()> observer);
+
    private:
     void save() const;
+    void notify() const;
 
     std::filesystem::path data_root_;
     std::filesystem::path media_directory_;
     std::vector<QueuedNote> notes_;
+    std::function<void()> observer_;
 };
 
 class AnkiReachability {

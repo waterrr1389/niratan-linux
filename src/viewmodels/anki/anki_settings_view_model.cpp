@@ -2,6 +2,9 @@
 
 #include "viewmodels/anki/anki_settings_view_model.h"
 
+#include <QDateTime>
+#include <QTimeZone>
+
 #include <algorithm>
 #include <memory>
 #include <utility>
@@ -9,7 +12,9 @@
 #include "services/anki/anki_config.h"
 #include "services/anki/anki_requests.h"
 #include "services/anki/fetch_metadata.h"
+#include "services/anki/anki_connect.h"
 #include "services/anki/mapping_options.h"
+#include "services/anki/note_queue.h"
 #include "services/dictionary/term_dictionaries.h"
 #include "services/profiles/profile_repository.h"
 #include "services/storage/app_roots.h"
@@ -152,6 +157,8 @@ struct AnkiSettingsViewModel::State {
         repair_address(save_before_ping);
         set_busy(true);
         request(anki::version_request(), [this, fetch](anki::AnkiConnectResult result) {
+            // pingAnkiConnect also sets the queue's reachability.
+            queue->reachability().record(result);
             set_connected(anki::request_succeeded(result));
             if (connected) {
                 record_save(config->save());
@@ -263,7 +270,12 @@ struct AnkiSettingsViewModel::State {
 };
 
 AnkiSettingsViewModel::AnkiSettingsViewModel(QObject* parent)
-    : QObject(parent), state_(std::make_unique<State>(*this)) {}
+    : QObject(parent), state_(std::make_unique<State>(*this)) {
+    connect(state_->queue.get(), &AnkiQueueBackend::queueChanged, this,
+            &AnkiSettingsViewModel::queueChanged);
+    connect(state_->queue.get(), &AnkiQueueBackend::sendingChanged, this,
+            &AnkiSettingsViewModel::sendingChanged);
+}
 
 AnkiSettingsViewModel::~AnkiSettingsViewModel() = default;
 
@@ -376,6 +388,44 @@ bool AnkiSettingsViewModel::busy() const {
 
 QString AnkiSettingsViewModel::error_message() const {
     return state_->error;
+}
+
+int AnkiSettingsViewModel::queued_count() const {
+    return static_cast<int>(state_->queue->queue().notes().size());
+}
+
+QVariantList AnkiSettingsViewModel::queued_notes() const {
+    // Swift's reference date, 2001-01-01T00:00:00Z, in Unix seconds.
+    constexpr double reference_offset = 978307200;
+    QVariantList rows;
+    for (const auto& note : state_->queue->queue().notes()) {
+        const auto added = QDateTime::fromMSecsSinceEpoch(
+            static_cast<qint64>((reference_offset + note.pending.added) * 1000), QTimeZone::UTC);
+        rows.append(QVariantMap{{"word", QString::fromStdString(note.pending.word)},
+                                {"lastError", text(note.last_error)},
+                                {"added", added}});
+    }
+    return rows;
+}
+
+bool AnkiSettingsViewModel::sending() const {
+    return state_->queue->sending();
+}
+
+void AnkiSettingsViewModel::removeQueued(int row) {
+    auto& queue = state_->queue->queue();
+    if (sending() || row < 0 || static_cast<std::size_t>(row) >= queue.notes().size()) {
+        return;
+    }
+    // Copied: removing it invalidates the reference into notes().
+    const anki::QueuedNote note = queue.notes()[static_cast<std::size_t>(row)];
+    queue.remove_queued(note);
+}
+
+void AnkiSettingsViewModel::sendNow() {
+    if (!sending()) {
+        state_->queue->ping();
+    }
 }
 
 void AnkiSettingsViewModel::open() {

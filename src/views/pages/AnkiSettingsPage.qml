@@ -3,7 +3,9 @@
 // lifecycle; AnkiConnectView.swift: the masked API key. The
 // {popup-selection-text} fallback row follows Hoshi Reader b087375
 // AnkiAdvancedView.fallbackField, placed in Settings as Linux has no Advanced
-// subpage.
+// subpage. Hoshi Reader 3faf24c AnkiView: the "Waiting to Send" row with the
+// queued count, shown only with queued notes, opens AnkiQueuePage; 8a2bac8:
+// the card sections show whenever decks are saved, connected or not.
 
 pragma ComponentBehavior: Bound
 
@@ -16,6 +18,10 @@ PanelScaffold {
 
     objectName: "settings-anki"
     readonly property list<string> scopes: ["collection", "deck", "deckroot"]
+    readonly property AnkiSettingsViewModel model: settings
+    readonly property bool hasDecks: settings.availableDecks.length > 0
+    // The Queued Cards subpage replaces the form while open.
+    property bool queueOpen: false
 
     AnkiSettingsViewModel {
         id: settings
@@ -107,72 +113,147 @@ PanelScaffold {
         }
     }
 
-    FormSection {
-        title: qsTr("AnkiConnect")
-        footer: qsTr("Card creation uses AnkiConnect.")
+    // The connection section and, with queued notes, "Waiting to Send".
+    Item {
+        id: connectionBlock
 
-        FormRow {
-            id: addressRow
-            label: qsTr("Address")
+        implicitHeight: queueLoader.active ? queueLoader.y + queueLoader.height
+                                           : connectionSection.height
 
-            TextField {
-                id: addressInput
+        FormSection {
+            id: connectionSection
 
-                Accessible.name: addressRow.label
-                placeholderText: addressRow.label
-                selectByMouse: true
-                text: settings.address
-                onTextEdited: settings.address = text
+            width: connectionBlock.width
+            title: qsTr("AnkiConnect")
+            footer: qsTr("Card creation uses AnkiConnect.")
 
-                Connections {
-                    target: settings
+            FormRow {
+                id: addressRow
+                label: qsTr("Address")
 
-                    function onSettingsChanged() {
-                        if (addressInput.text !== settings.address)
-                            addressInput.text = settings.address
+                TextField {
+                    id: addressInput
+
+                    Accessible.name: addressRow.label
+                    placeholderText: addressRow.label
+                    selectByMouse: true
+                    text: settings.address
+                    onTextEdited: settings.address = text
+
+                    Connections {
+                        target: settings
+
+                        function onSettingsChanged() {
+                            if (addressInput.text !== settings.address)
+                                addressInput.text = settings.address
+                        }
                     }
+                }
+            }
+
+            FormDivider {}
+            FormRow {
+                id: keyRow
+                label: qsTr("API Key (optional)")
+
+                TextField {
+                    Accessible.name: keyRow.label
+                    placeholderText: keyRow.label
+                    selectByMouse: true
+                    echoMode: TextInput.Password
+                    text: settings.apiKey
+                    onTextEdited: settings.apiKey = text
+                }
+            }
+
+            FormDivider {}
+            FormRow {
+                id: statusRow
+
+                label: settings.connected ? qsTr("Status: Connected") : qsTr("Status: Not connected")
+
+                Binding {
+                    target: statusRow.labelItem
+                    property: "secondary"
+                    value: true
+                }
+
+                FormButton {
+                    text: qsTr("Connect")
+                    onClicked: settings.connectToAnki()
                 }
             }
         }
 
-        FormDivider {}
-        FormRow {
-            id: keyRow
-            label: qsTr("API Key (optional)")
+        // Placed by binding under the connection section, not by the page's
+        // column, so it is where it is drawn the moment the first note is
+        // queued rather than from the next frame on.
+        Loader {
+            id: queueLoader
 
-            TextField {
-                Accessible.name: keyRow.label
-                placeholderText: keyRow.label
-                selectByMouse: true
-                echoMode: TextInput.Password
-                text: settings.apiKey
-                onTextEdited: settings.apiKey = text
-            }
-        }
-
-        FormDivider {}
-        FormRow {
-            id: statusRow
-
-            label: settings.connected ? qsTr("Status: Connected") : qsTr("Status: Not connected")
-
-            Binding {
-                target: statusRow.labelItem
-                property: "secondary"
-                value: true
-            }
-
-            FormButton {
-                text: qsTr("Connect")
-                onClicked: settings.connectToAnki()
-            }
+            y: connectionSection.height + page.spacing
+            width: connectionBlock.width
+            active: settings.queuedCount > 0
+            sourceComponent: queueSection
         }
     }
 
+    // 8a2bac8 gates the card sections on availableDecks; the Refresh section
+    // also shows while connected so a first connect can fetch.
     Loader {
         height: implicitHeight
-        active: settings.connected
+        active: settings.connected || page.hasDecks
         sourceComponent: connectedSections
+    }
+
+    Binding {
+        target: page.flickable
+        property: "visible"
+        value: !page.queueOpen
+    }
+
+    Loader {
+        parent: page
+        anchors.fill: parent
+        active: page.queueOpen
+        sourceComponent: AnkiQueuePage {
+            settings: page.model
+            onBackRequested: page.queueOpen = false
+        }
+    }
+
+    Component {
+        id: queueSection
+
+        FormSection {
+            FormRow {
+                objectName: "ankiQueueRow"
+                label: qsTr("Waiting to Send")
+                clickable: true
+                accessoryItem: queueValue
+                onTapped: page.queueOpen = true
+
+                Row {
+                    id: queueValue
+
+                    spacing: Theme.spacingXs
+
+                    StyledLabel {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: settings.queuedCount.toLocaleString(Qt.locale(), "f", 0)
+                        secondary: true
+                        monospacedDigits: true
+                    }
+
+                    Icon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: "chevron.right"
+                        size: Theme.footnoteFont.pixelSize
+                        color: Theme.textTertiary
+                    }
+                }
+            }
+        }
     }
 
     AnkiSettingsAlerts {
@@ -206,6 +287,7 @@ PanelScaffold {
 
             FormSection {
                 title: qsTr("AnkiConnect Settings")
+                visible: page.hasDecks
 
                 FormSegmentedRow {
                     label: qsTr("Duplicate Scope")
@@ -224,8 +306,10 @@ PanelScaffold {
 
             FormSection {
                 title: qsTr("Config")
+                visible: page.hasDecks
 
                 ConfigPicker {
+                    objectName: "ankiDeckPicker"
                     label: qsTr("Deck")
                     model: settings.availableDecks
                     currentIndex: settings.availableDecks.indexOf(settings.selectedDeck)
@@ -245,6 +329,7 @@ PanelScaffold {
 
             FormSection {
                 title: qsTr("Settings")
+                visible: page.hasDecks
 
                 FormToggleRow {
                     label: qsTr("Allow Duplicates")
@@ -279,7 +364,7 @@ PanelScaffold {
 
             Loader {
                 width: parent.width
-                active: settings.hasSelectedNoteType
+                active: page.hasDecks && settings.hasSelectedNoteType
                 sourceComponent: fieldsSection
             }
         }

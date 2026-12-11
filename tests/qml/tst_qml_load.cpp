@@ -341,8 +341,9 @@ void QmlLoadTest::anki_settings_page_connection_rows() {
             qPrintable(text + QStringLiteral(" missing: ") + texts.join(QStringLiteral(" | "))));
     }
 
-    // Refresh, AnkiConnect Settings, Config and Settings wait for the
-    // connection; Fields also needs a selected note type. Deferred rows and the
+    // With no saved decks (Hoshi 8a2bac8 availableDecks) and no connection,
+    // Refresh, AnkiConnect Settings, Config and Settings are absent; Fields
+    // also needs a selected note type. Deferred rows and the
     // AnkiMobile footer sentence are not part of the page.
     const QStringList hidden{
         QStringLiteral("Refresh"),
@@ -365,6 +366,8 @@ void QmlLoadTest::anki_settings_page_connection_rows() {
         QStringLiteral("Audio Compression Format"),
         QStringLiteral("Image Format"),
         QStringLiteral("AnkiMobile callbacks are not used in the Mac app."),
+        // AnkiView 3faf24c: only with queued notes.
+        QStringLiteral("Waiting to Send"),
     };
     for (const QString& text : hidden) {
         QVERIFY2(!texts.contains(text),

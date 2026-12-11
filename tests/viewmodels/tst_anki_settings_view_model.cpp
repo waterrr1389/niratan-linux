@@ -6,13 +6,19 @@
 
 #include "viewmodels/anki/anki_settings_view_model.h"
 
+#include <QDateTime>
 #include <QFile>
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QJsonObject>
 #include <QSignalSpy>
 #include <QTest>
+#include <QVariantList>
 
 #include <filesystem>
+#include <map>
+#include <string>
+#include <vector>
 
 #include "anki_stub.h"
 #include "data_root.h"
@@ -104,6 +110,9 @@ class AnkiSettingsViewModelTest : public QObject {
     void popup_selection_text_fallback_saves_verbatim_at_once();
     void a_connecting_ping_sends_the_shared_queue();
     void the_queue_transport_follows_the_saved_address_and_key();
+    void queued_notes_follow_the_shared_queue();
+    void remove_queued_drops_that_row_and_its_unshared_media();
+    void send_now_pings_and_sending_spans_the_pass();
 };
 
 // VM1: AnkiManager.loadProfile, apply, loadTransport and AnkiView bindings.
@@ -769,6 +778,144 @@ void AnkiSettingsViewModelTest::the_queue_transport_follows_the_saved_address_an
     QVERIFY(!actions.isEmpty());
     QCOMPARE(actions.last().toObject().value("key").toString(), QStringLiteral("secret"));
     QTRY_VERIFY_WITH_TIMEOUT(owner->queue().notes().empty(), 3000);
+}
+
+namespace {
+
+// Seconds between 1970-01-01 and Swift's reference date 2001-01-01, both UTC.
+constexpr double reference_offset = 978307200;
+
+niratan::anki::QueuedNote dated_note(const std::string& word, double added,
+                                     std::map<std::string, std::string, std::less<>> fields = {}) {
+    if (fields.empty()) {
+        fields = {{"Word", word}};
+    }
+    return {{word, "Custom", "Reading", added}, std::move(fields), {}, {}};
+}
+
+QVariantMap row(const AnkiSettingsViewModel& model, int index) {
+    return model.queued_notes().value(index).toMap();
+}
+
+QJsonArray stored_queue() {
+    QFile file(QString::fromStdString(niratan::anki::note_queue_path(data_root()).string()));
+    return file.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(file.readAll()).array()
+                                          : QJsonArray{};
+}
+
+}  // namespace
+
+// B1: AnkiView and AnkiQueueView observe AnkiQueue.shared.notes: the rows are
+// the queue in order and follow every writer, including a send pass.
+void AnkiSettingsViewModelTest::queued_notes_follow_the_shared_queue() {
+    Fixture f;
+    QVERIFY(f.save());
+    f.anki.responses["multi"] = {{"result", QJsonArray{QJsonObject{{"result", 5}}}}};
+    const auto owner = niratan::viewmodels::AnkiQueueBackend::shared();
+    QVERIFY(owner);
+    AnkiSettingsViewModel model;
+    QSignalSpy changed(&model, &AnkiSettingsViewModel::queueChanged);
+    QCOMPARE(model.queued_count(), 0);
+    QCOMPARE(model.queued_notes(), QVariantList{});
+
+    owner->queue().add(dated_note("決定", 800000000.25));
+    QCOMPARE(changed.size(), 1);
+    QCOMPARE(model.queued_count(), 1);
+    QCOMPARE(row(model, 0).value("word").toString(), QStringLiteral("決定"));
+    QCOMPARE(row(model, 0).value("lastError").toString(), QString());
+    const QVariant added = row(model, 0).value("added");
+    QCOMPARE(added.typeId(), QMetaType::QDateTime);
+    QCOMPARE(added.toDateTime().toMSecsSinceEpoch(),
+             qint64((reference_offset + 800000000.25) * 1000));
+
+    owner->queue().add(dated_note("second", 800000100.5));
+    QCOMPARE(changed.size(), 2);
+    QCOMPARE(model.queued_count(), 2);
+    QCOMPARE(row(model, 1).value("word").toString(), QStringLiteral("second"));
+
+    owner->queue().set_error("model was not found", dated_note("second", 800000100.5).pending);
+    QCOMPARE(changed.size(), 3);
+    QCOMPARE(row(model, 1).value("lastError").toString(), QStringLiteral("model was not found"));
+    QCOMPARE(row(model, 0).value("lastError").toString(), QString());
+
+    owner->send_queued_notes();
+    QTRY_COMPARE_WITH_TIMEOUT(model.queued_count(), 0, 3000);
+    QCOMPARE(model.queued_notes(), QVariantList{});
+    QVERIFY(changed.size() >= 5);
+}
+
+// B2: AnkiQueueView onDelete -> removeQueued, deleteDisabled(isSending).
+void AnkiSettingsViewModelTest::remove_queued_drops_that_row_and_its_unshared_media() {
+    Fixture f;
+    QVERIFY(f.save());
+    const auto owner = niratan::viewmodels::AnkiQueueBackend::shared();
+    QVERIFY(owner);
+    auto& queue = owner->queue();
+    QVERIFY(queue.store_media("shared.mp3", "s"));
+    QVERIFY(queue.store_media("own.png", "o"));
+    const auto first = dated_note(
+        "first", 1.0, {{"Audio", "[sound:shared.mp3]"}, {"Picture", "<img src=\"own.png\">"}});
+    const auto second = dated_note("second", 2.0, {{"Audio", "[sound:shared.mp3]"}});
+    queue.add(first);
+    queue.add(second);
+    AnkiSettingsViewModel model;
+
+    model.removeQueued(2);
+    model.removeQueued(-1);
+    QCOMPARE(queue.notes().size(), std::size_t(2));
+
+    model.removeQueued(0);
+    QCOMPARE(queue.notes(), std::vector<niratan::anki::QueuedNote>{second});
+    QCOMPARE(stored_queue().size(), 1);
+    QCOMPARE(model.queued_count(), 1);
+    QVERIFY(std::filesystem::exists(queue.media_directory() / "shared.mp3"));
+    QVERIFY(!std::filesystem::exists(queue.media_directory() / "own.png"));
+
+    f.anki.deferred_action = QStringLiteral("multi");
+    f.anki.responses["multi"] = {
+        {"result",
+         QJsonArray{QJsonObject{{"result", QJsonValue::Null}}, QJsonObject{{"result", 5}}}}};
+    QSignalSpy sending(&model, &AnkiSettingsViewModel::sendingChanged);
+    owner->send_queued_notes();
+    QTRY_VERIFY_WITH_TIMEOUT(model.sending(), 3000);
+    QVERIFY(!sending.isEmpty());
+    QTRY_VERIFY_WITH_TIMEOUT(f.anki.deferred_socket, 3000);
+    model.removeQueued(0);
+    QCOMPARE(queue.notes(), std::vector<niratan::anki::QueuedNote>{second});
+
+    f.anki.release_response();
+    QTRY_VERIFY_WITH_TIMEOUT(!model.sending(), 3000);
+    QVERIFY(queue.notes().empty());
+}
+
+// B3: "Send Now" runs pingAnkiConnect, even while AnkiConnect was last seen
+// unreachable; the button is .disabled(isSending).
+void AnkiSettingsViewModelTest::send_now_pings_and_sending_spans_the_pass() {
+    Fixture f;
+    QVERIFY(f.save());
+    f.anki.responses["multi"] = {{"result", QJsonArray{QJsonObject{{"result", 5}}}}};
+    f.anki.deferred_action = QStringLiteral("multi");
+    const auto owner = niratan::viewmodels::AnkiQueueBackend::shared();
+    QVERIFY(owner);
+    owner->reachability().record({false, {}, "Connection refused", true});
+    owner->queue().add(dated_note("first", 1.0));
+    AnkiSettingsViewModel model;
+    QSignalSpy sending(&model, &AnkiSettingsViewModel::sendingChanged);
+    QVERIFY(!model.sending());
+
+    model.sendNow();
+    QTRY_COMPARE_WITH_TIMEOUT(f.anki.actions(), (QStringList{"version", "multi"}), 3000);
+    QVERIFY(model.sending());
+    QCOMPARE(sending.size(), 1);
+
+    model.sendNow();
+    QTest::qWait(200);
+    QCOMPARE(f.anki.actions(), (QStringList{"version", "multi"}));
+
+    f.anki.release_response();
+    QTRY_VERIFY_WITH_TIMEOUT(!model.sending(), 3000);
+    QCOMPARE(sending.size(), 2);
+    QCOMPARE(model.queued_count(), 0);
 }
 
 QTEST_GUILESS_MAIN(AnkiSettingsViewModelTest)

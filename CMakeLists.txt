@@ -516,6 +516,7 @@ qt_add_qml_module(niratan_app
         src/views/shell/Sidebar.qml
         src/views/shell/niratan-sidebar-icon.png
         src/views/pages/AnkiSettingsAlerts.qml
+        src/views/pages/AnkiQueuePage.qml
         src/views/pages/AnkiSettingsPage.qml
         src/views/pages/DictionaryPage.qml
         src/views/pages/DictionarySettingsPage.qml

@@ -1041,6 +1041,17 @@ target_link_libraries(tst_settings_word_audio PRIVATE niratan_qml Qt6::Test
 target_compile_options(tst_settings_word_audio PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME settings_word_audio COMMAND tst_settings_word_audio)
 
+qt_add_executable(tst_settings_anki_queue
+    qml/tst_settings_anki_queue.cpp
+)
+target_include_directories(tst_settings_anki_queue PRIVATE ${CMAKE_SOURCE_DIR}/tests/viewmodels)
+target_link_libraries(tst_settings_anki_queue PRIVATE niratan_qml Qt6::Test
+    Qt6::Quick Qt6::QuickControls2 Qt6::WebEngineQuick)
+target_compile_options(tst_settings_anki_queue PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME settings_anki_queue COMMAND tst_settings_anki_queue)
+set_tests_properties(settings_anki_queue PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
+
 qt_add_executable(tst_dictionary_management
     qml/tst_dictionary_management.cpp
 )

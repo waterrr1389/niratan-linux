@@ -25,6 +25,14 @@
 // no live profile reload while open, a persisted API key, and save failures
 // surfaced as errors. Media switches are Compress Images and Compact Glossaries.
 //
+// Queued cards follow Hoshi Reader 3faf24c AnkiView's "Waiting to Send"
+// section and AnkiQueueView: queuedNotes mirrors the process-wide queue in
+// order, each row {word, lastError ("" when absent), added (a QDateTime, the
+// pending note's reference-date seconds)}, and changes with the queue from
+// any host. removeQueued(row) is AnkiManager.removeQueued and sendNow is
+// pingAnkiConnect; both are ignored while sending (deleteDisabled and
+// .disabled(isSending)), and removeQueued ignores a row out of range.
+//
 // popupSelectionTextFallback follows Hoshi Reader b087375
 // AnkiAdvancedView.fallbackField: stored verbatim and saved at once, "" for
 // None; popupSelectionTextFallbackOptions is its fallbackOptions menu.
@@ -33,6 +41,7 @@
 
 #include <QObject>
 #include <QStringList>
+#include <QVariantList>
 #include <QVariantMap>
 #include <QtQml/qqmlregistration.h>
 
@@ -73,6 +82,9 @@ class AnkiSettingsViewModel : public QObject {
     Q_PROPERTY(bool connected READ connected NOTIFY connectedChanged)
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
     Q_PROPERTY(QString errorMessage READ error_message NOTIFY errorMessageChanged)
+    Q_PROPERTY(int queuedCount READ queued_count NOTIFY queueChanged)
+    Q_PROPERTY(QVariantList queuedNotes READ queued_notes NOTIFY queueChanged)
+    Q_PROPERTY(bool sending READ sending NOTIFY sendingChanged)
 
    public:
     explicit AnkiSettingsViewModel(QObject* parent = nullptr);
@@ -100,6 +112,9 @@ class AnkiSettingsViewModel : public QObject {
     bool connected() const;
     bool busy() const;
     QString error_message() const;
+    int queued_count() const;
+    QVariantList queued_notes() const;
+    bool sending() const;
 
     Q_INVOKABLE void open();
     Q_INVOKABLE void close();
@@ -108,6 +123,8 @@ class AnkiSettingsViewModel : public QObject {
     Q_INVOKABLE void applyDefaults();
     Q_INVOKABLE void dismissError();
     Q_INVOKABLE void setFieldMapping(const QString& field, const QString& mapping);
+    Q_INVOKABLE void removeQueued(int row);
+    Q_INVOKABLE void sendNow();
 
     void setAddress(const QString& address);
     void setApiKey(const QString& api_key);
@@ -126,6 +143,8 @@ class AnkiSettingsViewModel : public QObject {
     void connectedChanged();
     void busyChanged();
     void errorMessageChanged();
+    void queueChanged();
+    void sendingChanged();
 
    private:
     struct State;

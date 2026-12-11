@@ -77,7 +77,10 @@ std::shared_ptr<AnkiQueueBackend> AnkiQueueBackend::shared() {
     return backend;
 }
 
-AnkiQueueBackend::AnkiQueueBackend() : state_(std::make_unique<State>()) {}
+AnkiQueueBackend::AnkiQueueBackend() : state_(std::make_unique<State>()) {
+    state_->queue.set_change_observer([this] { emit queueChanged(); });
+    state_->sender.set_sending_observer([this](bool) { emit sendingChanged(); });
+}
 
 AnkiQueueBackend::~AnkiQueueBackend() = default;
 
@@ -135,6 +138,10 @@ void AnkiQueueBackend::anki_connect_answered() {
 void AnkiQueueBackend::send_queued_notes() {
     state_->refresh_unless_sending();
     state_->sender.send_queued_notes();
+}
+
+bool AnkiQueueBackend::sending() const {
+    return state_->sender.is_sending();
 }
 
 }  // namespace niratan::viewmodels
