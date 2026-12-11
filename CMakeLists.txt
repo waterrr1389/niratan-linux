@@ -112,6 +112,7 @@ qt_add_library(niratan_core ${niratan_library_type}
     src/services/dictionary/popup_entries.cpp
     src/services/dictionary/popup_html.cpp
     src/services/dictionary/popup_assets.cpp
+    src/services/dictionary/search_history.cpp
     src/services/dictionary/text_selection.cpp
     src/services/dictionary/term_dictionaries.cpp
     src/services/reader/theme.cpp
@@ -424,6 +425,7 @@ qt_add_qml_module(niratan_app
         src/views/components/ValueRow.qml
         src/views/dictionary/AnkiMiningToast.qml
         src/views/dictionary/DictionaryWebView.qml
+        src/views/dictionary/SearchHistoryList.qml
         src/views/icons/icon_map.js
         src/views/icons/phosphor/regular/cloud.svg
         src/views/icons/phosphor/regular/arrows-clockwise.svg

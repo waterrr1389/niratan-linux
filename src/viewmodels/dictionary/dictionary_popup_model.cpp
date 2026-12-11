@@ -4,6 +4,10 @@
 
 #include <QAudioOutput>
 #include <QColor>
+#include <QDate>
+#include <QDateTime>
+#include <QLocale>
+#include <QStringList>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QMediaPlayer>
@@ -30,6 +34,7 @@
 #include "services/dictionary/popup_assets.h"
 #include "services/dictionary/popup_entries.h"
 #include "services/dictionary/popup_html.h"
+#include "services/dictionary/search_history.h"
 #include "services/profiles/profile_repository.h"
 #include "services/settings/dictionary_settings_watch.h"
 #include "services/settings/global_settings.h"
@@ -73,6 +78,8 @@ struct DictionaryPopupModel::State {
     std::vector<QVariant> forward_steps;
     QVariant step;
     bool page = false;
+    // The page's search history; read when page turns on, absent while off.
+    std::optional<dictionary::SearchHistory> search_history;
     // Created on the first word audio: a QAudioOutput brings up the
     // multimedia backend, whose hardware decoder probe would otherwise delay
     // every window that hosts a popup.
@@ -84,6 +91,9 @@ struct DictionaryPopupModel::State {
 };
 
 namespace {
+
+// Seconds from 1970-01-01 to Swift's reference date 2001-01-01, both UTC.
+constexpr double reference_date_offset = 978307200;
 
 // The Unicode scalar count of a match, which popup.js uses to highlight the
 // selected characters (Swift's matchedText.count counts grapheme clusters).
@@ -207,7 +217,13 @@ void DictionaryPopupModel::setPage(bool page) {
         return;
     }
     state_->page = page;
+    if (page) {
+        state_->search_history.emplace(storage::data_root());
+    } else {
+        state_->search_history.reset();
+    }
     emit pageChanged();
+    emit searchHistoryChanged();
     if (!state_->last_query.isEmpty()) {
         run_lookup();
     }
@@ -471,6 +487,13 @@ void DictionaryPopupModel::lookup(const QString& text) {
     }
     state_->settings_watch.reload();
     run_lookup();
+    // runLookup: a search with results is remembered (addToSearchHistory).
+    if (state_->search_history && has_results()) {
+        const double now =
+            double(QDateTime::currentMSecsSinceEpoch()) / 1000 - reference_date_offset;
+        state_->search_history->add(state_->last_query.toStdString(), now);
+        emit searchHistoryChanged();
+    }
 }
 
 void DictionaryPopupModel::run_lookup() {
@@ -560,6 +583,59 @@ void DictionaryPopupModel::run_lookup() {
     state_->error.clear();
     emit errorChanged();
     emit htmlChanged();
+}
+
+QString DictionaryPopupModel::last_query() const {
+    return state_->last_query;
+}
+
+QVariantList DictionaryPopupModel::search_history() const {
+    QVariantList sections;
+    if (!state_->search_history) {
+        return sections;
+    }
+    // SearchHistoryView.sections: consecutive entries on one local day.
+    const QDate today = QDate::currentDate();
+    std::optional<QDate> day;
+    QStringList terms;
+    const auto close_section = [&] {
+        if (!day) {
+            return;
+        }
+        const QString label = *day == today ? tr("Today")
+            : *day == today.addDays(-1)     ? tr("Yesterday")
+                                            : QLocale().toString(*day, QLocale::LongFormat);
+        sections.append(
+            QVariantMap{{QStringLiteral("day"), label}, {QStringLiteral("terms"), terms}});
+        terms.clear();
+    };
+    for (const auto& entry : state_->search_history->entries()) {
+        const QDate entry_day =
+            QDateTime::fromMSecsSinceEpoch(
+                static_cast<qint64>(std::llround((entry.date + reference_date_offset) * 1000)))
+                .date();
+        if (day != entry_day) {
+            close_section();
+            day = entry_day;
+        }
+        terms.append(QString::fromStdString(entry.term));
+    }
+    close_section();
+    return sections;
+}
+
+void DictionaryPopupModel::removeSearchTerm(const QString& term) {
+    if (state_->search_history) {
+        state_->search_history->remove(term.toStdString());
+        emit searchHistoryChanged();
+    }
+}
+
+void DictionaryPopupModel::clearSearchHistory() {
+    if (state_->search_history) {
+        state_->search_history->clear();
+        emit searchHistoryChanged();
+    }
 }
 
 void DictionaryPopupModel::clear() {

@@ -45,6 +45,10 @@
 // the results that hits no word and closing the card return to the unchanged
 // results.
 //
+// Search history (Hoshi Reader d7bdfdc, 185bcf5): while no query shows
+// (lastQuery empty) and the history is not empty, SearchHistoryList covers the
+// results area; choosing a term puts it in the bar and searches it.
+//
 // Not ported: the swipe back/forward gesture, `initialQuery`/`shouldFocus` (the Linux app has
 // no `hoshi://` open route) and the dictionary entry shortcuts (no global
 // shortcut manager outside the reader).
@@ -74,6 +78,15 @@ Item {
         cardMining.setContext(sentence, "", "", "")
         page.cardAnchor = anchor
         cardModel.lookup(text)
+    }
+
+    // runLookup, from the bar or a search history row (onSelect sets the
+    // query first).
+    function search(text) {
+        if (searchBar.text !== text)
+            searchBar.text = text
+        cardModel.clear()
+        model.lookup(text)
     }
 
     function closeCard() {
@@ -186,10 +199,7 @@ Item {
         x: page.toolbarInset
         y: Theme.spacingSm
         width: page.width - page.toolbarInset
-        onSubmitted: {
-            cardModel.clear()
-            model.lookup(searchBar.text)
-        }
+        onSubmitted: page.search(searchBar.text)
     }
 
     Item {
@@ -246,6 +256,16 @@ Item {
                 }
             }
 
+        }
+
+        // DictionarySearchView's overlay: the history while no query shows.
+        SearchHistoryList {
+            anchors.fill: parent
+            visible: model.lastQuery === "" && model.searchHistory.length > 0
+            sections: model.searchHistory
+            onSelected: term => page.search(term)
+            onRemoved: term => model.removeSearchTerm(term)
+            onCleared: model.clearSearchHistory()
         }
     }
 

@@ -80,6 +80,21 @@
 // more, each once: the forward steps a new step drops, and every step on a
 // root lookup or clear.
 
+// Search history (Hoshi Reader d7bdfdc DictionarySearchView runLookup,
+// addToSearchHistory and SearchHistoryView; 185bcf5 onDelete), on the page's
+// host only: while page is on, lookup adds its trimmed query to
+// services/dictionary SearchHistory with the current date when the lookup
+// finds entries. Nothing else adds: an empty query, a query without entries,
+// lookupRedirect, lookupSelection, queryTextSelected, a rerun after a settings
+// change, or a host with page off. lastQuery is the trimmed query of the last
+// lookup ("" after clear or an empty query); the page shows the history while
+// it is empty. searchHistory lists the sections of SearchHistoryView.sections:
+// consecutive entries on the same local calendar day, in list order, each
+// {day, terms}, day "Today", "Yesterday" or the locale's long date.
+// removeSearchTerm and clearSearchHistory are onDelete and onClear. The
+// history is read from the file when page turns on and is empty while it is
+// off.
+//
 // Features/Popup/WordAudioPlayer.swift (play) replaces the current clip with
 // the resolved URL. The web script resolves the configured sources; the
 // model accepts only HTTP(S) clip URLs and reports player errors to the view.
@@ -122,6 +137,8 @@ class DictionaryPopupModel : public QObject {
     Q_PROPERTY(bool canGoForward READ can_go_forward NOTIFY historyChanged)
     Q_PROPERTY(QVariant step READ step NOTIFY stepChanged)
     Q_PROPERTY(bool page READ page WRITE setPage NOTIFY pageChanged)
+    Q_PROPERTY(QString lastQuery READ last_query NOTIFY htmlChanged)
+    Q_PROPERTY(QVariantList searchHistory READ search_history NOTIFY searchHistoryChanged)
     Q_PROPERTY(bool dark READ dark WRITE setDark NOTIFY themeChanged)
     Q_PROPERTY(QColor background READ background WRITE setBackground NOTIFY themeChanged)
     Q_PROPERTY(QColor textColor READ textColor WRITE setTextColor NOTIFY themeChanged)
@@ -147,6 +164,9 @@ class DictionaryPopupModel : public QObject {
     // Whether this is the dictionary page's host, which shows the query heading.
     bool page() const;
     void setPage(bool page);
+    QString last_query() const;
+    // [{day: QString, terms: QStringList}], newest first.
+    QVariantList search_history() const;
 
     bool dark() const;
     void setDark(bool dark);
@@ -170,6 +190,8 @@ class DictionaryPopupModel : public QObject {
     Q_INVOKABLE QVariantList getEntries(int start, int count);
     Q_INVOKABLE void navigateBack();
     Q_INVOKABLE void navigateForward();
+    Q_INVOKABLE void removeSearchTerm(const QString& term);
+    Q_INVOKABLE void clearSearchHistory();
 
    signals:
     void historyChanged();
@@ -181,6 +203,7 @@ class DictionaryPopupModel : public QObject {
     void audioErrorChanged();
     void searchTextSizeChanged();
     void pageChanged();
+    void searchHistoryChanged();
     void audioSourceMenuRequested(const QStringList& names, int selected, double x, double y,
                                   int entryIndex);
     void audioSourceSelected(int entryIndex, int sourceIndex);

@@ -54,6 +54,14 @@ target_link_libraries(tst_dictionary_config PRIVATE niratan_core Qt6::Test)
 target_compile_options(tst_dictionary_config PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME dictionary_config COMMAND tst_dictionary_config)
 
+qt_add_executable(tst_search_history
+    dictionary/tst_search_history.cpp
+)
+target_include_directories(tst_search_history PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_search_history PRIVATE niratan_core Qt6::Test)
+target_compile_options(tst_search_history PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME search_history COMMAND tst_search_history)
+
 qt_add_executable(tst_dictionary_index
     dictionary/tst_dictionary_index.cpp
 )
@@ -886,6 +894,15 @@ target_link_libraries(tst_reader_font_size PRIVATE niratan_app Qt6::Test)
 target_compile_options(tst_reader_font_size PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME reader_font_size COMMAND tst_reader_font_size)
 
+qt_add_executable(tst_dictionary_search_history
+    viewmodels/tst_dictionary_search_history.cpp
+)
+target_include_directories(tst_dictionary_search_history PRIVATE ${CMAKE_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/dictionary)
+target_link_libraries(tst_dictionary_search_history PRIVATE niratan_app Qt6::Test)
+target_compile_options(tst_dictionary_search_history PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME dictionary_search_history COMMAND tst_dictionary_search_history)
+
 qt_add_executable(tst_dictionary_settings_view_model
     viewmodels/tst_dictionary_settings_view_model.cpp
 )
@@ -1270,6 +1287,18 @@ target_link_libraries(tst_dictionary_view PRIVATE niratan_qml Qt6::Test
 target_compile_options(tst_dictionary_view PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME dictionary_view COMMAND tst_dictionary_view)
 set_tests_properties(dictionary_view PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
+
+qt_add_executable(tst_dictionary_search_history_view
+    qml/tst_dictionary_search_history_view.cpp
+)
+target_include_directories(tst_dictionary_search_history_view PRIVATE ${CMAKE_SOURCE_DIR}/src
+    ${CMAKE_SOURCE_DIR}/tests/dictionary)
+target_link_libraries(tst_dictionary_search_history_view PRIVATE niratan_qml Qt6::Test
+    Qt6::Quick Qt6::QuickControls2 Qt6::WebEngineQuick)
+target_compile_options(tst_dictionary_search_history_view PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME dictionary_search_history_view COMMAND tst_dictionary_search_history_view)
+set_tests_properties(dictionary_search_history_view PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
 
 qt_add_executable(tst_video_window
