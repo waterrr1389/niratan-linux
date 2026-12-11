@@ -22,9 +22,36 @@
 // id and reads only the first guide. EPUB requires unique ids and a single
 // guide, so valid packages are unaffected.
 //
-// Metadata keeps the first dc:title and dc:creator text as written. The
-// cover is the manifest item with the "cover-image" property, else the item
-// named by <meta name="cover">. Hrefs in the results are container paths
+// Leading tab, LF, CR and space bytes are dropped before container.xml, the
+// OPF, the nav document and the NCX are parsed (Hoshi Reader
+// AEXMLDocument.init(trimming:)); nothing else is stripped, a BOM stays.
+//
+// Metadata keeps the first dc:title text as written. The author follows Hoshi
+// Reader EPUBMetadataParser.parse: the first dc:creator in document order whose
+// opf:role attribute (that qualified name) is exactly "aut", or that a direct
+// <meta property="role"> child of <metadata> refines with "#" + (its id, or
+// empty without one) and trimmed text "aut", wherever the meta stands; without
+// such a creator the first dc:creator. The chosen creator's text, children
+// included, is the author, and an empty text leaves it unset rather than
+// falling through to a later creator.
+//
+// The cover is the first manifest item with the "cover-image" property whose
+// media-type is not exactly image/svg+xml, else the item named by
+// <meta name="cover"> whatever its media type (BookshelfViewModel
+// findCoverInManifest).
+//
+// A spine itemref whose manifest item is not application/xhtml+xml and names
+// a fallback item that is application/xhtml+xml reads as that fallback item:
+// its id, hrefs, media type and properties, with the itemref's linear. Only
+// one level is followed (EPUBSpineParser.parse).
+//
+// A nav TOC title is the document-order text of the <a> without <rt> and <rp>
+// subtrees, trimmed at both ends (U+3000 included), interior whitespace kept;
+// an empty title reads "Unknown" and the entry stays. Hoshi's text(of:) puts an
+// element's last direct text run before its children's text; document order
+// is kept here, which agrees whenever the label sits in one element.
+//
+// Hrefs in the results are container paths
 // (relative to the zip root), percent-decoded once and resolved against the
 // package directory; a path that climbs out of the container is rejected.
 //

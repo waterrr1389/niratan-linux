@@ -35,6 +35,11 @@ QString attribute_value(const QXmlStreamAttributes& attributes, const QString& n
     return attributes.value(name).toString();
 }
 
+QByteArray trimmed_xml(const std::string& xml) {
+    const std::size_t start = xml.find_first_not_of("\t\n\r ");
+    return start == std::string::npos ? QByteArray() : QByteArray::fromStdString(xml.substr(start));
+}
+
 }  // namespace detail
 
 namespace {
@@ -44,6 +49,7 @@ using detail::parse_nav;
 using detail::parse_ncx;
 using detail::resolve_href;
 using detail::set_error;
+using detail::trimmed_xml;
 
 // Entries are located by their container path, so names are kept in the
 // archive's own encoding and never percent-encoded.
@@ -54,7 +60,52 @@ struct ManifestItem {
     std::string href;
     std::string media_type;
     std::string properties;
+    std::string fallback;
 };
+
+constexpr std::string_view kXhtmlMediaType = "application/xhtml+xml";
+constexpr std::string_view kSvgMediaType = "image/svg+xml";
+
+// A direct dc:creator child of <metadata>, keyed as AEXML keys attributes:
+// by qualified name.
+struct Creator {
+    QString id;
+    QString role;
+    QString text;
+};
+
+// A direct <meta property="role"> child of <metadata>.
+struct RoleMeta {
+    QString refines;
+    QString value;
+};
+
+// Hoshi Reader EPUBMetadataParser.parse: the first creator that is an author
+// by opf:role or by a refining role meta, else the first creator.
+const Creator* chosen_creator(const std::vector<Creator>& creators,
+                              const std::vector<RoleMeta>& roles) {
+    for (const Creator& creator : creators) {
+        const QString refines = QLatin1Char('#') + creator.id;
+        if (creator.role == QLatin1String("aut")) {
+            return &creator;
+        }
+        for (const RoleMeta& role : roles) {
+            if (role.refines == refines && role.value == QLatin1String("aut")) {
+                return &creator;
+            }
+        }
+    }
+    return creators.empty() ? nullptr : &creators.front();
+}
+
+QString qualified_attribute(const QXmlStreamAttributes& attributes, QLatin1String name) {
+    for (const QXmlStreamAttribute& attribute : attributes) {
+        if (attribute.qualifiedName() == name) {
+            return attribute.value().toString();
+        }
+    }
+    return QString();
+}
 
 // An itemref with the linear attribute's reading:
 // (item.attributes["linear"] ?? "yes") == "yes".
@@ -125,7 +176,7 @@ bool read_entry(zip_t* zip, const std::string& name, std::string* data) {
 }
 
 bool parse_container(const std::string& xml, std::string* rootfile, std::string* error) {
-    QXmlStreamReader reader(QByteArray::fromStdString(xml));
+    QXmlStreamReader reader(trimmed_xml(xml));
     while (!reader.atEnd()) {
         if (reader.readNext() != QXmlStreamReader::StartElement) {
             continue;
@@ -157,8 +208,10 @@ bool parse_opf(zip_t* zip, const std::string& xml, const std::string& package_di
     std::vector<SpineReference> spine_references;
     std::string cover_id;
     std::string spine_toc_id;
+    std::vector<Creator> creators;
+    std::vector<RoleMeta> roles;
 
-    QXmlStreamReader reader(QByteArray::fromStdString(xml));
+    QXmlStreamReader reader(trimmed_xml(xml));
     QStringList stack;
     while (!reader.atEnd()) {
         switch (reader.readNext()) {
@@ -178,9 +231,9 @@ bool parse_opf(zip_t* zip, const std::string& xml, const std::string& package_di
                             package->metadata.title = text.toStdString();
                         }
                     } else if (name == QLatin1String("creator")) {
-                        if (!package->metadata.author.has_value() && !text.isEmpty()) {
-                            package->metadata.author = text.toStdString();
-                        }
+                        creators.push_back(Creator{
+                            qualified_attribute(attributes, QLatin1String("id")),
+                            qualified_attribute(attributes, QLatin1String("opf:role")), text});
                     } else if (!package->metadata.language.has_value() && !text.isEmpty()) {
                         package->metadata.language = text.toStdString();
                     }
@@ -193,6 +246,16 @@ bool parse_opf(zip_t* zip, const std::string& xml, const std::string& package_di
                         cover_id = content.toStdString();
                     }
                 }
+                if (in_metadata && name == QLatin1String("meta") &&
+                    qualified_attribute(attributes, QLatin1String("property")) ==
+                        QLatin1String("role")) {
+                    // AEXML trims an element's value.
+                    const QString value =
+                        reader.readElementText(QXmlStreamReader::IncludeChildElements).trimmed();
+                    roles.push_back(
+                        RoleMeta{qualified_attribute(attributes, QLatin1String("refines")), value});
+                    continue;
+                }
                 if (!stack.isEmpty() && stack.last() == QLatin1String("manifest") &&
                     name == QLatin1String("item")) {
                     ManifestItem item;
@@ -202,6 +265,8 @@ bool parse_opf(zip_t* zip, const std::string& xml, const std::string& package_di
                         attribute_value(attributes, QStringLiteral("media-type")).toStdString();
                     item.properties =
                         attribute_value(attributes, QStringLiteral("properties")).toStdString();
+                    item.fallback =
+                        attribute_value(attributes, QStringLiteral("fallback")).toStdString();
                     if (!item.id.empty() && !item.href.empty()) {
                         if (manifest_index.emplace(item.id, manifest.size()).second) {
                             if (const auto href = resolve_href(item.href, package_dir)) {
@@ -265,18 +330,32 @@ bool parse_opf(zip_t* zip, const std::string& xml, const std::string& package_di
         if (found == manifest_index.end()) {
             continue;
         }
-        const ManifestItem& item = manifest[found->second];
-        const std::optional<std::string> href = resolve_href(item.href, package_dir);
+        const ManifestItem* item = &manifest[found->second];
+        // Hoshi Reader EPUBSpineParser.parse: a non-XHTML item with an XHTML
+        // fallback reads as the fallback, one level only.
+        if (item->media_type != kXhtmlMediaType && !item->fallback.empty()) {
+            const auto fallback = manifest_index.find(item->fallback);
+            if (fallback != manifest_index.end() &&
+                manifest[fallback->second].media_type == kXhtmlMediaType) {
+                item = &manifest[fallback->second];
+            }
+        }
+        const std::optional<std::string> href = resolve_href(item->href, package_dir);
         if (!href.has_value()) {
             continue;
         }
-        package->spine.push_back(EpubSpineItem{reference.idref, *href, item.media_type, item.href,
-                                               item.properties, reference.linear});
+        package->spine.push_back(EpubSpineItem{item->id, *href, item->media_type, item->href,
+                                               item->properties, reference.linear});
+    }
+
+    if (const Creator* creator = chosen_creator(creators, roles);
+        creator != nullptr && !creator->text.isEmpty()) {
+        package->metadata.author = creator->text.toStdString();
     }
 
     const ManifestItem* cover = nullptr;
     for (const ManifestItem& item : manifest) {
-        if (has_property(item.properties, "cover-image")) {
+        if (has_property(item.properties, "cover-image") && item.media_type != kSvgMediaType) {
             cover = &item;
             break;
         }

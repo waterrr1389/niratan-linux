@@ -146,6 +146,53 @@ std::filesystem::path make_file(const QTemporaryDir& directory, const char* name
     return std::filesystem::path(directory.path().toStdString()) / name;
 }
 
+// A package at OEBPS/content.opf whose metadata, manifest and spine children
+// are given; the opf prefix is declared so opf:role parses.
+std::string package_opf(const std::string& metadata, const std::string& manifest,
+                        const std::string& spine) {
+    return "<?xml version=\"1.0\" encoding=\"utf-8\"?>"
+           "<package xmlns=\"http://www.idpf.org/2007/opf\" "
+           "xmlns:opf=\"http://www.idpf.org/2007/opf\" version=\"3.0\">"
+           "<metadata xmlns:dc=\"http://purl.org/dc/elements/1.1/\">"
+           "<dc:title>Fixture</dc:title>" +
+        metadata + "</metadata><manifest>" +
+        "<item id=\"ch\" href=\"text/ch.xhtml\" media-type=\"application/xhtml+xml\"/>" + manifest +
+        "</manifest><spine>" + spine + "</spine></package>";
+}
+
+std::optional<EpubBook> open_package(const QTemporaryDir& directory, const std::string& opf,
+                                     const std::vector<std::pair<std::string, std::string>>& extra,
+                                     std::string* error = nullptr) {
+    const auto path = make_file(directory, "fixture.epub");
+    {
+        ZipWriter zip(path);
+        if (!zip.valid()) {
+            return std::nullopt;
+        }
+        zip.add("mimetype", "application/epub+zip");
+        zip.add("META-INF/container.xml", container_xml("OEBPS/content.opf"));
+        zip.add("OEBPS/content.opf", opf);
+        zip.add("OEBPS/text/ch.xhtml", "<html><body>Body</body></html>");
+        for (const auto& [name, data] : extra) {
+            zip.add(name, data);
+        }
+        zip.close();
+    }
+    return EpubBook::open(path, error);
+}
+
+std::string nav_with_links(const std::string& links) {
+    return "<?xml version=\"1.0\" encoding=\"utf-8\"?>"
+           "<html xmlns=\"http://www.w3.org/1999/xhtml\" "
+           "xmlns:epub=\"http://www.idpf.org/2007/ops\"><body>"
+           "<nav epub:type=\"toc\"><ol>" +
+        links + "</ol></nav></body></html>";
+}
+
+std::optional<std::string> optional_text(bool present, const QString& text) {
+    return present ? std::optional<std::string>(text.toStdString()) : std::nullopt;
+}
+
 }  // namespace
 
 class EpubBookTest : public QObject {
@@ -161,6 +208,15 @@ class EpubBookTest : public QObject {
     void the_ncx_supplies_the_toc_without_a_nav_document();
     void a_missing_container_or_package_fails();
     void hrefs_are_percent_decoded();
+    void the_author_follows_the_creator_role_data();
+    void the_author_follows_the_creator_role();
+    void svg_cover_images_are_skipped_data();
+    void svg_cover_images_are_skipped();
+    void svg_spine_items_use_their_xhtml_fallback();
+    void nav_titles_are_the_link_text_without_ruby_readings();
+    void an_empty_nav_title_reads_unknown();
+    void leading_whitespace_before_each_document_is_dropped_data();
+    void leading_whitespace_before_each_document_is_dropped();
 };
 
 void EpubBookTest::metadata_and_cover_are_read() {
@@ -381,6 +437,249 @@ void EpubBookTest::hrefs_are_percent_decoded() {
     const auto content = book->read(book->spine().front().href);
     QVERIFY(content.has_value());
     QVERIFY(content->find("Spaced") != std::string::npos);
+}
+
+// Hoshi Reader 2d5968f EPUBMetadataParser.parse: the first creator whose
+// opf:role, or a <meta property="role" refines="#id">, is aut; else the first.
+void EpubBookTest::the_author_follows_the_creator_role_data() {
+    QTest::addColumn<QString>("metadata");
+    QTest::addColumn<bool>("has_author");
+    QTest::addColumn<QString>("author");
+
+    QTest::newRow("B1-illustrator-listed-first-is-skipped")
+        << QString("<dc:creator opf:role=\"ill\">Illustrator</dc:creator>"
+                   "<dc:creator opf:role=\"aut\">Writer</dc:creator>")
+        << true << QString("Writer");
+    QTest::newRow("B1-role-must-carry-the-opf-prefix")
+        << QString("<dc:creator role=\"aut\">Unprefixed</dc:creator>"
+                   "<dc:creator opf:role=\"aut\">Writer</dc:creator>")
+        << true << QString("Writer");
+    QTest::newRow("B2-refining-meta-after-the-creators")
+        << QString("<dc:creator id=\"c1\">Illustrator</dc:creator>"
+                   "<dc:creator id=\"c2\">Writer</dc:creator>"
+                   "<meta refines=\"#c1\" property=\"role\" scheme=\"marc:relators\">ill</meta>"
+                   "<meta refines=\"#c2\" property=\"role\" scheme=\"marc:relators\"> aut </meta>")
+        << true << QString("Writer");
+    QTest::newRow("B2-refining-meta-before-the-creators")
+        << QString("<meta refines=\"#c2\" property=\"role\">aut</meta>"
+                   "<dc:creator id=\"c1\">Illustrator</dc:creator>"
+                   "<dc:creator id=\"c2\">Writer</dc:creator>")
+        << true << QString("Writer");
+    QTest::newRow("B2-a-creator-without-id-is-refined-by-a-bare-hash")
+        << QString("<dc:creator id=\"c1\">Illustrator</dc:creator>"
+                   "<dc:creator>Writer</dc:creator>"
+                   "<meta refines=\"#\" property=\"role\">aut</meta>")
+        << true << QString("Writer");
+    QTest::newRow("B2-meta-without-the-role-property-does-not-count")
+        << QString("<dc:creator id=\"c1\">First</dc:creator>"
+                   "<dc:creator id=\"c2\">Second</dc:creator>"
+                   "<meta refines=\"#c2\" property=\"file-as\">aut</meta>"
+                   "<meta refines=\"#c2\" property=\"role\">edt</meta>")
+        << true << QString("First");
+    QTest::newRow("B3-no-author-match-uses-the-first-creator")
+        << QString("<dc:creator opf:role=\"ill\">Illustrator</dc:creator>"
+                   "<dc:creator opf:role=\"edt\">Editor</dc:creator>")
+        << true << QString("Illustrator");
+    QTest::newRow("B3-the-first-of-two-authors-wins")
+        << QString("<dc:creator>Plain</dc:creator>"
+                   "<dc:creator opf:role=\"aut\">First author</dc:creator>"
+                   "<dc:creator opf:role=\"aut\">Second author</dc:creator>")
+        << true << QString("First author");
+    QTest::newRow("B4-an-empty-first-creator-is-not-replaced")
+        << QString("<dc:creator></dc:creator><dc:creator>Later</dc:creator>") << false << QString();
+    QTest::newRow("B4-an-empty-author-is-not-replaced")
+        << QString("<dc:creator>Illustrator</dc:creator><dc:creator opf:role=\"aut\"/>") << false
+        << QString();
+}
+
+void EpubBookTest::the_author_follows_the_creator_role() {
+    QFETCH(QString, metadata);
+    QFETCH(bool, has_author);
+    QFETCH(QString, author);
+
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    std::string error;
+    const auto book = open_package(
+        directory, package_opf(metadata.toStdString(), "", "<itemref idref=\"ch\"/>"), {}, &error);
+    QVERIFY2(book.has_value(), error.c_str());
+    QCOMPARE(book->metadata().author, optional_text(has_author, author));
+}
+
+// Hoshi Reader ffe77b1 BookshelfViewModel.findCoverInManifest: a cover-image
+// item of media type image/svg+xml is skipped; the meta-named item is not.
+void EpubBookTest::svg_cover_images_are_skipped_data() {
+    QTest::addColumn<QString>("metadata");
+    QTest::addColumn<QString>("manifest");
+    QTest::addColumn<bool>("has_cover");
+    QTest::addColumn<QString>("cover");
+
+    const QString svg_cover("<item id=\"svg\" href=\"images/cover.svg\" "
+                            "media-type=\"image/svg+xml\" properties=\"cover-image\"/>");
+    const QString raster_cover("<item id=\"jpg\" href=\"images/cover.jpg\" "
+                               "media-type=\"image/jpeg\" properties=\"cover-image\"/>");
+    QTest::newRow("B5-a-later-raster-cover-image-wins")
+        << QString() << svg_cover + raster_cover << true << QString("OEBPS/images/cover.jpg");
+    QTest::newRow("B5-the-meta-named-item-is-next")
+        << QString("<meta name=\"cover\" content=\"named\"/>")
+        << svg_cover + "<item id=\"named\" href=\"images/named.png\" media-type=\"image/png\"/>"
+        << true << QString("OEBPS/images/named.png");
+    QTest::newRow("B5-the-meta-named-item-may-be-svg")
+        << QString("<meta name=\"cover\" content=\"named\"/>")
+        << svg_cover + "<item id=\"named\" href=\"images/named.svg\" media-type=\"image/svg+xml\"/>"
+        << true << QString("OEBPS/images/named.svg");
+}
+
+void EpubBookTest::svg_cover_images_are_skipped() {
+    QFETCH(QString, metadata);
+    QFETCH(QString, manifest);
+    QFETCH(bool, has_cover);
+    QFETCH(QString, cover);
+
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    std::string error;
+    const auto book = open_package(
+        directory,
+        package_opf(metadata.toStdString(), manifest.toStdString(), "<itemref idref=\"ch\"/>"), {},
+        &error);
+    QVERIFY2(book.has_value(), error.c_str());
+    QCOMPARE(book->metadata().cover_href, optional_text(has_cover, cover));
+}
+
+// Hoshi Reader ffe77b1 EPUBSpineParser.parse and EPUBManifestParser: a
+// non-XHTML item with an XHTML fallback is replaced by it, one level only.
+void EpubBookTest::svg_spine_items_use_their_xhtml_fallback() {
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const std::string manifest =
+        "<item id=\"p1\" href=\"img/p1.svg\" media-type=\"image/svg+xml\" fallback=\"x1\"/>"
+        "<item id=\"x1\" href=\"text/p1.xhtml\" media-type=\"application/xhtml+xml\" "
+        "properties=\"svg\"/>"
+        "<item id=\"x2\" href=\"text/p2.xhtml\" media-type=\"application/xhtml+xml\" "
+        "fallback=\"x1\"/>"
+        "<item id=\"p3\" href=\"img/p3.svg\" media-type=\"image/svg+xml\"/>"
+        "<item id=\"p4\" href=\"img/p4.svg\" media-type=\"image/svg+xml\" fallback=\"nowhere\"/>"
+        "<item id=\"p5\" href=\"img/p5.svg\" media-type=\"image/svg+xml\" fallback=\"p6\"/>"
+        "<item id=\"p6\" href=\"img/p6.svg\" media-type=\"image/svg+xml\" fallback=\"x1\"/>";
+    const std::string spine =
+        "<itemref idref=\"p1\" linear=\"no\"/><itemref idref=\"x2\"/><itemref idref=\"p3\"/>"
+        "<itemref idref=\"p4\"/><itemref idref=\"p5\"/>";
+    std::string error;
+    const auto book = open_package(directory, package_opf("", manifest, spine), {}, &error);
+    QVERIFY2(book.has_value(), error.c_str());
+
+    const std::vector<EpubSpineItem> expected{
+        // B6: the fallback's identity and inputs, the itemref's linear.
+        EpubSpineItem{"x1", "OEBPS/text/p1.xhtml", "application/xhtml+xml", "text/p1.xhtml", "svg",
+                      false},
+        // B7: already XHTML, no fallback, a missing fallback, a non-XHTML fallback.
+        EpubSpineItem{"x2", "OEBPS/text/p2.xhtml", "application/xhtml+xml", "text/p2.xhtml", "",
+                      true},
+        EpubSpineItem{"p3", "OEBPS/img/p3.svg", "image/svg+xml", "img/p3.svg", "", true},
+        EpubSpineItem{"p4", "OEBPS/img/p4.svg", "image/svg+xml", "img/p4.svg", "", true},
+        EpubSpineItem{"p5", "OEBPS/img/p5.svg", "image/svg+xml", "img/p5.svg", "", true},
+    };
+    QCOMPARE(book->spine(), expected);
+}
+
+// Hoshi Reader ffe77b1 EPUBTableOfContentsParser.parseOL and text(of:), in
+// document order (task Decision D1).
+void EpubBookTest::nav_titles_are_the_link_text_without_ruby_readings() {
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const std::string links =
+        "<li><a href=\"text/c1.xhtml\">\n  <span>第一章</span>\n</a></li>"
+        "<li><a href=\"text/c2.xhtml\"><ruby>漢<rp>(</rp><rt>かん</rt><rp>)</rp></ruby>字</a></li>"
+        "<li><a href=\"text/c3.xhtml\">第<span>二</span>章</a></li>"
+        "<li><a href=\"text/c4.xhtml\">　序章　</a></li>"
+        "<li><a href=\"text/c5.xhtml\"> Part <span>One</span>\t</a></li>";
+    std::string error;
+    const auto book = open_package(
+        directory,
+        package_opf("",
+                    "<item id=\"nav\" href=\"nav.xhtml\" media-type=\"application/xhtml+xml\" "
+                    "properties=\"nav\"/>",
+                    "<itemref idref=\"ch\"/>"),
+        {{"OEBPS/nav.xhtml", nav_with_links(links)}}, &error);
+    QVERIFY2(book.has_value(), error.c_str());
+
+    const std::vector<EpubTocEntry> expected{
+        EpubTocEntry{0, "第一章", "OEBPS/text/c1.xhtml"},
+        EpubTocEntry{0, "漢字", "OEBPS/text/c2.xhtml"},
+        EpubTocEntry{0, "第二章", "OEBPS/text/c3.xhtml"},
+        EpubTocEntry{0, "序章", "OEBPS/text/c4.xhtml"},
+        EpubTocEntry{0, "Part One", "OEBPS/text/c5.xhtml"},
+    };
+    QCOMPARE(book->toc(), expected);
+}
+
+// Hoshi Reader ffe77b1 parseOL: title.isEmpty ? "Unknown" : title.
+void EpubBookTest::an_empty_nav_title_reads_unknown() {
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const std::string links = "<li><a href=\"text/c1.xhtml\"> </a></li>"
+                              "<li><a href=\"text/c2.xhtml\"><rt>よみ</rt></a></li>";
+    std::string error;
+    const auto book = open_package(
+        directory,
+        package_opf("",
+                    "<item id=\"nav\" href=\"nav.xhtml\" media-type=\"application/xhtml+xml\" "
+                    "properties=\"nav\"/>",
+                    "<itemref idref=\"ch\"/>"),
+        {{"OEBPS/nav.xhtml", nav_with_links(links)}}, &error);
+    QVERIFY2(book.has_value(), error.c_str());
+
+    const std::vector<EpubTocEntry> expected{
+        EpubTocEntry{0, "Unknown", "OEBPS/text/c1.xhtml"},
+        EpubTocEntry{0, "Unknown", "OEBPS/text/c2.xhtml"},
+    };
+    QCOMPARE(book->toc(), expected);
+}
+
+// Hoshi Reader 961bcfe AEXMLDocument.init(trimming:): leading tab, LF, CR and
+// space bytes are dropped before container.xml, the OPF and the TOC parse.
+void EpubBookTest::leading_whitespace_before_each_document_is_dropped_data() {
+    QTest::addColumn<QString>("document");
+    QTest::newRow("B10-container") << QString("container");
+    QTest::newRow("B10-package") << QString("opf");
+    QTest::newRow("B10-nav") << QString("nav");
+    QTest::newRow("B10-ncx") << QString("ncx");
+}
+
+void EpubBookTest::leading_whitespace_before_each_document_is_dropped() {
+    QFETCH(QString, document);
+
+    const std::string prefix = "\n \t\r";
+    const auto padded = [&](const char* name, std::string data) {
+        return document == QLatin1String(name) ? prefix + data : data;
+    };
+    const bool epub2 = document == QLatin1String("ncx");
+
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    ZipWriter zip(make_file(directory, "book.epub"));
+    QVERIFY(zip.valid());
+    zip.add("mimetype", "application/epub+zip");
+    zip.add("META-INF/container.xml", padded("container", container_xml("OEBPS/content.opf")));
+    if (epub2) {
+        zip.add("OEBPS/content.opf", epub2_opf());
+        zip.add("OEBPS/toc.ncx", padded("ncx", ncx()));
+        zip.add("OEBPS/ch.xhtml", "<html><body>Old body</body></html>");
+    } else {
+        zip.add("OEBPS/content.opf", padded("opf", epub3_opf()));
+        zip.add("OEBPS/nav.xhtml", padded("nav", nav_xhtml()));
+        zip.add("OEBPS/text/chapter1.xhtml", "<html><body>One</body></html>");
+        zip.add("OEBPS/text/chapter2.xhtml", "<html><body>Two</body></html>");
+    }
+    zip.close();
+
+    std::string error;
+    const auto book = EpubBook::open(make_file(directory, "book.epub"), &error);
+    QCOMPARE(QString::fromStdString(error), QString());
+    QVERIFY(book.has_value());
+    QCOMPARE(book->metadata().title, std::string(epub2 ? "Old Book" : "Test Book"));
+    QCOMPARE(book->toc().size(), epub2 ? 2u : 3u);
 }
 
 QTEST_APPLESS_MAIN(EpubBookTest)

@@ -26,11 +26,44 @@ bool nav_is_toc(const QXmlStreamAttributes& attributes) {
     return false;
 }
 
+// Reads from just after an <a> start element to its end element. Hoshi Reader
+// EPUBTableOfContentsParser.text(of:) joins the link's text without <rt> and
+// <rp> subtrees; it is kept in document order here, trimmed at both ends, and
+// an empty title reads "Unknown" (parseOL).
+QString nav_link_title(QXmlStreamReader& reader) {
+    QString text;
+    int depth = 0;
+    // Depth at which an <rt> or <rp> opened, zero outside one.
+    int skipped_from = 0;
+    while (!reader.atEnd()) {
+        const QXmlStreamReader::TokenType token = reader.readNext();
+        if (token == QXmlStreamReader::StartElement) {
+            ++depth;
+            if (skipped_from == 0 &&
+                (reader.name() == QLatin1String("rt") || reader.name() == QLatin1String("rp"))) {
+                skipped_from = depth;
+            }
+        } else if (token == QXmlStreamReader::EndElement) {
+            if (depth == 0) {
+                break;
+            }
+            if (depth == skipped_from) {
+                skipped_from = 0;
+            }
+            --depth;
+        } else if (token == QXmlStreamReader::Characters && skipped_from == 0) {
+            text += reader.text();
+        }
+    }
+    const QString title = text.trimmed();
+    return title.isEmpty() ? QStringLiteral("Unknown") : title;
+}
+
 }  // namespace
 
 bool parse_nav(const std::string& xml, const std::string& package_dir,
                std::vector<EpubTocEntry>* toc, std::string* error) {
-    QXmlStreamReader reader(QByteArray::fromStdString(xml));
+    QXmlStreamReader reader(trimmed_xml(xml));
     QStringList stack;
     // Stack size at the toc nav, negative while no toc nav is open.
     qsizetype toc_nav_depth = -1;
@@ -53,8 +86,7 @@ bool parse_nav(const std::string& xml, const std::string& package_dir,
                         attribute_value(reader.attributes(), QStringLiteral("href")).toStdString(),
                         package_dir);
                     const int level = ol_depth > 0 ? ol_depth - 1 : 0;
-                    const QString title =
-                        reader.readElementText(QXmlStreamReader::IncludeChildElements);
+                    const QString title = nav_link_title(reader);
                     toc->push_back(
                         EpubTocEntry{level, title.toStdString(), href.value_or(std::string())});
                     break;
@@ -107,7 +139,7 @@ bool parse_ncx(const std::string& xml, const std::string& package_dir,
         bool has_href = false;
     };
 
-    QXmlStreamReader reader(QByteArray::fromStdString(xml));
+    QXmlStreamReader reader(trimmed_xml(xml));
     QStringList stack;
     std::vector<NavPoint> points;
     bool in_nav_map = false;
