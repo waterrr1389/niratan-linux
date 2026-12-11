@@ -100,6 +100,12 @@ std::string reader_css(const Appearance& appearance, const PageSize& page, const
     css += "\n";
     css += "@media (prefers-color-scheme: light) { :root { --hoshi-text-color: #000; } }\n";
     css += "@media (prefers-color-scheme: dark) { :root { --hoshi-text-color: #fff; } }\n";
+    // contentSize: what css_sanitizer's content limits measure against.
+    if (!continuous) {
+        css += vertical ? ":root { --hoshi-content-width: calc(var(--page-width, 100vw) - " +
+                vw(appearance.horizontal_padding) + "); }\n"
+                        : ":root { --hoshi-content-height: " + layout.image_max_height + "; }\n";
+    }
 
     // globalSizingCss.
     if (continuous || !vertical) {
@@ -113,6 +119,7 @@ std::string reader_css(const Appearance& appearance, const PageSize& page, const
     css += "    margin: 0 !important;\n";
     css += "    padding: 0 !important;\n";
     css += "    color: var(--hoshi-text-color) !important;\n";
+    css += "    background-color: transparent !important;\n";
     css += "    writing-mode: " + writing_mode + " !important;\n";
     css += "    -webkit-writing-mode: " + writing_mode + " !important;\n";
     if (continuous) {
@@ -122,6 +129,8 @@ std::string reader_css(const Appearance& appearance, const PageSize& page, const
     } else {
         css += "    overflow: hidden !important;\n";
         css += "    width: var(--page-width, 100vw) !important;\n";
+        css += "    max-height: none !important;\n";
+        css += "    max-width: none !important;\n";
     }
     css += "}\n";
 

@@ -49,6 +49,9 @@ class ReaderCssTest : public QObject {
     void paragraph_mode_breaks_before_paragraphs();
     void colors_and_font_are_inserted();
     void spacers_follow_the_padding();
+    void paged_reading_defines_the_content_size();
+    void paged_root_boxes_drop_publisher_max_sizes();
+    void publisher_backgrounds_are_transparent();
 };
 
 void ReaderCssTest::vertical_writing_is_the_default_mode() {
@@ -210,6 +213,78 @@ void ReaderCssTest::spacers_follow_the_padding() {
     horizontal.horizontal_padding = 5;
     QVERIFY(has(reader_spacer_script(horizontal), "spacer.style.width = '2.5vw';"));
     QVERIFY(has(reader_spacer_script(horizontal), "spacer.style.height = '100%';"));
+}
+
+// Hoshi Reader 6403ae3 ReaderWebView.Coordinator.webView(_:didFinish:)
+// contentSize: the gap is the horizontal padding in vw (vertical writing never
+// spreads here) and the height is the paged horizontal image cap.
+void ReaderCssTest::paged_reading_defines_the_content_size() {
+    const std::string dark_line =
+        "@media (prefers-color-scheme: dark) { :root { --hoshi-text-color: #fff; } }\n";
+    const std::string vertical = reader_css(base(), page(), colors(), "");
+    const std::string width_rule =
+        ":root { --hoshi-content-width: calc(var(--page-width, 100vw) - 5vw); }";
+    QVERIFY(has(vertical, width_rule));
+    QVERIFY(vertical.find(width_rule) > vertical.find(dark_line));
+    QVERIFY(!has(vertical, "--hoshi-content-height"));
+
+    Appearance padded = base();
+    padded.horizontal_padding = 10;
+    QVERIFY(has(reader_css(padded, page(), colors(), ""),
+                ":root { --hoshi-content-width: calc(var(--page-width, 100vw) - 10vw); }"));
+
+    Appearance horizontal = base();
+    horizontal.vertical_writing = false;
+    const std::string horizontal_css = reader_css(horizontal, page(), colors(), "");
+    const std::string height_rule = ":root { --hoshi-content-height: 100vh; }";
+    QVERIFY(has(horizontal_css, height_rule));
+    QVERIFY(horizontal_css.find(height_rule) > horizontal_css.find(dark_line));
+    QVERIFY(!has(horizontal_css, "--hoshi-content-width"));
+    horizontal.vertical_padding = 10;
+    QVERIFY(has(reader_css(horizontal, page(), colors(), ""),
+                ":root { --hoshi-content-height: 90vh; }"));
+
+    Appearance continuous = base();
+    continuous.continuous = true;
+    QVERIFY(!has(reader_css(continuous, page(), colors(), ""), "--hoshi-content-"));
+    continuous.vertical_writing = false;
+    QVERIFY(!has(reader_css(continuous, page(), colors(), ""), "--hoshi-content-"));
+}
+
+// Hoshi Reader 6403ae3: the paged html, body block; ScrollReaderWebView has none.
+void ReaderCssTest::paged_root_boxes_drop_publisher_max_sizes() {
+    const std::string paged = reader_css(base(), page(), colors(), "");
+    const std::size_t block = paged.find("html, body {\n");
+    QVERIFY(block != std::string::npos);
+    const std::string root = paged.substr(block, paged.find("}\n", block) - block);
+    QVERIFY(has(root, "    max-height: none !important;\n"));
+    QVERIFY(has(root, "    max-width: none !important;\n"));
+
+    Appearance continuous = base();
+    continuous.continuous = true;
+    // Continuous vertical images are capped by "max-width: none" elsewhere, so
+    // only the root block is inspected.
+    const std::string scrolling = reader_css(continuous, page(), colors(), "");
+    const std::size_t scrolling_block = scrolling.find("html, body {\n");
+    QVERIFY(scrolling_block != std::string::npos);
+    const std::string scrolling_root =
+        scrolling.substr(scrolling_block, scrolling.find("}\n", scrolling_block) - scrolling_block);
+    QVERIFY(!has(scrolling_root, "max-height"));
+    QVERIFY(!has(scrolling_root, "max-width"));
+}
+
+// Hoshi Reader 22333aa textColorCss, in ReaderWebView and ScrollReaderWebView.
+void ReaderCssTest::publisher_backgrounds_are_transparent() {
+    for (const bool continuous : {false, true}) {
+        Appearance appearance = base();
+        appearance.continuous = continuous;
+        const std::string css = reader_css(appearance, page(), colors(), "");
+        const std::size_t block = css.find("html, body {\n");
+        QVERIFY(block != std::string::npos);
+        const std::string root = css.substr(block, css.find("}\n", block) - block);
+        QVERIFY2(has(root, "    background-color: transparent !important;\n"),
+                 continuous ? "continuous" : "paged");
+    }
 }
 
 QTEST_APPLESS_MAIN(ReaderCssTest)

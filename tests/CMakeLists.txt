@@ -1399,6 +1399,17 @@ add_test(NAME reader_images COMMAND tst_reader_images)
 set_tests_properties(reader_images PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
 
+qt_add_executable(tst_reader_publisher_css
+    web/tst_reader_publisher_css.cpp
+)
+target_include_directories(tst_reader_publisher_css PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_reader_publisher_css PRIVATE niratan_app Qt6::Test
+    Qt6::WebEngineWidgets Qt6::WebChannelQuick)
+target_compile_options(tst_reader_publisher_css PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME reader_publisher_css COMMAND tst_reader_publisher_css)
+set_tests_properties(reader_publisher_css PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
+
 qt_add_executable(tst_popup_bridge
     web/tst_popup_bridge.cpp
 )

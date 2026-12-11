@@ -27,6 +27,18 @@
 //     it becomes " text-indent: 0".
 // Text outside matched rules is untouched.
 //
+// A second pass (Hoshi Reader 6403ae3 ruleBody and contentLimit) then runs
+// over that result, before the line-height append: every "{...}" holding no
+// "{" or "}" whose text lacks "--hoshi-content-" is split on ";" (empty pieces
+// dropped). When its first writing-mode property (any of the three above) has
+// a value, after the first ":" trimmed and lowercased, starting "horizontal"
+// or "vertical", and the first declaration named "width" (horizontal) or
+// "height" (vertical) has a value ending in "%" whose number, trimmed of
+// spaces, parses as a Double, the body becomes
+// "{<body>;max-<size>:calc(var(--hoshi-content-<size>) * <percent / 100>)}",
+// the factor printed as Swift's Double description (1.0, 0.5, 0.125). The
+// reader stylesheet defines --hoshi-content-width and --hoshi-content-height.
+//
 // Swift's regex works on Unicode: "\s" is Unicode whitespace and "^" follows
 // any line break. Here "\s" and trimming use Unicode whitespace (U+3000
 // included) and "^" follows LF (so CRLF too); "\d" matches ASCII digits only

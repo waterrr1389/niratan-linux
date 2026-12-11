@@ -8,7 +8,9 @@
 #include <QByteArray>
 #include <QTest>
 
+#include <initializer_list>
 #include <string>
+#include <utility>
 
 using niratan::reader::sanitize_css;
 
@@ -25,6 +27,8 @@ class CssSanitizerTest : public QObject {
    private slots:
     void calibre_rules_are_sanitized_data();
     void calibre_rules_are_sanitized();
+    void percentage_boxes_get_a_content_limit_data();
+    void percentage_boxes_get_a_content_limit();
 };
 
 void CssSanitizerTest::calibre_rules_are_sanitized_data() {
@@ -112,6 +116,83 @@ void CssSanitizerTest::calibre_rules_are_sanitized_data() {
 }
 
 void CssSanitizerTest::calibre_rules_are_sanitized() {
+    QFETCH(QByteArray, css);
+    QFETCH(QByteArray, expected);
+
+    QCOMPARE(QByteArray::fromStdString(sanitize_css(css.toStdString())), expected);
+}
+
+// Hoshi Reader 6403ae3 CSSSanitizer: ruleBody, contentLimit and the limited
+// pass that sanitizeCSS runs after the calibre pass.
+void CssSanitizerTest::percentage_boxes_get_a_content_limit_data() {
+    QTest::addColumn<QByteArray>("css");
+    QTest::addColumn<QByteArray>("expected");
+
+    // B1: the limit follows the box's own writing mode.
+    QTest::newRow("B1-horizontal-box-limits-its-width")
+        << QByteArray(".box{writing-mode:horizontal-tb;width:50%}")
+        << QByteArray(".box{writing-mode:horizontal-tb;width:50%;"
+                      "max-width:calc(var(--hoshi-content-width) * 0.5)}");
+    QTest::newRow("B1-vertical-box-limits-its-height")
+        << QByteArray(".v { -webkit-writing-mode: Vertical-RL; height: 100% ; }")
+        << QByteArray(".v { -webkit-writing-mode: Vertical-RL; height: 100% ; ;"
+                      "max-height:calc(var(--hoshi-content-height) * 1.0)}");
+    QTest::newRow("B1-epub-prefix-and-first-size-declaration")
+        << QByteArray(".a{-epub-writing-mode:horizontal-tb;width:25%;width:10px}")
+        << QByteArray(".a{-epub-writing-mode:horizontal-tb;width:25%;width:10px;"
+                      "max-width:calc(var(--hoshi-content-width) * 0.25)}");
+    QTest::newRow("B1-every-rule-body-is-examined")
+        << QByteArray("div.a{writing-mode:horizontal-tb;width:50%}\n"
+                      "#b{writing-mode:vertical-rl;height:50%}")
+        << QByteArray("div.a{writing-mode:horizontal-tb;width:50%;"
+                      "max-width:calc(var(--hoshi-content-width) * 0.5)}\n"
+                      "#b{writing-mode:vertical-rl;height:50%;"
+                      "max-height:calc(var(--hoshi-content-height) * 0.5)}");
+
+    // B2: percent / 100 printed as Swift's Double description.
+    for (const auto& [percent, factor] :
+         std::initializer_list<std::pair<const char*, const char*>>{{"200%", "2.0"},
+                                                                    {"33%", "0.33"},
+                                                                    {"12.5%", "0.125"},
+                                                                    {"7%", "0.07"},
+                                                                    {"50 %", "0.5"}}) {
+        QTest::addRow("B2-%s", percent)
+            << QByteArray(".a{writing-mode:horizontal-tb;width:") + percent + "}"
+            << QByteArray(".a{writing-mode:horizontal-tb;width:") + percent +
+                ";max-width:calc(var(--hoshi-content-width) * " + factor + ")}";
+    }
+
+    // B3: the guards leave the rule as written.
+    for (const char* unchanged :
+         {".a{width:50%}", ".a{writing-mode:sideways-rl;width:50%}",
+          ".a{writing-mode:sideways-rl;-webkit-writing-mode:horizontal-tb;"
+          "width:50%}",
+          ".a{writing-mode:horizontal-tb;width:300px}",
+          ".a{writing-mode:horizontal-tb;width:calc(50%)}",
+          ".a{writing-mode:horizontal-tb;width:50% !important}",
+          ".a{writing-mode:vertical-rl;width:50%}", ".a{writing-mode:horizontal-tb;max-width:50%}",
+          ".a{writing-mode:horizontal-tb;width:50%;"
+          "max-width:var(--hoshi-content-width)}"}) {
+        QTest::addRow("B3-unchanged: %s", unchanged)
+            << QByteArray(unchanged) << QByteArray(unchanged);
+    }
+    QTest::newRow("B3-a-media-wrapper-is-not-a-body-but-its-rule-is")
+        << QByteArray("@media screen{.a{writing-mode:horizontal-tb;width:50%}}")
+        << QByteArray("@media screen{.a{writing-mode:horizontal-tb;width:50%;"
+                      "max-width:calc(var(--hoshi-content-width) * 0.5)}}");
+
+    // B4: the calibre pass runs first and the line-height append comes last.
+    QTest::newRow("B4-a-stripped-writing-mode-prevents-the-limit")
+        << QByteArray(".calibre1{writing-mode:vertical-rl;height:100%}")
+        << QByteArray(".calibre1{}");
+    QTest::newRow("B4-the-line-height-append-follows-the-limit")
+        << QByteArray(".calibre1{line-height:2}\n.box{writing-mode:horizontal-tb;width:50%}")
+        << QByteArray(".calibre1{}\n.box{writing-mode:horizontal-tb;width:50%;"
+                      "max-width:calc(var(--hoshi-content-width) * 0.5)}") +
+            kBodyLineHeight;
+}
+
+void CssSanitizerTest::percentage_boxes_get_a_content_limit() {
     QFETCH(QByteArray, css);
     QFETCH(QByteArray, expected);
 

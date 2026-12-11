@@ -2,9 +2,14 @@
 
 #include "css_sanitizer.h"
 
+#include <algorithm>
 #include <array>
+#include <charconv>
+#include <cmath>
 #include <cstddef>
 #include <optional>
+#include <string>
+#include <system_error>
 #include <vector>
 
 namespace niratan::reader {
@@ -204,6 +209,125 @@ std::string sanitize_body(std::string_view body, bool* stripped_line_height) {
     return cleaned;
 }
 
+// Double(String): a decimal number taking the whole text. A leading "+" is
+// accepted as Swift does; hexadecimal floats are not, which stylesheets do
+// not use.
+std::optional<double> parse_double(std::string_view text) {
+    if (text.starts_with('+') && text.size() > 1 && text[1] != '-' && text[1] != '+') {
+        text.remove_prefix(1);
+    }
+    double value = 0;
+    const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
+    if (text.empty() || error != std::errc() || end != text.data() + text.size()) {
+        return std::nullopt;
+    }
+    return value;
+}
+
+// Swift's Double description: the shortest round-trip digits, with ".0" on
+// integral values and exponent form below 1e-4 or from 1e16.
+std::string double_description(double value) {
+    if (std::isnan(value)) {
+        return "nan";
+    }
+    if (std::isinf(value)) {
+        return value < 0 ? "-inf" : "inf";
+    }
+    std::array<char, 64> buffer{};
+    const double magnitude = std::fabs(value);
+    const bool exponent = magnitude >= 1e16 || (magnitude != 0 && magnitude < 1e-4);
+    const auto result =
+        std::to_chars(buffer.data(), buffer.data() + buffer.size(), value,
+                      exponent ? std::chars_format::scientific : std::chars_format::fixed);
+    std::string text(buffer.data(), result.ptr);
+    if (!exponent && text.find('.') == std::string::npos) {
+        text += ".0";
+    }
+    return text;
+}
+
+// contentLimit: the max size declaration a percentage box needs, or nullopt.
+std::optional<std::string> content_limit(std::string_view body) {
+    if (body.find("--hoshi-content-") != std::string_view::npos) {
+        return std::nullopt;
+    }
+    std::vector<std::string_view> declarations;
+    std::size_t start = 0;
+    while (start <= body.size()) {
+        const std::size_t semicolon = std::min(body.find(';', start), body.size());
+        if (semicolon > start) {
+            declarations.push_back(body.substr(start, semicolon - start));
+        }
+        start = semicolon + 1;
+    }
+    const auto value = [&](const auto& matches) -> std::optional<std::string> {
+        for (const std::string_view declaration : declarations) {
+            if (!matches(property_name(declaration))) {
+                continue;
+            }
+            const std::size_t colon = declaration.find(':');
+            std::string text(colon == std::string_view::npos ? std::string_view()
+                                                             : trim(declaration.substr(colon + 1)));
+            for (char& character : text) {
+                if (character >= 'A' && character <= 'Z') {
+                    character = static_cast<char>(character - 'A' + 'a');
+                }
+            }
+            return text;
+        }
+        return std::nullopt;
+    };
+    const std::optional<std::string> writing_mode =
+        value([](std::string_view name) { return is_writing_mode(name); });
+    if (!writing_mode ||
+        !(writing_mode->starts_with("horizontal") || writing_mode->starts_with("vertical"))) {
+        return std::nullopt;
+    }
+    const std::string size = writing_mode->starts_with("horizontal") ? "width" : "height";
+    const std::optional<std::string> length =
+        value([&](std::string_view name) { return name == size; });
+    if (!length || !length->ends_with('%')) {
+        return std::nullopt;
+    }
+    const std::optional<double> percent =
+        parse_double(trim(std::string_view(*length).substr(0, length->size() - 1)));
+    if (!percent) {
+        return std::nullopt;
+    }
+    return "max-" + size + ":calc(var(--hoshi-content-" + size + ") * " +
+        double_description(*percent / 100) + ")";
+}
+
+// The limited pass over ruleBody, /\{([^{}]*)\}/.
+std::string limit_rule_bodies(std::string_view css) {
+    std::string result;
+    std::size_t copied = 0;
+    std::size_t open = css.find('{');
+    while (open != std::string_view::npos) {
+        const std::size_t next = css.find_first_of("{}", open + 1);
+        if (next == std::string_view::npos) {
+            break;
+        }
+        if (css[next] == '{') {
+            open = next;
+            continue;
+        }
+        const std::string_view body = css.substr(open + 1, next - open - 1);
+        if (const auto limit = content_limit(body)) {
+            result.append(css.substr(copied, open - copied));
+            result += '{';
+            result.append(body);
+            result += ';';
+            result += *limit;
+            result += '}';
+            copied = next + 1;
+        }
+        open = css.find('{', next + 1);
+    }
+    result.append(css.substr(copied));
+    return result;
+}
+
 }  // namespace
 
 std::string sanitize_css(std::string_view css) {
@@ -234,6 +358,7 @@ std::string sanitize_css(std::string_view css) {
         line_start = newline + 1;
     }
     result.append(css.substr(copied));
+    result = limit_rule_bodies(result);
     if (stripped_line_height) {
         result += kBodyLineHeight;
     }
