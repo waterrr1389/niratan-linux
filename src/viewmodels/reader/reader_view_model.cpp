@@ -9,6 +9,7 @@
 #include <QJsonObject>
 #include <QPromise>
 #include <QThreadPool>
+#include <QUrl>
 #include <QUuid>
 
 #include <algorithm>
@@ -369,7 +370,9 @@ void ReaderViewModel::update_palette() {
 bool ReaderViewModel::restoring() const { return state_->restoring; }
 
 void ReaderViewModel::revealAfterLoadFailure(const QString& url) {
-    if (url != chapter_url() || !state_->restoring) {
+    // QUrl equality compares normalized components, so the page's decoded and
+    // encoded spellings of the chapter match; the v= revision must still match.
+    if (QUrl(url) != QUrl(chapter_url()) || !state_->restoring) {
         return;
     }
     state_->restoring = false;

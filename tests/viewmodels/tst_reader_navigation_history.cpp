@@ -70,8 +70,12 @@ class ReaderNavigationHistoryTest : public QObject {
     void continuous_report_at_the_same_position_clears_forward();
     void synced_bookmarks_keep_forward();
     void history_targets_use_the_profile_display_count();
+    void a_load_failure_matches_the_decoded_chapter_url();
+    void a_load_failure_matches_the_encoded_chapter_url();
+    void a_load_failure_of_another_revision_or_chapter_is_ignored();
 
    private:
+    bool open_encoded_book_restoring();
     bool open_book(bool clear_bookmark = true);
     bool open_empty_book();
     bool write_reader(const ReaderProfileSettings& settings);
@@ -225,6 +229,66 @@ bool make_empty_book() {
         write_empty_epub(*directory / "book.epub") && storage.save_metadata(book);
 }
 
+const QString kEncodedFolder = QStringLiteral("Encoded");
+
+// A first chapter whose container path holds kana and a space, so its
+// percent-encoded and decoded URL spellings differ, and a plain second one.
+bool write_encoded_epub(const std::filesystem::path& path) {
+    int error = 0;
+    zip_t* archive = zip_open(path.c_str(), ZIP_CREATE | ZIP_TRUNCATE, &error);
+    if (archive == nullptr) {
+        return false;
+    }
+    const std::vector<std::pair<const char*, std::string_view>> entries{
+        {"mimetype", "application/epub+zip"},
+        {"META-INF/container.xml",
+         R"XML(<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container" version="1.0">
+    <rootfiles>
+        <rootfile full-path="OEBPS/book.opf" media-type="application/oebps-package+xml"/>
+    </rootfiles>
+</container>
+)XML"},
+        {"OEBPS/book.opf", R"XML(<package xmlns="http://www.idpf.org/2007/opf" version="3.0">
+    <metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Encoded</dc:title></metadata>
+    <manifest>
+        <item id="spaced" href="テキ%20スト.xhtml" media-type="application/xhtml+xml"/>
+        <item id="other" href="other.xhtml" media-type="application/xhtml+xml"/>
+    </manifest>
+    <spine><itemref idref="spaced"/><itemref idref="other"/></spine>
+</package>
+)XML"},
+        {"OEBPS/テキ スト.xhtml", "<html><body><p>あいうえお</p></body></html>"},
+        {"OEBPS/other.xhtml", "<html><body><p>かきくけこ</p></body></html>"},
+    };
+    for (const auto& [name, bytes] : entries) {
+        auto* source = zip_source_buffer(archive, bytes.data(), bytes.size(), 0);
+        if (source == nullptr || zip_file_add(archive, name, source, 0) < 0) {
+            if (source != nullptr) {
+                zip_source_free(source);
+            }
+            zip_discard(archive);
+            return false;
+        }
+    }
+    if (zip_close(archive) < 0) {
+        zip_discard(archive);
+        return false;
+    }
+    return true;
+}
+
+bool make_encoded_book() {
+    const BookStorage storage(niratan::storage::data_root());
+    niratan::books::BookMetadata book;
+    book.id = "Encoded";
+    book.folder = "Encoded";
+    book.title = "Encoded";
+    book.epub = "book.epub";
+    const auto directory = storage.book_directory(book.folder);
+    return directory && QDir().mkpath(QString::fromStdString(directory->string())) &&
+        write_encoded_epub(*directory / "book.epub") && storage.save_metadata(book);
+}
+
 bool write_global_settings(bool statistics_enabled, const QString& autostart) {
     const auto root = niratan::storage::data_root();
     std::error_code error;
@@ -300,6 +364,7 @@ void ReaderNavigationHistoryTest::initTestCase() {
     QVERIFY(write_global_settings(false, QStringLiteral("Off")));
     QVERIFY(make_history_book());
     QVERIFY(make_empty_book());
+    QVERIFY(make_encoded_book());
     reader_ = ReaderViewModel::instance();
     QVERIFY(reader_ != nullptr);
 }
@@ -942,6 +1007,69 @@ void ReaderNavigationHistoryTest::history_targets_use_the_profile_display_count(
     QTRY_VERIFY(history.size() > 0);
     QCOMPARE(reader_->back_target(), 1014);
     QCOMPARE(reader_->forward_target(), -1);
+}
+
+// Opens the first chapter of "Encoded" and leaves its restore pending, as the
+// page is before the chapter has loaded.
+bool ReaderNavigationHistoryTest::open_encoded_book_restoring() {
+    if (reader_->has_book()) {
+        reader_->closeBook();
+    }
+    const auto directory =
+        BookStorage(niratan::storage::data_root()).book_directory(kEncodedFolder.toStdString());
+    if (directory) {
+        const QString path = QString::fromStdString((*directory / "bookmark.json").string());
+        if (QFile::exists(path) && !QFile::remove(path)) {
+            return false;
+        }
+    }
+    return reader_->openBook(kEncodedFolder) && !revision(*reader_).isEmpty() &&
+        reader_->restoring();
+}
+
+// Hoshi Reader cc24553 ReaderViewModel.currentPageIndex: a URL reported by the
+// web view names the model's chapter in any percent-encoding. ReaderPage.qml
+// passes WebEngineView's request.url.toString(), the decoded spelling.
+void ReaderNavigationHistoryTest::a_load_failure_matches_the_decoded_chapter_url() {
+    QVERIFY(open_encoded_book_restoring());
+    const QString encoded = reader_->chapter_url();
+    QVERIFY(encoded.contains(QStringLiteral("%20")));
+    const QString decoded = QUrl(encoded).toString();
+    QVERIFY(decoded != encoded);
+    QSignalSpy restore_changed(reader_, &ReaderViewModel::restoreStateChanged);
+
+    reader_->revealAfterLoadFailure(decoded);
+
+    QCOMPARE(reader_->restoring(), false);
+    QCOMPARE(restore_changed.count(), 1);
+}
+
+// location.href from the restoreFailed message keeps the encoded spelling.
+void ReaderNavigationHistoryTest::a_load_failure_matches_the_encoded_chapter_url() {
+    QVERIFY(open_encoded_book_restoring());
+    QSignalSpy restore_changed(reader_, &ReaderViewModel::restoreStateChanged);
+
+    reader_->revealAfterLoadFailure(reader_->chapter_url());
+
+    QCOMPARE(reader_->restoring(), false);
+    QCOMPARE(restore_changed.count(), 1);
+}
+
+// The v=<revision> query guards against a stale failure (task Decision D1).
+void ReaderNavigationHistoryTest::a_load_failure_of_another_revision_or_chapter_is_ignored() {
+    QVERIFY(open_encoded_book_restoring());
+    QUrl stale(reader_->chapter_url());
+    stale.setQuery(QStringLiteral("v=%1").arg(revision(*reader_).toInt() - 1));
+    QUrl other(reader_->chapter_url());
+    other.setPath(QStringLiteral("/OEBPS/other.xhtml"));
+    QSignalSpy restore_changed(reader_, &ReaderViewModel::restoreStateChanged);
+
+    reader_->revealAfterLoadFailure(stale.toString());
+    reader_->revealAfterLoadFailure(other.toString());
+    reader_->revealAfterLoadFailure(QString::fromUtf8(other.toEncoded()));
+
+    QCOMPARE(reader_->restoring(), true);
+    QCOMPARE(restore_changed.count(), 0);
 }
 
 QTEST_GUILESS_MAIN(ReaderNavigationHistoryTest)
