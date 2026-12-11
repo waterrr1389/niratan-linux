@@ -420,6 +420,14 @@ target_link_libraries(tst_book_session PRIVATE niratan_core Qt6::Test)
 target_compile_options(tst_book_session PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME book_session COMMAND tst_book_session)
 
+qt_add_executable(tst_css_sanitizer
+    reader/tst_css_sanitizer.cpp
+)
+target_include_directories(tst_css_sanitizer PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_css_sanitizer PRIVATE niratan_core Qt6::Test)
+target_compile_options(tst_css_sanitizer PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME css_sanitizer COMMAND tst_css_sanitizer)
+
 qt_add_executable(tst_book_storage
     books/tst_book_storage.cpp
 )

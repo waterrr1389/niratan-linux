@@ -4,6 +4,8 @@
 
 #include <QFile>
 #include <QString>
+#include <QByteArrayView>
+#include <QStringDecoder>
 #include <QStringList>
 
 #include <algorithm>
@@ -21,6 +23,7 @@
 #include "models/profiles/profile_ops.h"
 #include "services/profiles/profile_repository.h"
 #include "services/reader/character_normalizer.h"
+#include "services/reader/css_sanitizer.h"
 #include "services/reader/toc_target.h"
 #include "services/storage/json_file.h"
 
@@ -188,6 +191,18 @@ std::optional<SessionResource> BookSession::resource(std::string_view path) cons
     const std::optional<std::string> bytes = book_.read(path);
     if (!bytes.has_value()) {
         return std::nullopt;
+    }
+    // Niratan CSSSanitizer.sanitizeDirectory: a file whose pathExtension is
+    // exactly "css" and whose bytes read as UTF-8 is served sanitized.
+    const std::string_view name = path.substr(path.rfind('/') + 1);
+    const std::size_t dot = name.rfind('.');
+    if (dot != std::string_view::npos && dot > 0 && name.substr(dot + 1) == "css") {
+        QStringDecoder decoder(QStringDecoder::Utf8);
+        // Decoding is what sets the decoder's error state.
+        [[maybe_unused]] const QString decoded = decoder(QByteArrayView(*bytes));
+        if (!decoder.hasError()) {
+            return SessionResource{sanitize_css(*bytes), container_mime_type(path)};
+        }
     }
     return SessionResource{*bytes, container_mime_type(path)};
 }

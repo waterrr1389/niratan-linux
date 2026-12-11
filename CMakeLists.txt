@@ -115,6 +115,7 @@ qt_add_library(niratan_core ${niratan_library_type}
     src/services/dictionary/term_dictionaries.cpp
     src/services/reader/theme.cpp
     src/services/reader/book_session.cpp
+    src/services/reader/css_sanitizer.cpp
     src/services/reader/chapter_remaining.cpp
     src/services/reader/toc_target.cpp
     src/services/reader/book_search.cpp

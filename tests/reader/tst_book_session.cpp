@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 using niratan::books::BookInfo;
@@ -113,6 +114,27 @@ std::filesystem::path make_book(const QTemporaryDir& directory, bool nested = fa
     return path;
 }
 
+// Adds or replaces entries in an existing archive.
+bool add_entries(const std::filesystem::path& path,
+                 const std::vector<std::pair<std::string, std::string>>& entries) {
+    int error = 0;
+    zip_t* zip = zip_open(path.c_str(), 0, &error);
+    if (zip == nullptr) {
+        return false;
+    }
+    for (const auto& [name, data] : entries) {
+        zip_source_t* source = zip_source_buffer(zip, data.data(), data.size(), 0);
+        if (source == nullptr || zip_file_add(zip, name.c_str(), source, ZIP_FL_OVERWRITE) < 0) {
+            if (source != nullptr) {
+                zip_source_free(source);
+            }
+            zip_discard(zip);
+            return false;
+        }
+    }
+    return zip_close(zip) == 0;
+}
+
 ReaderScripts scripts() {
     ReaderScripts result;
     result.selection = "/* selection */";
@@ -137,6 +159,7 @@ class BookSessionTest : public QObject {
     void chapter_remaining_stops_at_the_toc_boundary();
     void logical_chapter_progress_follows_toc_fragments();
     void resources_are_served_with_mime_types();
+    void css_resources_are_sanitized();
     void chapter_documents_are_injected();
     void an_unreadable_chapter_is_skipped();
     void a_missing_book_fails();
@@ -259,6 +282,43 @@ void BookSessionTest::resources_are_served_with_mime_types() {
     QCOMPARE(container_mime_type("a.svg"), std::string("image/svg+xml"));
     QCOMPARE(container_mime_type("a.otf"), std::string("font/otf"));
     QCOMPARE(container_mime_type("a.unknown-extension"), std::string("application/octet-stream"));
+}
+
+// Niratan CSSSanitizer.sanitizeDirectory: only files whose pathExtension is
+// exactly "css" and whose bytes are UTF-8 are rewritten by sanitizeCSS.
+void BookSessionTest::css_resources_are_sanitized() {
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const auto path = make_book(directory);
+    const std::string upper_case = ".c1{line-height:2}";
+    const std::string not_utf8 = std::string(".c1{line-height:2}") + "\x82\xA0";
+    QVERIFY(add_entries(path,
+                        {{"OEBPS/styles/book.css",
+                          ".calibre1 { writing-mode: vertical-rl; "
+                          "line-height: 2; color: red }"},
+                         {"OEBPS/styles/upper.CSS", upper_case},
+                         {"OEBPS/styles/shift.css", not_utf8},
+                         {"OEBPS/styles/notes.txt", upper_case}}));
+    const auto session = BookSession::open(path);
+    QVERIFY(session.has_value());
+
+    const auto style = session->resource("OEBPS/styles/book.css");
+    QVERIFY(style.has_value());
+    QCOMPARE(style->bytes, std::string(".calibre1 { color: red }\nbody { line-height: 1.65; }\n"));
+    QCOMPARE(style->mime_type, std::string("text/css"));
+
+    const auto upper = session->resource("OEBPS/styles/upper.CSS");
+    QVERIFY(upper.has_value());
+    QCOMPARE(upper->bytes, upper_case);
+    const auto shift = session->resource("OEBPS/styles/shift.css");
+    QVERIFY(shift.has_value());
+    QCOMPARE(shift->bytes, not_utf8);
+    const auto notes = session->resource("OEBPS/styles/notes.txt");
+    QVERIFY(notes.has_value());
+    QCOMPARE(notes->bytes, upper_case);
+    const auto chapter = session->resource("OEBPS/text/one.xhtml");
+    QVERIFY(chapter.has_value());
+    QCOMPARE(chapter->bytes, chapter_one());
 }
 
 void BookSessionTest::chapter_documents_are_injected() {
