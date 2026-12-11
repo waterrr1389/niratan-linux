@@ -145,6 +145,7 @@ void expect_default_profile(const AnkiSettings& settings) {
     QCOMPARE(settings.audio_compression_bitrate_kbps, 64);
     QVERIFY(settings.field_mappings.empty());
     QVERIFY(settings.tags.empty());
+    QVERIFY(settings.popup_selection_text_fallback.empty());
 }
 
 void expect_default_transport(const AnkiSettings& settings) {
@@ -215,6 +216,9 @@ class AnkiConfigTest : public QObject {
     void a_damaged_profile_file_is_reported_and_left_untouched();
     void a_damaged_global_file_is_reported_and_left_untouched();
     void the_transport_api_key_survives_a_reload();
+    void the_popup_selection_text_fallback_is_profile_owned();
+    void an_empty_popup_selection_text_fallback_is_written();
+    void the_popup_selection_text_fallback_decodes_like_tags();
 };
 
 // B1/B2: Core/ProfileRepository.swift:ProfileRepository.ankiConfigURL(for:),
@@ -482,12 +486,23 @@ void AnkiConfigTest::the_profile_file_holds_only_profile_owned_state() {
         read_json_object(profile_file(env.root(), kDefaultProfileId));
     QVERIFY(object.has_value());
     const QStringList keys = object->keys();
-    const QStringList expected{
-        "allowDupes",       "animatedAVIFFramesPerSecond", "animatedAVIFMaximumHeight",
-        "audioCompressionBitrateKbps", "audioCompressionFormat", "checkAllModels",
-        "compactGlossaries", "compressImages", "duplicateScope", "embedMedia",
-        "fieldMappings",    "imageCompressionFormat",    "imageCompressionQuality",
-        "selectedDeck",     "selectedNoteType",          "tags"};
+    const QStringList expected{"allowDupes",
+                               "animatedAVIFFramesPerSecond",
+                               "animatedAVIFMaximumHeight",
+                               "audioCompressionBitrateKbps",
+                               "audioCompressionFormat",
+                               "checkAllModels",
+                               "compactGlossaries",
+                               "compressImages",
+                               "duplicateScope",
+                               "embedMedia",
+                               "fieldMappings",
+                               "imageCompressionFormat",
+                               "imageCompressionQuality",
+                               "popupSelectionTextFallback",
+                               "selectedDeck",
+                               "selectedNoteType",
+                               "tags"};
     QCOMPARE(keys, expected);
     QVERIFY((*object)["selectedDeck"].isString());
     QCOMPARE((*object)["selectedDeck"].toString(), QString("Deck"));
@@ -581,13 +596,25 @@ void AnkiConfigTest::the_global_file_adds_transport_and_note_type_state() {
 
     const std::optional<QJsonObject> object = read_json_object(global_file(env.root()));
     QVERIFY(object.has_value());
-    const QStringList expected{
-        "allowDupes",       "animatedAVIFFramesPerSecond", "animatedAVIFMaximumHeight",
-        "ankiConnectConfig", "audioCompressionBitrateKbps", "audioCompressionFormat",
-        "availableDecks",   "availableNoteTypes",          "compactGlossaries",
-        "compressImages",   "embedMedia",                  "fieldMappings",
-        "imageCompressionFormat", "imageCompressionQuality", "selectedDeck",
-        "selectedNoteType", "tags",                        "useAnkiConnect"};
+    const QStringList expected{"allowDupes",
+                               "animatedAVIFFramesPerSecond",
+                               "animatedAVIFMaximumHeight",
+                               "ankiConnectConfig",
+                               "audioCompressionBitrateKbps",
+                               "audioCompressionFormat",
+                               "availableDecks",
+                               "availableNoteTypes",
+                               "compactGlossaries",
+                               "compressImages",
+                               "embedMedia",
+                               "fieldMappings",
+                               "imageCompressionFormat",
+                               "imageCompressionQuality",
+                               "popupSelectionTextFallback",
+                               "selectedDeck",
+                               "selectedNoteType",
+                               "tags",
+                               "useAnkiConnect"};
     QCOMPARE(object->keys(), expected);
     QVERIFY(!object->contains("duplicateScope"));
     QVERIFY(!object->contains("checkAllModels"));
@@ -1361,6 +1388,104 @@ void AnkiConfigTest::the_transport_api_key_survives_a_reload() {
     QVERIFY(reloaded.settings().transport.has_value());
     QVERIFY(reloaded.settings().transport->api_key.has_value());
     QCOMPARE(*reloaded.settings().transport->api_key, std::string("persisted-key"));
+}
+
+// Hoshi Reader b087375 AnkiConfig.popupSelectionTextFallback and apply
+// (`?? ""`), kept per profile like compactGlossaries: both files carry it.
+void AnkiConfigTest::the_popup_selection_text_fallback_is_profile_owned() {
+    TempDataRoot env;
+    QVERIFY(env.valid());
+    ProfileRepository profiles(env.root());
+    AnkiConfigStore store(env.root(), profiles);
+    write_json(profile_file(env.root(), kDefaultProfileId), profile_json());
+    store.load();
+    QCOMPARE(store.settings().popup_selection_text_fallback, std::string());
+    QCOMPARE(store.settings().selected_deck.value_or(""), std::string("Deck"));
+
+    store.settings().popup_selection_text_fallback = "{glossary-first}";
+    QVERIFY(store.save().ok);
+    for (const std::filesystem::path& path :
+         {profile_file(env.root(), kDefaultProfileId), global_file(env.root())}) {
+        const std::optional<QJsonObject> object = read_json_object(path);
+        QVERIFY2(object.has_value(), path.string().c_str());
+        QVERIFY((*object)["popupSelectionTextFallback"].isString());
+        QCOMPARE((*object)["popupSelectionTextFallback"].toString(), QString("{glossary-first}"));
+    }
+    {
+        AnkiConfigStore reloaded(env.root(), profiles);
+        reloaded.load();
+        QCOMPARE(reloaded.settings().popup_selection_text_fallback,
+                 std::string("{glossary-first}"));
+    }
+
+    const std::string second = create_profile(profiles, "Second");
+    QVERIFY(!second.empty());
+    store.activate_profile(second);
+    QCOMPARE(store.settings().popup_selection_text_fallback, std::string());
+    store.settings().popup_selection_text_fallback = "{bilingual-definition}";
+    QVERIFY(store.save().ok);
+    const std::optional<QJsonObject> second_file =
+        read_json_object(profile_file(env.root(), second));
+    QVERIFY(second_file.has_value());
+    QCOMPARE((*second_file)["popupSelectionTextFallback"].toString(),
+             QString("{bilingual-definition}"));
+
+    store.activate_profile(std::string(kDefaultProfileId));
+    QCOMPARE(store.settings().popup_selection_text_fallback, std::string("{glossary-first}"));
+}
+
+// Hoshi Reader b087375 AnkiManager.save passes a non-optional String, so ""
+// is written rather than omitted.
+void AnkiConfigTest::an_empty_popup_selection_text_fallback_is_written() {
+    TempDataRoot env;
+    QVERIFY(env.valid());
+    ProfileRepository profiles(env.root());
+    AnkiConfigStore store(env.root(), profiles);
+    store.load();
+    QVERIFY(store.save().ok);
+
+    for (const std::filesystem::path& path :
+         {profile_file(env.root(), kDefaultProfileId), global_file(env.root())}) {
+        const std::optional<QJsonObject> object = read_json_object(path);
+        QVERIFY2(object.has_value(), path.string().c_str());
+        QVERIFY((*object)["popupSelectionTextFallback"].isString());
+        QCOMPARE((*object)["popupSelectionTextFallback"].toString(), QString());
+    }
+}
+
+// Synthesized Decodable for `String?`: null is nil and loads as "", any other
+// non-string member fails the whole profile file.
+void AnkiConfigTest::the_popup_selection_text_fallback_decodes_like_tags() {
+    TempDataRoot env;
+    QVERIFY(env.valid());
+    ProfileRepository profiles(env.root());
+    const std::filesystem::path path = profile_file(env.root(), kDefaultProfileId);
+
+    QJsonObject object = profile_json();
+    object["popupSelectionTextFallback"] = " {glossary-first} ";
+    write_json(path, object);
+    {
+        AnkiConfigStore store(env.root(), profiles);
+        store.load();
+        QCOMPARE(store.settings().popup_selection_text_fallback, std::string(" {glossary-first} "));
+    }
+
+    object["popupSelectionTextFallback"] = QJsonValue::Null;
+    write_json(path, object);
+    {
+        AnkiConfigStore store(env.root(), profiles);
+        store.load();
+        QCOMPARE(store.settings().popup_selection_text_fallback, std::string());
+        QCOMPARE(store.settings().selected_deck.value_or(""), std::string("Deck"));
+    }
+
+    object["popupSelectionTextFallback"] = 5;
+    write_json(path, object);
+    {
+        AnkiConfigStore store(env.root(), profiles);
+        store.load();
+        expect_default_profile(store.settings());
+    }
 }
 
 QTEST_APPLESS_MAIN(AnkiConfigTest)

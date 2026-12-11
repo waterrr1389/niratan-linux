@@ -249,6 +249,10 @@ bool decode_compression(const QJsonObject& object, CompressionFields& out) {
 }
 
 bool decode_common(const QJsonObject& object, CommonFields& fields) {
+    if (!opt_string(object.value("popupSelectionTextFallback"),
+                    fields.popup_selection_text_fallback)) {
+        return false;
+    }
     return opt_string(object.value("selectedDeck"), fields.selected_deck) &&
            opt_string(object.value("selectedNoteType"), fields.selected_note_type) &&
            req_bool(object.value("allowDupes"), fields.allow_dupes) &&
@@ -312,6 +316,7 @@ void encode_common(QJsonObject& object, const CommonFields& fields) {
     put_bool(object, "embedMedia", fields.embed_media);
     object.insert("fieldMappings", encode_mappings(fields.field_mappings));
     put_string(object, "tags", fields.tags);
+    put_string(object, "popupSelectionTextFallback", fields.popup_selection_text_fallback);
     encode_compression(object, fields.compression);
 }
 
@@ -441,6 +446,7 @@ void apply_profile(const ProfileDocument& profile, AnkiSettings& settings) {
         profile.compression.audio_compression_bitrate_kbps.value_or(64), 32, 192);
     settings.field_mappings = profile.field_mappings;
     settings.tags = profile.tags.value_or("");
+    settings.popup_selection_text_fallback = profile.popup_selection_text_fallback.value_or("");
     if (settings.transport.has_value()) {
         settings.transport->duplicate_scope = profile.duplicate_scope;
         settings.transport->check_all_models = profile.check_all_models;
@@ -462,6 +468,7 @@ void reset_profile(AnkiSettings& settings) {
     settings.audio_compression_bitrate_kbps = 64;
     settings.field_mappings.clear();
     settings.tags.clear();
+    settings.popup_selection_text_fallback.clear();
     if (settings.transport.has_value()) {
         settings.transport->duplicate_scope = DuplicateScope::collection;
         settings.transport->check_all_models = false;

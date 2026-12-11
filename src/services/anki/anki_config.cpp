@@ -37,6 +37,7 @@ GlobalDocument make_legacy_config(const ProfileDocument& profile, const AnkiSett
     global.embed_media = profile.embed_media.value_or(false);
     global.field_mappings = profile.field_mappings;
     global.tags = profile.tags.value_or("");
+    global.popup_selection_text_fallback = profile.popup_selection_text_fallback.value_or("");
     global.available_decks = settings.available_decks;
     global.available_note_types = settings.available_note_types;
     global.use_anki_connect = true;
@@ -78,6 +79,7 @@ ProfileDocument profile_document_from(const AnkiSettings& settings) {
     profile.embed_media = settings.embed_media;
     profile.field_mappings = settings.field_mappings;
     profile.tags = settings.tags;
+    profile.popup_selection_text_fallback = settings.popup_selection_text_fallback;
     profile.duplicate_scope = settings.transport.has_value() ? settings.transport->duplicate_scope
                                                              : DuplicateScope::collection;
     profile.check_all_models =

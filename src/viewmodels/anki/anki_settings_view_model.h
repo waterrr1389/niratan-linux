@@ -20,6 +20,10 @@
 // Linux decisions: page-scoped connection status with no background retry,
 // no live profile reload while open, a persisted API key, and save failures
 // surfaced as errors. Media switches are Compress Images and Compact Glossaries.
+//
+// popupSelectionTextFallback follows Hoshi Reader b087375
+// AnkiAdvancedView.fallbackField: stored verbatim and saved at once, "" for
+// None; popupSelectionTextFallbackOptions is its fallbackOptions menu.
 
 #pragma once
 
@@ -58,6 +62,10 @@ class AnkiSettingsViewModel : public QObject {
         bool compressImages READ compress_images WRITE setCompressImages NOTIFY settingsChanged)
     Q_PROPERTY(bool compactGlossaries READ compact_glossaries WRITE setCompactGlossaries NOTIFY
                    settingsChanged)
+    Q_PROPERTY(QString popupSelectionTextFallback READ popup_selection_text_fallback WRITE
+                   setPopupSelectionTextFallback NOTIFY settingsChanged)
+    Q_PROPERTY(QStringList popupSelectionTextFallbackOptions READ
+                   popup_selection_text_fallback_options CONSTANT)
     Q_PROPERTY(bool connected READ connected NOTIFY connectedChanged)
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
     Q_PROPERTY(QString errorMessage READ error_message NOTIFY errorMessageChanged)
@@ -83,6 +91,8 @@ class AnkiSettingsViewModel : public QObject {
     bool check_all_models() const;
     bool compress_images() const;
     bool compact_glossaries() const;
+    QString popup_selection_text_fallback() const;
+    QStringList popup_selection_text_fallback_options() const;
     bool connected() const;
     bool busy() const;
     QString error_message() const;
@@ -105,6 +115,7 @@ class AnkiSettingsViewModel : public QObject {
     void setCheckAllModels(bool check);
     void setCompressImages(bool compress);
     void setCompactGlossaries(bool compact);
+    void setPopupSelectionTextFallback(const QString& fallback);
 
    signals:
     void settingsChanged();

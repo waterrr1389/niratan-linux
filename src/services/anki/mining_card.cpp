@@ -162,8 +162,9 @@ class NoteBuilder : public std::enable_shared_from_this<NoteBuilder> {
             } else if (mapping == "{video-screenshot}") {
                 video_frame_.append(field);
             } else {
-                const auto text = render_field(mapping, attempt_.context, attempt_.content,
-                                               glossaries, attempt_.dictionaries);
+                const auto text =
+                    render_field(mapping, attempt_.context, attempt_.content, glossaries,
+                                 attempt_.dictionaries, config_.popup_selection_text_fallback);
                 fields_.insert(field, QString::fromStdString(text));
             }
         }

@@ -99,6 +99,7 @@ class AnkiSettingsViewModelTest : public QObject {
     void a_failed_save_shows_the_store_error();
     void closing_saves_again();
     void open_saves_only_changed_autofill_mappings();
+    void popup_selection_text_fallback_saves_verbatim_at_once();
 };
 
 // VM1: AnkiManager.loadProfile, apply, loadTransport and AnkiView bindings.
@@ -668,6 +669,33 @@ void AnkiSettingsViewModelTest::open_saves_only_changed_autofill_mappings() {
     QCOMPARE(f.saved().field_mappings, filled.field_mappings);
     QVERIFY(other.open(QIODevice::ReadOnly));
     QCOMPARE(other.readAll(), unchanged);
+}
+
+// Hoshi Reader b087375 AnkiAdvancedView.fallbackOptions and fallbackField: the
+// menu lists None and five handlebars, the text field binds verbatim, and
+// AnkiManager.save runs on every pick and submit.
+void AnkiSettingsViewModelTest::popup_selection_text_fallback_saves_verbatim_at_once() {
+    Fixture f;
+    f.store.settings().popup_selection_text_fallback = "{bilingual-definition}";
+    QVERIFY(f.save());
+    AnkiSettingsViewModel model;
+    model.open();
+    QTRY_VERIFY_WITH_TIMEOUT(model.connected(), 1500);
+    QCOMPARE(model.popup_selection_text_fallback(), QStringLiteral("{bilingual-definition}"));
+    QCOMPARE(model.popup_selection_text_fallback_options(),
+             (QStringList{"{glossary-first}", "{monolingual-definition}", "{bilingual-definition}",
+                          "{monolingual-definition-fallback}", "{bilingual-definition-fallback}"}));
+
+    QSignalSpy changed(&model, &AnkiSettingsViewModel::settingsChanged);
+    QVERIFY(model.setProperty("popupSelectionTextFallback", QStringLiteral(" {glossary-first}　")));
+    QCOMPARE(changed.count(), 1);
+    QCOMPARE(model.popup_selection_text_fallback(), QStringLiteral(" {glossary-first}　"));
+    QCOMPARE(f.saved().popup_selection_text_fallback, std::string(" {glossary-first}　"));
+
+    model.setPopupSelectionTextFallback({});
+    QCOMPARE(changed.count(), 2);
+    QVERIFY(model.popup_selection_text_fallback().isEmpty());
+    QCOMPARE(f.saved().popup_selection_text_fallback, std::string());
 }
 
 QTEST_GUILESS_MAIN(AnkiSettingsViewModelTest)

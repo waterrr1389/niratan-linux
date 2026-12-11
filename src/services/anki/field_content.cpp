@@ -2,6 +2,8 @@
 
 #include "field_content.h"
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
@@ -25,6 +27,11 @@ constexpr char kClose = '}';
 constexpr std::string_view kSingleGlossaryPrefix = "single-glossary-";
 constexpr std::string_view kBriefSuffix = "-brief";
 constexpr std::string_view kNoDictionarySuffix = "-no-dictionary";
+
+// AnkiManager.fallbackHandlebars (Hoshi Reader b087375).
+constexpr std::array<std::string_view, 4> kGuardedFallbacks = {
+    "{selected-glossary}", "{selected-glossary-brief}", "{selected-glossary-no-dictionary}",
+    "{popup-selection-text}"};
 
 // Which glossary clean-up a -brief or -no-dictionary handlebar applies.
 enum class Strip { none, glossary_headers, dictionary_name };
@@ -132,14 +139,15 @@ std::string wrap_matches(std::string_view sentence, std::string_view matched) {
 
 std::string handlebar_value(std::string_view handlebar, const MiningContext& context,
                             const Strings& content, const Strings& singles,
-                            const std::vector<TermDictionary>& dictionaries) {
-    if (handlebar.size() < 2 || handlebar.front() != kOpen || handlebar.back() != kClose) {
-        return {};
-    }
-    std::string_view name = handlebar.substr(1, handlebar.size() - 2);
-
-    if (name.starts_with(kSingleGlossaryPrefix)) {
-        std::string_view dict_name = name.substr(kSingleGlossaryPrefix.size());
+                            const std::vector<TermDictionary>& dictionaries,
+                            std::string_view fallback) {
+    // handlebarToValue tests the prefix with its opening brace and drops the
+    // last character as the closing brace without checking it.
+    if (handlebar.starts_with(kOpen) && handlebar.substr(1).starts_with(kSingleGlossaryPrefix)) {
+        std::string_view dict_name = handlebar.substr(1 + kSingleGlossaryPrefix.size());
+        if (!dict_name.empty()) {
+            dict_name.remove_suffix(1);
+        }
         if (dict_name.ends_with(kBriefSuffix)) {
             dict_name.remove_suffix(kBriefSuffix.size());
             return strip_glossary_headers(lookup(singles, dict_name));
@@ -150,6 +158,11 @@ std::string handlebar_value(std::string_view handlebar, const MiningContext& con
         }
         return lookup(singles, dict_name);
     }
+
+    if (handlebar.size() < 2 || handlebar.front() != kOpen || handlebar.back() != kClose) {
+        return {};
+    }
+    std::string_view name = handlebar.substr(1, handlebar.size() - 2);
 
     // Unlike every other name, the fallback variants of the selected glossary
     // put the strip suffix before "-fallback".
@@ -214,6 +227,9 @@ std::string handlebar_value(std::string_view handlebar, const MiningContext& con
     if (name == "reading") {
         return lookup(content, "reading");
     }
+    if (name == "furigana") {
+        return lookup(content, "furigana");
+    }
     if (name == "furigana-plain") {
         return lookup(content, "furiganaPlain");
     }
@@ -221,7 +237,16 @@ std::string handlebar_value(std::string_view handlebar, const MiningContext& con
         return lookup(content, "audio");
     }
     if (name == "popup-selection-text") {
-        return lookup(content, "popupSelectionText");
+        std::string selection = lookup(content, "popupSelectionText");
+        if (!selection.empty()) {
+            return selection;
+        }
+        // resolveFallback: the guarded names give empty, even when the selected
+        // glossary exists, so a fallback never recurses.
+        if (std::ranges::find(kGuardedFallbacks, fallback) != kGuardedFallbacks.end()) {
+            return {};
+        }
+        return handlebar_value(fallback, context, content, singles, dictionaries, {});
     }
     if (name == "frequencies") {
         return lookup(content, "frequenciesHtml");
@@ -312,7 +337,8 @@ std::string video_timestamp(double seconds) {
 
 std::string render_field(std::string_view field_content, const MiningContext& context,
                          const Strings& content, const Strings& single_glossaries,
-                         const std::vector<TermDictionary>& dictionaries) {
+                         const std::vector<TermDictionary>& dictionaries,
+                         std::string_view popup_selection_text_fallback) {
     std::string rendered;
     rendered.reserve(field_content.size());
     std::size_t pos = 0;
@@ -333,7 +359,8 @@ std::string render_field(std::string_view field_content, const MiningContext& co
             continue;
         }
         rendered.append(handlebar_value(field_content.substr(pos, close - pos + 1), context,
-                                        content, single_glossaries, dictionaries));
+                                        content, single_glossaries, dictionaries,
+                                        popup_selection_text_fallback));
         pos = close + 1;
     }
     return rendered;

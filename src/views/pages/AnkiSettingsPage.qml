@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Features/Settings/AnkiView.swift: body, duplicateScopeText and its open/save
-// lifecycle; AnkiConnectView.swift: the masked API key.
+// lifecycle; AnkiConnectView.swift: the masked API key. The
+// {popup-selection-text} fallback row follows Hoshi Reader b087375
+// AnkiAdvancedView.fallbackField, placed in Settings as Linux has no Advanced
+// subpage.
 
 pragma ComponentBehavior: Bound
 
@@ -32,6 +35,7 @@ PanelScaffold {
         required property string mapping
         required property var options
         property bool showMenu: true
+        property string noneText: "-"
 
         signal edited(string text)
         signal optionChosen(string option)
@@ -81,7 +85,7 @@ PanelScaffold {
                         id: optionMenu
 
                         MenuItem {
-                            text: "-"
+                            text: mappingRow.noneText
                             onTriggered: mappingRow.optionChosen("")
                         }
 
@@ -260,6 +264,16 @@ PanelScaffold {
                     label: qsTr("Compress Images")
                     checked: settings.compressImages
                     onToggled: value => settings.compressImages = value
+                }
+
+                FormDivider {}
+                MappingRow {
+                    field: qsTr("{popup-selection-text} Fallback")
+                    mapping: settings.popupSelectionTextFallback
+                    options: settings.popupSelectionTextFallbackOptions
+                    noneText: qsTr("None")
+                    onEdited: text => settings.popupSelectionTextFallback = text
+                    onOptionChosen: option => settings.popupSelectionTextFallback = option
                 }
             }
 

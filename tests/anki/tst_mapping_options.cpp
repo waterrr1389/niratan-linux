@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Features/Settings/AnkiView.swift (availableHandlebars), Models/Anki.swift
-// (Handlebars.allCases, singleGlossaryPrefix).
+// (Handlebars.allCases, singleGlossaryPrefix), with {furigana} from Hoshi
+// Reader ebb85c7 listed in declaration order: Linux has no show-all-handlebars
+// toggle, so the advanced {furigana} is always offered.
 
 #include "services/anki/mapping_options.h"
 
@@ -18,10 +20,12 @@ class MappingOptionsTest : public QObject {
 };
 
 // VM17: AnkiView.availableHandlebars, Handlebars.allCases and singleGlossaryPrefix.
+// B4: {furigana} sits between {reading} and {furigana-plain}.
 void MappingOptionsTest::visible_handlebars_and_literal_dictionary_titles_in_order() {
     const std::vector<std::string> expected{
         "{expression}",
         "{reading}",
+        "{furigana}",
         "{furigana-plain}",
         "{audio}",
         "{glossary}",

@@ -173,6 +173,7 @@ class MiningTest : public QObject {
     void skipped_preflight_does_not_recheck_anki_profile();
     void text_note_and_success_order();
     void decode_is_all_or_nothing();
+    void popup_selection_text_uses_the_profile_fallback();
     void note_settings_are_snapshotted_before_audio_download();
     void web_audio_data();
     void web_audio();
@@ -394,6 +395,23 @@ void MiningTest::decode_is_all_or_nothing() {
              (QJsonObject{{"allowDuplicate", false}, {"duplicateScope", "collection"}}));
     QVERIFY(!f.note().contains("tags"));
     QCOMPARE(f.saved_words(), std::set<std::string>{""});
+}
+
+// Hoshi Reader b087375: the note's fields resolve {popup-selection-text}
+// through the active settings' popupSelectionTextFallback when the popup
+// selection is empty.
+void MiningTest::popup_selection_text_uses_the_profile_fallback() {
+    Fixture f;
+    f.settings.popup_selection_text_fallback = "{glossary-first}";
+    f.settings.field_mappings = {{"Selection", "{popup-selection-text}"},
+                                 {"Around", "<{popup-selection-text}>"}};
+    MiningAttempt attempt;
+    attempt.content = {
+        {"expression", "word"}, {"glossaryFirst", "first"}, {"popupSelectionText", ""}};
+    f.mine(attempt);
+    f.expect(AnkiMiningStatus::added, "Added to Anki.", 9007199254740993LL);
+    QCOMPARE(f.note().value("fields").toObject(),
+             (QJsonObject{{"Selection", "first"}, {"Around", "<first>"}}));
 }
 
 void MiningTest::note_settings_are_snapshotted_before_audio_download() {

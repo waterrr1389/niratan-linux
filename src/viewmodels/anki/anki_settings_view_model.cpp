@@ -348,6 +348,18 @@ bool AnkiSettingsViewModel::compact_glossaries() const {
     return state_->settings().compact_glossaries;
 }
 
+QString AnkiSettingsViewModel::popup_selection_text_fallback() const {
+    return QString::fromStdString(state_->settings().popup_selection_text_fallback);
+}
+
+QStringList AnkiSettingsViewModel::popup_selection_text_fallback_options() const {
+    // AnkiAdvancedView.fallbackOptions; the menu's None item is "".
+    return {QStringLiteral("{glossary-first}"), QStringLiteral("{monolingual-definition}"),
+            QStringLiteral("{bilingual-definition}"),
+            QStringLiteral("{monolingual-definition-fallback}"),
+            QStringLiteral("{bilingual-definition-fallback}")};
+}
+
 bool AnkiSettingsViewModel::connected() const {
     return state_->connected;
 }
@@ -481,6 +493,12 @@ void AnkiSettingsViewModel::setCompressImages(bool compress) {
 
 void AnkiSettingsViewModel::setCompactGlossaries(bool compact) {
     state_->edit([&](anki::AnkiSettings& settings) { settings.compact_glossaries = compact; });
+}
+
+void AnkiSettingsViewModel::setPopupSelectionTextFallback(const QString& fallback) {
+    state_->edit([&](anki::AnkiSettings& settings) {
+        settings.popup_selection_text_fallback = fallback.toStdString();
+    });
 }
 
 }  // namespace niratan::viewmodels

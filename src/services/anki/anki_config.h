@@ -30,6 +30,10 @@
 // useAnkiConnect are never read from the per-profile file, and the per-profile
 // file only ever holds the AnkiProfileConfig shape.
 //
+// popupSelectionTextFallback (Hoshi Reader b087375) is written to both files
+// on every save, "" included, the way compactGlossaries is; absent or null
+// loads as "" and any other non-string value makes the file undecodable.
+//
 // The stored enums use the Swift raw values: duplicateScope is "collection",
 // "deck" or "deckroot", imageCompressionFormat is "jpeg" or "avif" and
 // audioCompressionFormat is "aac" or "mp3". Any other spelling, or a missing
@@ -94,6 +98,9 @@ struct AnkiSettings {
     std::optional<std::string> selected_note_type;
     std::map<std::string, std::string, std::less<>> field_mappings;
     std::string tags;
+    // Hoshi Reader b087375 AnkiConfig.popupSelectionTextFallback, profile-owned
+    // here like compact_glossaries. Stored verbatim; "" means no fallback.
+    std::string popup_selection_text_fallback;
     bool allow_dupes = false;
     bool compact_glossaries = false;
     bool embed_media = false;

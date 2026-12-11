@@ -2,7 +2,10 @@
 //
 // Replaces the handlebars of one card field mapping with their values,
 // matching Core/AnkiManager.swift (handlebarRegex, handlebarToValue,
-// categoryGlossary) and VideoMiningContext.value(for:) in Models/Anki.swift.
+// categoryGlossary) and VideoMiningContext.value(for:) in Models/Anki.swift,
+// with {furigana} from Hoshi Reader ebb85c7 and the {popup-selection-text}
+// fallback from Hoshi Reader b087375 (AnkiManager.handlebarToValue,
+// fallbackHandlebars, resolveFallback).
 //
 // Handlebars are found with the pattern {.*?}: from each '{' the shortest run
 // up to the next '}' that holds no line break. A '{' without such a '}' is
@@ -11,13 +14,21 @@
 // source, known or not, becomes an empty string.
 //
 // Values: content keys come from miningContent in Features/Popup/popup.js.
-//   {expression} expression, {reading} reading, {furigana-plain}
-//   furiganaPlain, {glossary} glossary, {glossary-first} glossaryFirst,
-//   {frequencies} frequenciesHtml, {frequency-harmonic-rank} freqHarmonicRank,
-//   {pitch-accent-positions} pitchPositions, {pitch-accent-categories}
-//   pitchCategories, {phonetic-transcriptions} phoneticTranscriptions,
-//   {popup-selection-text} popupSelectionText, {audio} audio. A missing key
-//   is empty.
+//   {expression} expression, {reading} reading, {furigana} furigana,
+//   {furigana-plain} furiganaPlain, {glossary} glossary, {glossary-first}
+//   glossaryFirst, {frequencies} frequenciesHtml, {frequency-harmonic-rank}
+//   freqHarmonicRank, {pitch-accent-positions} pitchPositions,
+//   {pitch-accent-categories} pitchCategories, {phonetic-transcriptions}
+//   phoneticTranscriptions, {audio} audio. A missing key is empty.
+//   - {popup-selection-text} is content popupSelectionText when it is not
+//     empty. Otherwise popup_selection_text_fallback is resolved as one
+//     handlebar on the same context, content and glossaries, as a field
+//     holding exactly that handlebar would be, except that {selected-glossary},
+//     {selected-glossary-brief}, {selected-glossary-no-dictionary} and
+//     {popup-selection-text} give empty. The fallback is not a template: text
+//     around a handlebar, or two handlebars, give empty. As in Swift, a
+//     fallback starting with "{single-glossary-" drops its last character as
+//     the closing brace without checking it.
 //   - The -brief variants of {glossary} and {glossary-first} apply
 //     strip_glossary_headers, the -no-dictionary variants strip_dictionary_name.
 //   - {sentence} is the context sentence with every occurrence of content
@@ -71,8 +82,11 @@ using Strings = std::map<std::string, std::string, std::less<>>;
 
 std::string video_timestamp(double seconds);
 
+// popup_selection_text_fallback is AnkiSettings::popup_selection_text_fallback,
+// passed through unvalidated.
 std::string render_field(std::string_view field_content, const MiningContext& context,
                          const Strings& content, const Strings& single_glossaries,
-                         const std::vector<TermDictionary>& dictionaries);
+                         const std::vector<TermDictionary>& dictionaries,
+                         std::string_view popup_selection_text_fallback = {});
 
 }  // namespace niratan::anki

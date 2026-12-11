@@ -137,6 +137,7 @@ class PopupBridgeTest : public QObject {
     void preferred_word_audio_falls_back_on_missing_or_unavailable_source();
     void play_entry_audio_uses_the_entry_reading();
     void mine_entry_posts_a_string_map_and_awaits_its_payload();
+    void furigana_wraps_each_reading_segment_in_ruby();
     void duplicate_check_awaits_its_payload_and_reveals_note_button();
     void open_anki_note_posts_the_button_ids();
     void mining_feedback_posts_pending_before_mining();
@@ -322,11 +323,23 @@ void PopupBridgeTest::mine_entry_posts_a_string_map_and_awaits_its_payload() {
     )JS"));
     QTRY_COMPARE_WITH_TIMEOUT(received.size(), 1, 2000);
     const auto body = QJsonValue::fromVariant(received.first().at(1)).toObject();
-    QStringList keys{"expression",         "reading",         "matched",
-                     "furiganaPlain",      "frequenciesHtml", "freqHarmonicRank",
-                     "glossary",           "glossaryFirst",   "singleGlossaries",
-                     "pitchPositions",     "pitchCategories", "phoneticTranscriptions",
-                     "popupSelectionText", "audio",           "selectedDictionary",
+    // Hoshi Reader ebb85c7 mineEntry adds furigana.
+    QStringList keys{"expression",
+                     "reading",
+                     "matched",
+                     "furigana",
+                     "furiganaPlain",
+                     "frequenciesHtml",
+                     "freqHarmonicRank",
+                     "glossary",
+                     "glossaryFirst",
+                     "singleGlossaries",
+                     "pitchPositions",
+                     "pitchCategories",
+                     "phoneticTranscriptions",
+                     "popupSelectionText",
+                     "audio",
+                     "selectedDictionary",
                      "dictionaryMedia"};
     keys.sort();
     QCOMPARE(body.keys(), keys);
@@ -335,6 +348,7 @@ void PopupBridgeTest::mine_entry_posts_a_string_map_and_awaits_its_payload() {
     }
     QCOMPARE(body.value("expression"), QJsonValue("decide"));
     QCOMPARE(body.value("matched"), QJsonValue("decided"));
+    QCOMPARE(body.value("furigana"), QJsonValue("decide"));
     QCOMPARE(body.value("popupSelectionText"), QJsonValue("selection"));
     QCOMPARE(popup.js("String(window.mineIsPromise)"), QStringLiteral("true"));
     QCOMPARE(popup.js("window.mineReply"), QStringLiteral("waiting"));
@@ -346,6 +360,24 @@ void PopupBridgeTest::mine_entry_posts_a_string_map_and_awaits_its_payload() {
     QTRY_VERIFY_WITH_TIMEOUT(popup.js("window.mineReply") != "waiting", 2000);
     QCOMPARE(QJsonDocument::fromJson(popup.js("window.mineReply").toUtf8()).object(),
              QJsonObject::fromVariantMap(payload));
+}
+
+// Hoshi Reader ebb85c7 popup.js constructFurigana: one <ruby> per segmentFurigana
+// segment with a reading, the bare text otherwise, nothing escaped.
+void PopupBridgeTest::furigana_wraps_each_reading_segment_in_ruby() {
+    MiningPopup popup;
+    QVERIFY(popup.load());
+    popup.js(QStringLiteral(R"JS(
+        window.furiganaProbe = typeof constructFurigana !== 'function' ? 'missing'
+            : JSON.stringify([
+                ['決定', 'けってい'], ['読み込む', 'よみこむ'], ['お茶', 'おちゃ'],
+                ['ひらがな', 'ひらがな'], ['<b>&', '']
+            ].map(([expression, reading]) => constructFurigana(expression, reading)));
+    )JS"));
+    QCOMPARE(QJsonDocument::fromJson(popup.js("window.furiganaProbe").toUtf8()).array(),
+             (QJsonArray{"<ruby>決定<rt>けってい</rt></ruby>",
+                         "<ruby>読<rt>よ</rt></ruby>み<ruby>込<rt>こ</rt></ruby>む",
+                         "お<ruby>茶<rt>ちゃ</rt></ruby>", "ひらがな", "<b>&"}));
 }
 
 // B1, B3, B16, B17, B23: PopupWebView.Coordinator.userContentController,

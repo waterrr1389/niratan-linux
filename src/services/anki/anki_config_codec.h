@@ -51,6 +51,9 @@ struct CommonFields {
     std::optional<bool> embed_media;
     std::map<std::string, std::string, std::less<>> field_mappings;
     std::optional<std::string> tags;
+    // Hoshi Reader b087375 AnkiConfig.popupSelectionTextFallback; this port
+    // also stores it in AnkiProfileConfig.
+    std::optional<std::string> popup_selection_text_fallback;
     CompressionFields compression;
 };
 
