@@ -65,6 +65,12 @@ class DictionaryTest : public QObject {
     void query_registers_each_dictionary_type();
     void an_empty_configuration_returns_no_entries();
     void frequency_order_reranks_equal_traces();
+    void emphatic_sokuon_collapses_to_the_plain_word();
+    void middle_dot_between_katakana_is_ignored();
+    void historical_kana_deinflects_to_the_modern_verb();
+    void yashinai_deinflects_to_the_verb();
+    void katakana_word_is_not_split_by_kana_conversion();
+    void pitch_pattern_strings_are_not_positions();
 };
 
 void DictionaryTest::language_falls_back_to_japanese() {
@@ -88,8 +94,8 @@ void DictionaryTest::imports_and_looks_up() {
     QCOMPARE(imported.term_count, 1);
     QCOMPARE(imported.directory.filename().string(), std::string("Probe"));
     QVERIFY(std::filesystem::exists(imported.directory / "blobs.bin"));
-    QVERIFY(std::filesystem::exists(imported.directory / "hash.table"));
-    QVERIFY(std::filesystem::exists(imported.directory / ".hoshidicts_2"));
+    QVERIFY(std::filesystem::exists(imported.directory / "phf.table"));
+    QVERIFY(std::filesystem::exists(imported.directory / ".hoshidicts_5"));
 
     DictionaryQueryService service("en", {imported.directory});
     const auto found = service.lookup("decide", 8, 16);
@@ -493,6 +499,180 @@ void DictionaryTest::frequency_order_reranks_equal_traces() {
     QVERIFY2(ascending.ok, ascending.error.c_str());
     QVERIFY(ascending.entries.size() >= 2);
     QCOMPARE(ascending.entries.front().expression, std::string("他"));
+}
+
+// The Japanese lookups below follow hoshidicts upstream (Manhhao/hoshidicts
+// 34074bd): src/text_processor/text_processor.cpp for the preprocessors and
+// src/deinflector.cpp for the rules, both now under src/language/ja/.
+namespace {
+
+const niratan::dictionary::LookupEntry*
+find_entry(const niratan::dictionary::LookupOutcome& outcome, const std::string& expression) {
+    for (const auto& entry : outcome.entries) {
+        if (entry.expression == expression) {
+            return &entry;
+        }
+    }
+    return nullptr;
+}
+
+bool has_trace_step(const niratan::dictionary::LookupEntry& entry, const std::string& name) {
+    for (const auto& trace : entry.traces) {
+        for (const auto& step : trace) {
+            if (step.name == name) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+niratan::dictionary::LookupOutcome
+japanese_lookup(const QTemporaryDir& root, const QByteArray& term_bank, const std::string& text) {
+    const auto zip = path_in(root, "dict.zip");
+    write_stored_zip(
+        zip,
+        {{"index.json", minimal_index(QStringLiteral("Probe"))}, {"term_bank_1.json", term_bank}});
+    DictionaryStore store(path_in(root, "installed"));
+    const auto imported = store.import_zip(zip);
+    if (!imported.ok) {
+        niratan::dictionary::LookupOutcome failed;
+        failed.error = "import failed: " + imported.error;
+        return failed;
+    }
+    return DictionaryQueryService("ja", {imported.directory}).lookup(text, 16, 16);
+}
+
+}  // namespace
+
+// collapse_emphatic_sequences (aaf75c9, guarded by ad0be91): an emphatic
+// っ inside a word is collapsed, so すっごい finds すごい.
+void DictionaryTest::emphatic_sokuon_collapses_to_the_plain_word() {
+    QTemporaryDir root;
+    QVERIFY(root.isValid());
+    const auto found = japanese_lookup(
+        root, QByteArrayLiteral(R"([["すごい","すごい","","adj-i",0,["amazing"],1,""]])"),
+        "すっごい");
+    QVERIFY2(found.ok, found.error.c_str());
+    const auto* entry = find_entry(found, "すごい");
+    QVERIFY2(entry != nullptr, "すっごい did not find すごい");
+    QCOMPARE(entry->matched, std::string("すっごい"));
+}
+
+// strip_middle_dots (30ad52f, 3f0c2d9): a katakana middle dot between two
+// characters is dropped, so a name written with one finds the entry without.
+void DictionaryTest::middle_dot_between_katakana_is_ignored() {
+    QTemporaryDir root;
+    QVERIFY(root.isValid());
+    const auto found = japanese_lookup(
+        root,
+        QByteArrayLiteral(
+            R"([["カルミナブラーナ","カルミナブラーナ","","",0,["Carmina Burana"],1,""]])"),
+        "カルミナ・ブラーナ");
+    QVERIFY2(found.ok, found.error.c_str());
+    const auto* entry = find_entry(found, "カルミナブラーナ");
+    QVERIFY2(entry != nullptr, "カルミナ・ブラーナ did not find カルミナブラーナ");
+    QCOMPARE(entry->matched, std::string("カルミナ・ブラーナ"));
+}
+
+// The -ふ group (e2a007f): the historical kana terminal form 思ふ
+// deinflects to the godan verb 思う.
+void DictionaryTest::historical_kana_deinflects_to_the_modern_verb() {
+    QTemporaryDir root;
+    QVERIFY(root.isValid());
+    const auto found = japanese_lookup(
+        root, QByteArrayLiteral(R"([["思う","おもう","","v5",0,["to think"],1,""]])"), "思ふ");
+    QVERIFY2(found.ok, found.error.c_str());
+    const auto* entry = find_entry(found, "思う");
+    QVERIFY2(entry != nullptr, "思ふ did not find 思う");
+    QCOMPARE(entry->matched, std::string("思ふ"));
+    QVERIFY(has_trace_step(*entry, "-ふ"));
+}
+
+// The -やしない group (8e89a5d): 書きやしない deinflects to 書く.
+void DictionaryTest::yashinai_deinflects_to_the_verb() {
+    QTemporaryDir root;
+    QVERIFY(root.isValid());
+    const auto found =
+        japanese_lookup(root, QByteArrayLiteral(R"([["書く","かく","","v5",0,["to write"],1,""]])"),
+                        "書きやしない");
+    QVERIFY2(found.ok, found.error.c_str());
+    const auto* entry = find_entry(found, "書く");
+    QVERIFY2(entry != nullptr, "書きやしない did not find 書く");
+    QCOMPARE(entry->matched, std::string("書きやしない"));
+    QVERIFY(has_trace_step(*entry, "-やしない"));
+}
+
+// ad0be91: a match may not end inside a katakana word that follows kana, except for an entry
+// written in katakana.
+void DictionaryTest::katakana_word_is_not_split_by_kana_conversion() {
+    QTemporaryDir root;
+    QVERIFY(root.isValid());
+    const auto found = japanese_lookup(
+        root,
+        QByteArrayLiteral(
+            R"([["あのかき","あのかき","","",0,["hira"],1,""],["あのカキ","あのかき","","",0,["kata"],2,""]])"),
+        "あのカキフライ");
+    QVERIFY2(found.ok, found.error.c_str());
+    const auto* katakana = find_entry(found, "あのカキ");
+    QVERIFY2(katakana != nullptr, "あのカキフライ did not find あのカキ");
+    QCOMPARE(katakana->matched, std::string("あのカキ"));
+    QVERIFY2(find_entry(found, "あのかき") == nullptr,
+             "a match ended inside the katakana word カキフライ");
+}
+
+// At 885c49f yomitan_parser::parse_pitch read a pitch position as an integer, so
+// a record whose position is a pattern string failed to parse and Niratan never
+// showed it; a dictionary with only such records showed no pitch group.
+void DictionaryTest::pitch_pattern_strings_are_not_positions() {
+    QTemporaryDir root;
+    QVERIFY(root.isValid());
+    const auto base = path_in(root, "installed");
+    const auto zip = path_in(root, "dict.zip");
+    write_stored_zip(
+        zip,
+        {{"index.json", minimal_index(QStringLiteral("Probe"))},
+         {"term_bank_1.json", minimal_term_bank()},
+         {"term_meta_bank_1.json",
+          QByteArrayLiteral(
+              R"([["decide","pitch",{"reading":"","pitches":[{"position":"HL"}]}],["decide","pitch",{"reading":"","pitches":[{"position":2}]}]])")}});
+
+    DictionaryStore store(base);
+    const auto imported = store.import_zip(zip);
+    QVERIFY2(imported.ok, imported.error.c_str());
+
+    LookupConfiguration configuration;
+    configuration.term_dictionaries = {base / "Term" / "Probe"};
+    configuration.pitch_dictionaries = {base / "Pitch" / "Probe"};
+    configuration.language_id = "en";
+
+    const auto found = DictionaryQueryService(configuration).lookup("decide", 8, 16);
+    QVERIFY2(found.ok, found.error.c_str());
+    QCOMPARE(found.entries.size(), std::size_t(1));
+    const auto& entry = found.entries.front();
+    QCOMPARE(entry.pitches.size(), std::size_t(1));
+    QCOMPARE(entry.pitches.front().positions, (std::vector<int>{2}));
+
+    const auto pattern_zip = path_in(root, "pattern.zip");
+    write_stored_zip(
+        pattern_zip,
+        {{"index.json", minimal_index(QStringLiteral("Pattern"))},
+         {"term_bank_1.json", minimal_term_bank()},
+         {"term_meta_bank_1.json",
+          QByteArrayLiteral(
+              R"([["decide","pitch",{"reading":"","pitches":[{"position":"HL"}]}]])")}});
+    const auto pattern_imported = store.import_zip(pattern_zip);
+    QVERIFY2(pattern_imported.ok, pattern_imported.error.c_str());
+
+    LookupConfiguration pattern_only;
+    pattern_only.term_dictionaries = {base / "Term" / "Pattern"};
+    pattern_only.pitch_dictionaries = {base / "Pitch" / "Pattern"};
+    pattern_only.language_id = "en";
+
+    const auto pattern_found = DictionaryQueryService(pattern_only).lookup("decide", 8, 16);
+    QVERIFY2(pattern_found.ok, pattern_found.error.c_str());
+    QCOMPARE(pattern_found.entries.size(), std::size_t(1));
+    QVERIFY(pattern_found.entries.front().pitches.empty());
 }
 
 QTEST_APPLESS_MAIN(DictionaryTest)

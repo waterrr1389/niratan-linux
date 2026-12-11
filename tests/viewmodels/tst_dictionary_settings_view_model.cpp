@@ -384,8 +384,15 @@ void DictionarySettingsViewModelTest::checks_and_updates_a_disabled_dictionary()
     QVERIFY(niratan::settings::GlobalSettings::at_data_root().last_dictionary_update());
     QVERIFY(model.lastUpdate() != QStringLiteral("Never"));
     QVERIFY(local.open(QIODevice::ReadOnly));
-    QCOMPARE(QJsonDocument::fromJson(local.readAll()).object(),
-             QJsonDocument::fromJson(updated).object());
+    // The library's index.json is the import summary: it carries the six
+    // keys Niratan reads, with the archive's values, plus its own counts.
+    const QJsonObject written = QJsonDocument::fromJson(local.readAll()).object();
+    const QJsonObject expected = QJsonDocument::fromJson(updated).object();
+    QCOMPARE(expected.size(), 6);
+    for (auto it = expected.begin(); it != expected.end(); ++it) {
+        QVERIFY2(written.contains(it.key()), qPrintable(it.key()));
+        QCOMPARE(written.value(it.key()), it.value());
+    }
     QVERIFY(!model.rows().empty());
     QVERIFY(!model.rows().front().toMap().value("enabled").toBool());
 }

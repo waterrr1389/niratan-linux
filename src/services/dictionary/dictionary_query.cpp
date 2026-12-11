@@ -132,9 +132,18 @@ LookupOutcome DictionaryQueryService::lookup(std::string_view text, int max_resu
             for (const auto& pitch : result.term.pitches) {
                 PitchGroup mapped;
                 mapped.dictionary = pitch.dict_name;
-                mapped.positions = pitch.pitch_positions;
+                mapped.positions.reserve(pitch.pitches.size());
+                for (const auto& accent : pitch.pitches) {
+                    // Niratan's parser rejects a pattern string as the position, so an
+                    // accent given only as a pattern is not shown.
+                    if (accent.pattern.empty()) {
+                        mapped.positions.push_back(accent.position);
+                    }
+                }
                 mapped.transcriptions = pitch.transcriptions;
-                entry.pitches.push_back(std::move(mapped));
+                if (!mapped.positions.empty() || !mapped.transcriptions.empty()) {
+                    entry.pitches.push_back(std::move(mapped));
+                }
             }
 
             outcome.entries.push_back(std::move(entry));

@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cstddef>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -101,18 +102,39 @@ std::string directory_name(const std::filesystem::path& directory) {
     return directory.filename().string();
 }
 
-std::vector<DictionaryType> written_types(const ::ImportResult& imported) {
+std::size_t meta_count(const ::SummaryMetaCount& counts, const std::string& mode) {
+    const auto it = counts.find(mode);
+    return it == counts.end() ? 0 : it->second;
+}
+
+// The importer counts term meta per mode; Niratan's pitch count covers both
+// the pitch and the ipa modes.
+struct ImportedCounts {
+    std::size_t terms = 0;
+    std::size_t frequencies = 0;
+    std::size_t pitches = 0;
+    std::size_t kanji = 0;
+};
+
+ImportedCounts imported_counts(const ::ImportResult& imported) {
+    const auto& counts = imported.summary.counts;
+    return ImportedCounts{counts.terms.total, meta_count(counts.termMeta, "freq"),
+                          meta_count(counts.termMeta, "pitch") + meta_count(counts.termMeta, "ipa"),
+                          counts.kanji.total};
+}
+
+std::vector<DictionaryType> written_types(const ImportedCounts& counts) {
     std::vector<DictionaryType> types;
-    if (imported.term_count > 0) {
+    if (counts.terms > 0) {
         types.push_back(DictionaryType::term);
     }
-    if (imported.freq_count > 0) {
+    if (counts.frequencies > 0) {
         types.push_back(DictionaryType::frequency);
     }
-    if (imported.pitch_count > 0) {
+    if (counts.pitches > 0) {
         types.push_back(DictionaryType::pitch);
     }
-    if (imported.kanji_count > 0) {
+    if (counts.kanji > 0) {
         types.push_back(DictionaryType::kanji);
     }
     return types;
@@ -171,12 +193,13 @@ ImportOutcome DictionaryStore::import(const std::filesystem::path& zip,
     }
     if (!imported.success || !safe_directory_name(imported.title)) {
         std::filesystem::remove_all(staging, error);
-        outcome.error = imported.errors.empty() ? "import failed" : imported.errors.front();
+        outcome.error = imported.error.empty() ? "import failed" : imported.error;
         return outcome;
     }
 
     const auto produced = staging / imported.title;
-    const auto types = selected_type ? std::vector{*selected_type} : written_types(imported);
+    const ImportedCounts counts = imported_counts(imported);
+    const auto types = selected_type ? std::vector{*selected_type} : written_types(counts);
     for (const DictionaryType type : types) {
         const auto destination = root_ / std::string(dictionary_type_name(type)) / imported.title;
         std::filesystem::create_directories(destination.parent_path(), error);
@@ -224,10 +247,10 @@ ImportOutcome DictionaryStore::import(const std::filesystem::path& zip,
     } else if (!outcome.directories.empty()) {
         outcome.directory = outcome.directories.front();
     }
-    outcome.term_count = count_as_int(imported.term_count);
-    outcome.freq_count = count_as_int(imported.freq_count);
-    outcome.pitch_count = count_as_int(imported.pitch_count);
-    outcome.kanji_count = count_as_int(imported.kanji_count);
+    outcome.term_count = count_as_int(counts.terms);
+    outcome.freq_count = count_as_int(counts.frequencies);
+    outcome.pitch_count = count_as_int(counts.pitches);
+    outcome.kanji_count = count_as_int(counts.kanji);
     outcome.ok = true;
     generation.fetch_add(1);
     return outcome;

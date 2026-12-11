@@ -97,7 +97,11 @@ stale copies of staged files.
   coordinates and events only.
 - `tests/<area>/tst_<name>.cpp`: one Qt Test executable per module.
 - `third_party/hoshidicts`: the dictionary library as a read-only submodule
-  at `885c49f`. Never modify it; wrap its behavior in `services/dictionary`.
+  at `13249cf`, branch `niratan-linux` of the owner's fork
+  `waterrr1389/hoshidicts`: Niratan's fork (`W1ght/hoshidicts` `885c49f`)
+  with upstream `Manhhao/hoshidicts` `34074bd` merged in. Never modify it
+  in place; wrap its behavior in `services/dictionary`. A library change is
+  made on the fork's branch and the pin moved, as its own commit.
 
 Directory names follow Niratan-win (`Services/Dictionary` becomes
 `src/services/dictionary`).

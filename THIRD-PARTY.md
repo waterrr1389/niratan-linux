@@ -5,14 +5,14 @@ license. A new dependency is added here before it is added to the build.
 
 | Component | How it is included | License | Pinned at |
 |---|---|---|---|
-| hoshidicts | submodule `third_party/hoshidicts`, linked statically | GPL-3.0 | `885c49f` |
-| glaze | submodule of hoshidicts | MIT | `12f6116` |
-| zstd | submodule of hoshidicts | BSD-3-Clause | `885c79b` |
-| libdeflate | submodule of hoshidicts | MIT | `28e88e9` |
-| utf8proc | submodule of hoshidicts | MIT (Unicode data terms apply) | `26dbf59` |
-| utfcpp | submodule of hoshidicts | BSL-1.0 | `9dd9052` |
-| xxHash | submodule of hoshidicts | BSD-2-Clause | `e573d4d` |
-| unordered_dense | submodule of hoshidicts | MIT | `7b55cab` |
+| hoshidicts | submodule `third_party/hoshidicts`, linked statically | GPL-3.0 | `13249cf` |
+| glaze | submodule of hoshidicts | MIT | `dda1104` |
+| zstd | submodule of hoshidicts | BSD-3-Clause | `82d322c` |
+| libdeflate | submodule of hoshidicts | MIT | `b122c8b` |
+| utf8proc | submodule of hoshidicts | MIT (Unicode data terms apply) | `0075ed7` |
+| utfcpp | submodule of hoshidicts | BSL-1.0 | `c5585ef` |
+| xxHash | submodule of hoshidicts | BSD-2-Clause | `c0b5ea9` |
+| unordered_dense | submodule of hoshidicts | MIT | `e5b9441` |
 | kanji-processor | submodule of hoshidicts, embedded as data | MIT | `452cc2d` |
 | Qt 6.12 | system library, linked dynamically | LGPL-3.0 | distribution package |
 | libmpv | system library, linked dynamically | GPL-2.0-or-later | distribution package |
