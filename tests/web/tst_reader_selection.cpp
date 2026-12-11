@@ -66,6 +66,8 @@ void ReaderSelectionTest::initTestCase() {
 // B2: selection.js findParagraph, createWalker and getSentence.
 // B3, B4: selection.js sentenceDelimiters, trailingSentenceChars and getSentence.
 // B5: selection.js getSentence and brackets.
+// list-item rows: Hoshi Reader 7feff96 selection.js findParagraph, where any li
+// is a container.
 void ReaderSelectionTest::get_sentence_data() {
     QTest::addColumn<QString>("html");
     QTest::addColumn<int>("offset");
@@ -117,6 +119,19 @@ void ReaderSelectionTest::get_sentence_data() {
     QTest::newRow("B5-removes-a-delimiter-after-an-unmatched-close")
         << QString("<p id='hit'>Keep this). Not this.</p>") << 1 << QString("en")
         << QString("Keep this");
+    QTest::newRow("list-item-B1-plain-list-item-is-the-closest-container")
+        << QString("<div>Before list<ul><li>Previous item</li>"
+                   "<li>Read <span id='hit'>this</span> entry</li><li>Next item</li></ul>"
+                   "After list</div>")
+        << 1 << QString("en") << QString("Read this entry");
+    QTest::newRow("list-item-B3-ordered-list-item-is-the-closest-container")
+        << QString("<div>前の段落<ol><li>一つ目</li><li>二つ<span id='hit'>目</span></li>"
+                   "<li>三つ目</li></ol>後の段落</div>")
+        << 0 << QString("ja") << QString("二つ目");
+    QTest::newRow("list-item-B4-paragraph-inside-list-item-is-nearer")
+        << QString("<ul><li>Item lead<p>Read <span id='hit'>this</span> paragraph</p>"
+                   "Item tail</li></ul>")
+        << 1 << QString("en") << QString("Read this paragraph");
 }
 
 // B2–B5: selection.js getSentence, exercised directly without selection hit testing.
@@ -142,6 +157,7 @@ void ReaderSelectionTest::get_sentence() {
 
 // B1, B6, B14, B15: selection.js selectTextAtPoint, findEnglishWordStart,
 // isScanBoundaryAt, isEnglishScanBoundaryAt, getSentence and miningContextForSelection.
+// list-item rows: Hoshi Reader 7feff96 findParagraph bounds the scan walker at any li.
 void ReaderSelectionTest::lookup_and_sentence_are_different_spans_data() {
     QTest::addColumn<QString>("html");
     QTest::addColumn<int>("offset");
@@ -162,6 +178,16 @@ void ReaderSelectionTest::lookup_and_sentence_are_different_spans_data() {
         << QString("<p>Outer <span class='expr-tag' id='hit'>word</span> continues.</p>") << 1
         << QString("en") << 3 << QString("wor") << QString("word")
         << QString("Outer word continues.");
+    QTest::newRow("list-item-B2-scan-stops-at-the-end-of-a-plain-list-item")
+        << QString("<ul><li>前の項目</li><li>今日は<span id='hit'>学校</span></li>"
+                   "<li>次の項目</li></ul>")
+        << 0 << QString("ja") << 4 << QString("学校") << QString("今日は学校")
+        << QString("今日は学校");
+    QTest::newRow("list-item-B3-scan-stops-at-the-end-of-an-ordered-list-item")
+        << QString("<ol><li>First step</li><li>Then <span id='hit'>stop</span></li>"
+                   "<li>Next step</li></ol>")
+        << 0 << QString("en") << 16 << QString("stop") << QString("Then stop")
+        << QString("Then stop");
 }
 
 // B1, B6, B14, B15: selection.js selectTextAtPoint and miningContextForSelection.

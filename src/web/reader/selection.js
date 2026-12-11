@@ -159,7 +159,7 @@ window.hoshiSelection = {
 
     findParagraph(node) {
         let el = node.nodeType === Node.TEXT_NODE ? node.parentElement : node;
-        return el?.closest('p, .kanji-entry li, .glossary-content, .expr-tag, .dictionary-query-source') || null;
+        return el?.closest('p, li, .glossary-content, .expr-tag, .dictionary-query-source') || null;
     },
 
     createWalker(rootNode) {
