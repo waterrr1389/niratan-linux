@@ -15,7 +15,8 @@
 //   - The action strings are exactly "version", "getMediaDirPath",
 //     "deckNames", "modelNames", "modelFieldNames",
 //     "canAddNotesWithErrorDetail", "findNotes", "addNote",
-//     "storeMediaFile", "guiBrowse" and "sync".
+//     "storeMediaFile", "guiBrowse", "sync" and "multi" (Hoshi Reader
+//     3faf24c, for queued notes).
 //   - version, getMediaDirPath, deckNames, modelNames and sync send no params
 //     member at all.
 //   - modelFieldNames sends {"modelName": <model name>} unchanged, findNotes
@@ -114,6 +115,18 @@ Request model_field_names_request(std::string_view model_name);
 Request find_notes_request(std::string_view query);
 Request add_note_request(const QJsonObject& note);
 Request store_media_file_request(std::string_view filename, const QByteArray& data);
+
+// The addNote options object: duplicate_options as JSON plus allowDuplicate,
+// as Core/AnkiManager.swift addNoteAnkiConnect and Hoshi Reader 3faf24c
+// send(_:) build it.
+QJsonObject add_note_options(DuplicateScope scope, std::string_view deck, bool allow_duplicates,
+                             bool check_all_models);
+
+// Hoshi Reader 3faf24c send(_:): one "multi" request whose params are
+// {"actions": [...]}, each action {"action", "version": 6, "params"?, "key"?}
+// with key only for a non-empty API key.
+Request multi_request(const std::vector<Request>& actions,
+                      const std::optional<std::string>& api_key);
 
 Request can_add_notes_request(std::string_view deck, std::string_view note_type,
                               std::string_view first_field, std::string_view word,

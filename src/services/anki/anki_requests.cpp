@@ -133,6 +133,30 @@ Request store_media_file_request(std::string_view filename, const QByteArray& da
                                   {"data", QString::fromLatin1(data.toBase64())}}};
 }
 
+QJsonObject add_note_options(DuplicateScope scope, std::string_view deck, bool allow_duplicates,
+                             bool check_all_models) {
+    QJsonObject object =
+        scope_to_json(duplicate_options(scope, deck, allow_duplicates, check_all_models));
+    object.insert("allowDuplicate", allow_duplicates);
+    return object;
+}
+
+Request multi_request(const std::vector<Request>& actions,
+                      const std::optional<std::string>& api_key) {
+    QJsonArray list;
+    for (const Request& request : actions) {
+        QJsonObject object{{"action", QString::fromStdString(request.action)}, {"version", 6}};
+        if (request.params) {
+            object.insert("params", *request.params);
+        }
+        if (api_key && !api_key->empty()) {
+            object.insert("key", QString::fromStdString(*api_key));
+        }
+        list.append(object);
+    }
+    return {.action = "multi", .params = QJsonObject{{"actions", list}}};
+}
+
 Request can_add_notes_request(std::string_view deck, std::string_view note_type,
                               std::string_view first_field, std::string_view word,
                               DuplicateScope scope, bool check_all_models) {

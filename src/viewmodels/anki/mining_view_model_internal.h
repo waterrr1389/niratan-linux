@@ -125,13 +125,17 @@ class MiningBackend {
 
     profiles::ProfileRepository repository;
     anki::AnkiConfigStore config{storage::data_root(), repository};
-    anki::DuplicateLookupService duplicates{storage::data_root()};
+    anki::NoteQueue note_queue{storage::data_root()};
+    anki::AnkiReachability reachability;
+    anki::DuplicateLookupService duplicates{storage::data_root(), note_queue, reachability};
     dictionary::DictionaryMediaService dictionary_media{storage::dictionaries_root()};
     anki::AnkiRequestFunction request = [this](auto action, auto params, auto callback) {
         client->send(std::move(action), std::move(params), std::move(callback));
     };
     anki::MiningService mining{
         duplicates,
+        note_queue,
+        reachability,
         {.request = request,
          .download_audio =
              [this](QUrl url, anki::MiningDependencies::DownloadCallback callback) {
@@ -163,7 +167,9 @@ class MiningBackend {
                      load_settings();
                  }
              },
-         .settings = [this]() -> const anki::AnkiSettings& { return config.settings(); }}};
+         .settings = [this]() -> const anki::AnkiSettings& { return config.settings(); },
+         // No sender runs yet, so a successful add starts no queue pass.
+         .send_queued_notes = {}}};
 
     // Dropping the last host cancels pending callbacks before their seams die.
     audio::WebAudioDownload audio_download;

@@ -18,6 +18,11 @@
 // JSONSerialization's [String: Any] cast. Bytes that are not JSON fail with
 // the parser's message.
 //
+// Only a string "error" member is an AnkiConnect error; every other failure
+// sets AnkiConnectResult::unreachable, as Hoshi Reader 3faf24c treats
+// anything but AnkiConnectError.ankiconnectError as AnkiConnect being
+// unreachable.
+//
 // Only transport failures (no HTTP response: refused connection, timeout,
 // malformed URL) fail without parsing the body. The malformed URL message is
 // "Invalid URL specified", the Swift localized error; transport and parser
@@ -54,6 +59,11 @@ struct AnkiConnectResult {
     // Empty on success; the AnkiConnect error text, the transport message or
     // the parser message on failure.
     std::string error;
+    // A failure that is not an AnkiConnect error (Hoshi Reader 3faf24c: what
+    // sendQueuedNotes' generic catch receives): no HTTP response, a malformed
+    // URL or a body that is not JSON. False on success and for a string
+    // "error" member.
+    bool unreachable = false;
 
     bool operator==(const AnkiConnectResult&) const = default;
 };

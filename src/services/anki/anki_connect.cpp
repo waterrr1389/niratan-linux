@@ -26,6 +26,7 @@ AnkiConnectResult parse_reply(QNetworkReply* reply) {
     // HTTP response is a transport failure.
     if (!status.isValid() && reply->error() != QNetworkReply::NoError) {
         result.error = reply->errorString().toStdString();
+        result.unreachable = true;
         return result;
     }
 
@@ -33,6 +34,7 @@ AnkiConnectResult parse_reply(QNetworkReply* reply) {
     const QJsonDocument document = QJsonDocument::fromJson(data, &parse_error);
     if (parse_error.error != QJsonParseError::NoError) {
         result.error = parse_error.errorString().toStdString();
+        result.unreachable = true;
         return result;
     }
     if (!document.isObject()) {
@@ -67,6 +69,7 @@ void AnkiConnectClient::request(std::string action, std::optional<QJsonObject> p
         AnkiConnectResult result;
         result.error =
             QCoreApplication::translate("AnkiManager", "Invalid URL specified").toStdString();
+        result.unreachable = true;
         if (callback) {
             callback(std::move(result));
         }

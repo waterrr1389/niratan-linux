@@ -50,9 +50,23 @@
 // Swift's Set order is not defined, so the port writes the distinct words
 // sorted by byte value; reading them back gives the same set.
 //
+// With the offline queue (the constructor taking a NoteQueue and an
+// AnkiReachability, Hoshi Reader 3faf24c AnkiManager.checkDuplicates):
+//   - A queue match is a queued entry matching (pending_matches) the word
+//     with the selected note type, the selected deck, the transport's scope
+//     and check-all-models (collection and false without a transport); there
+//     is none without a selected note type or deck.
+//   - While AnkiConnect is known unreachable no request is sent and the
+//     answer is a duplicate, without IDs, when the queue matches or the word
+//     is saved.
+//   - Otherwise the steps above run unchanged, every reply is recorded in the
+//     reachability, and a queue match turns any answer into a duplicate,
+//     keeping the IDs found; a can_add verdict does not clear it.
+//
 // Recorded differences:
-// - A failed request does not touch connectivity (isAnkiConnectReachable and
-//   scheduleAnkiConnectReconnect); the lookup reports and nothing else.
+// - Without the queue a failed request does not touch connectivity
+//   (isAnkiConnectReachable and scheduleAnkiConnectReconnect); the lookup
+//   reports and nothing else.
 // - add_saved_word reports whether the write succeeded. Swift's `try?
 //   saveWords` discards that result, and callers here ignore it as well; only
 //   the saved-word file is affected.
@@ -90,6 +104,8 @@
 namespace niratan::anki {
 
 struct AnkiSettings;
+class AnkiReachability;
+class NoteQueue;
 
 // An injected request seam with the shape of AnkiConnectClient::request, so a
 // test answers without a network and the app passes the client's method.
@@ -112,6 +128,10 @@ class DuplicateLookupService {
    public:
     // Loads the saved words once; nothing is written.
     explicit DuplicateLookupService(std::filesystem::path data_root);
+    // Lookups also consult the queue and share the reachability; both must
+    // outlive the service.
+    DuplicateLookupService(std::filesystem::path data_root, const NoteQueue& queue,
+                           AnkiReachability& reachability);
 
     void lookup(std::string_view word, const AnkiSettings& settings, AnkiRequestFunction request,
                 DuplicateLookupCallback callback);
@@ -123,6 +143,8 @@ class DuplicateLookupService {
    private:
     std::filesystem::path data_root_;
     std::set<std::string> saved_words_;
+    const NoteQueue* queue_ = nullptr;
+    AnkiReachability* reachability_ = nullptr;
 };
 
 }  // namespace niratan::anki

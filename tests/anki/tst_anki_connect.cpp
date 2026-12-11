@@ -22,7 +22,10 @@ using niratan::anki::AnkiConnectResult;
 // Core/AnkiManager.swift (ankiConnectRequest(action:params:),
 // AnkiConnectConfig, AnkiConnectError) has no test script of its own, so the
 // cases follow the request and response handling directly against a stub
-// AnkiConnect server on loopback.
+// AnkiConnect server on loopback. AnkiConnectResult::unreachable follows
+// Hoshi Reader 3faf24c: only AnkiConnectError.ankiconnectError is an
+// AnkiConnect error, everything else in sendQueuedNotes' generic catch is
+// AnkiConnect being unreachable.
 namespace {
 
 struct StubServer {
@@ -143,6 +146,7 @@ void AnkiConnectTest::a_request_carries_the_action_and_version() {
     QVERIFY(result->ok);
     QVERIFY(result->error.empty());
     QCOMPARE(result->result.toInt(), 6);
+    QVERIFY(!result->unreachable);
 }
 
 void AnkiConnectTest::params_and_the_api_key_are_sent() {
@@ -200,6 +204,8 @@ void AnkiConnectTest::an_error_string_fails_the_request() {
     QTRY_VERIFY(result.has_value());
     QVERIFY(!result->ok);
     QCOMPARE(result->error, std::string("cannot create note"));
+    // An AnkiConnect error means AnkiConnect answered.
+    QVERIFY(!result->unreachable);
 }
 
 void AnkiConnectTest::a_null_error_succeeds() {
@@ -272,6 +278,9 @@ void AnkiConnectTest::a_non_json_body_fails() {
     QTRY_VERIFY(result.has_value());
     QVERIFY(!result->ok);
     QVERIFY(!result->error.empty());
+    // Hoshi Reader 3faf24c: a JSONSerialization failure is not an
+    // AnkiConnectError, so sendQueuedNotes treats it as unreachable.
+    QVERIFY(result->unreachable);
 }
 
 void AnkiConnectTest::an_http_error_status_still_parses_the_body() {
@@ -290,6 +299,7 @@ void AnkiConnectTest::an_http_error_status_still_parses_the_body() {
     QTRY_VERIFY(result.has_value());
     QVERIFY(result->ok);
     QCOMPARE(result->result.toInt(), 7);
+    QVERIFY(!result->unreachable);
 }
 
 void AnkiConnectTest::a_refused_connection_fails() {
@@ -309,6 +319,7 @@ void AnkiConnectTest::a_refused_connection_fails() {
     QTRY_VERIFY_WITH_TIMEOUT(result.has_value(), 3000);
     QVERIFY(!result->ok);
     QVERIFY(!result->error.empty());
+    QVERIFY(result->unreachable);
 }
 
 void AnkiConnectTest::an_invalid_url_fails_without_a_request() {
@@ -321,6 +332,8 @@ void AnkiConnectTest::an_invalid_url_fails_without_a_request() {
     QVERIFY(result.has_value());
     QVERIFY(!result->ok);
     QCOMPARE(result->error, std::string("Invalid URL specified"));
+    // AnkiConnectError.invalidUrl reaches sendQueuedNotes' generic catch.
+    QVERIFY(result->unreachable);
 }
 
 void AnkiConnectTest::a_timeout_fails() {
@@ -336,6 +349,7 @@ void AnkiConnectTest::a_timeout_fails() {
     QTRY_VERIFY_WITH_TIMEOUT(result.has_value(), 3000);
     QVERIFY(!result->ok);
     QVERIFY(!result->error.empty());
+    QVERIFY(result->unreachable);
 }
 
 QTEST_GUILESS_MAIN(AnkiConnectTest)

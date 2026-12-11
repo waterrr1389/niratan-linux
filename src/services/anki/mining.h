@@ -25,6 +25,25 @@
 // can leave a partial one. A positive add ID saves the expression, clears media and
 // awaits best-effort sync if currently configured.
 //
+// Offline queue (Hoshi Reader 3faf24c addNoteAnkiConnect, sendQueuedNotes;
+// services/anki/note_queue.h). Every request the service sends is recorded in
+// the shared AnkiReachability. When the gates pass while AnkiConnect is known
+// unreachable, the note is built without any request: the media directory is
+// used only when already cached, and each file the online add would upload
+// (an audio or picture attachment, a dictionary storeMediaFile) is stored in
+// the queue's media directory under the same name, its field taking
+// "[sound:NAME]" or "<img src=\"NAME\">" instead. Video capture files are read
+// at that moment, so deleting them later loses nothing. The entry gets
+// pending {word: content "expression" or "", noteType: selected note type,
+// deck: selected deck, added: now}, the fields and the tags, and the mine
+// answers added without a note ID and "Waiting to send to Anki.". When the
+// online add's addNote, or any request before it in that add, fails
+// unreachable, the same attempt is built again that way and queued with the
+// same answer; an AnkiConnect error still fails. After an online add
+// succeeds, dependencies.send_queued_notes runs once. Queued notes keep
+// Linux's single addNote with attachments for the online add, so its note ID
+// still reaches the result; Hoshi routes every note through the queue.
+//
 // Decisions: failures do not inherit old error text; pending is popup-only.
 // Only cover_path supplies cover bytes; cover_url is rendered as text. A
 // non-video Sasayaki bucket attaches context.sasayaki_audio_data; a video
@@ -53,6 +72,7 @@
 #include "models/anki/mining_context.h"
 #include "services/anki/duplicate_lookup.h"
 #include "services/anki/field_content.h"
+#include "services/anki/note_queue.h"
 
 namespace niratan::anki {
 
@@ -98,6 +118,9 @@ struct MiningDependencies {
     std::function<std::string()> anki_profile_id;
     std::function<void(std::string_view)> activate_profile;
     std::function<const AnkiSettings&()> settings;
+    // Starts a pass of the queue sender (NoteQueueSender::send_queued_notes).
+    // May be empty.
+    std::function<void()> send_queued_notes;
 };
 
 class MiningService {
@@ -108,7 +131,10 @@ class MiningService {
     // The service, duplicate lookup and seam targets must outlive pending
     // calls. Use one thread; seams complete once on that thread and may
     // complete inline. Completion may also be inline.
-    MiningService(DuplicateLookupService& duplicate_lookup, MiningDependencies dependencies);
+    // The duplicate lookup should be built with the same queue and
+    // reachability, so preflight lookups see the queue too.
+    MiningService(DuplicateLookupService& duplicate_lookup, NoteQueue& queue,
+                  AnkiReachability& reachability, MiningDependencies dependencies);
 
     // No result means preflight passed; the caller can now capture media.
     void preflight(Strings content, PreflightCallback callback);
@@ -125,6 +151,8 @@ class MiningService {
 
    private:
     DuplicateLookupService& duplicate_lookup_;
+    NoteQueue& queue_;
+    AnkiReachability& reachability_;
     MiningDependencies dependencies_;
     std::map<std::pair<std::string, std::string>, std::optional<std::filesystem::path>>
         media_directories_;

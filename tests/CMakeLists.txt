@@ -167,6 +167,14 @@ target_link_libraries(tst_mining PRIVATE niratan_core Qt6::Test)
 target_compile_options(tst_mining PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME mining COMMAND tst_mining)
 
+qt_add_executable(tst_note_queue
+    anki/tst_note_queue.cpp
+)
+target_include_directories(tst_note_queue PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_note_queue PRIVATE niratan_core Qt6::Test)
+target_compile_options(tst_note_queue PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME note_queue COMMAND tst_note_queue)
+
 qt_add_executable(tst_glossary_markup
     anki/tst_glossary_markup.cpp
 )

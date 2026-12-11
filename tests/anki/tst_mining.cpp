@@ -3,6 +3,8 @@
 // Follows Features/Popup/AnkiMining.swift (preflightAnkiMining, mineAnkiEntry,
 // webPayload), Core/AnkiManager.swift (getMediaDirPath, writeDirectMedia,
 // addNoteAnkiConnect, syncAnkiConnect) and script/test_video_anime_mining_contract.swift.
+// The offline queue cases follow Hoshi Reader 3faf24c (AnkiManager
+// addNoteAnkiConnect, sendQueuedNotes, checkDuplicates, isAnkiConnectReachable).
 
 #include "services/anki/mining.h"
 
@@ -37,6 +39,13 @@ QJsonArray attachment(const QString& filename, const QJsonArray& fields) {
     return QJsonArray{QJsonObject{{"data", "YWJj"}, {"filename", filename}, {"fields", fields}}};
 }
 
+constexpr auto waiting = "Waiting to send to Anki.";
+constexpr auto def_sha = "589c22335a381f122d129225f5c0ba3056ed5811";
+
+AnkiConnectResult unreachable_reply() {
+    return {false, {}, "Connection refused", true};
+}
+
 bool write_file(const QString& path, const QByteArray& bytes) {
     QFile file(path);
     return file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size();
@@ -49,7 +58,9 @@ QByteArray read_file(const QString& path) {
 
 struct Fixture {
     QTemporaryDir data;
-    DuplicateLookupService lookup{data.path().toStdString()};
+    NoteQueue queue{data.path().toStdString()};
+    AnkiReachability reachability;
+    DuplicateLookupService lookup{data.path().toStdString(), queue, reachability};
     AnkiSettings settings;
     std::string repository_id = "reader";
     std::string anki_id = "old";
@@ -70,58 +81,62 @@ struct Fixture {
     std::optional<AnkiMiningResult> result;
     int completions = 0;
 
-    MiningService service{
-        lookup,
-        MiningDependencies{
-            .request =
-                [this](std::string action, std::optional<QJsonObject> body, auto complete) {
-                    events << QString::fromStdString(action);
-                    params[action] = std::move(body);
-                    if (action == deferred_action) {
-                        pending_request = std::move(complete);
-                    } else {
-                        complete(replies[action]);
-                    }
-                },
-            .download_audio =
-                [this](QUrl url, auto complete) {
-                    events << "download";
-                    audio_url = std::move(url);
-                    pending_download = std::move(complete);
-                },
-            .process_image =
-                [this](MiningImage image, bool enabled, ImageCompressionFormat format,
-                       double value) {
-                    events << "image";
-                    source_image = std::move(image);
-                    compress = enabled;
-                    image_format = format;
-                    quality = value;
-                    return MiningImage{"hello", "avif"};
-                },
-            .dictionary_media =
-                [this](std::string_view dictionary, std::string_view path) {
-                    events << (QString::fromUtf8(dictionary) + ":" + QString::fromUtf8(path));
-                    return QByteArray("abc");
-                },
-            .clear_media =
-                [this] {
-                    events << "clear";
-                    saved_at_clear = !saved_words().empty();
-                },
-            .repository_profile_id = [this] { return repository_id; },
-            .anki_profile_id = [this] { return anki_id; },
-            .activate_profile =
-                [this](std::string_view id) {
-                    events << ("activate:" + QString::fromUtf8(id));
-                    if (apply_activation && anki_id != id) {
-                        anki_id = id;
-                        settings.selected_deck = "Reading::Child";
-                        settings.selected_note_type = "Model";
-                    }
-                },
-            .settings = [this]() -> const AnkiSettings& { return settings; },
-        }};
+    AnkiRequestFunction request = [this](std::string action, std::optional<QJsonObject> body,
+                                         AnkiConnectClient::Callback complete) {
+        events << QString::fromStdString(action);
+        params[action] = std::move(body);
+        if (action == deferred_action) {
+            pending_request = std::move(complete);
+        } else {
+            complete(replies[action]);
+        }
+    };
+    NoteQueueSender sender{queue, reachability, lookup, request,
+                           [this]() -> const AnkiSettings& { return settings; }};
+    MiningService service{lookup, queue, reachability,
+                          MiningDependencies{
+                              .request = request,
+                              .download_audio =
+                                  [this](QUrl url, auto complete) {
+                                      events << "download";
+                                      audio_url = std::move(url);
+                                      pending_download = std::move(complete);
+                                  },
+                              .process_image =
+                                  [this](MiningImage image, bool enabled,
+                                         ImageCompressionFormat format, double value) {
+                                      events << "image";
+                                      source_image = std::move(image);
+                                      compress = enabled;
+                                      image_format = format;
+                                      quality = value;
+                                      return MiningImage{"hello", "avif"};
+                                  },
+                              .dictionary_media =
+                                  [this](std::string_view dictionary, std::string_view path) {
+                                      events << (QString::fromUtf8(dictionary) + ":" +
+                                                 QString::fromUtf8(path));
+                                      return QByteArray("abc");
+                                  },
+                              .clear_media =
+                                  [this] {
+                                      events << "clear";
+                                      saved_at_clear = !saved_words().empty();
+                                  },
+                              .repository_profile_id = [this] { return repository_id; },
+                              .anki_profile_id = [this] { return anki_id; },
+                              .activate_profile =
+                                  [this](std::string_view id) {
+                                      events << ("activate:" + QString::fromUtf8(id));
+                                      if (apply_activation && anki_id != id) {
+                                          anki_id = id;
+                                          settings.selected_deck = "Reading::Child";
+                                          settings.selected_note_type = "Model";
+                                      }
+                                  },
+                              .settings = [this]() -> const AnkiSettings& { return settings; },
+                              .send_queued_notes = [this] { sender.send_queued_notes(); },
+                          }};
 
     Fixture() {
         settings.available_note_types = {{"Model", {"Word"}}};
@@ -153,6 +168,31 @@ struct Fixture {
 
     std::set<std::string> saved_words() const {
         return load_saved_words(data.path().toStdString());
+    }
+
+    QByteArray queued_file(const QString& name) const {
+        return read_file(data.filePath("anki_media_queue/" + name));
+    }
+
+    // Reads the expected values while settings still hold the activation's
+    // deck and model.
+    void expect_queued(const QJsonObject& fields, std::vector<std::string> tags,
+                       const std::string& word, double before) const {
+        expect(AnkiMiningStatus::added, waiting);
+        QCOMPARE(queue.notes().size(), std::size_t(1));
+        const QueuedNote& entry = queue.notes().front();
+        QCOMPARE(entry.pending.word, word);
+        QCOMPARE(entry.pending.deck, std::string("Reading::Child"));
+        QCOMPARE(entry.pending.note_type, std::string("Model"));
+        QVERIFY(entry.pending.added >= before && entry.pending.added <= reference_date_now());
+        QJsonObject stored;
+        for (const auto& [name, value] : entry.fields) {
+            stored.insert(QString::fromStdString(name), QString::fromStdString(value));
+        }
+        QCOMPARE(stored, fields);
+        QCOMPARE(entry.tags, tags);
+        QVERIFY(!entry.last_error);
+        QCOMPARE(NoteQueue(data.path().toStdString()).notes(), queue.notes());
     }
 };
 
@@ -194,6 +234,18 @@ class MiningTest : public QObject {
     void direct_write_or_move_failure_falls_back_data();
     void direct_write_or_move_failure_falls_back();
     void add_failure_does_not_keep_old_error();
+    void every_reply_updates_the_shared_reachability();
+    void an_unreachable_mine_is_queued_without_requests();
+    void an_unreachable_add_note_queues_the_attempt();
+    void an_unreachable_earlier_request_queues_the_attempt();
+    void an_ankiconnect_add_error_still_fails();
+    void queued_media_take_the_markup_and_the_online_names();
+    void queued_video_captures_survive_their_source_files();
+    void a_queue_match_is_a_duplicate_while_unreachable();
+    void a_queue_match_survives_a_can_add_verdict();
+    void a_queue_match_keeps_the_found_note_ids();
+    void a_queue_entry_outside_the_scope_is_not_a_duplicate();
+    void a_successful_add_sends_the_queue();
 };
 
 void MiningTest::preflight_activates_before_reading_settings() {
@@ -931,6 +983,267 @@ void MiningTest::add_failure_does_not_keep_old_error() {
     QVERIFY(f.result);
     QCOMPARE(f.result->web_payload(),
              (QJsonObject{{"status", "failed"}, {"message", "Failed to add card."}}));
+}
+
+// Hoshi Reader 3faf24c isAnkiConnectReachable: the mining service's requests
+// and its duplicate lookup's requests all update the one shared state.
+void MiningTest::every_reply_updates_the_shared_reachability() {
+    Fixture f;
+    QVERIFY(f.reachability.reachable());
+    f.replies["canAddNotesWithErrorDetail"] = unreachable_reply();
+    f.service.preflight({{"expression", "word"}}, [](auto) {});
+    QVERIFY(!f.reachability.reachable());
+
+    // While unreachable the lookup sends nothing, so only a reply from some
+    // other request can make it reachable again.
+    f.events.clear();
+    f.service.preflight({{"expression", "word"}}, [](auto) {});
+    QCOMPARE(f.events, QStringList{"activate:reader"});
+    f.reachability.record({true, 6, {}});
+
+    f.replies["canAddNotesWithErrorDetail"] = {false, {}, "collection is not available", false};
+    f.service.preflight({{"expression", "word"}}, [](auto) {});
+    QVERIFY(f.reachability.reachable());
+
+    f.replies["getMediaDirPath"] = unreachable_reply();
+    std::optional<std::optional<std::filesystem::path>> directory;
+    f.service.media_directory([&](auto path) { directory = std::move(path); });
+    QVERIFY(directory);
+    QVERIFY(!*directory);
+    QVERIFY(!f.reachability.reachable());
+
+    // The popup's duplicateCheck calls the lookup directly.
+    f.reachability.record({true, 6, {}});
+    f.replies["canAddNotesWithErrorDetail"] = unreachable_reply();
+    f.lookup.lookup("word", f.settings, f.request, [](auto) {});
+    QVERIFY(!f.reachability.reachable());
+}
+
+// B17: addNoteAnkiConnect queues the note; D3 word, D4 answer.
+void MiningTest::an_unreachable_mine_is_queued_without_requests() {
+    Fixture f;
+    f.reachability.record(unreachable_reply());
+    f.settings.tags = " first  second ";
+    f.settings.field_mappings = {{"Front", "{expression}"}, {"Back", "{glossary}"}};
+    MiningAttempt attempt;
+    attempt.content = {{"expression", "決定"}, {"glossary", "<li>decision</li>"}};
+    const double before = reference_date_now();
+    f.mine(attempt);
+    QVERIFY(f.params.empty());
+    f.expect_queued(QJsonObject{{"Front", "決定"}, {"Back", "<li>decision</li>"}},
+                    {"first", "second"}, "決定", before);
+    QVERIFY(f.result);
+    QCOMPARE(f.result->web_payload(), (QJsonObject{{"status", "added"}, {"message", waiting}}));
+    // The word is saved only once the queued note reaches Anki.
+    QVERIFY(f.saved_words().empty());
+
+    f.mine({});
+    QVERIFY(f.params.empty());
+    QCOMPARE(f.queue.notes().size(), std::size_t(2));
+    QCOMPARE(f.queue.notes().back().pending.word, std::string());
+}
+
+// B18: an unreachable addNote falls back to the queue.
+void MiningTest::an_unreachable_add_note_queues_the_attempt() {
+    Fixture f;
+    f.settings.field_mappings = {{"Front", "{expression}"}};
+    f.replies["addNote"] = unreachable_reply();
+    MiningAttempt attempt;
+    attempt.content = {{"expression", "word"}};
+    const double before = reference_date_now();
+    f.mine(attempt);
+    QCOMPARE(f.events.count("addNote"), 1);
+    QVERIFY(!f.reachability.reachable());
+    f.expect_queued(QJsonObject{{"Front", "word"}}, {}, "word", before);
+    QVERIFY(f.saved_words().empty());
+}
+
+// B18: an unreachable request earlier in the add also queues it, and the
+// note is not added online as well.
+void MiningTest::an_unreachable_earlier_request_queues_the_attempt() {
+    Fixture f;
+    const auto cover = f.data.filePath("cover.png");
+    QVERIFY(write_file(cover, "abc"));
+    f.settings.field_mappings = {{"Front", "{expression}"}, {"Cover", "{book-cover}"}};
+    f.replies["getMediaDirPath"] = unreachable_reply();
+    MiningAttempt attempt;
+    attempt.preflight_already_passed = true;
+    attempt.content = {{"expression", "word"}};
+    attempt.context.cover_path = cover.toStdString();
+    const double before = reference_date_now();
+    f.mine(attempt);
+    QVERIFY(!f.params.contains("addNote"));
+    f.expect_queued(
+        QJsonObject{{"Front", "word"}, {"Cover", QString("<img src=\"%1\">").arg(cover_name)}}, {},
+        "word", before);
+    QCOMPARE(f.queued_file(cover_name), QByteArray("hello"));
+}
+
+// B18: an AnkiConnect error from addNote still fails as before.
+void MiningTest::an_ankiconnect_add_error_still_fails() {
+    Fixture f;
+    f.settings.field_mappings = {{"Front", "{expression}"}};
+    f.replies["addNote"] = {false, {}, "cannot create note because it is empty", false};
+    MiningAttempt attempt;
+    attempt.preflight_already_passed = true;
+    attempt.content = {{"expression", "word"}};
+    f.mine(attempt);
+    f.expect(AnkiMiningStatus::failed, "cannot create note because it is empty");
+    QVERIFY(f.queue.notes().empty());
+    QVERIFY(f.reachability.reachable());
+}
+
+// B19, D2: the queued fields are the online fields with the markup
+// AnkiConnect would have added, and the uploads become queue files.
+void MiningTest::queued_media_take_the_markup_and_the_online_names() {
+    Fixture f;
+    const auto cover = f.data.filePath("cover.png");
+    QVERIFY(write_file(cover, "abc"));
+    f.reachability.record(unreachable_reply());
+    f.settings.field_mappings = {{"Front", "{expression}"},
+                                 {"Audio", "{audio}"},
+                                 {"Picture", "{book-cover}"},
+                                 {"Gloss", "{glossary}"}};
+    MiningAttempt attempt;
+    attempt.preflight_already_passed = true;
+    attempt.content = {
+        {"expression", "word"},
+        {"audio", "https://example.test/voice"},
+        {"glossary", "<img src=\"img.png\">"},
+        {"dictionaryMedia", R"([{"dictionary":"D","path":"img.png","filename":"img.png"}])"}};
+    attempt.context.cover_path = cover.toStdString();
+    const double before = reference_date_now();
+    f.mine(attempt);
+    QVERIFY(f.pending_download);
+    std::exchange(f.pending_download, {})(f.audio);
+    QVERIFY(f.params.empty());
+    const QString audio = name("hoshi_audio_", "mp3");
+    const QString dict = name("hoshi_dict_", "png");
+    f.expect_queued(QJsonObject{{"Front", "word"},
+                                {"Audio", "[sound:" + audio + "]"},
+                                {"Picture", QString("<img src=\"%1\">").arg(cover_name)},
+                                {"Gloss", "<img src=\"" + dict + "\">"}},
+                    {}, "word", before);
+    QCOMPARE(f.queued_file(audio), QByteArray("abc"));
+    QCOMPARE(f.queued_file(cover_name), QByteArray("hello"));
+    QCOMPARE(f.queued_file(dict), QByteArray("abc"));
+    QCOMPARE(QDir(f.data.filePath("anki_media_queue")).entryList(QDir::Files).size(), 3);
+}
+
+// B20: video capture files are copied at queue time.
+void MiningTest::queued_video_captures_survive_their_source_files() {
+    Fixture f;
+    const auto frame = f.data.filePath("frame.png");
+    const auto clip = f.data.filePath("clip.mp3");
+    QVERIFY(write_file(frame, "abc"));
+    QVERIFY(write_file(clip, "def"));
+    f.reachability.record(unreachable_reply());
+    f.settings.field_mappings = {{"Frame", "{video-screenshot}"}, {"Clip", "{video-audio-clip}"}};
+    MiningAttempt attempt;
+    attempt.preflight_already_passed = true;
+    auto& video = attempt.context.video.emplace();
+    video.screenshot_path = frame.toStdString();
+    video.audio_clip_path = clip.toStdString();
+    const double before = reference_date_now();
+    f.mine(attempt);
+    QVERIFY(f.params.empty());
+    QVERIFY(QFile::remove(frame));
+    QVERIFY(QFile::remove(clip));
+    const QString frame_name = name("hoshi_video_frame_", "png");
+    const QString clip_name = QString("hoshi_video_audio_%1.mp3").arg(def_sha);
+    f.expect_queued(QJsonObject{{"Frame", "<img src=\"" + frame_name + "\">"},
+                                {"Clip", "[sound:" + clip_name + "]"}},
+                    {}, "", before);
+    QCOMPARE(f.queued_file(frame_name), QByteArray("abc"));
+    QCOMPARE(f.queued_file(clip_name), QByteArray("def"));
+}
+
+// B21: checkDuplicates answers from the queue without a request while
+// AnkiConnect is unreachable, and the saved words still count.
+void MiningTest::a_queue_match_is_a_duplicate_while_unreachable() {
+    Fixture f;
+    f.reachability.record(unreachable_reply());
+    f.queue.add({{"word", "model", "reading::child", 1.0}, {}, {}, {}});
+    MiningAttempt attempt;
+    attempt.content = {{"expression", "word"}};
+    f.mine(attempt);
+    f.expect(AnkiMiningStatus::duplicate, "Already exists in Anki.");
+    QVERIFY(f.params.empty());
+
+    f.lookup.add_saved_word("saved");
+    attempt.content = {{"expression", "saved"}};
+    f.mine(attempt);
+    f.expect(AnkiMiningStatus::duplicate, "Already exists in Anki.");
+    QVERIFY(f.params.empty());
+
+    std::optional<DuplicateLookupResult> answer;
+    f.lookup.lookup("word", f.settings, f.request, [&](auto result) { answer = result; });
+    QVERIFY(answer);
+    QVERIFY(answer->is_duplicate);
+    QVERIFY(answer->note_ids.empty());
+    QVERIFY(f.params.empty());
+}
+
+// B21: `results[index] || !canAdd`: a can-add verdict keeps a queue match.
+void MiningTest::a_queue_match_survives_a_can_add_verdict() {
+    Fixture f;
+    f.queue.add({{"word", "Model", "Reading::Child", 1.0}, {}, {}, {}});
+    MiningAttempt attempt;
+    attempt.content = {{"expression", "word"}};
+    f.mine(attempt);
+    f.expect(AnkiMiningStatus::duplicate, "Already exists in Anki.");
+    QCOMPARE(f.events,
+             (QStringList{"activate:reader", "activate:reader", "canAddNotesWithErrorDetail"}));
+}
+
+// B21: AnkiConnect is still asked when reachable and its IDs are kept.
+void MiningTest::a_queue_match_keeps_the_found_note_ids() {
+    Fixture f;
+    f.queue.add({{"word", "Model", "Reading::Child", 1.0}, {}, {}, {}});
+    f.replies["canAddNotesWithErrorDetail"] = {
+        true, QJsonArray{QJsonObject{{"canAdd", false}}}, {}};
+    f.replies["findNotes"] = {true, QJsonArray{72}, {}};
+    MiningAttempt attempt;
+    attempt.content = {{"expression", "word"}};
+    f.mine(attempt);
+    f.expect(AnkiMiningStatus::duplicate, "Already exists in Anki.", 72);
+}
+
+// B21: the selected deck, note type, scope and check-all-models decide.
+void MiningTest::a_queue_entry_outside_the_scope_is_not_a_duplicate() {
+    Fixture f;
+    f.settings.transport->duplicate_scope = DuplicateScope::deck;
+    f.queue.add({{"word", "Model", "Reading", 1.0}, {}, {}, {}});
+    f.queue.add({{"word", "Other", "Reading::Child", 1.0}, {}, {}, {}});
+    MiningAttempt attempt;
+    attempt.content = {{"expression", "word"}};
+    f.mine(attempt);
+    f.expect(AnkiMiningStatus::added, "Added to Anki.", 9007199254740993LL);
+
+    f.settings.transport->check_all_models = true;
+    f.mine(attempt);
+    f.expect(AnkiMiningStatus::duplicate, "Already exists in Anki.");
+}
+
+// B22: addNoteAnkiConnect's follow-up sendQueuedNotes after AnkiConnect
+// answered.
+void MiningTest::a_successful_add_sends_the_queue() {
+    Fixture f;
+    f.queue.add({{"queued", "Model", "Reading::Child", 1.0}, {{"Front", "queued"}}, {}, {}});
+    f.replies["multi"] = {
+        true, QJsonArray{QJsonObject{{"result", 5}, {"error", QJsonValue::Null}}}, {}};
+    f.settings.field_mappings = {{"Front", "{expression}"}};
+    MiningAttempt attempt;
+    attempt.preflight_already_passed = true;
+    attempt.content = {{"expression", "word"}};
+    f.mine(attempt);
+    f.expect(AnkiMiningStatus::added, "Added to Anki.", 9007199254740993LL);
+    const auto add = f.events.indexOf("addNote");
+    const auto multi = f.events.indexOf("multi");
+    QVERIFY(add >= 0);
+    QVERIFY2(multi > add, qPrintable(f.events.join(',')));
+    QVERIFY(f.queue.notes().empty());
+    QCOMPARE(f.saved_words(), (std::set<std::string>{"queued", "word"}));
 }
 
 QTEST_APPLESS_MAIN(MiningTest)

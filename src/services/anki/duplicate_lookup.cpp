@@ -21,6 +21,7 @@
 #include "services/anki/anki_config.h"
 #include "services/anki/anki_requests.h"
 #include "services/anki/duplicate_query.h"
+#include "services/anki/note_queue.h"
 #include "services/storage/json_file.h"
 
 namespace niratan::anki {
@@ -61,9 +62,40 @@ std::set<std::string> load_saved_words(const std::filesystem::path& data_root) {
 DuplicateLookupService::DuplicateLookupService(std::filesystem::path data_root)
     : data_root_(std::move(data_root)), saved_words_(load_saved_words(data_root_)) {}
 
+DuplicateLookupService::DuplicateLookupService(std::filesystem::path data_root,
+                                               const NoteQueue& queue,
+                                               AnkiReachability& reachability)
+    : DuplicateLookupService(std::move(data_root)) {
+    queue_ = &queue;
+    reachability_ = &reachability;
+}
+
 void DuplicateLookupService::lookup(std::string_view word, const AnkiSettings& settings,
                                     AnkiRequestFunction request, DuplicateLookupCallback callback) {
     const std::string word_text(word);
+
+    // Hoshi Reader 3faf24c checkDuplicates: the queue answers first, then
+    // AnkiConnect only while it is reachable.
+    if (queue_ != nullptr && reachability_ != nullptr) {
+        bool queued = false;
+        if (settings.selected_note_type && settings.selected_deck) {
+            const DuplicateScope scope = settings.transport ? settings.transport->duplicate_scope
+                                                            : DuplicateScope::collection;
+            const bool check_all_models =
+                settings.transport && settings.transport->check_all_models;
+            queued = queue_->contains_match(word_text, *settings.selected_note_type,
+                                            *settings.selected_deck, scope, check_all_models);
+        }
+        if (!reachability_->reachable()) {
+            callback(saved_words_answer(queued || saved_words_.contains(word_text)));
+            return;
+        }
+        request = track_reachability(std::move(request), *reachability_);
+        callback = [queued, callback = std::move(callback)](DuplicateLookupResult result) {
+            result.is_duplicate = result.is_duplicate || queued;
+            callback(std::move(result));
+        };
+    }
 
     const NoteType* note_type = nullptr;
     if (settings.selected_note_type.has_value()) {

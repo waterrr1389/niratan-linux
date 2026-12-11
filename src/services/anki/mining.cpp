@@ -3,8 +3,10 @@
 #include "mining.h"
 
 #include <QCoreApplication>
+#include <QJsonArray>
 #include <QString>
 
+#include <memory>
 #include <utility>
 
 #include "services/anki/anki_config.h"
@@ -20,13 +22,16 @@ using MediaDirectories = std::map<std::pair<std::string, std::string>, MediaDire
 using NoteReady = std::function<void(QJsonObject)>;
 
 // Card assembly and media handling live in mining_card.cpp.
+// With a queue the card is built for it: no request, cached directory only,
+// uploads stored in the queue with their markup in the fields.
 void build_card(const MiningDependencies& deps, MediaDirectories& cache, MiningAttempt attempt,
-                const AnkiSettings& settings, NoteReady ready);
+                const AnkiSettings& settings, NoteQueue* queue, NoteReady ready);
 
 // Defined in mining_card.cpp so video capture and card building share one
-// transport cache.
+// transport cache. cached_only answers an uncached transport with no
+// directory instead of asking AnkiConnect.
 void resolve_media_directory(const MiningDependencies& deps, MediaDirectories& cache,
-                             std::function<void(MediaDirectory)> callback);
+                             std::function<void(MediaDirectory)> callback, bool cached_only);
 
 }  // namespace mining_detail
 
@@ -56,11 +61,44 @@ AnkiMiningResult from_gate(MiningResult result) {
     return {status, std::move(result.message), result.note_id};
 }
 
+// addNoteAnkiConnect (Hoshi Reader 3faf24c): the attempt goes to the queue
+// as the online add would have built it, and the mine answers at once.
+void queue_attempt(const MiningDependencies& deps, mining_detail::MediaDirectories& cache,
+                   NoteQueue& queue, MiningAttempt attempt, const AnkiSettings& settings,
+                   std::string word, MiningService::Callback callback) {
+    mining_detail::build_card(
+        deps, cache, std::move(attempt), settings, &queue,
+        [&queue, word = std::move(word), callback = std::move(callback)](QJsonObject note) {
+            QueuedNote entry;
+            entry.pending = {word, note.value("modelName").toString().toStdString(),
+                             note.value("deckName").toString().toStdString(), reference_date_now()};
+            const QJsonObject fields = note.value("fields").toObject();
+            for (auto it = fields.begin(); it != fields.end(); ++it) {
+                entry.fields.emplace(it.key().toStdString(), it.value().toString().toStdString());
+            }
+            for (const QJsonValue& tag : note.value("tags").toArray()) {
+                entry.tags.push_back(tag.toString().toStdString());
+            }
+            queue.add(std::move(entry));
+            callback({AnkiMiningStatus::added,
+                      QCoreApplication::translate("AnkiMining", "Waiting to send to Anki.")
+                          .toStdString(),
+                      std::nullopt});
+        });
+}
+
+// queue_instead runs, instead of any answer, when addNote finds AnkiConnect
+// unreachable.
 void submit_note(const MiningDependencies& deps, DuplicateLookupService& lookup, QJsonObject note,
-                 std::string expression, MiningService::Callback callback) {
+                 std::string expression, MiningService::Callback callback,
+                 std::function<void()> queue_instead) {
     send(deps, add_note_request(note),
-         [&deps, &lookup, expression = std::move(expression),
-          callback = std::move(callback)](AnkiConnectResult reply) mutable {
+         [&deps, &lookup, expression = std::move(expression), callback = std::move(callback),
+          queue_instead = std::move(queue_instead)](AnkiConnectResult reply) mutable {
+             if (reply.unreachable) {
+                 queue_instead();
+                 return;
+             }
              auto outcome = parse_add_note_result(reply);
              if (!outcome.note_id) {
                  callback(
@@ -77,13 +115,24 @@ void submit_note(const MiningDependencies& deps, DuplicateLookupService& lookup,
                  AnkiMiningStatus::added,
                  QCoreApplication::translate("AnkiMining", "Added to Anki.").toStdString(),
                  outcome.note_id};
+             // addNoteAnkiConnect then sends the queue, as AnkiConnect just
+             // answered.
+             const auto send_queue = [&deps] {
+                 if (deps.send_queued_notes) {
+                     deps.send_queued_notes();
+                 }
+             };
              if (const auto& transport = deps.settings().transport;
                  transport && transport->force_sync) {
                  send(deps, sync_request(),
-                      [callback = std::move(callback), added = std::move(added)](
-                          AnkiConnectResult) mutable { callback(std::move(added)); });
+                      [callback = std::move(callback), added = std::move(added),
+                       send_queue](AnkiConnectResult) mutable {
+                          callback(std::move(added));
+                          send_queue();
+                      });
              } else {
                  callback(std::move(added));
+                 send_queue();
              }
          });
 }
@@ -110,9 +159,14 @@ QJsonObject AnkiMiningResult::web_payload() const {
     return payload;
 }
 
-MiningService::MiningService(DuplicateLookupService& duplicate_lookup,
-                             MiningDependencies dependencies)
-    : duplicate_lookup_(duplicate_lookup), dependencies_(std::move(dependencies)) {}
+MiningService::MiningService(DuplicateLookupService& duplicate_lookup, NoteQueue& queue,
+                             AnkiReachability& reachability, MiningDependencies dependencies)
+    : duplicate_lookup_(duplicate_lookup), queue_(queue), reachability_(reachability),
+      dependencies_(std::move(dependencies)) {
+    // Every request of the service, the duplicate lookups it starts included,
+    // updates the shared reachability.
+    dependencies_.request = track_reachability(std::move(dependencies_.request), reachability_);
+}
 
 void MiningService::preflight(Strings content, PreflightCallback callback) {
     const auto profile_id = dependencies_.repository_profile_id();
@@ -188,12 +242,31 @@ void MiningService::mine(MiningAttempt attempt, Callback callback) {
         }
         const auto found = attempt.content.find("expression");
         auto expression = found == attempt.content.end() ? std::string{} : found->second;
-        mining_detail::build_card(dependencies_, media_directories_, std::move(attempt), settings,
-                                  [this, expression = std::move(expression),
-                                   callback = std::move(callback)](QJsonObject note) mutable {
-                                      submit_note(dependencies_, duplicate_lookup_, std::move(note),
-                                                  std::move(expression), std::move(callback));
-                                  });
+        if (!reachability_.reachable()) {
+            queue_attempt(dependencies_, media_directories_, queue_, std::move(attempt), settings,
+                          std::move(expression), std::move(callback));
+            return;
+        }
+        // Kept to build the same attempt again for the queue when AnkiConnect
+        // turns out unreachable during the add.
+        auto retry = std::make_shared<std::pair<MiningAttempt, AnkiSettings>>(attempt, settings);
+        auto queue_instead = [this, retry, expression, callback]() mutable {
+            queue_attempt(dependencies_, media_directories_, queue_, std::move(retry->first),
+                          retry->second, std::move(expression), std::move(callback));
+        };
+        mining_detail::build_card(
+            dependencies_, media_directories_, std::move(attempt), settings, nullptr,
+            [this, expression, callback,
+             queue_instead = std::move(queue_instead)](QJsonObject note) mutable {
+                // Every request of the add is tracked, so an unreachable
+                // getMediaDirPath or storeMediaFile shows here.
+                if (!reachability_.reachable()) {
+                    queue_instead();
+                    return;
+                }
+                submit_note(dependencies_, duplicate_lookup_, std::move(note),
+                            std::move(expression), std::move(callback), std::move(queue_instead));
+            });
     };
     if (preflight_passed) {
         begin_add(std::nullopt);
@@ -204,7 +277,8 @@ void MiningService::mine(MiningAttempt attempt, Callback callback) {
 
 void MiningService::media_directory(
     std::function<void(std::optional<std::filesystem::path>)> callback) {
-    mining_detail::resolve_media_directory(dependencies_, media_directories_, std::move(callback));
+    mining_detail::resolve_media_directory(dependencies_, media_directories_, std::move(callback),
+                                           false);
 }
 
 }  // namespace niratan::anki

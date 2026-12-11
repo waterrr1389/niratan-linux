@@ -122,32 +122,18 @@ QJsonObject attachment(const std::string& filename, const QByteArray& bytes,
 
 QJsonObject note_options(const AnkiSettings& config, std::string_view deck) {
     const auto transport = config.transport.value_or(AnkiTransportConfig{});
-    const auto options = duplicate_options(transport.duplicate_scope, deck, config.allow_dupes,
-                                           transport.check_all_models);
-    QJsonObject json{{"allowDuplicate", options.allow_duplicate},
-                     {"duplicateScope", QString::fromStdString(options.scope)}};
-    if (const auto& scope = options.scope_options) {
-        QJsonObject detail;
-        if (scope->deck_name) {
-            detail.insert("deckName", QString::fromStdString(*scope->deck_name));
-        }
-        if (scope->check_children) {
-            detail.insert("checkChildren", true);
-        }
-        if (scope->check_all_models) {
-            detail.insert("checkAllModels", true);
-        }
-        json.insert("duplicateScopeOptions", detail);
-    }
-    return json;
+    return add_note_options(transport.duplicate_scope, deck, config.allow_dupes,
+                            transport.check_all_models);
 }
 
 class NoteBuilder : public std::enable_shared_from_this<NoteBuilder> {
    public:
+    // With a queue, every upload is stored there instead and its field takes
+    // the markup AnkiConnect would have added; nothing is sent.
     NoteBuilder(const MiningDependencies& deps, MiningAttempt attempt, const AnkiSettings& config,
-                NoteReady ready)
-        : deps_(deps), attempt_(std::move(attempt)), config_(config), ready_(std::move(ready)),
-          dictionary_items_(dictionary_items(attempt_.content)) {
+                NoteQueue* queue, NoteReady ready)
+        : deps_(deps), attempt_(std::move(attempt)), config_(config), queue_(queue),
+          ready_(std::move(ready)), dictionary_items_(dictionary_items(attempt_.content)) {
         const auto glossaries = single_glossaries(attempt_.content);
         for (const auto& [key, mapping] : config_.field_mappings) {
             const auto field = QString::fromStdString(key);
@@ -186,9 +172,8 @@ class NoteBuilder : public std::enable_shared_from_this<NoteBuilder> {
                     deps_.download_audio(
                         url, [self = shared_from_this()](std::optional<QByteArray> data) {
                             if (data) {
-                                self->audio_.append(
-                                    attachment(media_filename("hoshi_audio_", *data, "mp3"), *data,
-                                               self->web_audio_));
+                                self->attach(media_filename("hoshi_audio_", *data, "mp3"), *data,
+                                             self->web_audio_, true);
                             }
                             self->append_local_media();
                         });
@@ -200,6 +185,18 @@ class NoteBuilder : public std::enable_shared_from_this<NoteBuilder> {
     }
 
    private:
+    // An upload: an attachment online, a queue file with its markup when
+    // queued.
+    void attach(const std::string& name, const QByteArray& data, const QJsonArray& fields,
+                bool audio) {
+        if (queue_ != nullptr) {
+            queue_->store_media(name, data);
+            set_media_fields(fields, audio ? direct_audio_markup(name) : direct_image_markup(name));
+            return;
+        }
+        (audio ? audio_ : pictures_).append(attachment(name, data, fields));
+    }
+
     void set_media_fields(const QJsonArray& names, const std::string& markup) {
         for (const auto& name : names) {
             fields_.insert(name.toString(), QString::fromStdString(markup));
@@ -222,7 +219,7 @@ class NoteBuilder : public std::enable_shared_from_this<NoteBuilder> {
                 const auto ext = path_extension(*path, audio ? audio_ext : "png");
                 const auto name =
                     media_filename(audio ? "hoshi_video_audio_" : "hoshi_video_frame_", *data, ext);
-                (audio ? audio_ : pictures_).append(attachment(name, *data, fields));
+                attach(name, *data, fields, audio);
             }
         }
     }
@@ -240,7 +237,7 @@ class NoteBuilder : public std::enable_shared_from_this<NoteBuilder> {
             if (const auto direct = write_direct_media(directory_, name, image.bytes)) {
                 set_media_fields(cover_, direct_image_markup(*direct));
             } else {
-                pictures_.append(attachment(name, image.bytes, cover_));
+                attach(name, image.bytes, cover_, false);
             }
         }
     }
@@ -261,7 +258,7 @@ class NoteBuilder : public std::enable_shared_from_this<NoteBuilder> {
         if (const auto direct = write_direct_media(directory_, name, data)) {
             set_media_fields(sasayaki_audio_, direct_audio_markup(*direct));
         } else {
-            audio_.append(attachment(name, data, sasayaki_audio_));
+            attach(name, data, sasayaki_audio_, true);
         }
     }
 
@@ -296,6 +293,10 @@ class NoteBuilder : public std::enable_shared_from_this<NoteBuilder> {
                 }
             }
             if (direct) {
+                continue;
+            }
+            if (queue_ != nullptr) {
+                queue_->store_media(name, bytes);
                 continue;
             }
             // Resume after each upload. Inline replies let this loop continue
@@ -337,6 +338,7 @@ class NoteBuilder : public std::enable_shared_from_this<NoteBuilder> {
     const MiningDependencies& deps_;
     const MiningAttempt attempt_;
     const AnkiSettings config_;
+    NoteQueue* const queue_;
     NoteReady ready_;
     const std::vector<DictionaryMedia> dictionary_items_;
     MediaDirectory directory_;
@@ -356,7 +358,7 @@ class NoteBuilder : public std::enable_shared_from_this<NoteBuilder> {
 }  // namespace
 
 void resolve_media_directory(const MiningDependencies& deps, MediaDirectories& cache,
-                             std::function<void(MediaDirectory)> callback) {
+                             std::function<void(MediaDirectory)> callback, bool cached_only) {
     const auto transport = deps.settings().transport.value_or(AnkiTransportConfig{});
     auto url = transport.url.value_or("");
     if (QString::fromStdString(url).trimmed().isEmpty()) {
@@ -365,6 +367,10 @@ void resolve_media_directory(const MiningDependencies& deps, MediaDirectories& c
     const auto key = std::pair{url, transport.api_key.value_or("")};
     if (const auto found = cache.find(key); found != cache.end()) {
         callback(found->second);
+        return;
+    }
+    if (cached_only) {
+        callback(std::nullopt);
         return;
     }
     send(deps, media_dir_path_request(),
@@ -382,13 +388,16 @@ void resolve_media_directory(const MiningDependencies& deps, MediaDirectories& c
 }
 
 void build_card(const MiningDependencies& deps, MediaDirectories& cache, MiningAttempt attempt,
-                const AnkiSettings& settings, NoteReady ready) {
+                const AnkiSettings& settings, NoteQueue* queue, NoteReady ready) {
     auto builder =
-        std::make_shared<NoteBuilder>(deps, std::move(attempt), settings, std::move(ready));
+        std::make_shared<NoteBuilder>(deps, std::move(attempt), settings, queue, std::move(ready));
     if (builder->needs_media_directory()) {
-        resolve_media_directory(deps, cache, [builder](MediaDirectory directory) {
-            builder->with_media_directory(std::move(directory));
-        });
+        resolve_media_directory(
+            deps, cache,
+            [builder](MediaDirectory directory) {
+                builder->with_media_directory(std::move(directory));
+            },
+            queue != nullptr);
     } else {
         builder->with_media_directory(std::nullopt);
     }

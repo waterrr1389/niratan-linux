@@ -93,6 +93,7 @@ qt_add_library(niratan_core ${niratan_library_type}
     src/services/anki/mining_gate.cpp
     src/services/anki/mining.cpp
     src/services/anki/mining_card.cpp
+    src/services/anki/note_queue.cpp
     src/services/anki/popup_options.cpp
     src/services/audio/audio_request.cpp
     src/services/audio/local_audio.cpp
