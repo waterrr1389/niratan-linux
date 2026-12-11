@@ -22,7 +22,9 @@
 #include "data_root.h"
 #include "models/dictionary/dictionary_config.h"
 #include "services/anki/anki_config.h"
+#include "services/anki/note_queue.h"
 #include "services/profiles/profile_repository.h"
+#include "viewmodels/anki/anki_queue_backend.h"
 #include "services/storage/app_paths.h"
 
 using niratan::anki::AnkiConfigStore;
@@ -243,6 +245,11 @@ class MiningViewModelTest : public QObject {
     void sasayaki_empty_answer_adds_without_audio();
     void sasayaki_requests_answer_in_order();
     void sasayaki_profile_change_during_request_fails();
+    void one_queue_serves_every_host_and_outlives_them();
+    void a_queued_note_pings_and_goes_out_when_anki_answers();
+    void a_ping_reply_of_any_kind_sends_and_an_unreachable_one_does_not();
+    void start_without_queued_notes_sends_nothing();
+    void start_with_a_queued_note_pings();
 };
 
 // B2, B3: PopupWebView.Coordinator.userContentController (async).
@@ -1500,6 +1507,141 @@ void MiningViewModelTest::sasayaki_profile_change_during_request_fails() {
     QCOMPARE(replies.first().at(1).toMap(),
              mining_payload("failed", "The active Profile changed. Try adding the card again."));
     QVERIFY(!f.anki.actions().contains("addNote"));
+}
+
+namespace {
+
+const QString waiting = QStringLiteral("Waiting to send to Anki.");
+
+niratan::anki::AnkiConnectResult unreachable_reply() {
+    return {false, {}, "Connection refused", true};
+}
+
+niratan::anki::QueuedNote queued_note(const std::string& word) {
+    return {{word, "Model", "Reading", 1.0}, {{"Word", word}}, {"queued"}, {}};
+}
+
+// The addNote note of the first multi request the stub received.
+QJsonObject multi_note(const AnkiStub& anki) {
+    const auto actions = anki.params(QStringLiteral("multi")).value("actions").toArray();
+    return actions.isEmpty()
+        ? QJsonObject{}
+        : actions.last().toObject().value("params").toObject().value("note").toObject();
+}
+
+}  // namespace
+
+// B1: Hoshi Reader 3faf24c AnkiQueue.shared. A note queued from one host is
+// seen by another, survives both, and the owner sends it with none open.
+void MiningViewModelTest::one_queue_serves_every_host_and_outlives_them() {
+    Fixture f;
+    QVERIFY(f.save());
+    f.anki.responses["version"] = {{"result", 6}};
+    f.anki.responses["multi"] = {{"result", QJsonArray{QJsonObject{{"result", 5}}}}};
+    const auto owner = niratan::viewmodels::AnkiQueueBackend::shared();
+    QVERIFY(owner);
+    const quint16 port = f.anki.server.serverPort();
+    f.anki.server.close();
+    {
+        MiningViewModel reader_host;
+        QSignalSpy replies(&reader_host, &MiningViewModel::replyReady);
+        reader_host.mineEntry(1, content());
+        QTRY_COMPARE_WITH_TIMEOUT(replies.size(), 1, 5000);
+        QCOMPARE(replies.first().at(1).toMap(), mining_payload(QStringLiteral("added"), waiting));
+    }
+    QCOMPARE(owner->queue().notes().size(), std::size_t(1));
+    {
+        MiningViewModel video_host;
+        QSignalSpy replies(&video_host, &MiningViewModel::replyReady);
+        video_host.duplicateCheck(2, expression);
+        QTRY_COMPARE_WITH_TIMEOUT(replies.size(), 1, 5000);
+        QVERIFY(replies.first().at(1).toMap().value("isDuplicate").toBool());
+    }
+    QCOMPARE(niratan::viewmodels::AnkiQueueBackend::shared(), owner);
+    QCOMPARE(owner->queue().notes().size(), std::size_t(1));
+
+    QVERIFY(f.anki.server.listen(QHostAddress::LocalHost, port));
+    owner->ping_if_queued();
+    QTRY_COMPARE_WITH_TIMEOUT(f.anki.actions(), (QStringList{"version", "multi"}), 5000);
+    QTRY_VERIFY_WITH_TIMEOUT(owner->queue().notes().empty(), 5000);
+    QCOMPARE(multi_note(f.anki).value("fields").toObject(), (QJsonObject{{"Word", expression}}));
+}
+
+// B5: addNoteAnkiConnect pings after queueing, so a note mined just before
+// Anki starts goes out as soon as it answers.
+void MiningViewModelTest::a_queued_note_pings_and_goes_out_when_anki_answers() {
+    Fixture f;
+    QVERIFY(f.save());
+    f.anki.responses["version"] = {{"result", 6}};
+    f.anki.responses["multi"] = {{"result", QJsonArray{QJsonObject{{"result", 5}}}}};
+    const auto owner = niratan::viewmodels::AnkiQueueBackend::shared();
+    QVERIFY(owner);
+    owner->reachability().record(unreachable_reply());
+    MiningViewModel model;
+    QSignalSpy replies(&model, &MiningViewModel::replyReady);
+    model.mineEntry(1, content());
+    QTRY_COMPARE_WITH_TIMEOUT(replies.size(), 1, 5000);
+    QCOMPARE(replies.first().at(1).toMap(), mining_payload(QStringLiteral("added"), waiting));
+    QTRY_COMPARE_WITH_TIMEOUT(f.anki.actions(), (QStringList{"version", "multi"}), 5000);
+    QTRY_VERIFY_WITH_TIMEOUT(owner->queue().notes().empty(), 5000);
+    QVERIFY(owner->reachability().reachable());
+    const auto note = multi_note(f.anki);
+    QCOMPARE(note.value("deckName").toString(), QStringLiteral("Reading"));
+    QCOMPARE(note.value("modelName").toString(), QStringLiteral("Model"));
+    QCOMPARE(note.value("fields").toObject(), (QJsonObject{{"Word", expression}}));
+}
+
+// B2: pingAnkiConnect. Any reply, an AnkiConnect error included, marks
+// AnkiConnect reachable and sends; a refused connection marks it unreachable
+// and sends nothing else.
+void MiningViewModelTest::a_ping_reply_of_any_kind_sends_and_an_unreachable_one_does_not() {
+    Fixture f;
+    QVERIFY(f.save());
+    f.anki.responses["version"] = {{"error", "collection is not available"}};
+    f.anki.responses["multi"] = {{"result", QJsonArray{QJsonObject{{"result", 5}}}}};
+    const auto owner = niratan::viewmodels::AnkiQueueBackend::shared();
+    QVERIFY(owner);
+    owner->queue().add(queued_note("first"));
+    const quint16 port = f.anki.server.serverPort();
+    f.anki.server.close();
+
+    owner->ping();
+    QTRY_VERIFY_WITH_TIMEOUT(!owner->reachability().reachable(), 5000);
+    QCOMPARE(owner->queue().notes().size(), std::size_t(1));
+    QVERIFY(!owner->queue().notes().front().last_error);
+
+    QVERIFY(f.anki.server.listen(QHostAddress::LocalHost, port));
+    owner->ping();
+    QTRY_COMPARE_WITH_TIMEOUT(f.anki.actions(), (QStringList{"version", "multi"}), 5000);
+    QVERIFY(owner->reachability().reachable());
+    QCOMPARE(f.anki.params(QStringLiteral("version")), QJsonObject{});
+    QTRY_VERIFY_WITH_TIMEOUT(owner->queue().notes().empty(), 5000);
+}
+
+// B3, D2: AnkiManager.init pings; Linux only with a queued note.
+void MiningViewModelTest::start_without_queued_notes_sends_nothing() {
+    Fixture f;
+    QVERIFY(f.save());
+    f.anki.responses["version"] = {{"result", 6}};
+    const auto owner = niratan::viewmodels::AnkiQueueBackend::shared();
+    QVERIFY(owner);
+    owner->start();
+    owner->ping_if_queued();
+    QTest::qWait(300);
+    QVERIFY(f.anki.actions().isEmpty());
+}
+
+void MiningViewModelTest::start_with_a_queued_note_pings() {
+    Fixture f;
+    QVERIFY(f.save());
+    f.anki.responses["version"] = {{"result", 6}};
+    f.anki.responses["multi"] = {{"result", QJsonArray{QJsonObject{{"result", 5}}}}};
+    const auto owner = niratan::viewmodels::AnkiQueueBackend::shared();
+    QVERIFY(owner);
+    owner->queue().add(queued_note("first"));
+    owner->start();
+    QTRY_COMPARE_WITH_TIMEOUT(f.anki.actions(), (QStringList{"version", "multi"}), 5000);
+    QTRY_VERIFY_WITH_TIMEOUT(owner->queue().notes().empty(), 5000);
 }
 
 QTEST_GUILESS_MAIN(MiningViewModelTest)

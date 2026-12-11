@@ -247,6 +247,8 @@ qt_add_library(niratan_app ${niratan_library_type}
     src/viewmodels/anki/video_mining_capture.cpp
     src/viewmodels/anki/anki_settings_view_model.cpp
     src/viewmodels/anki/anki_settings_view_model.h
+    src/viewmodels/anki/anki_queue_backend.cpp
+    src/viewmodels/anki/anki_queue_backend.h
     src/viewmodels/dictionary/dictionary_popup_model.cpp
     src/viewmodels/dictionary/dictionary_popup_model.h
     src/viewmodels/dictionary/dictionary_settings_view_model.cpp

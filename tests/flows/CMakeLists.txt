@@ -35,6 +35,24 @@ add_test(NAME flow_reader_mining COMMAND tst_flow_reader_mining)
 set_tests_properties(flow_reader_mining PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
 
+# The flow drives a real application state change through the window system
+# interface, a private Qt GUI header.
+find_package(Qt6 REQUIRED COMPONENTS GuiPrivate)
+qt_add_executable(tst_flow_anki_queue
+    tst_flow_anki_queue.cpp
+)
+target_include_directories(tst_flow_anki_queue PRIVATE
+    ${CMAKE_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/../viewmodels
+    ${CMAKE_CURRENT_SOURCE_DIR}/../dictionary
+)
+target_link_libraries(tst_flow_anki_queue PRIVATE niratan_app Qt6::Test Qt6::GuiPrivate
+    Qt6::WebEngineQuick Qt6::WebChannelQuick)
+target_compile_options(tst_flow_anki_queue PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME flow_anki_queue COMMAND tst_flow_anki_queue)
+set_tests_properties(flow_anki_queue PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
+
 qt_add_executable(tst_flow_video_mining
     tst_flow_video_mining.cpp
 )

@@ -18,8 +18,10 @@
 #include "data_root.h"
 #include "models/dictionary/dictionary_config.h"
 #include "services/anki/anki_config.h"
+#include "services/anki/note_queue.h"
 #include "services/profiles/profile_repository.h"
 #include "services/storage/app_paths.h"
+#include "viewmodels/anki/anki_queue_backend.h"
 #include "viewmodels/anki/mining_view_model.h"
 
 using niratan::anki::AnkiConfigStore;
@@ -100,6 +102,8 @@ class AnkiSettingsViewModelTest : public QObject {
     void closing_saves_again();
     void open_saves_only_changed_autofill_mappings();
     void popup_selection_text_fallback_saves_verbatim_at_once();
+    void a_connecting_ping_sends_the_shared_queue();
+    void the_queue_transport_follows_the_saved_address_and_key();
 };
 
 // VM1: AnkiManager.loadProfile, apply, loadTransport and AnkiView bindings.
@@ -696,6 +700,75 @@ void AnkiSettingsViewModelTest::popup_selection_text_fallback_saves_verbatim_at_
     QCOMPARE(changed.count(), 2);
     QVERIFY(model.popup_selection_text_fallback().isEmpty());
     QCOMPARE(f.saved().popup_selection_text_fallback, std::string());
+}
+
+namespace {
+
+niratan::anki::QueuedNote queued_note(const std::string& word) {
+    return {{word, "Custom", "Reading", 1.0}, {{"Word", word}}, {}, {}};
+}
+
+QJsonArray multi_actions(const AnkiStub& anki) {
+    return anki.params(QStringLiteral("multi")).value("actions").toArray();
+}
+
+}  // namespace
+
+// B6: Hoshi Reader 3faf24c pingAnkiConnect sends the queue once AnkiConnect
+// answers; the settings page's open ping and Connect are that ping here.
+void AnkiSettingsViewModelTest::a_connecting_ping_sends_the_shared_queue() {
+    Fixture f;
+    QVERIFY(f.save());
+    f.anki.responses["multi"] = {{"result", QJsonArray{QJsonObject{{"result", 5}}}}};
+    const auto owner = niratan::viewmodels::AnkiQueueBackend::shared();
+    QVERIFY(owner);
+    owner->reachability().record({false, {}, "Connection refused", true});
+    owner->queue().add(queued_note("first"));
+
+    AnkiSettingsViewModel model;
+    model.open();
+    QTRY_VERIFY_WITH_TIMEOUT(model.connected(), 1500);
+    QTRY_VERIFY_WITH_TIMEOUT(owner->queue().notes().empty(), 3000);
+    QCOMPARE(f.anki.actions(), (QStringList{"version", "multi"}));
+    QVERIFY(owner->reachability().reachable());
+
+    owner->queue().add(queued_note("second"));
+    f.anki.requests.clear();
+    model.connectToAnki();
+    QTRY_VERIFY_WITH_TIMEOUT(owner->queue().notes().empty(), 3000);
+    QCOMPARE(f.anki.actions(), (QStringList{"version", "multi"}));
+}
+
+// B7: ankiConnectRequest reads ankiConnectConfig per request, so the queue's
+// next ping and send use the address and key the settings page saved.
+void AnkiSettingsViewModelTest::the_queue_transport_follows_the_saved_address_and_key() {
+    Fixture f;
+    QVERIFY(f.save());
+    AnkiStub other;
+    QVERIFY(other.server.isListening());
+    other.responses["version"] = {{"result", 6}};
+    other.responses["multi"] = {{"result", QJsonArray{QJsonObject{{"result", 5}}}}};
+    const auto owner = niratan::viewmodels::AnkiQueueBackend::shared();
+    QVERIFY(owner);
+
+    AnkiSettingsViewModel model;
+    model.open();
+    QTRY_VERIFY_WITH_TIMEOUT(model.connected(), 1500);
+    model.setAddress(QString::fromStdString(other.url()));
+    model.setApiKey(QStringLiteral("secret"));
+    f.anki.requests.clear();
+
+    owner->queue().add(queued_note("first"));
+    owner->ping();
+    QTRY_COMPARE_WITH_TIMEOUT(other.actions(), (QStringList{"version", "multi"}), 3000);
+    QVERIFY(f.anki.actions().isEmpty());
+    for (const auto& request : other.requests) {
+        QCOMPARE(request.value("key").toString(), QStringLiteral("secret"));
+    }
+    const auto actions = multi_actions(other);
+    QVERIFY(!actions.isEmpty());
+    QCOMPARE(actions.last().toObject().value("key").toString(), QStringLiteral("secret"));
+    QTRY_VERIFY_WITH_TIMEOUT(owner->queue().notes().empty(), 3000);
 }
 
 QTEST_GUILESS_MAIN(AnkiSettingsViewModelTest)

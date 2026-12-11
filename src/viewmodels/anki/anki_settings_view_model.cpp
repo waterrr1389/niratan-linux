@@ -3,6 +3,7 @@
 #include "viewmodels/anki/anki_settings_view_model.h"
 
 #include <algorithm>
+#include <memory>
 #include <utility>
 
 #include "services/anki/anki_config.h"
@@ -12,6 +13,7 @@
 #include "services/dictionary/term_dictionaries.h"
 #include "services/profiles/profile_repository.h"
 #include "services/storage/app_roots.h"
+#include "viewmodels/anki/anki_queue_backend.h"
 
 namespace niratan::viewmodels {
 namespace {
@@ -153,6 +155,9 @@ struct AnkiSettingsViewModel::State {
             set_connected(anki::request_succeeded(result));
             if (connected) {
                 record_save(config->save());
+                // pingAnkiConnect sends the queue once AnkiConnect answers;
+                // the save above gives the queue this page's transport.
+                queue->anki_connect_answered();
                 if (fetch) {
                     fetch_decks();
                     return;
@@ -246,6 +251,7 @@ struct AnkiSettingsViewModel::State {
     }
 
     AnkiSettingsViewModel& owner;
+    const std::shared_ptr<AnkiQueueBackend> queue = AnkiQueueBackend::shared();
     std::optional<profiles::ProfileRepository> repository;
     std::optional<anki::AnkiConfigStore> config;
     QStringList options;

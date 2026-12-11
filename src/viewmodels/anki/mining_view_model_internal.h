@@ -39,6 +39,7 @@
 #include "services/dictionary/term_dictionaries.h"
 #include "services/profiles/profile_repository.h"
 #include "services/storage/app_paths.h"
+#include "viewmodels/anki/anki_queue_backend.h"
 #include "viewmodels/anki/mining_view_model.h"
 #include "viewmodels/anki/video_mining_capture.h"
 
@@ -125,17 +126,18 @@ class MiningBackend {
 
     profiles::ProfileRepository repository;
     anki::AnkiConfigStore config{storage::data_root(), repository};
-    anki::NoteQueue note_queue{storage::data_root()};
-    anki::AnkiReachability reachability;
-    anki::DuplicateLookupService duplicates{storage::data_root(), note_queue, reachability};
+    // The process-wide queue, reachability and saved words outlive every
+    // host, so a note queued here is sent with no popup open.
+    const std::shared_ptr<AnkiQueueBackend> queue_owner = AnkiQueueBackend::shared();
+    anki::DuplicateLookupService& duplicates = queue_owner->duplicates();
     dictionary::DictionaryMediaService dictionary_media{storage::dictionaries_root()};
     anki::AnkiRequestFunction request = [this](auto action, auto params, auto callback) {
         client->send(std::move(action), std::move(params), std::move(callback));
     };
     anki::MiningService mining{
         duplicates,
-        note_queue,
-        reachability,
+        queue_owner->queue(),
+        queue_owner->reachability(),
         {.request = request,
          .download_audio =
              [this](QUrl url, anki::MiningDependencies::DownloadCallback callback) {
@@ -168,8 +170,7 @@ class MiningBackend {
                  }
              },
          .settings = [this]() -> const anki::AnkiSettings& { return config.settings(); },
-         // No sender runs yet, so a successful add starts no queue pass.
-         .send_queued_notes = {}}};
+         .send_queued_notes = [this] { queue_owner->send_queued_notes(); }}};
 
     // Dropping the last host cancels pending callbacks before their seams die.
     audio::WebAudioDownload audio_download;

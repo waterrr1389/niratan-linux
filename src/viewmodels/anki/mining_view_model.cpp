@@ -200,14 +200,21 @@ void MiningViewModel::mineEntry(int requestId, const QVariant& content) {
         emit replyReady(requestId, {});
         return;
     }
-    const auto finish = [host = QPointer(this), requestId](anki::AnkiMiningResult result) {
+    const auto backend = state_->backend;
+    // addNoteAnkiConnect pings after queueing; a queued note is the added
+    // answer that carries no note ID.
+    const auto finish = [host = QPointer(this), requestId,
+                         queue = backend ? backend->queue_owner
+                                         : nullptr](anki::AnkiMiningResult result) {
         const auto payload = result.web_payload().toVariantMap();
         if (host) {
             host->state_->show_toast(*host, payload);
             emit host->replyReady(requestId, payload);
         }
+        if (queue && result.status == anki::AnkiMiningStatus::added && !result.note_id) {
+            queue->ping();
+        }
     };
-    const auto backend = state_->backend;
     if (!backend) {
         finish({anki::AnkiMiningStatus::failed, tr("Unable to add card.").toStdString(),
                 std::nullopt});

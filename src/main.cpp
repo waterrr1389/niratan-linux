@@ -13,6 +13,7 @@
 #include <QWebEngineProfile>
 #include <QtWebEngineQuick/QtWebEngineQuick>
 
+#include "viewmodels/anki/anki_queue_backend.h"
 #include "viewmodels/reader/reader_view_model.h"
 #include "viewmodels/sync/sync_settings_view_model.h"
 #include "views/dictionary/audio_scheme_handler.h"
@@ -97,6 +98,10 @@ int main(int argc, char* argv[]) {
                                      new niratan::ui::DictionaryMediaSchemeHandler(profile));
     auto* reader_model = niratan::viewmodels::ReaderViewModel::instance();
     niratan::viewmodels::SyncSettingsViewModel::instance(&QDesktopServices::openUrl);
+    // AnkiQueue.shared: the offline Anki queue lives from start to exit, so
+    // queued notes go out with no popup open, and outlives the engine's views.
+    const auto anki_queue = niratan::viewmodels::AnkiQueueBackend::shared();
+    anki_queue->start();
     auto* reader_handler = new niratan::ui::ReaderSchemeHandler(profile);
     reader_handler->set_view_model(reader_model);
     profile->installUrlSchemeHandler(QByteArrayLiteral("reader"), reader_handler);

@@ -17,6 +17,10 @@
 // shapes stop silently; wrong field shapes skip that model. Lists and
 // selections are replaced together only if there is usable metadata.
 //
+// A ping (open or Connect) that connects also tells the process-wide offline
+// queue (AnkiQueueBackend::anki_connect_answered), which then sends queued
+// notes, as Hoshi Reader 3faf24c pingAnkiConnect does.
+//
 // Linux decisions: page-scoped connection status with no background retry,
 // no live profile reload while open, a persisted API key, and save failures
 // surfaced as errors. Media switches are Compress Images and Compact Glossaries.
