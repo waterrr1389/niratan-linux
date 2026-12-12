@@ -12,6 +12,7 @@
 #include <charconv>
 #include <cstddef>
 #include <string>
+#include <string_view>
 
 namespace niratan::reader {
 namespace {
@@ -102,11 +103,16 @@ std::size_t find_last_ci(const std::string& text, const std::string& needle) {
     }
 }
 
-// In HTML, these elements keep consuming text until an explicit end tag.
+// In HTML, these elements keep consuming text until an explicit end tag, so a
+// self-closed one would swallow the rest of the chapter and the injected script.
+constexpr std::array<std::string_view, 9> kRawTextElements{
+    "script", "style", "title", "textarea", "iframe", "noscript", "noembed", "noframes", "xmp"};
+
 std::string expand_empty_text_elements(const std::string& chapter) {
-    if (find_ci(chapter, "<script") == std::string::npos &&
-        find_ci(chapter, "<style") == std::string::npos &&
-        find_ci(chapter, "<title") == std::string::npos) {
+    if (std::none_of(kRawTextElements.begin(), kRawTextElements.end(),
+                     [&chapter](std::string_view name) {
+                         return find_ci(chapter, "<" + std::string(name)) != std::string::npos;
+                     })) {
         return chapter;
     }
 
@@ -125,8 +131,9 @@ std::string expand_empty_text_elements(const std::string& chapter) {
             continue;
         }
         const QString name = xml.qualifiedName().toString().toLower();
-        if (name != QLatin1StringView("script") && name != QLatin1StringView("style") &&
-            name != QLatin1StringView("title")) {
+        const std::string element = name.toStdString();
+        if (std::find(kRawTextElements.begin(), kRawTextElements.end(), element) ==
+            kRawTextElements.end()) {
             continue;
         }
         const qsizetype end = xml.characterOffset();
@@ -295,6 +302,24 @@ std::string reader_script_block(const ShellInput& input, const ReaderScripts& sc
 
     script += "    window.hoshiReaderRestoreToken = '" + js_string(input.restore_token) + "';\n";
 
+    // injectReader's restoreFallback, armed before any other script so one
+    // that throws still reveals the chapter. Without the reader script or the
+    // message shim the page only reveals itself.
+    if (!input.initial_restore_expression.empty()) {
+        script += R"js(    window.hoshiRestoreFailed = false;
+    const revealFallback = () => {
+        window.hoshiRestoreFailed = true;
+        if (window.hoshiReader?.notifyRestoreComplete &&
+            window.webkit?.messageHandlers?.restoreCompleted) {
+            window.hoshiReader.notifyRestoreComplete();
+            return;
+        }
+        document.documentElement.setAttribute('data-niratan-restored', '');
+    };
+    window.hoshiRestoreTimeout = setTimeout(revealFallback, 2500);
+)js";
+    }
+
     // The upstream chapter carries its own viewport; replacing it disables
     // pinch zoom and keeps CSS pixels equal to device-independent pixels.
     script += R"js(    var viewport = document.querySelector('meta[name="viewport"]');
@@ -461,16 +486,12 @@ std::string reader_script_block(const ShellInput& input, const ReaderScripts& sc
     }
 
     if (!input.initial_restore_expression.empty()) {
-        script += R"js(    window.hoshiRestoreFailed = false;
-    const revealFallback = () => {
-        window.hoshiRestoreFailed = true;
-        window.hoshiReader.notifyRestoreComplete();
-    };
-    window.hoshiRestoreTimeout = setTimeout(revealFallback, 2500);
-    const readyImages = Array.from(document.images, image =>
+        // injectReader's restoreFallback does not wait for the chain: fonts or
+        // images that become ready later still run the restore, whose report
+        // then arrives after the restore has ended.
+        script += R"js(    const readyImages = Array.from(document.images, image =>
         image.complete ? Promise.resolve() : image.decode().catch(() => {}));
     Promise.all([document.fonts.ready, ...readyImages]).then(() => {
-        if (window.hoshiRestoreFailed) { return; }
 )js";
         if (paragraph_mode) {
             script += "        window.hoshiParagraph.layoutParagraphs();\n";

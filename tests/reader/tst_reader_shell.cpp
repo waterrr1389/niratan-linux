@@ -62,6 +62,8 @@ class ReaderShellTest : public QObject {
     void the_reader_selection_follows_the_mode();
     void paragraph_script_is_only_included_in_paragraph_mode();
     void the_restore_runs_after_the_fonts_are_ready();
+    void the_unrestored_chapter_is_hidden();
+    void the_fallback_is_armed_before_the_scripts();
     void paragraph_layout_runs_between_font_readiness_and_restore();
     void the_bridge_shim_is_installed_before_the_scripts();
     void the_language_and_lookup_settings_are_passed();
@@ -80,6 +82,14 @@ void ReaderShellTest::empty_xhtml_text_elements_keep_the_following_markup() {
     QVERIFY(has(document, "<script src=\"a.js\" ></script>"));
     QVERIFY(has(document, "<script src=\"b.js\"></script><!-- <script src=\"c.js\"/> -->"));
     QVERIFY(has(document, "<p>めぐみん</p><script src=\"d.js\"></script>"));
+
+    // text/html never closes a self-closed raw text element either, so it
+    // would swallow the injected script.
+    const std::string raw_text =
+        reader_document("<html><head></head><body><p>あ</p><iframe "
+                        "src=\"a.html\"/><textarea/><p>い</p></body></html>",
+                        input(), scripts());
+    QVERIFY(has(raw_text, "<iframe src=\"a.html\"></iframe><textarea></textarea><p>い</p>"));
 }
 
 void ReaderShellTest::the_document_keeps_the_chapter_and_inserts_both_blocks() {
@@ -171,10 +181,32 @@ void ReaderShellTest::the_restore_runs_after_the_fonts_are_ready() {
     QVERIFY(!has(reader_script_block(empty, scripts()), "setTimeout(revealFallback"));
 }
 
+// NativeReaderView.injectReader hides the web view until the restore reports;
+// here the chapter's own stylesheet hides its root until the page marks it.
+void ReaderShellTest::the_unrestored_chapter_is_hidden() {
+    const std::string rule = ":root:not([data-niratan-restored]) { opacity: 0 !important; }";
+    QVERIFY(has(reader_style_block(input()), rule));
+
+    ShellInput empty = input();
+    empty.initial_restore_expression.clear();
+    QVERIFY(!has(reader_style_block(empty), rule));
+}
+
+// The page's own fallback is armed before any reader script, so a script that
+// throws still leaves the chapter to be revealed.
+void ReaderShellTest::the_fallback_is_armed_before_the_scripts() {
+    const std::string block = reader_script_block(input(), scripts());
+    const auto fallback = block.find("setTimeout(revealFallback, 2500)");
+    const auto webchannel = block.find("/* webchannel */");
+    QVERIFY(fallback != std::string::npos);
+    QVERIFY(webchannel != std::string::npos);
+    QVERIFY(fallback < webchannel);
+}
+
 void ReaderShellTest::the_bridge_shim_is_installed_before_the_scripts() {
     const std::string block = reader_script_block(input(), scripts());
 
-    const std::size_t shim = block.find("messageHandlers");
+    const std::size_t shim = block.find("window.webkit = {");
     const std::size_t webchannel = block.find("/* webchannel */");
     const std::size_t selection = block.find("/* selection */");
     QVERIFY(shim != std::string::npos);

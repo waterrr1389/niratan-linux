@@ -372,14 +372,23 @@ bool ReaderViewModel::restoring() const { return state_->restoring; }
 void ReaderViewModel::revealAfterLoadFailure(const QString& url) {
     // QUrl equality compares normalized components, so the page's decoded and
     // encoded spellings of the chapter match; the v= revision must still match.
-    if (QUrl(url) != QUrl(chapter_url()) || !state_->restoring) {
+    if (!state_->session || QUrl(url) != QUrl(chapter_url()) || !state_->restoring) {
         return;
     }
+    // NativeReaderView.handleRestoreCompleted runs for every completion, the fallback included:
+    // the load ends, the fragment is spent and the player is told. No page position is reported.
     state_->restoring = false;
-    state_->jump_pending = false;
     state_->report_restored_page = false;
-    state_->reveal_cue_after_restore = false;
+    state_->fragment.clear();
     emit restoreStateChanged();
+    if (std::exchange(state_->jump_pending, false)) {
+        persist_bookmark();
+        if (state_->tracker) {
+            state_->tracker->reset_position(character_offset(), now_milliseconds());
+        }
+    }
+    state_->reveal_cue_after_restore = false;
+    emit documentRestored(false);
 }
 
 bool ReaderViewModel::vertical_writing() const { return state_->settings.vertical_writing; }

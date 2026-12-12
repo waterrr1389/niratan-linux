@@ -461,7 +461,7 @@ Item {
         function message(name: string, payload: string): void {
             if (name === "restoreFailed") {
                 const failure = JSON.parse(payload)
-                ReaderViewModel.revealAfterLoadFailure(failure.url, failure.token)
+                ReaderViewModel.revealAfterLoadFailure(failure.url)
             } else
                 ReaderViewModel.message(name, payload)
         }
@@ -494,6 +494,21 @@ Item {
                                        : Theme.windowBackground
     }
 
+    // NativeReaderView.injectReader's host fallback (asyncAfter 3 s): a
+    // chapter whose script never reports is shown anyway.
+    Timer {
+        id: restoreWatchdog
+        interval: 3000
+        property string url: ""
+        onTriggered: {
+            if (!ReaderViewModel.restoring)
+                return
+            ReaderViewModel.revealAfterLoadFailure(url)
+            if (!ReaderViewModel.restoring)
+                web.runJavaScript("document.documentElement.setAttribute('data-niratan-restored', '')")
+        }
+    }
+
     WebEngineView {
         id: web
         objectName: "readerWeb"
@@ -509,8 +524,12 @@ Item {
                 zoomFactor = 1.0
         }
         onLoadingChanged: function(request) {
-            if (request.status === WebEngineView.LoadFailedStatus)
+            if (request.status === WebEngineView.LoadFailedStatus) {
                 ReaderViewModel.revealAfterLoadFailure(request.url.toString())
+            } else if (request.status === WebEngineView.LoadSucceededStatus) {
+                restoreWatchdog.url = request.url.toString()
+                restoreWatchdog.restart()
+            }
         }
         onContextMenuRequested: function(request) {
             if (request.selectedText.length > 0) {
@@ -518,10 +537,14 @@ Item {
                 selectionMenu.popup()
             }
         }
-        // WebKit coordinator link policy: an activated link to a spine
-        // resource stays in the reader and any lookup is dismissed; every
-        // other navigation keeps its normal policy.
+        // The chapter is the one chapterUrl names: the view's own history (a
+        // mouse back button, the web menu) must not load an earlier chapter
+        // under the current restore token. Activated links follow handleLink.
         onNavigationRequested: function(request) {
+            if (request.navigationType === WebEngineView.BackForwardNavigation) {
+                request.reject()
+                return
+            }
             if (request.navigationType !== WebEngineView.LinkClickedNavigation)
                 return
             if (page.handleLink(request.url))

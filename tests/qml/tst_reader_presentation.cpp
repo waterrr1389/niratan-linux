@@ -78,6 +78,7 @@
 #include <QQmlApplicationEngine>
 #include <QQmlComponent>
 #include <QQmlEngine>
+#include <QMouseEvent>
 #include <QPointingDevice>
 #include <QQuickItem>
 #include <QQuickStyle>
@@ -538,6 +539,9 @@ class ReaderPresentationTest : public QObject {
     void reading_progress_ignores_script_and_style();
     void backward_wheel_restores_last_page_data();
     void backward_wheel_restores_last_page();
+    void an_unscripted_chapter_is_revealed_by_the_host();
+    void a_stalled_restore_still_completes();
+    void the_back_button_keeps_the_chapter();
     void history_link_wiring();
     void a_word_in_a_popup_looks_it_up_in_place();
     void a_selection_at_a_middle_step_drops_the_forward_steps();
@@ -569,6 +573,10 @@ class ReaderPresentationTest : public QObject {
     void load_matched_audio(SasayakiViewModel*& player);
     QObject* find_object(const char* name) const;
     QVariant run_reader_javascript(QQuickItem* web, const QString& script);
+    // Opens the book at source in a real ReaderWindow; the caller installs the
+    // reader:// handler and keeps it alive for the window's lifetime.
+    QQuickWindow* open_reader_window(QQmlApplicationEngine& engine,
+                                     const std::filesystem::path& source);
 
     niratan::test::TempDataRoot data_root_;
     ReaderViewModel* reader_ = nullptr;
@@ -2533,7 +2541,10 @@ void ReaderPresentationTest::backward_wheel_restores_last_page() {
         )JS"))
             .toBool();
     };
+    const QString root_opacity =
+        QStringLiteral("getComputedStyle(document.documentElement).opacity");
     QTRY_VERIFY(!reader_->restoring());
+    QCOMPARE(run_reader_javascript(web, root_opacity).toString(), QStringLiteral("1"));
     QVERIFY(run_reader_javascript(web,
                                   QStringLiteral("const c = window.hoshiReader.getScrollContext();"
                                                  "c.maxScroll >= c.pageSize"))
@@ -2570,9 +2581,11 @@ void ReaderPresentationTest::backward_wheel_restores_last_page() {
     }
     QTRY_COMPARE(reader_->chapter_index(), 1);
     QTRY_VERIFY(!reader_->restoring());
+    QCOMPARE(run_reader_javascript(web, root_opacity).toString(), QStringLiteral("1"));
     wheel(120);
     QTRY_COMPARE(reader_->chapter_index(), 0);
     QTRY_VERIFY(!reader_->restoring());
+    QCOMPARE(run_reader_javascript(web, root_opacity).toString(), QStringLiteral("1"));
     if (illustration) {
         QVERIFY(illustration_visible());
     } else {
@@ -2584,6 +2597,116 @@ void ReaderPresentationTest::backward_wheel_restores_last_page() {
         QCOMPARE(bookmark->character_count, last_offset);
     }
     QCOMPARE(reader_->character_offset(), last_offset);
+}
+
+QQuickWindow* ReaderPresentationTest::open_reader_window(QQmlApplicationEngine& engine,
+                                                         const std::filesystem::path& source) {
+    object_.reset();
+    window_.reset();
+    page_ = nullptr;
+    engine.loadFromModule(QStringLiteral("Niratan"), QStringLiteral("ReaderWindow"));
+    auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().value(0));
+    if (window == nullptr ||
+        !reader_->importAndOpen(QUrl::fromLocalFile(QString::fromStdString(source.string())))) {
+        return nullptr;
+    }
+    window->resize(1100, 760);
+    window->show();
+    window->requestActivate();
+    if (!QTest::qWaitForWindowActive(window)) {
+        return nullptr;
+    }
+    QQmlEngine::setObjectOwnership(&js_receiver_, QQmlEngine::CppOwnership);
+    engine.globalObject().setProperty(QStringLiteral("hoshiTestReceiver"),
+                                      engine.newQObject(&js_receiver_));
+    return window;
+}
+
+// NativeReaderView.injectReader's host fallback (asyncAfter 3 s): a chapter
+// whose injected script never runs, here swallowed by an unclosed template,
+// is shown anyway and its restore ends.
+void ReaderPresentationTest::an_unscripted_chapter_is_revealed_by_the_host() {
+    const auto source = niratan::storage::data_root() / "unscripted.epub";
+    QVERIFY(niratan::test::write_epub(source, "Unscripted", "本文</p><template><p>", "本文"));
+    auto* profile = QWebEngineProfile::defaultProfile();
+    niratan::ui::ReaderSchemeHandler handler;
+    handler.set_view_model(reader_);
+    profile->installUrlSchemeHandler(QByteArrayLiteral("reader"), &handler);
+    const auto remove_handler = qScopeGuard([&] { profile->removeUrlSchemeHandler(&handler); });
+
+    QQmlApplicationEngine engine;
+    QQuickWindow* window = open_reader_window(engine, source);
+    QVERIFY(window != nullptr);
+    auto* web = item_named(window->contentItem(), QStringLiteral("readerWeb"));
+    QVERIFY(web != nullptr);
+    QTRY_VERIFY_WITH_TIMEOUT(!reader_->restoring(), 8000);
+    QCOMPARE(run_reader_javascript(
+                 web, QStringLiteral("getComputedStyle(document.documentElement).opacity"))
+                 .toString(),
+             QStringLiteral("1"));
+}
+
+// NativeReaderModel.handleRestoreCompleted runs for restoreFallback too: a
+// restore that stalls past 2500 ms still reaches documentRestored once.
+void ReaderPresentationTest::a_stalled_restore_still_completes() {
+    const auto source = niratan::storage::data_root() / "stalled.epub";
+    QVERIFY(niratan::test::write_epub(
+        source, "Stalled",
+        "本文</p><script>Object.defineProperty(document.fonts, 'ready', { value: new "
+        "Promise(() => {}) });</script><p>",
+        "本文"));
+    auto* profile = QWebEngineProfile::defaultProfile();
+    niratan::ui::ReaderSchemeHandler handler;
+    handler.set_view_model(reader_);
+    profile->installUrlSchemeHandler(QByteArrayLiteral("reader"), &handler);
+    const auto remove_handler = qScopeGuard([&] { profile->removeUrlSchemeHandler(&handler); });
+
+    QSignalSpy restored(reader_, &ReaderViewModel::documentRestored);
+    QQmlApplicationEngine engine;
+    QQuickWindow* window = open_reader_window(engine, source);
+    QVERIFY(window != nullptr);
+    auto* web = item_named(window->contentItem(), QStringLiteral("readerWeb"));
+    QVERIFY(web != nullptr);
+    QTRY_VERIFY_WITH_TIMEOUT(!reader_->restoring(), 6000);
+    QCOMPARE(restored.count(), 1);
+    QCOMPARE(run_reader_javascript(
+                 web, QStringLiteral("getComputedStyle(document.documentElement).opacity"))
+                 .toString(),
+             QStringLiteral("1"));
+}
+
+// The chapter is the one chapterUrl names: the web view's own history, here a
+// mouse back button, must not load an earlier chapter under the current token.
+void ReaderPresentationTest::the_back_button_keeps_the_chapter() {
+    const auto source = niratan::storage::data_root() / "history-buttons.epub";
+    QVERIFY(niratan::test::write_epub(source, "History buttons", "一章", "二章"));
+    auto* profile = QWebEngineProfile::defaultProfile();
+    niratan::ui::ReaderSchemeHandler handler;
+    handler.set_view_model(reader_);
+    profile->installUrlSchemeHandler(QByteArrayLiteral("reader"), &handler);
+    const auto remove_handler = qScopeGuard([&] { profile->removeUrlSchemeHandler(&handler); });
+
+    QQmlApplicationEngine engine;
+    QQuickWindow* window = open_reader_window(engine, source);
+    QVERIFY(window != nullptr);
+    auto* web = item_named(window->contentItem(), QStringLiteral("readerWeb"));
+    QVERIFY(web != nullptr);
+    QTRY_VERIFY(!reader_->restoring());
+    reader_->goToChapter(1);
+    QTRY_VERIFY(!reader_->restoring());
+
+    const QPointF point(250, 300);
+    QMouseEvent press(QEvent::MouseButtonPress, point, window->mapToGlobal(point), Qt::BackButton,
+                      Qt::BackButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(window, &press);
+    QMouseEvent release(QEvent::MouseButtonRelease, point, window->mapToGlobal(point),
+                        Qt::BackButton, Qt::NoButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(window, &release);
+    QTest::qWait(1000);
+
+    QCOMPARE(run_reader_javascript(web, QStringLiteral("location.pathname")).toString(),
+             QStringLiteral("/second.xhtml"));
+    QCOMPARE(reader_->chapter_index(), 1);
 }
 
 // jumpToLink wiring through the WebKit coordinator's link policy: anchors in

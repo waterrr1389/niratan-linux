@@ -73,6 +73,9 @@ class ReaderNavigationHistoryTest : public QObject {
     void a_load_failure_matches_the_decoded_chapter_url();
     void a_load_failure_matches_the_encoded_chapter_url();
     void a_load_failure_of_another_revision_or_chapter_is_ignored();
+    void a_failed_restore_spends_the_fragment();
+    void a_failed_restore_records_the_jump();
+    void a_failed_restore_does_not_credit_the_jump();
 
    private:
     bool open_encoded_book_restoring();
@@ -1070,6 +1073,55 @@ void ReaderNavigationHistoryTest::a_load_failure_of_another_revision_or_chapter_
 
     QCOMPARE(reader_->restoring(), true);
     QCOMPARE(restore_changed.count(), 0);
+}
+
+// NativeReaderModel.handleRestoreCompleted runs for the fallback too: the
+// pending fragment is spent and the player is told, without a reveal.
+void ReaderNavigationHistoryTest::a_failed_restore_spends_the_fragment() {
+    QVERIFY(write_reader(niratan::profiles::default_reader_settings()));
+    QVERIFY(open_book());
+    reader_->goToContentsEntry(1, QStringLiteral("spot"));
+    QVERIFY(reader_->restoring());
+    QSignalSpy restored(reader_, &ReaderViewModel::documentRestored);
+
+    reader_->revealAfterLoadFailure(reader_->chapter_url());
+
+    QCOMPARE(restored.count(), 1);
+    QCOMPARE(restored.first().value(0).toBool(), false);
+    reader_->setFontSize(reader_->font_size() + 1);
+    const QString document = chapter_document(*reader_, QStringLiteral("second.xhtml"));
+    QVERIFY(document.contains(QStringLiteral("return window.hoshiReader.restoreProgress(0)")));
+    QVERIFY(!document.contains(QStringLiteral("window.hoshiReader.jumpToFragment(")));
+}
+
+// A jump that ends in the fallback still records its destination.
+void ReaderNavigationHistoryTest::a_failed_restore_records_the_jump() {
+    QVERIFY(write_reader(niratan::profiles::default_reader_settings()));
+    QVERIFY(open_book());
+    reader_->goToContentsEntry(1, QString());
+    QVERIFY(reader_->restoring());
+
+    reader_->revealAfterLoadFailure(reader_->chapter_url());
+
+    const auto bookmark = stored_bookmark();
+    QCOMPARE(bookmark.has_value() ? bookmark->chapter_index : -1, 1);
+}
+
+// A jump that ends in the fallback is not credited as read.
+void ReaderNavigationHistoryTest::a_failed_restore_does_not_credit_the_jump() {
+    QVERIFY(write_reader(niratan::profiles::default_reader_settings()));
+    QVERIFY(write_global_settings(true, QStringLiteral("On")));
+    QVERIFY(open_book());
+    reader_->setReaderActive(true);
+    QVERIFY(reader_->tracking());
+    // Today's total persists for the book, so earlier cases may have credited it.
+    const int before = reader_->statistics_today_characters();
+
+    reader_->goToContentsEntry(1, QString());
+    reader_->revealAfterLoadFailure(reader_->chapter_url());
+    wait_for_clock_tick();
+    reader_->updateChapterProgress(0.5);
+    QCOMPARE(reader_->statistics_today_characters() - before, 5);
 }
 
 QTEST_GUILESS_MAIN(ReaderNavigationHistoryTest)
