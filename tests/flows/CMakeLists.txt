@@ -125,3 +125,26 @@ target_compile_options(tst_flow_lookup_nested PRIVATE -Wall -Wextra -Wpedantic -
 add_test(NAME flow_lookup_nested COMMAND tst_flow_lookup_nested)
 set_tests_properties(flow_lookup_nested PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
+
+# Each slot runs in a fresh process, so its first use meets the web profile
+# as the application does at start.
+qt_add_executable(tst_flow_startup
+    tst_flow_startup.cpp
+)
+target_include_directories(tst_flow_startup PRIVATE
+    ${CMAKE_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/../viewmodels
+    ${CMAKE_CURRENT_SOURCE_DIR}/../dictionary
+)
+target_link_libraries(tst_flow_startup PRIVATE niratan_qml Qt6::Test Qt6::Quick
+    Qt6::QuickControls2 Qt6::WebEngineQuick Qt6::WebChannelQuick)
+target_compile_options(tst_flow_startup PRIVATE -Wall -Wextra -Wpedantic -Werror)
+foreach(startup_slot
+        first_frame_comes_before_the_web_engine
+        a_book_opens_and_looks_up_a_word
+        a_video_opens_and_looks_up_a_subtitle_word
+        the_dictionary_page_searches)
+    add_test(NAME flow_startup_${startup_slot} COMMAND tst_flow_startup ${startup_slot})
+    set_tests_properties(flow_startup_${startup_slot} PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
+endforeach()

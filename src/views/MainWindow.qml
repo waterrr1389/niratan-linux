@@ -26,6 +26,20 @@
 // The reader is not a section: opening a book opens or raises the single
 // ReaderWindow after ReaderViewModel.openBook succeeds, following
 // ReaderWindowPresenter.makeWindow.
+//
+// Linux start-up order (no Mac counterpart): ReaderWindow and VideoWindow hold
+// web views, and the first web view or web profile access starts Chromium,
+// which costs more than the bookshelf. Neither window exists at start. A
+// moment after this window's first frame (warmUpDelay), once the covers that
+// finish decoding after it are drawn, the shell warms up in three steps, each
+// on its own pass of the event loop so input and frames run between them: the
+// web profile, the reader window, the video window. Each window is created
+// whole: Qt cannot destroy a web view whose creation was spread over frames
+// and not finished, which an incubating window meets when the application
+// quits. A use that comes earlier (opening a book or a video, the Dictionary
+// section) sets up the profile and creates the window it needs at once, so the
+// request is handled in full. Settings changes reach only a created video
+// window; a window created later reads the current settings.
 
 pragma ComponentBehavior: Bound
 
@@ -91,11 +105,72 @@ ApplicationWindow {
     Component.onCompleted: window.showSettingsIfSelected()
 
     function openReader(folder) {
-        if (!ReaderViewModel.openBook(folder))
+        // The page must exist before the book opens: it starts the open sync
+        // and the statistics context from the model's signals.
+        const readerWindow = window.requireReaderWindow()
+        if (!readerWindow || !ReaderViewModel.openBook(folder))
             return
         readerWindow.show()
         readerWindow.raise()
         readerWindow.requestActivate()
+    }
+
+    // The reader and video windows, created now if the warm-up has not done
+    // so yet.
+    function requireReaderWindow(): ReaderWindow {
+        WebProfileSetup.prepare()
+        readerLoader.active = true
+        return readerLoader.item as ReaderWindow
+    }
+
+    function requireVideoWindow(): VideoWindow {
+        WebProfileSetup.prepare()
+        videoLoader.active = true
+        return videoLoader.item as VideoWindow
+    }
+
+    // A detail page that holds a web view needs the profile before it loads.
+    function webDetail(component: Component): Component {
+        WebProfileSetup.prepare()
+        return component
+    }
+
+    // Set when the first frame schedules the warm-up; a shell created with it
+    // set never warms up on its own.
+    property bool webWarmUpStarted: false
+
+    function warmUpProfile() {
+        WebProfileSetup.prepare()
+        Qt.callLater(window.warmUpReader)
+    }
+
+    function warmUpReader() {
+        window.requireReaderWindow()
+        Qt.callLater(window.warmUpVideo)
+    }
+
+    function warmUpVideo() {
+        window.requireVideoWindow()
+    }
+
+    // The first frame shows the shelf without the covers still decoding off
+    // the GUI thread. A warm-up step holds the event loop, so the first one
+    // waits until they have been drawn.
+    Timer {
+        id: warmUpDelay
+
+        interval: 250
+        onTriggered: window.warmUpProfile()
+    }
+
+    Connections {
+        target: window
+        enabled: !window.webWarmUpStarted
+
+        function onFrameSwapped() {
+            window.webWarmUpStarted = true
+            warmUpDelay.start()
+        }
     }
 
 
@@ -127,7 +202,7 @@ ApplicationWindow {
                 anchors.fill: parent
                 anchors.topMargin: window.pageOwnsToolbar ? 0 : window.toolbarHeight
                 sourceComponent: window.sectionIndex === 0 ? bookshelfDetail
-                    : window.sectionIndex === 1 ? dictionaryDetail
+                    : window.sectionIndex === 1 ? window.webDetail(dictionaryDetail)
                     : window.sectionIndex === 2 ? videoDetail
                     : null
             }
@@ -145,7 +220,9 @@ ApplicationWindow {
             Connections {
                 target: settingsLoader.item
 
-                function onVideoSettingsChanged() { videoWindow.reloadVideoSettings() }
+                function onVideoSettingsChanged() {
+                    (videoLoader.item as VideoWindow)?.reloadVideoSettings()
+                }
             }
 
             ToolbarButton {
@@ -159,19 +236,33 @@ ApplicationWindow {
         }
     }
 
-    ReaderWindow {
-        id: readerWindow
+    Loader {
+        id: readerLoader
 
-        onVisibleChanged: {
-            if (!readerWindow.visible)
-                ++window.readerCloses
+        active: false
+
+        sourceComponent: Component {
+            ReaderWindow {
+                id: readerWindow
+
+                onVisibleChanged: {
+                    if (!readerWindow.visible)
+                        ++window.readerCloses
+                }
+            }
         }
     }
 
-    VideoWindow {
-        id: videoWindow
+    Loader {
+        id: videoLoader
 
-        ownerScreen: window.screen
+        active: false
+
+        sourceComponent: Component {
+            VideoWindow {
+                ownerScreen: window.screen
+            }
+        }
     }
 
     Component {
@@ -257,9 +348,9 @@ ApplicationWindow {
 
         VideoLibraryPage {
             toolbarInset: window.sidebarVisible ? 0 : 44
-            playerWindow: videoWindow
+            playerWindow: videoLoader.item
             onVideoOpened: function (url, subtitleUrl, fromBeginning) {
-                videoWindow.openVideo(url, subtitleUrl, fromBeginning)
+                window.requireVideoWindow()?.openVideo(url, subtitleUrl, fromBeginning)
             }
         }
     }

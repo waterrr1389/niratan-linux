@@ -10,15 +10,14 @@
 #include <QQmlContext>
 #include <QQuickStyle>
 #include <QStyleHints>
-#include <QWebEngineProfile>
 #include <QtWebEngineQuick/QtWebEngineQuick>
 
 #include "viewmodels/anki/anki_queue_backend.h"
 #include "viewmodels/reader/reader_view_model.h"
 #include "viewmodels/sync/sync_settings_view_model.h"
 #include "views/dictionary/audio_scheme_handler.h"
-#include "views/dictionary/dictionary_media_scheme_handler.h"
 #include "views/reader/reader_scheme_handler.h"
+#include "views/shell/web_profile_setup.h"
 
 namespace {
 
@@ -91,20 +90,20 @@ int main(int argc, char* argv[]) {
 
     const bool theme_preview = qEnvironmentVariableIsSet("NIRATAN_THEME_PREVIEW");
 
-    QWebEngineProfile* profile = QWebEngineProfile::defaultProfile();
-    profile->installUrlSchemeHandler(QByteArrayLiteral("audio"),
-                                     new niratan::ui::AudioSchemeHandler(profile));
-    profile->installUrlSchemeHandler(QByteArrayLiteral("dict"),
-                                     new niratan::ui::DictionaryMediaSchemeHandler(profile));
-    auto* reader_model = niratan::viewmodels::ReaderViewModel::instance();
+    // The reader model exists from start to exit; the reader scheme handler
+    // reads the open book through it.
+    niratan::viewmodels::ReaderViewModel::instance();
     niratan::viewmodels::SyncSettingsViewModel::instance(&QDesktopServices::openUrl);
     // AnkiQueue.shared: the offline Anki queue lives from start to exit, so
     // queued notes go out with no popup open, and outlives the engine's views.
     const auto anki_queue = niratan::viewmodels::AnkiQueueBackend::shared();
     anki_queue->start();
-    auto* reader_handler = new niratan::ui::ReaderSchemeHandler(profile);
-    reader_handler->set_view_model(reader_model);
-    profile->installUrlSchemeHandler(QByteArrayLiteral("reader"), reader_handler);
+    // MainWindow sets up the web profile after its first frame, so the
+    // bookshelf shows before Chromium starts. The preview sheets hold web
+    // views from their first frame and need it now.
+    if (theme_preview) {
+        niratan::ui::WebProfileSetup::instance()->prepare();
+    }
 
     QQmlApplicationEngine engine;
     QObject::connect(

@@ -202,6 +202,18 @@ QQuickWindow* load_main_window(QQmlApplicationEngine& engine) {
     return qobject_cast<QQuickWindow*>(engine.rootObjects().constFirst());
 }
 
+// The Video window, which the shell creates after its first frame.
+QQuickWindow* warmed_video_window(QQuickWindow* main) {
+    QQuickWindow* video = nullptr;
+    const bool created = QTest::qWaitFor(
+        [&] {
+            video = main->findChild<QQuickWindow*>(QStringLiteral("videoWindow"));
+            return video != nullptr;
+        },
+        QDeadlineTimer(20000));
+    return created ? video : nullptr;
+}
+
 }  // namespace
 
 class VideoWindowTest : public QObject {
@@ -242,8 +254,7 @@ void VideoWindowTest::main_window_video_section_has_no_player() {
 
     QVERIFY2(item_named(window->contentItem(), QStringLiteral("videoPlayerPage")) == nullptr,
              "the main window still hosts the player");
-    QVERIFY2(window->findChild<QQuickWindow*>(QStringLiteral("videoWindow")) != nullptr,
-             "the Video window is not declared");
+    QVERIFY2(warmed_video_window(window) != nullptr, "the Video window is not declared");
 
     const QString warnings = warnings_after(QStringLiteral("MainWindow"));
     QVERIFY2(warnings.isEmpty(), qPrintable(warnings));
@@ -260,7 +271,7 @@ void VideoWindowTest::video_window_geometry_follows_swift() {
     auto* window = load_main_window(engine);
     QVERIFY(window != nullptr);
     QVERIFY(QTest::qWaitForWindowExposed(window));
-    auto* video = window->findChild<QQuickWindow*>(QStringLiteral("videoWindow"));
+    auto* video = warmed_video_window(window);
     QVERIFY2(video != nullptr, "the Video window is not declared");
 
     QCOMPARE(video->title(), QStringLiteral("Video"));
@@ -272,12 +283,15 @@ void VideoWindowTest::video_window_geometry_follows_swift() {
     const QRect available = QGuiApplication::primaryScreen()->availableGeometry();
     const double scale =
         std::min({1.0, double(available.width()) / 1132.0, double(available.height()) / 637.0});
-    QVERIFY2(std::abs(video->width() - 1132.0 * scale) <= 1.0,
-             qPrintable(
-                 QStringLiteral("width %1, expected %2").arg(video->width()).arg(1132.0 * scale)));
-    QVERIFY2(std::abs(video->height() - 637.0 * scale) <= 1.0,
-             qPrintable(
-                 QStringLiteral("height %1, expected %2").arg(video->height()).arg(637.0 * scale)));
+    // The window applies its default frame one event-loop pass after creation.
+    QTRY_VERIFY2(
+        std::abs(video->width() - 1132.0 * scale) <= 1.0,
+        qPrintable(
+            QStringLiteral("width %1, expected %2").arg(video->width()).arg(1132.0 * scale)));
+    QTRY_VERIFY2(
+        std::abs(video->height() - 637.0 * scale) <= 1.0,
+        qPrintable(
+            QStringLiteral("height %1, expected %2").arg(video->height()).arg(637.0 * scale)));
 
     QVERIFY(QMetaObject::invokeMethod(video, "show"));
     QVERIFY(QTest::qWaitForWindowExposed(video));
@@ -335,7 +349,7 @@ void VideoWindowTest::opening_from_beginning_passes_the_flag() {
              QStringLiteral("Play from Beginning"));
     QVERIFY(QMetaObject::invokeMethod(play_from_beginning, "triggered"));
 
-    auto* video = window->findChild<QQuickWindow*>(QStringLiteral("videoWindow"));
+    auto* video = warmed_video_window(window);
     QVERIFY(video != nullptr);
     QTRY_VERIFY(video->isVisible());
     QQuickItem* player = nullptr;
@@ -359,7 +373,7 @@ void VideoWindowTest::video_window_is_its_own_full_screen() {
     window->setProperty("sectionIndex", 2);
     QQuickItem* card = nullptr;
     QTRY_VERIFY((card = card_with_id(window->contentItem(), fixture.alpha)) != nullptr);
-    auto* video = window->findChild<QQuickWindow*>(QStringLiteral("videoWindow"));
+    auto* video = warmed_video_window(window);
     QVERIFY(video != nullptr);
     click(card);
     QTRY_VERIFY(video->isVisible());
@@ -392,7 +406,7 @@ void VideoWindowTest::opening_reuses_one_window_and_passes_the_request() {
     QQuickItem* card = nullptr;
     QTRY_VERIFY((card = card_with_id(window->contentItem(), fixture.alpha)) != nullptr);
 
-    auto* video = window->findChild<QQuickWindow*>(QStringLiteral("videoWindow"));
+    auto* video = warmed_video_window(window);
     QVERIFY(video != nullptr);
     click(card);
     QTRY_VERIFY(video->isVisible());
@@ -435,7 +449,7 @@ void VideoWindowTest::closing_unloads_and_refreshes_the_library() {
     QQuickItem* card = nullptr;
     QTRY_VERIFY((card = card_with_id(window->contentItem(), fixture.alpha)) != nullptr);
     const QString alpha_id = card->property("rowID").toString();
-    auto* video = window->findChild<QQuickWindow*>(QStringLiteral("videoWindow"));
+    auto* video = warmed_video_window(window);
     QVERIFY(video != nullptr);
     click(card);
     QTRY_VERIFY(video->isVisible());
@@ -478,7 +492,7 @@ void VideoWindowTest::closing_resets_the_player_and_reopening_shows_only_the_new
 
     QQuickItem* alpha = nullptr;
     QTRY_VERIFY((alpha = card_with_id(window->contentItem(), fixture.alpha)) != nullptr);
-    auto* video = window->findChild<QQuickWindow*>(QStringLiteral("videoWindow"));
+    auto* video = warmed_video_window(window);
     QVERIFY(video != nullptr);
     click(alpha);
     QTRY_VERIFY(video->isVisible());
@@ -719,7 +733,7 @@ void VideoWindowTest::opening_a_video_suspends_library_thumbnails_and_closing_re
 
     QQuickItem* card = nullptr;
     QTRY_VERIFY((card = card_with_id(window->contentItem(), fixture.alpha)) != nullptr);
-    auto* video = window->findChild<QQuickWindow*>(QStringLiteral("videoWindow"));
+    auto* video = warmed_video_window(window);
     QVERIFY(video != nullptr);
     click(card);
     QTRY_VERIFY(video->isVisible());

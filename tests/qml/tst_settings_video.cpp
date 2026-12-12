@@ -539,8 +539,11 @@ void SettingsVideoTest::video_edits_reach_an_open_player() {
     QQuickWindow* window = nullptr;
     std::unique_ptr<QObject> object = create_main_window(engine, 800, window);
     QVERIFY2(object != nullptr, "MainWindow was not created");
-    auto* video_window = window->findChild<QQuickWindow*>(QStringLiteral("videoWindow"));
-    QVERIFY(video_window != nullptr);
+    // The shell creates the Video window after its first frame.
+    QQuickWindow* video_window = nullptr;
+    QTRY_VERIFY_WITH_TIMEOUT(
+        (video_window = window->findChild<QQuickWindow*>(QStringLiteral("videoWindow"))) != nullptr,
+        20000);
     QVERIFY(QMetaObject::invokeMethod(
         video_window, "openVideo", Q_ARG(QVariant, QVariant(QUrl::fromLocalFile(video))),
         Q_ARG(QVariant, QVariant(QUrl())), Q_ARG(QVariant, QVariant(false))));

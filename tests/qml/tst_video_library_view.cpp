@@ -1745,8 +1745,11 @@ void VideoLibraryViewTest::main_window_pushes_the_player_with_the_video() {
     window->setProperty("sectionIndex", 2);
     QQuickItem* card = nullptr;
     QTRY_VERIFY((card = card_with_id(window->contentItem(), fixture.alpha)) != nullptr);
-    auto* video = window->findChild<QQuickWindow*>(QStringLiteral("videoWindow"));
-    QVERIFY2(video != nullptr, "the Video window is not declared");
+    // The shell creates the Video window after its first frame.
+    QQuickWindow* video = nullptr;
+    QTRY_VERIFY2_WITH_TIMEOUT(
+        (video = window->findChild<QQuickWindow*>(QStringLiteral("videoWindow"))) != nullptr,
+        "the Video window is not declared", 20000);
     click(card);
     QTRY_VERIFY(video->isVisible());
 

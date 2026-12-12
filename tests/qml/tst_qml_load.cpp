@@ -1059,8 +1059,11 @@ void QmlLoadTest::video_window_is_declared_once() {
     auto* window = qobject_cast<QQuickWindow*>(root);
     QVERIFY(window != nullptr);
 
-    auto* video = window->findChild<QQuickWindow*>(QStringLiteral("videoWindow"));
-    QVERIFY2(video != nullptr, "the Video window is not declared in MainWindow");
+    // The shell creates the window after its first frame.
+    QQuickWindow* video = nullptr;
+    QTRY_VERIFY2_WITH_TIMEOUT(
+        (video = window->findChild<QQuickWindow*>(QStringLiteral("videoWindow"))) != nullptr,
+        "the Video window is not declared in MainWindow", 20000);
     QCOMPARE(window->findChildren<QQuickWindow*>(QStringLiteral("videoWindow")).size(), 1);
     QCOMPARE(video->title(), QStringLiteral("Video"));
     QVERIFY2(!video->isVisible(), "the Video window shows before anything opens");

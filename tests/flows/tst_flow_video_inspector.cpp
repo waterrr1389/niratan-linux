@@ -82,8 +82,11 @@ void FlowVideoInspectorTest::change_subtitles_for_open_video() {
     auto* main_window = qobject_cast<QQuickWindow*>(engine.rootObjects().constFirst());
     QVERIFY(main_window != nullptr);
     QVERIFY(QTest::qWaitForWindowExposed(main_window));
-    auto* window = main_window->findChild<QQuickWindow*>(QStringLiteral("videoWindow"));
-    QVERIFY(window != nullptr);
+    // The shell creates the Video window after its first frame.
+    QQuickWindow* window = nullptr;
+    QTRY_VERIFY_WITH_TIMEOUT(
+        (window = main_window->findChild<QQuickWindow*>(QStringLiteral("videoWindow"))) != nullptr,
+        20000);
     QVERIFY(QMetaObject::invokeMethod(window, "openVideo", Q_ARG(QVariant, QVariant(video)),
                                       Q_ARG(QVariant, QVariant(QUrl())),
                                       Q_ARG(QVariant, QVariant(false))));

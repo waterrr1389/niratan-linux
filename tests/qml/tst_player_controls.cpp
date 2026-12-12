@@ -943,8 +943,14 @@ QQuickItem* open_video_in_window(QQmlApplicationEngine& engine, const QString& v
     if (!QTest::qWaitForWindowExposed(window)) {
         return nullptr;
     }
-    *video_window = window->findChild<QQuickWindow*>(QStringLiteral("videoWindow"));
-    if (*video_window == nullptr) {
+    // The shell creates the Video window after its first frame.
+    const bool created = QTest::qWaitFor(
+        [&] {
+            *video_window = window->findChild<QQuickWindow*>(QStringLiteral("videoWindow"));
+            return *video_window != nullptr;
+        },
+        QDeadlineTimer(20000));
+    if (!created) {
         return nullptr;
     }
     // VideoWindowPresenter.open: the window hands the request to PlayerPage.

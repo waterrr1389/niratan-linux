@@ -10,7 +10,8 @@
 // `lifecycleContent`, the no-video ContentUnavailableView and
 // `toggleFullScreen`.
 //
-// One window is declared in MainWindow and kept hidden, as ReaderWindow does.
+// MainWindow creates one window, after its first frame or at the first open,
+// whichever comes first, and keeps it, as it does ReaderWindow.
 // Opening shows or raises it and hands the absolute path, bound subtitle and
 // from-beginning flag to PlayerPage; while it is open another open replaces the
 // media in the same window. Closing hides it, unloads and resets the player and

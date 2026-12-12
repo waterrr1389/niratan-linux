@@ -15,6 +15,7 @@ import Niratan
 ApplicationWindow {
     id: readerWindow
 
+    objectName: "readerWindow"
     width: 1100
     height: 760
     minimumWidth: 720
