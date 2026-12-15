@@ -232,8 +232,9 @@ void VideoMiningCapture::finish() {
     capture.screenshot_path = screenshot_path_;
     capture.audio_clip_path = audio_path_;
     auto callback = std::move(callback_);
-    callback(player::build_video_mining_context(request_.title.toStdString(), request_.selection,
-                                                capture));
+    callback(player::build_video_mining_context(request_.title.toStdString(),
+                                                request_.file_name.toStdString(),
+                                                request_.selection, capture));
 }
 
 std::unique_ptr<VideoMiningCapture> make_video_capture(

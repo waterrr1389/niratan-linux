@@ -1253,7 +1253,9 @@ void MiningViewModelTest::video_context_fields_use_the_title() {
     const auto fields =
         f.anki.params("addNote").value("note").toObject().value("fields").toObject();
     QCOMPARE(fields.value("Sentence").toString(), QString::fromUtf8("現在。"));
-    QCOMPARE(fields.value("Title").toString(), QStringLiteral("Episode 1"));
+    // {document-title} comes from the file name like mpvacious; {video-file-name}
+    // keeps the title.
+    QCOMPARE(fields.value("Title").toString(), QStringLiteral("Show EP01 (00m03s000ms)"));
     QCOMPARE(fields.value("File").toString(), QStringLiteral("Episode 1"));
     QCOMPARE(fields.value("Sub").toString(), QString::fromUtf8("現在。"));
     QCOMPARE(fields.value("Start").toString(), QStringLiteral("0:00:03.000"));

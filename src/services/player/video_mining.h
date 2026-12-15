@@ -46,8 +46,12 @@
 // resolve; the mining-context selection sheet is out of scope (Decision D4).
 //
 // build_video_mining_context copies the selection into sentence and the
-// video's cue fields, sets documentTitle and the video file name to the video
-// title, and passes each captured file name and path through unchanged. A
+// video's cue fields, sets the video file name ({video-file-name}) to the
+// video title as Swift does, sets documentTitle to mpvacious_source of mpv's
+// file name (with its extension) and the cue start (owner decision: video
+// cards name their source like the owner's mpvacious cards; see
+// mpvacious_source.h), and passes each captured file name and path through
+// unchanged. A
 // requested capture with neither a file name nor a path carries Swift's
 // "Unable to capture the video screenshot." or "Unable to capture the
 // subtitle audio clip."; an unrequested capture stays silently empty. An
@@ -63,6 +67,8 @@
 //     reach it.
 //   - The mining-context selection branch (MiningContextSelection,
 //     addNext/addPrevious) is not ported (Decision D4).
+//   - documentTitle is the mpvacious MiscInfo text, not Swift's video title
+//     (owner decision); book cards are unaffected.
 
 #pragma once
 
@@ -153,6 +159,7 @@ struct VideoMediaCapture {
 };
 
 anki::MiningContext build_video_mining_context(std::string_view video_title,
+                                               std::string_view video_file_name,
                                                const MiningSelection& selection,
                                                const VideoMediaCapture& capture);
 

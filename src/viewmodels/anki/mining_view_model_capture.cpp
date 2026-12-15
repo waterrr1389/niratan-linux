@@ -47,6 +47,7 @@ void MiningViewModel::State::start_video_capture(
     VideoMiningCaptureRequest request;
     request.video_path = context.path;
     request.title = context.title;
+    request.file_name = context.path.section(QLatin1Char('/'), -1);
     request.audio_stream_index = context.audio_stream_index;
     request.selection = context.selection;
     request.subtitle_delay = context.subtitle_delay;

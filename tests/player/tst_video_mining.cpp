@@ -90,6 +90,7 @@ class VideoMiningTest : public QObject {
     void miningSelection_duplicateAndAbsentIds();
     void videoMiningContext_carriesSelectionAndCapture();
     void videoMiningContext_reportsRequestedCaptureFailures();
+    void videoMiningContext_namesTheSourceLikeMpvacious();
     void directMediaStore_claimWaitAndFinish();
     void directMediaStore_replacesOnlyAnAbsentDestination();
     void directMediaStore_movesATemporaryFileFromAnotherFilesystem();
@@ -310,11 +311,11 @@ void VideoMiningTest::miningSelection_duplicateAndAbsentIds() {
 
 void VideoMiningTest::videoMiningContext_carriesSelectionAndCapture() {
     const auto selection = resolve_mining_selection(neighbour_cues()[1], neighbour_cues());
-    const auto context =
-        build_video_mining_context("Episode Display Title", selection, VideoMediaCapture{});
+    const auto context = build_video_mining_context(
+        "Episode Display Title", "Episode Display Title - 07.mkv", selection, VideoMediaCapture{});
     QCOMPARE(QString::fromStdString(context.sentence), QStringLiteral("現在。"));
     QCOMPARE(context.document_title,
-             std::optional<std::string>(std::string("Episode Display Title")));
+             std::optional<std::string>(std::string("Episode_Display_Title EP07 (00m03s000ms)")));
     QVERIFY(context.cover_url.empty());
     QVERIFY(context.cover_path.empty());
     QVERIFY(context.video);
@@ -339,7 +340,7 @@ void VideoMiningTest::videoMiningContext_carriesSelectionAndCapture() {
     capture.audio_clip_filename = std::string("hoshi_video_audio_direct.m4a");
     capture.screenshot_path = std::string("/tmp/frame.png");
     capture.audio_clip_path = std::string("/tmp/clip.m4a");
-    const auto captured = build_video_mining_context("Title", selection, capture);
+    const auto captured = build_video_mining_context("Title", "Title.mkv", selection, capture);
     QVERIFY(captured.video);
     QCOMPARE(captured.video->screenshot_filename,
              std::optional<std::string>(std::string("hoshi_video_frame_direct.png")));
@@ -358,14 +359,15 @@ void VideoMiningTest::videoMiningContext_reportsRequestedCaptureFailures() {
     VideoMediaCapture both;
     both.screenshot_requested = true;
     both.audio_clip_requested = true;
-    const auto failed = build_video_mining_context("Title", selection, both);
+    const auto failed = build_video_mining_context("Title", "Title.mkv", selection, both);
     QVERIFY(failed.video);
     QCOMPARE(failed.video->screenshot_error_message,
              std::optional<std::string>(std::string("Unable to capture the video screenshot.")));
     QCOMPARE(failed.video->audio_clip_error_message,
              std::optional<std::string>(std::string("Unable to capture the subtitle audio clip.")));
 
-    const auto unrequested = build_video_mining_context("Title", selection, VideoMediaCapture{});
+    const auto unrequested =
+        build_video_mining_context("Title", "Title.mkv", selection, VideoMediaCapture{});
     QVERIFY(unrequested.video);
     QVERIFY(!unrequested.video->screenshot_error_message);
     QVERIFY(!unrequested.video->audio_clip_error_message);
@@ -377,18 +379,49 @@ void VideoMiningTest::videoMiningContext_reportsRequestedCaptureFailures() {
     path_only.audio_clip_requested = true;
     path_only.screenshot_path = std::string("/tmp/frame.png");
     path_only.audio_clip_path = std::string("/tmp/clip.m4a");
-    const auto captured = build_video_mining_context("Title", selection, path_only);
+    const auto captured = build_video_mining_context("Title", "Title.mkv", selection, path_only);
     QVERIFY(captured.video);
     QVERIFY(!captured.video->screenshot_error_message);
     QVERIFY(!captured.video->audio_clip_error_message);
 
     VideoMediaCapture audio_only;
     audio_only.audio_clip_requested = true;
-    const auto invalid_range = build_video_mining_context("Title", selection, audio_only);
+    const auto invalid_range =
+        build_video_mining_context("Title", "Title.mkv", selection, audio_only);
     QVERIFY(invalid_range.video);
     QVERIFY(!invalid_range.video->screenshot_error_message);
     QCOMPARE(invalid_range.video->audio_clip_error_message,
              std::optional<std::string>(std::string("Unable to capture the subtitle audio clip.")));
+}
+
+// Owner decision: {document-title} is the mpvacious MiscInfo text of mpv's
+// file name and the cue start; {video-file-name} keeps the raw title.
+void VideoMiningTest::videoMiningContext_namesTheSourceLikeMpvacious() {
+    MiningSelection selection;
+    selection.sentence = QStringLiteral("文。");
+    selection.cue_text = QStringLiteral("文。");
+    selection.cue_start = 395.478;
+    selection.cue_end = 397.0;
+    const std::string raw_title =
+        "[Gekijouban Soushuuhen Girls Band Cry][01][JPN][BDRIP][1080P][H264_FLAC_DTS-HDMA]";
+    const auto context =
+        build_video_mining_context(raw_title, raw_title + ".mkv", selection, VideoMediaCapture{});
+    QCOMPARE(context.document_title,
+             std::optional<std::string>(
+                 std::string("Gekijouban_Soushuuhen_Girls_Band_Cry EP01 (06m35s478ms)")));
+    QVERIFY(context.video);
+    QCOMPARE(QString::fromStdString(context.video->file_name), QString::fromStdString(raw_title));
+
+    selection.cue_start = 3725.5;
+    const auto sono = build_video_mining_context("Sono Bisque Doll wa Koi wo Suru - 01 (1080p)",
+                                                 "Sono Bisque Doll wa Koi wo Suru - 01 (1080p).mkv",
+                                                 selection, VideoMediaCapture{});
+    QCOMPARE(sono.document_title,
+             std::optional<std::string>(
+                 std::string("Sono_Bisque_Doll_wa_Koi_wo_Suru EP01 (1h02m05s500ms)")));
+    QVERIFY(sono.video);
+    QCOMPARE(QString::fromStdString(sono.video->file_name),
+             QStringLiteral("Sono Bisque Doll wa Koi wo Suru - 01 (1080p)"));
 }
 
 void VideoMiningTest::directMediaStore_claimWaitAndFinish() {

@@ -188,6 +188,7 @@ qt_add_library(niratan_core ${niratan_library_type}
     src/services/player/subtitle_ass.cpp
     src/services/player/transcript_extractor.cpp
     src/services/player/transcript_extractor.h
+    src/services/player/mpvacious_source.cpp
     src/services/player/video_mining.cpp
     src/services/player/video_mining_store.cpp
     src/services/player/video_settings.cpp

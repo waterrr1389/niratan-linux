@@ -61,6 +61,9 @@ namespace niratan::viewmodels {
 struct VideoMiningCaptureRequest {
     QString video_path;
     QString title;
+    // mpv's filename property: the file name with its extension, which the
+    // card's {document-title} is built from.
+    QString file_name;
     int audio_stream_index = -1;
     player::MiningSelection selection;
     double subtitle_delay = 0;

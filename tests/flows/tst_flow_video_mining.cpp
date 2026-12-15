@@ -714,7 +714,8 @@ void FlowVideoMiningTest::open_lookup_and_add_the_card() {
     // replacingOccurrences does; {video-subtitle} keeps the plain cue text.
     QCOMPARE(fields.value("Sentence").toString(), QStringLiteral("<b>現在</b>。"));
     QCOMPARE(fields.value("File").toString(), QStringLiteral("Show 01"));
-    QCOMPARE(fields.value("Title").toString(), QStringLiteral("Show 01"));
+    // A video card names its source like mpvacious (mpvacious_source.h).
+    QCOMPARE(fields.value("Title").toString(), QStringLiteral("Show EP01 (00m03s000ms)"));
     QCOMPARE(fields.value("Sub").toString(), QString::fromUtf8(kCueCurrent));
     QCOMPARE(fields.value("Start").toString(), QStringLiteral("0:00:03.000"));
     QCOMPARE(fields.value("End").toString(), QStringLiteral("0:00:04.000"));

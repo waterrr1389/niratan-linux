@@ -696,6 +696,14 @@ target_link_libraries(tst_transcript_extractor PRIVATE niratan_core Qt6::Test)
 target_compile_options(tst_transcript_extractor PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME transcript_extractor COMMAND tst_transcript_extractor)
 
+qt_add_executable(tst_mpvacious_source
+    player/tst_mpvacious_source.cpp
+)
+target_include_directories(tst_mpvacious_source PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_mpvacious_source PRIVATE niratan_core Qt6::Test)
+target_compile_options(tst_mpvacious_source PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME mpvacious_source COMMAND tst_mpvacious_source)
+
 qt_add_executable(tst_video_mining
     player/tst_video_mining.cpp
 )

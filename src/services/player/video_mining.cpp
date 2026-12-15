@@ -2,6 +2,8 @@
 
 #include "video_mining.h"
 
+#include "services/player/mpvacious_source.h"
+
 #include <QByteArray>
 #include <QCryptographicHash>
 #include <QCoreApplication>
@@ -146,11 +148,13 @@ MiningSelection resolve_mining_selection(const SubtitleCue& cue, const QList<Sub
 }
 
 anki::MiningContext build_video_mining_context(std::string_view video_title,
+                                               std::string_view video_file_name,
                                                const MiningSelection& selection,
                                                const VideoMediaCapture& capture) {
     anki::MiningContext context;
     context.sentence = selection.sentence.toStdString();
-    context.document_title = std::string(video_title);
+    // Owner decision: the mpvacious MiscInfo text instead of Swift's title.
+    context.document_title = mpvacious_source(video_file_name, selection.cue_start);
     anki::VideoMiningContext video;
     video.file_name = std::string(video_title);
     video.cue_text = selection.cue_text.toStdString();
