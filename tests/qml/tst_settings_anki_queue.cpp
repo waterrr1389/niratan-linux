@@ -395,6 +395,11 @@ void SettingsAnkiQueueTest::send_now_disables_while_sending_then_shows_the_empty
 
     auto* send = visual_item(page, QStringLiteral("ankiQueueSendNow"));
     QVERIFY(shown(send));
+    auto* row = item_with_text(page, QStringLiteral("ankiQueuedRow"), QStringLiteral("first"));
+    QVERIFY(row);
+    // The page lays out its sections after it shows; click where Send Now ends up.
+    QTRY_VERIFY(row->height() > 0 &&
+                send->mapToScene({}).y() >= row->mapToScene({}).y() + row->height());
     QVERIFY(texts(send).contains(QStringLiteral("Send Now")));
     QVERIFY(send->isEnabled());
     QVERIFY(!shown(visual_item(page, QStringLiteral("ankiQueueSendBusy"))));
@@ -407,8 +412,6 @@ void SettingsAnkiQueueTest::send_now_disables_while_sending_then_shows_the_empty
     QTRY_COMPARE(anki_->actions(), (QStringList{"version", "multi"}));
     QTRY_VERIFY(!send->isEnabled());
     QVERIFY(shown(visual_item(page, QStringLiteral("ankiQueueSendBusy"))));
-    auto* row = item_with_text(page, QStringLiteral("ankiQueuedRow"), QStringLiteral("first"));
-    QVERIFY(row);
     auto* remove = visual_item(row, QStringLiteral("ankiQueuedRemove"));
     QVERIFY(remove);
     QVERIFY(!remove->isEnabled());
