@@ -225,6 +225,10 @@ Unicode rules, do the same rather than assuming ASCII.
   in the `.cpp` what only the implementation needs.
 - Renders: `scripts/screenshot.py` captures the running app offscreen into
   `/tmp`.
+- The Qt 6.12 documentation is installed as HTML under `/usr/share/doc/qt6`
+  (`qt6-doc`), one folder per module (`qtquick/`, `qtgui/`, `qtcore/`,
+  `qttest/`, ...). When a Qt API, QML type or behaviour matters, read it
+  there instead of relying on memory.
 
 ## Verification
 
