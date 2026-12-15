@@ -27,6 +27,9 @@ const QString kPositions = QStringLiteral("positions");
 const QString kStates = QStringLiteral("playbackStates");
 const QString kSelections = QStringLiteral("subtitleSelections");
 const QString kSubtitlePaths = QStringLiteral("externalSubtitlePaths");
+// Linux-only; Swift's Snapshot decoder ignores it.
+const QString kSecondarySelections = QStringLiteral("secondarySubtitleSelections");
+const QString kSecondaryPaths = QStringLiteral("secondarySubtitlePaths");
 
 QDateTime date_from_reference(double seconds) {
     return QDateTime::fromMSecsSinceEpoch(qint64((seconds + kReferenceOffset) * 1000),
@@ -138,6 +141,47 @@ void remove_member_entry(QJsonObject& document, const QString& member, const QSt
     }
     entries.remove(key);
     document.insert(member, entries);
+}
+
+// VideoSubtitleSelection's Codable form, shared by the primary and the
+// secondary selection members.
+std::optional<SubtitleSelection> decode_selection(const QJsonObject& entry) {
+    if (entry.value("off").isObject() || entry.value("externalDisabled").isObject()) {
+        return SubtitleSelection{};
+    }
+    const auto path = entry.value("external").toObject().value("path").toString();
+    if (!path.isEmpty()) {
+        return path;
+    }
+    const auto track = entry.value("embedded").toObject().value("_0").toObject();
+    const int id = track.value("trackID").toInt();
+    if (id > 0 && track.value("title").isString()) {
+        const int index = track.value("ffIndex").toInt(-1);
+        return SubtitleTrackIdentity{
+            id, index >= 0 ? std::optional(index) : std::nullopt, track.value("title").toString(),
+            track.value("language").toString(), track.value("codec").toString()};
+    }
+    return std::nullopt;
+}
+
+QJsonObject encode_selection(const SubtitleSelection& selection) {
+    if (const auto* track = std::get_if<SubtitleTrackIdentity>(&selection)) {
+        QJsonObject fields{{"trackID", track->id}, {"title", track->title}};
+        if (track->stream_index) {
+            fields.insert("ffIndex", *track->stream_index);
+        }
+        if (!track->language.isNull()) {
+            fields.insert("language", track->language);
+        }
+        if (!track->codec.isNull()) {
+            fields.insert("codec", track->codec);
+        }
+        return {{"embedded", QJsonObject{{"_0", fields}}}};
+    }
+    if (const auto* path = std::get_if<QString>(&selection)) {
+        return {{"external", QJsonObject{{"path", *path}}}};
+    }
+    return {{"off", QJsonObject{}}};
 }
 
 }  // namespace
@@ -291,24 +335,7 @@ std::optional<SubtitleSelection> PlaybackHistory::subtitle_selection(const QStri
     if (key.isEmpty()) {
         return std::nullopt;
     }
-    const auto entry = read().value(kSelections).toObject().value(key).toObject();
-    if (entry.value("off").isObject() || entry.value("externalDisabled").isObject()) {
-        return SubtitleSelection{};
-    }
-    const auto path = entry.value("external").toObject().value("path").toString();
-    if (!path.isEmpty()) {
-        return path;
-    }
-    const auto track = entry.value("embedded").toObject().value("_0").toObject();
-    const int id = track.value("trackID").toInt();
-    if (id > 0 && track.value("title").isString()) {
-        const int index = track.value("ffIndex").toInt(-1);
-        return SubtitleTrackIdentity{id, index >= 0 ? std::optional(index) : std::nullopt,
-                                     track.value("title").toString(),
-                                     track.value("language").toString(),
-                                     track.value("codec").toString()};
-    }
-    return std::nullopt;
+    return decode_selection(read().value(kSelections).toObject().value(key).toObject());
 }
 
 bool PlaybackHistory::save_subtitle_selection(const QString& key, const SubtitleSelection& selection) {
@@ -317,30 +344,45 @@ bool PlaybackHistory::save_subtitle_selection(const QString& key, const Subtitle
     }
     const auto before = read();
     auto document = before;
-    QJsonObject entry;
-    if (const auto* track = std::get_if<SubtitleTrackIdentity>(&selection)) {
-        QJsonObject fields{{"trackID", track->id}, {"title", track->title}};
-        if (track->stream_index) {
-            fields.insert("ffIndex", *track->stream_index);
-        }
-        if (!track->language.isNull()) {
-            fields.insert("language", track->language);
-        }
-        if (!track->codec.isNull()) {
-            fields.insert("codec", track->codec);
-        }
-        entry.insert("embedded", QJsonObject{{"_0", fields}});
-    } else if (const auto* path = std::get_if<QString>(&selection)) {
-        entry.insert("external", QJsonObject{{"path", *path}});
+    if (const auto* path = std::get_if<QString>(&selection)) {
         auto paths = document.value(kSubtitlePaths).toObject();
         paths.insert(key, *path);
         document.insert(kSubtitlePaths, paths);
-    } else {
-        entry.insert("off", QJsonObject{});
     }
     auto selections = document.value(kSelections).toObject();
-    selections.insert(key, entry);
+    selections.insert(key, encode_selection(selection));
     document.insert(kSelections, selections);
+    return document != before && write(document);
+}
+
+std::optional<SubtitleSelection>
+PlaybackHistory::secondary_subtitle_selection(const QString& key) const {
+    if (key.isEmpty()) {
+        return std::nullopt;
+    }
+    const auto document = read();
+    const auto selections = document.value(kSecondarySelections).toObject();
+    if (const auto entry = selections.constFind(key); entry != selections.constEnd()) {
+        return decode_selection(entry.value().toObject());
+    }
+    const auto path = document.value(kSecondaryPaths).toObject().value(key);
+    if (path.isString() && !path.toString().isEmpty()) {
+        return path.toString();
+    }
+    return std::nullopt;
+}
+
+bool PlaybackHistory::save_secondary_subtitle_selection(const QString& key,
+                                                        const SubtitleSelection& selection) {
+    if (key.isEmpty()) {
+        return false;
+    }
+    const auto before = read();
+    auto document = before;
+    auto selections = document.value(kSecondarySelections).toObject();
+    selections.insert(key, encode_selection(selection));
+    document.insert(kSecondarySelections, selections);
+    remove_member_entry(document, kSecondaryPaths, key);
     return document != before && write(document);
 }
 

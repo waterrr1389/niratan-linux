@@ -19,7 +19,9 @@
 // VideoControlsView.swift `screenshotButton`/`canSaveScreenshot` and
 // VideoPlayerScreen.saveCleanScreenshot. The window aspect follows
 // VideoWindowAspectLayout and PlayerPage only exposes the resulting ratio; the
-// Video window applies it.
+// Video window applies it. The secondary subtitle is a Linux extension that
+// mpv draws (rules in mpv_item.h); Shift+V and the bar button flip its stored
+// visibility, and the study model never sees it.
 
 pragma ComponentBehavior: Bound
 
@@ -580,6 +582,13 @@ Item {
                                !mpv.videoSettings.videoSubtitleGapFastForwardEnabled)
     }
 
+    // Shift+V and the bar button flip the stored secondary subtitle visibility.
+    function toggleSecondarySubtitles() {
+        const visible = mpv.videoSettings.videoSecondarySubtitleVisible === false
+        mpv.changeVideoSetting("videoSecondarySubtitleVisible", visible)
+        page.showOSD(qsTr("Secondary Subtitles"), visible ? qsTr("On") : qsTr("Off"))
+    }
+
     function toggleTranscript() {
         if (page.studyOpen && studySidebar.selectedTab === 1) {
             page.studyOpen = false
@@ -699,6 +708,12 @@ Item {
             event.accepted = !event.isAutoRepeat
             if (!event.isAutoRepeat)
                 page.toggleSubtitleGapFastForward()
+            return
+        }
+        if (event.key === Qt.Key_V && shift && !alt) {
+            event.accepted = !event.isAutoRepeat
+            if (!event.isAutoRepeat)
+                page.toggleSecondarySubtitles()
             return
         }
 
@@ -910,6 +925,7 @@ Item {
 
             onErrorChanged: videoErrorDialog.showError(mpv.error)
             onSubtitleLoadFailed: page.showSubtitleLoadError()
+            onSecondarySubtitleLoadFailed: page.showOSD(qsTr("Could not load the secondary subtitles."), "")
             onLoadedChanged: {
                 studyModel.setPlaybackReady(mpv.loaded)
                 inspectorModel.setTracks(mpv.tracks)
@@ -1064,6 +1080,9 @@ Item {
         nextEnabled: inspectorModel.canPlayNextEpisode
         gapFastForwardEnabled: mpv.videoSettings.videoSubtitleGapFastForwardEnabled
         canSaveScreenshot: page.canSaveScreenshot
+        secondarySubtitleSelected: mpv.secondarySubtitleId > 0
+        secondarySubtitleVisible: mpv.videoSettings.videoSecondarySubtitleVisible !== false
+        onToggleSecondarySubtitlesRequested: page.toggleSecondarySubtitles()
 
         onTogglePlaybackRequested: page.togglePause()
         onPreviousRequested: page.playPreviousEpisode()
@@ -1122,46 +1141,14 @@ Item {
         }
     }
 
-    // Whether the last item that held the keyboard was in the lookup popup.
-    property bool lastFocusInLookup: false
-
-    function inLookup(item) {
-        for (let current = item; current; current = current.parent) {
-            if (current === lookupLayer)
-                return true
+    PlayerLookupFocus {
+        focusTarget: page
+        popupLayer: lookupLayer
+        onPopupShown: {
+            page.chromeVisible = true
+            hideTimer.stop()
         }
-        return false
-    }
-
-    Connections {
-        target: page.Window.window
-
-        function onActiveFocusItemChanged() {
-            const focused = page.Window.activeFocusItem
-            if (focused && focused !== page.Window.contentItem)
-                page.lastFocusInLookup = page.inLookup(focused)
-        }
-    }
-
-    Connections {
-        target: lookupLayer
-
-        function onHasPopupChanged() {
-            if (lookupLayer.hasPopup) {
-                page.chromeVisible = true
-                hideTimer.stop()
-            } else {
-                // A click in the popup gives its web view the keyboard; once
-                // it hides, the player's shortcuts (Space, T) must work again.
-                // Hiding may already have dropped the focus, so the last item
-                // that held it decides; focus elsewhere is left alone.
-                const focused = page.Window.activeFocusItem
-                const dropped = focused === null || focused === page.Window.contentItem
-                if (page.inLookup(focused) || (dropped && page.lastFocusInLookup))
-                    page.forceActiveFocus()
-                page.scheduleHide()
-            }
-        }
+        onPopupHidden: page.scheduleHide()
     }
 
     VideoErrorDialog {

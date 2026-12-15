@@ -64,6 +64,51 @@ class ResumeOptionsTest : public QObject {
         QCOMPARE(decode_resume_options({{"audioSelection", QJsonObject{{"embedded", identity}}}}),
                  std::nullopt);
     }
+
+    // B3 of notes/specs/player-secondary-sid.md (D4): the secondary delay
+    // follows the subtitle delay's capture and clamp rules.
+    void secondaryDelay_capturedLikeTheSubtitleDelay() {
+        auto expected = ResumeOptions{};
+        expected.secondary_subtitle_delay = -1.25;
+        QCOMPARE(capture_resume_options(1, 0, 0, {}, -1.25), expected);
+        QVERIFY(!capture_resume_options(1, 0, 0, {}, -1.25).empty());
+        QVERIFY(capture_resume_options(1, 0, 0, {}, 0.004).empty());
+        QVERIFY(capture_resume_options(1, 0, 0, {}, -0.004).empty());
+        expected.secondary_subtitle_delay = 0.005;
+        QCOMPARE(capture_resume_options(1, 0, 0, {}, 0.005), expected);
+        expected.secondary_subtitle_delay = 60;
+        QCOMPARE(capture_resume_options(1, 0, 0, {}, 75), expected);
+        expected.secondary_subtitle_delay = -60;
+        QCOMPARE(capture_resume_options(1, 0, 0, {}, -75), expected);
+
+        auto stored = ResumeOptions{};
+        stored.secondary_subtitle_delay = 61;
+        auto clamped = ResumeOptions{};
+        clamped.secondary_subtitle_delay = 60;
+        QCOMPARE(normalize_resume_options(stored), clamped);
+        stored.secondary_subtitle_delay = 0;
+        QCOMPARE(normalize_resume_options(stored), stored);
+    }
+
+    void secondaryDelay_encodedNextToTheSubtitleDelay() {
+        ResumeOptions options{1.6, 0.45, -0.35, AudioOff{}};
+        options.secondary_subtitle_delay = -2.5;
+        const QJsonObject encoded{{"speed", 1.6},
+                                  {"subtitleDelay", 0.45},
+                                  {"audioDelay", -0.35},
+                                  {"audioSelection", QJsonObject{{"off", QJsonObject{}}}},
+                                  {"secondarySubtitleDelay", -2.5}};
+        QCOMPARE(encode_resume_options(options), encoded);
+        QCOMPARE(decode_resume_options(encoded), std::optional(options));
+        QVERIFY(!encode_resume_options(ResumeOptions{{}, 0.45, {}, {}})
+                     .contains(QStringLiteral("secondarySubtitleDelay")));
+
+        // Swift ignores the key, so a damaged value never invalidates the options.
+        const QJsonObject damaged{{"subtitleDelay", 0.45}, {"secondarySubtitleDelay", "x"}};
+        QCOMPARE(decode_resume_options(damaged), std::optional(ResumeOptions{{}, 0.45, {}, {}}));
+        QCOMPARE(decode_resume_options({{"secondarySubtitleDelay", QJsonValue::Null}}),
+                 std::optional(ResumeOptions{}));
+    }
 };
 
 }  // namespace

@@ -86,8 +86,8 @@ QJsonObject video_settings(const QJsonObject& stored) {
             ? std::clamp(value, entry.minimum, entry.maximum) : entry.initial);
     }
     for (const auto* name : {"videoAutoPlayNext", "videoRememberPlaybackPosition",
-                            "videoAutoPauseOnLookup", "videoHardwareDecodingEnabled",
-                            "videoSubtitleBackgroundDisabled"}) {
+                             "videoAutoPauseOnLookup", "videoHardwareDecodingEnabled",
+                             "videoSubtitleBackgroundDisabled", "videoSecondarySubtitleVisible"}) {
         const auto key = QLatin1StringView(name);
         result.insert(key, stored.value(key).toBool(true));
     }

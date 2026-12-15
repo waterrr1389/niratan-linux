@@ -73,12 +73,15 @@ QJsonObject encode_audio_selection(const ResumeAudioSelection& selection) {
 }  // namespace
 
 bool ResumeOptions::empty() const {
-    return !speed && !subtitle_delay && !audio_delay && !audio_selection;
+    return !speed && !subtitle_delay && !audio_delay && !audio_selection &&
+        !secondary_subtitle_delay;
 }
 
 ResumeOptions capture_resume_options(double speed, double subtitle_delay, double audio_delay,
-                                     const QList<ResumeAudioTrack>& tracks) {
-    auto options = normalize_resume_options({speed, subtitle_delay, audio_delay, {}});
+                                     const QList<ResumeAudioTrack>& tracks,
+                                     double secondary_subtitle_delay) {
+    auto options = normalize_resume_options(
+        {speed, subtitle_delay, audio_delay, {}, secondary_subtitle_delay});
     if (std::abs(*options.speed - 1.0) < 0.001) {
         options.speed.reset();
     }
@@ -87,6 +90,9 @@ ResumeOptions capture_resume_options(double speed, double subtitle_delay, double
     }
     if (!(std::abs(*options.audio_delay) >= 0.005)) {
         options.audio_delay.reset();
+    }
+    if (!(std::abs(*options.secondary_subtitle_delay) >= 0.005)) {
+        options.secondary_subtitle_delay.reset();
     }
     if (!tracks.isEmpty()) {
         const auto selected = std::ranges::find_if(tracks, &ResumeAudioTrack::selected);
@@ -104,6 +110,8 @@ ResumeOptions normalize_resume_options(ResumeOptions options) {
     options.audio_delay = options.audio_delay.transform([](double delay) {
         return std::clamp(delay, -30.0, 30.0);
     });
+    options.secondary_subtitle_delay = options.secondary_subtitle_delay.transform(
+        [](double delay) { return std::clamp(delay, -60.0, 60.0); });
     return options;
 }
 
@@ -141,6 +149,9 @@ QJsonObject encode_resume_options(const ResumeOptions& options) {
     if (options.audio_selection) {
         object.insert("audioSelection", encode_audio_selection(*options.audio_selection));
     }
+    if (options.secondary_subtitle_delay) {
+        object.insert("secondarySubtitleDelay", *options.secondary_subtitle_delay);
+    }
     return object;
 }
 
@@ -164,6 +175,10 @@ std::optional<ResumeOptions> decode_resume_options(const QJsonObject& object) {
         if (!options.audio_selection) {
             return std::nullopt;
         }
+    }
+    // Linux-only and ignored by Swift, so a damaged value reads as absent.
+    if (const auto delay = object.value("secondarySubtitleDelay"); delay.isDouble()) {
+        options.secondary_subtitle_delay = delay.toDouble();
     }
     return options;
 }

@@ -148,3 +148,17 @@ foreach(startup_slot
     set_tests_properties(flow_startup_${startup_slot} PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
 endforeach()
+
+qt_add_executable(tst_flow_video_translation
+    tst_flow_video_translation.cpp
+)
+target_include_directories(tst_flow_video_translation PRIVATE
+    ${CMAKE_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/../viewmodels
+)
+target_link_libraries(tst_flow_video_translation PRIVATE niratan_qml Qt6::Test
+    Qt6::Quick Qt6::QuickControls2 Qt6::WebEngineQuick)
+target_compile_options(tst_flow_video_translation PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME flow_video_translation COMMAND tst_flow_video_translation)
+set_tests_properties(flow_video_translation PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")

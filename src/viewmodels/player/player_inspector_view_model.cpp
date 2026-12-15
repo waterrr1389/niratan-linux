@@ -130,6 +130,25 @@ QString media_stem(const QUrl& url) {
     return QFileInfo(url.fileName()).completeBaseName();
 }
 
+// VideoInspectorView.subtitleTimingMilliseconds: seconds to whole
+// milliseconds, rounded half away from zero and clamped.
+int offset_milliseconds(double seconds) {
+    const long long rounded = std::llround(seconds * 1'000.0);
+    return static_cast<int>(
+        std::clamp<long long>(rounded, -kSubtitleLimitMilliseconds, kSubtitleLimitMilliseconds));
+}
+
+// VideoInspectorView.subtitleTimingValueText.
+QString offset_value_text(int milliseconds) {
+    return (milliseconds >= 0 ? QStringLiteral("+") : QString()) + QString::number(milliseconds) +
+        QStringLiteral(" ms");
+}
+
+int clamp_offset(long long milliseconds) {
+    return static_cast<int>(std::clamp<long long>(milliseconds, -kSubtitleLimitMilliseconds,
+                                                  kSubtitleLimitMilliseconds));
+}
+
 double clamp_audio_delay(double seconds) {
     return std::min(std::max(seconds, -kAudioLimitSeconds), kAudioLimitSeconds);
 }
@@ -202,15 +221,11 @@ QVariantList PlayerInspectorViewModel::subtitle_tracks() const {
 }
 
 int PlayerInspectorViewModel::subtitle_milliseconds() const {
-    const long long rounded = std::llround(subtitle_delay_ * 1'000.0);
-    return static_cast<int>(
-        std::clamp<long long>(rounded, -kSubtitleLimitMilliseconds, kSubtitleLimitMilliseconds));
+    return offset_milliseconds(subtitle_delay_);
 }
 
 QString PlayerInspectorViewModel::subtitle_value_text() const {
-    const int milliseconds = subtitle_milliseconds();
-    return (milliseconds >= 0 ? QStringLiteral("+") : QString()) + QString::number(milliseconds) +
-        QStringLiteral(" ms");
+    return offset_value_text(subtitle_milliseconds());
 }
 
 QString PlayerInspectorViewModel::subtitle_input_text() const {
@@ -219,6 +234,27 @@ QString PlayerInspectorViewModel::subtitle_input_text() const {
 
 int PlayerInspectorViewModel::subtitle_slider_milliseconds() const {
     return std::clamp(subtitle_milliseconds(), -kSubtitleSliderLimitMilliseconds,
+                      kSubtitleSliderLimitMilliseconds);
+}
+
+QVariantList PlayerInspectorViewModel::secondary_subtitle_tracks() const {
+    return secondary_subtitle_tracks_;
+}
+
+int PlayerInspectorViewModel::secondary_milliseconds() const {
+    return offset_milliseconds(secondary_delay_);
+}
+
+QString PlayerInspectorViewModel::secondary_value_text() const {
+    return offset_value_text(secondary_milliseconds());
+}
+
+QString PlayerInspectorViewModel::secondary_input_text() const {
+    return secondary_input_;
+}
+
+int PlayerInspectorViewModel::secondary_slider_milliseconds() const {
+    return std::clamp(secondary_milliseconds(), -kSubtitleSliderLimitMilliseconds,
                       kSubtitleSliderLimitMilliseconds);
 }
 
@@ -354,6 +390,43 @@ void PlayerInspectorViewModel::commitSubtitleInput() {
     apply_subtitle_milliseconds(*milliseconds);
 }
 
+void PlayerInspectorViewModel::setSecondaryDelay(double seconds) {
+    // As setPlaybackState: an unchanged value keeps an in-progress edit.
+    if (secondary_delay_ == seconds) {
+        return;
+    }
+    secondary_delay_ = seconds;
+    secondary_input_ = QString::number(secondary_milliseconds());
+    emit secondaryChanged();
+    emit secondaryInputChanged();
+}
+
+void PlayerInspectorViewModel::stepSecondaryMilliseconds(int delta) {
+    apply_secondary_milliseconds(
+        clamp_offset(static_cast<long long>(secondary_milliseconds()) + delta));
+}
+
+void PlayerInspectorViewModel::setSecondarySliderMilliseconds(double milliseconds) {
+    const long long rounded = std::llround(milliseconds);
+    apply_secondary_milliseconds(static_cast<int>(std::clamp<long long>(
+        rounded, std::numeric_limits<int>::min(), std::numeric_limits<int>::max())));
+}
+
+void PlayerInspectorViewModel::setSecondaryInput(const QString& text) {
+    secondary_input_ = text;
+    emit secondaryInputChanged();
+}
+
+void PlayerInspectorViewModel::commitSecondaryInput() {
+    const std::optional<int> milliseconds = parse_whole_number(secondary_input_);
+    if (!milliseconds.has_value()) {
+        secondary_input_ = QString::number(secondary_milliseconds());
+        emit secondaryInputChanged();
+        return;
+    }
+    apply_secondary_milliseconds(*milliseconds);
+}
+
 void PlayerInspectorViewModel::stepAudioDelay(double delta) {
     setAudioDelay(audio_delay_ + delta);
 }
@@ -412,8 +485,10 @@ void PlayerInspectorViewModel::rebuild_tracks() {
     video_tracks_.clear();
     QVariantList audioRows;
     QVariantList subtitleRows;
+    QVariantList secondaryRows;
     bool audioSelected = false;
     bool subtitleSelected = false;
+    bool secondarySelected = false;
 
     for (const QVariant& entry : tracks_) {
         const QVariantMap track = entry.toMap();
@@ -434,6 +509,11 @@ void PlayerInspectorViewModel::rebuild_tracks() {
                                          : tr("External Subtitles") + QStringLiteral(" · ") + codec;
             }
             subtitleRows.append(track_row(id, track_title(track, type, id), detail, selected));
+            const bool secondary = track.value(QStringLiteral("isSecondary")).toBool();
+            secondarySelected = secondarySelected || secondary;
+            QVariantMap row = track_row(id, track_title(track, type, id), detail, secondary);
+            row.insert(QStringLiteral("enabled"), !selected);
+            secondaryRows.append(row);
         }
     }
 
@@ -442,6 +522,10 @@ void PlayerInspectorViewModel::rebuild_tracks() {
 
     subtitle_tracks_ = QVariantList{track_row(0, tr("Off"), QString(), !subtitleSelected)};
     subtitle_tracks_ += subtitleRows;
+
+    secondary_subtitle_tracks_ =
+        QVariantList{track_row(0, tr("Off"), QString(), !secondarySelected)};
+    secondary_subtitle_tracks_ += secondaryRows;
 }
 
 void PlayerInspectorViewModel::apply_speed(double requested) {
@@ -461,6 +545,15 @@ void PlayerInspectorViewModel::apply_subtitle_milliseconds(int milliseconds) {
     emit subtitleChanged();
     emit subtitleInputChanged();
     emit subtitleDelayRequested(subtitle_delay_);
+}
+
+void PlayerInspectorViewModel::apply_secondary_milliseconds(int milliseconds) {
+    const int clamped = clamp_offset(milliseconds);
+    secondary_delay_ = static_cast<double>(clamped) / 1'000.0;
+    secondary_input_ = QString::number(clamped);
+    emit secondaryChanged();
+    emit secondaryInputChanged();
+    emit secondaryDelayRequested(secondary_delay_);
 }
 
 }  // namespace niratan::viewmodels

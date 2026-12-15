@@ -6,7 +6,8 @@
 // Linux keeps video preferences in settings.json. The Study width follows
 // VideoPlayerScreen.studySidebarWidth and VideoMiningHistorySidebar's bounds:
 // 340 by default, clamped to 320–560 and stored as an integer. Unknown keys
-// are preserved; invalid documents are not replaced.
+// are preserved; invalid documents are not replaced. The Linux-only
+// videoSecondarySubtitleVisible (translation subtitles shown) defaults to true.
 
 #pragma once
 

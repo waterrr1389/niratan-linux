@@ -43,6 +43,14 @@
 // The playback surface supplies subtitle bytes and native cue state and
 // performs playback commands. Extracted cues retain their embedded track
 // identity; their cache file is not an external subtitle source.
+//
+// The secondary subtitle is a Linux extension that mpv draws and shows by
+// itself (secondary-sid, secondary-sub-visibility, secondary-sub-delay) and
+// never reaches this model. Rows are SubtitleTranscriptView.transcriptRow with
+// a nil secondary: they carry no secondary text or highlights, search matches
+// the primary text only, and the model has no secondary input, overlay text
+// or visibility. Mining, the mining history and lookups therefore see only
+// the primary subtitle.
 
 #pragma once
 
@@ -93,7 +101,7 @@ class PlayerStudyViewModel : public QObject {
     Q_PROPERTY(int historyLimit READ history_limit NOTIFY historyChanged)
     Q_PROPERTY(bool canMine READ can_mine NOTIFY canMineChanged)
 
-public:
+   public:
     explicit PlayerStudyViewModel(QObject* parent = nullptr);
     ~PlayerStudyViewModel() override;
 
@@ -175,7 +183,7 @@ signals:
     void videoRequested(const QUrl& file);
     void historySubtitleRequested(const QUrl& file, int trackId, double seconds);
 
-private:
+   private:
     struct State;
     std::unique_ptr<State> state_;
 

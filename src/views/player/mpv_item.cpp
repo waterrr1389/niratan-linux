@@ -25,7 +25,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstdint>
 #include <utility>
 
 namespace {
@@ -364,6 +363,7 @@ void MpvItem::replace_file(const QUrl& file, bool from_beginning) {
         emit subtitleDocumentChanged({}, {}, false);
     }
     set_subtitle_cue({}, -1.0, -1.0);
+    reset_secondary_subtitle();
     set_property("video-rotate", 0);
     set_property("video-aspect-override", aspect_ratio_);
     reset_subtitle_selection_state();
@@ -659,6 +659,7 @@ void MpvItem::apply_video_settings() {
     set_property("sub-shadow-offset", edges.shadow);
     set_property("sub-scale-by-window", false);
 
+    apply_secondary_visibility();
     // VideoPlayerScreen's preference handlers apply the gap settings, then
     // reevaluate the current position.
     apply_gap_settings();
@@ -709,6 +710,7 @@ void MpvItem::refresh_tracks() {
     QVariantList tracks;
     QUrl subtitle_document;
     const int sid = static_cast<int>(get_double("sid", -1.0));
+    const int secondary = static_cast<int>(get_double("secondary-sid", 0.0));
     for (const QVariant& node : current_track_fields()) {
         const QVariantMap fields = node.toMap();
         const QString type = fields.value(QStringLiteral("type")).toString();
@@ -728,9 +730,13 @@ void MpvItem::refresh_tracks() {
             {QStringLiteral("language"), fields.value(QStringLiteral("lang")).toString()},
             {QStringLiteral("codec"), fields.value(QStringLiteral("codec")).toString()},
             {QStringLiteral("isImage"), fields.value(QStringLiteral("image")).toBool()},
-            {QStringLiteral("isSelected"), fields.value(QStringLiteral("selected")).toBool()},
-            {QStringLiteral("isExternal"), fields.value(QStringLiteral("external")).toBool()
-                                          || !external.isEmpty()},
+            // mpv marks the secondary track selected too; rows keep the primary.
+            {QStringLiteral("isSelected"),
+             fields.value(QStringLiteral("selected")).toBool() &&
+                 (type != QStringLiteral("sub") || id == sid)},
+            {QStringLiteral("isSecondary"), type == QStringLiteral("sub") && id == secondary},
+            {QStringLiteral("isExternal"),
+             fields.value(QStringLiteral("external")).toBool() || !external.isEmpty()},
             {QStringLiteral("externalFilename"), external},
         };
         const auto index = fields.value(QStringLiteral("ff-index"));
@@ -741,6 +747,10 @@ void MpvItem::refresh_tracks() {
     }
     if (selected_subtitle_id_ != sid) {
         update_selected_subtitle(sid);
+    }
+    if (secondary_subtitle_id_ != std::max(secondary, 0)) {
+        secondary_subtitle_id_ = std::max(secondary, 0);
+        emit secondarySubtitleChanged();
     }
     if (tracks_ != tracks) {
         tracks_ = std::move(tracks);
@@ -947,77 +957,4 @@ void MpvItem::poll() {
 
     // VideoPlayerScreen's currentTime, subtitleDelay and isPlaying handlers.
     update_gap_playback();
-}
-
-void MpvItem::command(const QByteArray& name) {
-    if (handle_ == nullptr) {
-        return;
-    }
-    mpv_command_string(handle_, name.constData());
-}
-
-void MpvItem::set_property(const char* name, const QString& value) {
-    if (handle_ == nullptr) {
-        return;
-    }
-    const QByteArray utf8 = value.toUtf8();
-    mpv_set_property_string(handle_, name, utf8.constData());
-}
-
-void MpvItem::set_property(const char* name, double value) {
-    if (handle_ == nullptr) {
-        return;
-    }
-    mpv_set_property(handle_, name, MPV_FORMAT_DOUBLE, &value);
-}
-
-void MpvItem::set_property(const char* name, int value) {
-    if (handle_ == nullptr) {
-        return;
-    }
-    std::int64_t wide = value;
-    mpv_set_property(handle_, name, MPV_FORMAT_INT64, &wide);
-}
-
-void MpvItem::set_property(const char* name, bool value) {
-    if (handle_ == nullptr) {
-        return;
-    }
-    int flag = value ? 1 : 0;
-    mpv_set_property(handle_, name, MPV_FORMAT_FLAG, &flag);
-}
-
-double MpvItem::get_double(const char* name, double fallback) const {
-    if (handle_ == nullptr) {
-        return fallback;
-    }
-    double value = 0.0;
-    if (mpv_get_property(handle_, name, MPV_FORMAT_DOUBLE, &value) < 0) {
-        return fallback;
-    }
-    return value;
-}
-
-bool MpvItem::get_bool(const char* name, bool fallback) const {
-    if (handle_ == nullptr) {
-        return fallback;
-    }
-    int value = 0;
-    if (mpv_get_property(handle_, name, MPV_FORMAT_FLAG, &value) < 0) {
-        return fallback;
-    }
-    return value != 0;
-}
-
-QString MpvItem::get_string(const char* name) const {
-    if (handle_ == nullptr) {
-        return {};
-    }
-    char* value = mpv_get_property_string(handle_, name);
-    if (value == nullptr) {
-        return {};
-    }
-    const QString text = QString::fromUtf8(value);
-    mpv_free(value);
-    return text;
 }

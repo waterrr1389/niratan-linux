@@ -28,6 +28,29 @@
 // Hardware decoding defaults to auto-safe; if the render context cannot be
 // created the item reports an error and stays black.
 //
+// The secondary subtitle is a Linux extension drawn by mpv itself
+// (secondary-sid at mpv's default top position, styled by the sub-* options).
+// loadSecondarySubtitle adds a local file with `sub-add <path> auto`, or
+// reuses the track mpv already has for it (existing_external_subtitle_track_id,
+// as the primary does), and makes it secondary-sid; a file mpv cannot add
+// emits secondarySubtitleLoadFailed and keeps the previous secondary.
+// selectSecondarySubtitleTrack takes any subtitle track ID, 0 for Off, but
+// never the current primary. Selecting as primary the track that is the
+// secondary turns the secondary Off first, since mpv refuses one track in both
+// roles. videoSecondarySubtitleVisible (default true) drives
+// secondary-sub-visibility. secondarySubtitleDelay is secondary-sub-delay,
+// clamped to +-60 s like the primary delay, captured into the resume options
+// with the other delays and restored from them. A new file starts with the
+// secondary Off and its delay at 0; once the file and its tracks are loaded
+// and the primary restore has run, a remembered selection is resolved with
+// resolve_subtitle_restore and applied without remembering it again. A
+// missing file or track restores nothing, silently, as does a track that is
+// now the primary. Explicit choices (a track, a file or Off) are remembered
+// per video as secondarySubtitleSelections only while
+// videoRememberPlaybackPosition is on: an external track as its absolute
+// path, an embedded one as its identity. Track rows carry isSelected for the
+// primary only and isSecondary for the secondary.
+//
 // nativeSubtitleRendering selects who draws subtitles. It stays true for mpv
 // (image tracks and no text document); the player sets it false while the
 // lookup overlay draws a parsed text document.
@@ -99,6 +122,10 @@ class MpvItem : public QQuickFramebufferObject {
                    subtitlesVisibleChanged)
     Q_PROPERTY(bool nativeSubtitleRendering READ nativeSubtitleRendering WRITE
                    setNativeSubtitleRendering NOTIFY nativeSubtitleRenderingChanged)
+    // mpv's secondary-sid, 0 while Off.
+    Q_PROPERTY(int secondarySubtitleId READ secondarySubtitleId NOTIFY secondarySubtitleChanged)
+    Q_PROPERTY(qreal secondarySubtitleDelay READ secondarySubtitleDelay WRITE
+                   setSecondarySubtitleDelay NOTIFY secondarySubtitleDelayChanged)
 
    public:
     explicit MpvItem(QQuickItem* parent = nullptr);
@@ -145,6 +172,9 @@ class MpvItem : public QQuickFramebufferObject {
     // its own renderer off. Image tracks and no document keep it true.
     bool nativeSubtitleRendering() const;
     void setNativeSubtitleRendering(bool native);
+    int secondarySubtitleId() const;
+    qreal secondarySubtitleDelay() const;
+    void setSecondarySubtitleDelay(qreal delay);
 
     Q_INVOKABLE void open(const QUrl& file, bool fromBeginning = false);
     Q_INVOKABLE void unload();
@@ -191,6 +221,10 @@ class MpvItem : public QQuickFramebufferObject {
     Q_INVOKABLE bool resetSubtitleAppearance();
     // The primary transcript cues, in subtitle order, for the gap policy.
     Q_INVOKABLE void setPrimaryCues(const QVariantList& cues);
+    Q_INVOKABLE void loadSecondarySubtitle(const QUrl& file);
+    Q_INVOKABLE void selectSecondarySubtitleTrack(int id);
+    // mpv's string form of a property, empty when it cannot be read.
+    Q_INVOKABLE QString mpvProperty(const QString& name) const;
 
    signals:
     void positionChanged();
@@ -222,6 +256,9 @@ class MpvItem : public QQuickFramebufferObject {
     void subtitlesVisibleChanged();
     void nativeSubtitleRenderingChanged();
     void subtitleDocumentChanged(const QUrl& file, const QByteArray& bytes, bool readable);
+    void secondarySubtitleChanged();
+    void secondarySubtitleDelayChanged();
+    void secondarySubtitleLoadFailed();
     // ok when mpv's screenshot-to-file command succeeded and the file is not empty.
     void screenshotSaved(const QUrl& file, bool ok);
 
@@ -237,6 +274,13 @@ class MpvItem : public QQuickFramebufferObject {
     void update_gap_playback();
     void restore_gap_speed();
     void restore_subtitle_selection();
+    void reset_secondary_subtitle();
+    void restore_secondary_subtitle();
+    void apply_secondary_visibility();
+    void set_secondary_subtitle(int id);
+    bool load_secondary_subtitle(const QUrl& file, bool remember);
+    void remember_secondary_subtitle(const niratan::player::SubtitleSelection& selection);
+    void release_secondary_for_primary(int id);
     void reset_subtitle_selection_state();
     void refresh_tracks_and_embedded_default();
     void apply_pending_embedded_subtitle_default();
@@ -315,4 +359,8 @@ class MpvItem : public QQuickFramebufferObject {
     qreal subtitle_end_ = -1.0;
     bool subtitles_visible_ = true;
     bool native_subtitle_rendering_ = true;
+    int secondary_subtitle_id_ = 0;
+    qreal secondary_subtitle_delay_ = 0.0;
+    // The load generation whose remembered secondary has been applied.
+    quint64 secondary_restored_generation_ = 0;
 };

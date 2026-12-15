@@ -5,7 +5,7 @@
 // `mineCurrentSubtitleButton`, `fullScreenButton`, `condensedControlGroup` and
 // `minimalControlGroup`, with `VideoPlayerScreen.toggleFullScreen`.
 //
-// Order at full density: Fast-forward Subtitle Gaps, Mining History, Open
+// Order at full density: Fast-forward Subtitle Gaps, Secondary Subtitles, Mining History, Open
 // Video, Mine Current Subtitle, Inspector, Save Clean Screenshot, Full Screen.
 // Condensed keeps the episode group (drawn by VideoTransportControls), the
 // speed pill, Open Video, Inspector, Save Clean Screenshot and Full Screen;
@@ -14,10 +14,12 @@
 // Mining History is active while the study sidebar is open; Fast-forward
 // Subtitle Gaps is active while the preference is on; Mine Current Subtitle
 // follows `canMine`; Inspector is active while its panel is open; Save Clean
-// Screenshot follows `canSaveScreenshot`.
+// Screenshot follows `canSaveScreenshot`. Secondary Subtitles (a Linux
+// extension) shows only while a secondary subtitle track is selected, at full
+// and condensed density, and is active while it is visible.
 // The full-screen glyph enters from windowed and leaves from full screen.
 //
-// Object names: gapFastForwardButton, miningHistoryButton, openVideoButton,
+// Object names: gapFastForwardButton, secondarySubtitlesButton, miningHistoryButton, openVideoButton,
 // mineSubtitleButton, inspectorButton, screenshotButton, fullScreenButton; the
 // full-screen glyph is fullScreenIcon and switches between arrows-out and
 // arrows-in. Every button carries a `tip` string; Mining History, Fast-forward
@@ -40,6 +42,8 @@ Item {
     property bool inspectorOpen: false
     property bool gapFastForwardEnabled: false
     property bool canSaveScreenshot: false
+    property bool secondarySubtitleSelected: false
+    property bool secondarySubtitleVisible: true
 
     implicitWidth: row.implicitWidth
     implicitHeight: row.implicitHeight
@@ -51,6 +55,7 @@ Item {
     signal toggleFullScreenRequested()
     signal toggleGapFastForwardRequested()
     signal saveScreenshotRequested()
+    signal toggleSecondarySubtitlesRequested()
 
     component UtilityButton: ChromeButton {
         diameter: Theme.chromeToolDiameter
@@ -68,6 +73,15 @@ Item {
             active: utility.gapFastForwardEnabled
             visible: utility.density === "full"
             onClicked: utility.toggleGapFastForwardRequested()
+        }
+
+        UtilityButton {
+            objectName: "secondarySubtitlesButton"
+            tip: qsTr("Show Secondary Subtitles")
+            symbol: "character.book.closed.ja"
+            active: utility.secondarySubtitleVisible
+            visible: utility.secondarySubtitleSelected && utility.density !== "minimal"
+            onClicked: utility.toggleSecondarySubtitlesRequested()
         }
 
         UtilityButton {

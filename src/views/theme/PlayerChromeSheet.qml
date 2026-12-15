@@ -7,6 +7,8 @@
 // OSD, the floating bar with its speed panel open and the inspector; a stage
 // with the compact bottom bar; then a narrow floating bar, a condensed compact
 // bar and the no-video empty state side by side. Right: the study sidebar.
+// The demo tracks give the Subtitles tab a Japanese primary, an English
+// secondary and a Chinese file, with a secondary offset.
 // It is not part of any user flow and wires nothing to playback.
 import QtQuick
 import Niratan
@@ -46,6 +48,7 @@ Item {
         duration: 1440
         speed: 1.5
         canMine: true
+        secondarySubtitleSelected: true
         chapters: [{ "start": 300 }, { "start": 900 }]
     }
 
@@ -68,6 +71,21 @@ Item {
 
     PlayerInspectorViewModel {
         id: inspectorModel
+
+        Component.onCompleted: Qt.callLater(() => {
+            inspectorModel.setTracks([
+                { "type": "sub", "id": 1, "title": "日本語", "language": "jpn", "codec": "ass",
+                  "isSelected": true, "isSecondary": false, "externalFilename": "" },
+                { "type": "sub", "id": 2, "title": "English", "language": "eng",
+                  "codec": "subrip", "isSelected": false, "isSecondary": true,
+                  "externalFilename": "" },
+                { "type": "sub", "id": 3, "title": "Episode 01.zh.srt", "language": "",
+                  "codec": "subrip", "isSelected": false, "isSecondary": false,
+                  "externalFilename": "/videos/Episode 01.zh.srt" }
+            ])
+            inspectorModel.setPlaybackState(1.5, -0.1, 0)
+            inspectorModel.setSecondaryDelay(0.25)
+        })
     }
 
     PlayerStudyViewModel {
@@ -113,8 +131,9 @@ Item {
                 maximumHeight: 220
             }
 
-            // The Subtitles tab scrolled mid-way, to check the clip at the
-            // rounded edges and the scroll bar gutter.
+            // The Subtitles tab scrolled to its Secondary Subtitles section, to
+            // check that section, the clip at the rounded edges and the scroll
+            // bar gutter.
             VideoInspectorPanel {
                 id: scrolledInspector
 
@@ -126,11 +145,31 @@ Item {
                 anchors.topMargin: 110
                 anchors.leftMargin: Theme.inspectorOverlayInset
                 maximumHeight: 400
-                Component.onCompleted: Qt.callLater(() => {
-                    const flick = scrolledInspector.children.find(c => c.flickable)?.flickable
-                    if (flick)
-                        flick.contentY = (flick.contentHeight - flick.height) / 2
-                })
+                function findNamed(item, name) {
+                    if (item.objectName === name)
+                        return item
+                    for (const child of item.children) {
+                        const found = findNamed(child, name)
+                        if (found)
+                            return found
+                    }
+                    return null
+                }
+
+                // After the tab has laid out its sections.
+                Timer {
+                    running: true
+                    interval: 200
+                    onTriggered: {
+                        const flick = scrolledInspector.children.find(c => c.flickable)?.flickable
+                        const open = scrolledInspector.findNamed(scrolledInspector,
+                                                                 "inspectorOpenSecondarySubtitles")
+                        if (flick && open) {
+                            const y = open.mapToItem(flick.contentItem, 0, 0).y - flick.height / 2
+                            flick.contentY = Math.max(0, Math.min(y, flick.contentHeight - flick.height))
+                        }
+                    }
+                }
             }
         }
 

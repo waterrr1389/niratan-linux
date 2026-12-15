@@ -75,6 +75,9 @@ Item {
     property bool nextEnabled: false
     property bool gapFastForwardEnabled: false
     property bool canSaveScreenshot: false
+    // A secondary subtitle track is selected, and whether it is shown (Linux extension).
+    property bool secondarySubtitleSelected: false
+    property bool secondarySubtitleVisible: true
     property var chapters: []
 
     readonly property bool compactLayout: bar.layoutMode === "compactBottom"
@@ -122,6 +125,7 @@ Item {
     signal toggleFullScreenRequested()
     signal toggleGapFastForwardRequested()
     signal saveScreenshotRequested()
+    signal toggleSecondarySubtitlesRequested()
     signal barHoverChanged(bool hovered)
     signal speedPanelHoverChanged(bool hovered)
 
@@ -337,6 +341,9 @@ Item {
                     inspectorOpen: bar.inspectorOpen
                     gapFastForwardEnabled: bar.gapFastForwardEnabled
                     canSaveScreenshot: bar.canSaveScreenshot
+                    secondarySubtitleSelected: bar.secondarySubtitleSelected
+                    secondarySubtitleVisible: bar.secondarySubtitleVisible
+                    onToggleSecondarySubtitlesRequested: bar.toggleSecondarySubtitlesRequested()
                     onToggleStudyRequested: bar.toggleStudyRequested()
                     onOpenVideoRequested: bar.openVideoRequested()
                     onMineSubtitleRequested: bar.mineSubtitleRequested()
@@ -418,6 +425,9 @@ Item {
                 inspectorOpen: bar.inspectorOpen
                 gapFastForwardEnabled: bar.gapFastForwardEnabled
                 canSaveScreenshot: bar.canSaveScreenshot
+                secondarySubtitleSelected: bar.secondarySubtitleSelected
+                secondarySubtitleVisible: bar.secondarySubtitleVisible
+                onToggleSecondarySubtitlesRequested: bar.toggleSecondarySubtitlesRequested()
                 onToggleStudyRequested: bar.toggleStudyRequested()
                 onOpenVideoRequested: bar.openVideoRequested()
                 onMineSubtitleRequested: bar.mineSubtitleRequested()

@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Subtitle Timing, following VideoInspectorView.swift
-// `subtitleTimingSection` and `VideoInspectorStepperDisplay`: the footer
-// sentence, the Back/Forward 50 and 1000 ms steps around the signed value, the
-// -10000...10000 ms slider and the `Offset (ms)` field with its keyboard
-// glyph. Every change goes through the Inspector model.
+// `subtitleTimingSection`: the footer sentence and the primary offset editor
+// with its `Offset (ms)` field. Below it, a Linux extension: the secondary
+// subtitle's `Secondary (ms)` editor with the same steps, slider range
+// and field (mpv's secondary-sub-delay). Every change goes through the
+// Inspector model.
 //
-// Object names: inspectorSubtitleBack1000, inspectorSubtitleBack50,
+// Object names: the inspectorSubtitle* names of VideoInspectorOffsetEditor
+// for the primary offset (inspectorSubtitleBack1000, inspectorSubtitleBack50,
 // inspectorSubtitleForward50, inspectorSubtitleForward1000,
 // inspectorSubtitleValue, inspectorSubtitleSlider,
-// inspectorSubtitleOffsetField.
+// inspectorSubtitleOffsetField) and inspectorSecondary* for the secondary.
 
 import QtQuick
-import QtQuick.Controls
 import Niratan
-import NiratanStyle as Style
 
 VideoInspectorSection {
     id: section
@@ -24,65 +24,37 @@ VideoInspectorSection {
     sectionTitle: qsTr("Subtitle Timing")
     footer: qsTr("Positive values delay subtitles; negative values show subtitles earlier.")
 
-    Column {
-        width: parent ? parent.width : 0
-        bottomPadding: Theme.compactRowPadding
-
-        StepperDisplay {
-            valueName: "inspectorSubtitleValue"
-            valueText: section.model.subtitleValueText
-            neutral: section.model.subtitleMilliseconds === 0
-            decrements: [
-                { name: "inspectorSubtitleBack1000", glyph: "chevron.left.2", help: qsTr("Back 1000 ms"), step: -1000 },
-                { name: "inspectorSubtitleBack50", glyph: "chevron.left", help: qsTr("Back 50 ms"), step: -50 }
-            ]
-            increments: [
-                { name: "inspectorSubtitleForward50", glyph: "chevron.right", help: qsTr("Forward 50 ms"), step: 50 },
-                { name: "inspectorSubtitleForward1000", glyph: "chevron.right.2", help: qsTr("Forward 1000 ms"), step: 1000 }
-            ]
-            onStepped: step => section.model.stepSubtitleMilliseconds(step)
-        }
-
-        Item {
-            width: parent ? parent.width : 0
-            implicitHeight: subtitleSlider.implicitHeight
-
-            Style.Slider {
-                id: subtitleSlider
-
-                objectName: "inspectorSubtitleSlider"
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.leftMargin: Theme.compactRowPadding
-                anchors.rightMargin: Theme.compactRowPadding
-                small: true
-                from: -10000
-                to: 10000
-                stepSize: 50
-                snapMode: Slider.SnapAlways
-                value: section.model.subtitleSliderMilliseconds
-                Accessible.name: qsTr("Subtitle Timing")
-                onMoved: section.model.setSubtitleSliderMilliseconds(value)
-            }
+    VideoInspectorOffsetEditor {
+        namePrefix: "inspectorSubtitle"
+        label: qsTr("Offset (ms)")
+        valueText: section.model.subtitleValueText
+        neutral: section.model.subtitleMilliseconds === 0
+        sliderValue: section.model.subtitleSliderMilliseconds
+        inputText: section.model.subtitleInputText
+        onStepped: step => section.model.stepSubtitleMilliseconds(step)
+        onSliderMoved: value => section.model.setSubtitleSliderMilliseconds(value)
+        onInputEdited: text => section.model.setSubtitleInput(text)
+        onInputAccepted: text => {
+            section.model.setSubtitleInput(text)
+            section.model.commitSubtitleInput()
         }
     }
 
     FormDivider {}
 
-    FormRow {
-        glyph: "keyboard"
-        label: qsTr("Offset (ms)")
-
-        InlineField {
-            fieldName: "inspectorSubtitleOffsetField"
-            fieldWidth: Theme.wideInlineFieldWidth
-            glyph: "keyboard"
-            text: section.model.subtitleInputText
-            onEdited: text => section.model.setSubtitleInput(text)
-            onAccepted: text => {
-                section.model.setSubtitleInput(text)
-                section.model.commitSubtitleInput()
-            }
+    VideoInspectorOffsetEditor {
+        namePrefix: "inspectorSecondary"
+        label: qsTr("Secondary (ms)")
+        valueText: section.model.secondaryValueText
+        neutral: section.model.secondaryMilliseconds === 0
+        sliderValue: section.model.secondarySliderMilliseconds
+        inputText: section.model.secondaryInputText
+        onStepped: step => section.model.stepSecondaryMilliseconds(step)
+        onSliderMoved: value => section.model.setSecondarySliderMilliseconds(value)
+        onInputEdited: text => section.model.setSecondaryInput(text)
+        onInputAccepted: text => {
+            section.model.setSecondaryInput(text)
+            section.model.commitSecondaryInput()
         }
     }
 }

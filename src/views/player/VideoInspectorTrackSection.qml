@@ -5,6 +5,9 @@
 // divider between rows, and `No tracks` when the list is empty. A row click
 // asks for that track.
 //
+// A row whose `enabled` is false is drawn disabled (the secondary list's
+// current primary track).
+//
 // Object names: inspectorChoiceRow (repeated, with rowType, rowId, title,
 // detail and selected).
 
@@ -49,6 +52,7 @@ VideoInspectorSection {
                 title: trackRow.modelData.title
                 detail: trackRow.modelData.detail
                 selected: trackRow.modelData.selected
+                enabled: trackRow.modelData.enabled !== false
                 onClicked: card.selectTrackRequested(card.type, trackRow.modelData.id)
             }
         }

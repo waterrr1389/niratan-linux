@@ -404,6 +404,177 @@ class PlaybackHistoryTest : public QObject {
                  niratan::player::PlaybackOpenState{});
     }
 
+    // B1 of notes/specs/player-secondary-sid.md (D5): the secondary selection
+    // uses the subtitleSelections encoding under its own member, Off explicit,
+    // without touching the primary selection or externalSubtitlePaths.
+    void secondarySelection_encodedLikeThePrimary() {
+        QTemporaryDir dir;
+        PlaybackHistory history(path_in(dir, "history.json"));
+        const QString other = QStringLiteral("/tmp/Other.mkv");
+        const SubtitleTrackIdentity embedded{3, 5, QStringLiteral("English"), QStringLiteral("eng"),
+                                             QStringLiteral("subrip")};
+        const QString translation = QStringLiteral("/tmp/翻訳 01.zh.srt");
+        QCOMPARE(history.secondary_subtitle_selection(kShow), std::nullopt);
+
+        QVERIFY(history.save_secondary_subtitle_selection(kShow, embedded));
+        QCOMPARE(history.secondary_subtitle_selection(kShow),
+                 std::optional(SubtitleSelection(embedded)));
+        QCOMPARE(history.secondary_subtitle_selection(other), std::nullopt);
+        QCOMPARE(history.subtitle_selection(kShow), std::nullopt);
+        const QJsonObject identity{{"trackID", 3},
+                                   {"ffIndex", 5},
+                                   {"title", "English"},
+                                   {"language", "eng"},
+                                   {"codec", "subrip"}};
+        QCOMPARE(read_object(history.file()).value("secondarySubtitleSelections").toObject(),
+                 (QJsonObject{{kShow, QJsonObject{{"embedded", QJsonObject{{"_0", identity}}}}}}));
+        QVERIFY(!history.save_secondary_subtitle_selection(kShow, embedded));
+
+        QVERIFY(history.save_secondary_subtitle_selection(kShow, translation));
+        QCOMPARE(history.secondary_subtitle_selection(kShow),
+                 std::optional(SubtitleSelection(translation)));
+        auto document = read_object(history.file());
+        QCOMPARE(document.value("secondarySubtitleSelections").toObject().value(kShow).toObject(),
+                 (QJsonObject{{"external", QJsonObject{{"path", translation}}}}));
+        QCOMPARE(document.value("externalSubtitlePaths").toObject(), QJsonObject{});
+        QCOMPARE(document.value("subtitleSelections").toObject(), QJsonObject{});
+
+        QVERIFY(history.save_secondary_subtitle_selection(kShow, std::monostate{}));
+        QCOMPARE(history.secondary_subtitle_selection(kShow), std::optional(SubtitleSelection{}));
+        QCOMPARE(read_object(history.file())
+                     .value("secondarySubtitleSelections")
+                     .toObject()
+                     .value(kShow)
+                     .toObject(),
+                 (QJsonObject{{"off", QJsonObject{}}}));
+        QVERIFY(!history.save_secondary_subtitle_selection(kShow, std::monostate{}));
+
+        // An embedded identity without a stream index round-trips without one.
+        const SubtitleTrackIdentity legacy{2, std::nullopt, QStringLiteral(""), {}, {}};
+        QVERIFY(history.save_secondary_subtitle_selection(other, legacy));
+        QCOMPARE(history.secondary_subtitle_selection(other),
+                 std::optional(SubtitleSelection(legacy)));
+        QCOMPARE(history.secondary_subtitle_selection(kShow), std::optional(SubtitleSelection{}));
+    }
+
+    void secondarySelection_independentOfPrimaryAndProgress() {
+        QTemporaryDir dir;
+        const auto file = path_in(dir, "history.json");
+        const QJsonObject positions{{kShow, 40}};
+        const QJsonObject selections{{kShow, QJsonObject{{"off", QJsonObject{}}}}};
+        const QJsonObject paths{{kShow, QStringLiteral("/tmp/Show 01.srt")}};
+        const QJsonObject unknown{{"kept", true}};
+        write_object(file,
+                     {{"positions", positions},
+                      {"subtitleSelections", selections},
+                      {"externalSubtitlePaths", paths},
+                      {"futureMember", unknown}});
+        PlaybackHistory history(file);
+        const QString translation = QStringLiteral("/tmp/Show 01.en.vtt");
+        QVERIFY(history.save_secondary_subtitle_selection(kShow, translation));
+        auto document = read_object(file);
+        QCOMPARE(document.value("positions").toObject(), positions);
+        QCOMPARE(document.value("subtitleSelections").toObject(), selections);
+        QCOMPARE(document.value("externalSubtitlePaths").toObject(), paths);
+        QCOMPARE(document.value("futureMember").toObject(), unknown);
+
+        // Progress, an explicit start and the primary selection keep it.
+        QVERIFY(history.save(kShow, 45, 100, kDate));
+        QVERIFY(history.save_subtitle_selection(kShow, QStringLiteral("/tmp/Show 01.ass")));
+        history.prepare_open(kShow, true, true);
+        QVERIFY(!history.state(kShow));
+        QCOMPARE(history.secondary_subtitle_selection(kShow),
+                 std::optional(SubtitleSelection(translation)));
+        QCOMPARE(history.subtitle_selection(kShow),
+                 std::optional(SubtitleSelection(QStringLiteral("/tmp/Show 01.ass"))));
+    }
+
+    void secondarySelection_ignoresEmptyKeyAndBadMembers() {
+        QTemporaryDir dir;
+        const auto file = path_in(dir, "history.json");
+        write_object(file,
+                     {{"positions", QJsonObject{{kShow, 40}}},
+                      {"secondarySubtitleSelections", QJsonArray{1, 2}},
+                      {"secondarySubtitlePaths", QJsonArray{3}}});
+        PlaybackHistory history(file);
+        QCOMPARE(history.secondary_subtitle_selection(kShow), std::nullopt);
+        QCOMPARE(history.resume_position(kShow), std::optional<double>(40.0));
+        QVERIFY(!history.save_secondary_subtitle_selection(QString(), std::monostate{}));
+        QCOMPARE(history.secondary_subtitle_selection(QString()), std::nullopt);
+        QVERIFY(history.save_secondary_subtitle_selection(kShow, std::monostate{}));
+        QCOMPARE(history.secondary_subtitle_selection(kShow), std::optional(SubtitleSelection{}));
+        QCOMPARE(history.resume_position(kShow), std::optional<double>(40.0));
+
+        // An entry of no known shape reads as none.
+        write_object(file,
+                     {{"secondarySubtitleSelections",
+                       QJsonObject{{kShow, QJsonObject{{"remote", QJsonObject{}}}}}}});
+        QCOMPARE(history.secondary_subtitle_selection(kShow), std::nullopt);
+    }
+
+    // B2 (D5): an older secondarySubtitlePaths entry reads as a path selection
+    // until the key gets a secondarySubtitleSelections entry; saving drops it
+    // for that key only.
+    void secondarySelection_readsLegacyPathAndDropsItOnSave() {
+        QTemporaryDir dir;
+        const auto file = path_in(dir, "history.json");
+        const QString old_translation = QStringLiteral("/tmp/Show 01.en.srt");
+        const QString other = QStringLiteral("/tmp/Other.mkv");
+        const QString other_translation = QStringLiteral("/tmp/Other.en.srt");
+        write_object(file,
+                     {{"secondarySubtitlePaths",
+                       QJsonObject{{kShow, old_translation},
+                                   {other, other_translation},
+                                   {QStringLiteral("/tmp/Empty.mkv"), QString()}}}});
+        PlaybackHistory history(file);
+        QCOMPARE(history.secondary_subtitle_selection(kShow),
+                 std::optional(SubtitleSelection(old_translation)));
+        QCOMPARE(history.secondary_subtitle_selection(QStringLiteral("/tmp/Empty.mkv")),
+                 std::nullopt);
+
+        QVERIFY(history.save_secondary_subtitle_selection(kShow, std::monostate{}));
+        QCOMPARE(history.secondary_subtitle_selection(kShow), std::optional(SubtitleSelection{}));
+        auto document = read_object(file);
+        QVERIFY(!document.value("secondarySubtitlePaths").toObject().contains(kShow));
+        QCOMPARE(document.value("secondarySubtitlePaths").toObject().value(other),
+                 QJsonValue(other_translation));
+        QCOMPARE(history.secondary_subtitle_selection(other),
+                 std::optional(SubtitleSelection(other_translation)));
+
+        // A selection entry wins over a legacy path for the same key.
+        write_object(file,
+                     {{"secondarySubtitleSelections",
+                       QJsonObject{{other, QJsonObject{{"off", QJsonObject{}}}}}},
+                      {"secondarySubtitlePaths", QJsonObject{{other, other_translation}}}});
+        QCOMPARE(history.secondary_subtitle_selection(other), std::optional(SubtitleSelection{}));
+    }
+
+    // B3 (D4): the secondary delay is stored with the other resume options and
+    // comes back, clamped, when the video is opened again.
+    void saveOptions_keepsTheSecondaryDelay() {
+        QTemporaryDir dir;
+        PlaybackHistory history(path_in(dir, "history.json"));
+        ResumeOptions options{1.6, 0.45, -0.35, niratan::player::AudioOff{}};
+        options.secondary_subtitle_delay = -1.5;
+        QVERIFY(history.save(kShow, 64, 120, options, kDate));
+        QCOMPARE(read_object(history.file())
+                     .value("playbackStates")
+                     .toObject()
+                     .value(kShow)
+                     .toObject()
+                     .value("resumeOptions")
+                     .toObject()
+                     .value("secondarySubtitleDelay"),
+                 QJsonValue(-1.5));
+        QCOMPARE(history.prepare_open(kShow, true, false).options, options);
+        QCOMPARE(history.prepare_open(kShow, false, false).options, ResumeOptions{});
+
+        options.secondary_subtitle_delay = 90;
+        QVERIFY(history.save(kShow, 64, 120, options, kDate));
+        QCOMPARE(history.prepare_open(kShow, true, false).options.secondary_subtitle_delay,
+                 std::optional<double>(60));
+    }
+
     void saveOptions_finishingClearsThem() {
         QTemporaryDir dir;
         PlaybackHistory history(path_in(dir, "history.json"));

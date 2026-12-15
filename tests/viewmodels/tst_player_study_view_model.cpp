@@ -8,6 +8,11 @@
 // The mining gate follows Features/Video/VideoPlayerScreen.swift
 // canMineCurrentSubtitle: the history limit, a local video, a loaded document
 // and an active cue, never the subtitle visibility.
+//
+// The secondary subtitle is mpv's secondary-sid and never reaches this model:
+// rows follow SubtitleTranscriptView.transcriptRow with secondary nil, and
+// search matches the Japanese text only (B4, B7 of
+// notes/specs/player-secondary-sid.md).
 
 #include "viewmodels/player/player_study_view_model.h"
 
@@ -87,6 +92,11 @@ niratan::player::MiningHistoryItem history_item(const char* id, double created_a
     return item;
 }
 
+// A primary document whose second cue alone contains 月.
+const QByteArray kPrimaryPaired = QByteArray("1\n00:00:01,000 --> 00:00:03,000\n星が見える\n\n"
+                                             "2\n00:00:04,000 --> 00:00:06,000\n月も見える\n\n"
+                                             "3\n00:00:07,000 --> 00:00:08,000\n静か\n");
+
 QVariantMap chapter_row(int id, const char* title, double start, double duration) {
     QVariantMap row{{QStringLiteral("id"), id},
                     {QStringLiteral("title"), QString::fromLatin1(title)},
@@ -122,6 +132,7 @@ class PlayerStudyViewModelTest : public QObject {
     void historySearchFiltersAndGroupsSections();
     void historyJumpReportsResolvedDestinations();
     void historyJumpReportsMissingSources();
+    void secondaryNeverReachesTheTranscript();
 
    private:
     std::unique_ptr<TempDataRoot> root_;
@@ -797,6 +808,40 @@ void PlayerStudyViewModelTest::historyJumpReportsMissingSources() {
              QStringLiteral("This remote video cannot be reopened from history."));
     QCOMPARE(video_requests.size(), 0);
     QCOMPARE(subtitle_requests.size(), 0);
+}
+
+// B4, B7 of notes/specs/player-secondary-sid.md (D1, D6): the model has no
+// secondary input, overlay text or visibility, and its rows carry only the
+// Japanese text and highlights, as transcriptRow draws a row whose secondary
+// is nil.
+void PlayerStudyViewModelTest::secondaryNeverReachesTheTranscript() {
+    const QMetaObject& meta = PlayerStudyViewModel::staticMetaObject;
+    for (const char* property :
+         {"currentSecondaryText", "secondaryVisible", "secondarySubtitleName"}) {
+        QVERIFY2(meta.indexOfProperty(property) < 0, property);
+    }
+    for (const char* method : {"setSecondarySubtitleDocument(QUrl,QByteArray,bool)",
+                               "setSecondaryVisible(bool)", "secondarySubtitleLoadFailed()",
+                               "currentSecondaryTextChanged()", "secondarySubtitleChanged()"}) {
+        QVERIFY2(meta.indexOfMethod(method) < 0, method);
+    }
+
+    PlayerStudyViewModel model;
+    model.setSubtitleDocument(file("/tmp/clip.srt"), kPrimaryPaired, true);
+    const QVariantList rows = model.transcript();
+    QCOMPARE(rows.size(), qsizetype(3));
+    for (const QVariant& row : rows) {
+        const QVariantMap fields = row.toMap();
+        QVERIFY2(!fields.contains(QStringLiteral("secondaryText")), "secondaryText");
+        QVERIFY2(!fields.contains(QStringLiteral("secondaryHighlights")), "secondaryHighlights");
+    }
+
+    model.set_search(QStringLiteral("月"));
+    QCOMPARE(model.search_match_count(), 1);
+    const QVariantMap match = model.transcript().first().toMap();
+    QCOMPARE(match.value(QStringLiteral("text")).toString(), QStringLiteral("月も見える"));
+    QCOMPARE(match.value(QStringLiteral("highlights")).toList().size(), qsizetype(1));
+    QVERIFY(!match.contains(QStringLiteral("secondaryHighlights")));
 }
 
 QTEST_GUILESS_MAIN(PlayerStudyViewModelTest)

@@ -12,10 +12,14 @@
 //   playbackStates         { key: VideoPlaybackState }
 //   subtitleSelections     { key: VideoSubtitleSelection }
 //   externalSubtitlePaths  { key: path }
+// and Linux-only members, which Swift's decoder ignores:
+//   secondarySubtitleSelections { key: VideoSubtitleSelection }  mpv's secondary-sid
+//   secondarySubtitlePaths      { key: absolute path }           older translation file
 // VideoPlaybackState encodes position, duration (omitted when unknown),
 // updatedAt as seconds since 2001-01-01 UTC (Foundation's default Date
 // coding), isFinished and resumeOptions. Resume options contain the per-video
-// speed, delays and audio selection (VideoPlaybackResumeOptions).
+// speed, delays and audio selection (VideoPlaybackResumeOptions), plus the
+// Linux secondary subtitle delay (resume_options.h).
 //
 // Saving follows updatePlaybackState: a position under 2 s or an unknown
 // duration removes the entry, a position within 5 s of the end records a
@@ -122,6 +126,25 @@ class PlaybackHistory {
     // Independent of playback progress, including an explicit start from zero.
     std::optional<SubtitleSelection> subtitle_selection(const QString& key) const;
     bool save_subtitle_selection(const QString& key, const SubtitleSelection& selection);
+
+    // The secondary subtitle (mpv's secondary-sid) remembered for a video, a
+    // Linux extension. Entries in secondarySubtitleSelections use the
+    // subtitleSelections encoding and decoding above: {"off": {}} is an
+    // explicit Off, {"external": {"path"}} a local file and {"embedded":
+    // {"_0": identity}} a track; anything else reads as none. Only when the key
+    // has no secondarySubtitleSelections entry, a non-empty string under
+    // secondarySubtitlePaths reads as a path selection. Saving writes the
+    // key's secondarySubtitleSelections entry, removes its
+    // secondarySubtitlePaths entry and touches nothing else: neither
+    // externalSubtitlePaths nor the primary selection. The selection is
+    // independent of progress: clearing progress or an explicit start from
+    // zero keeps it. A Linux member that is not an object reads as empty
+    // without discarding the rest of the document. An empty key stores and
+    // reads nothing; save returns whether the document changed. The caller
+    // saves and restores only while playback positions are remembered and
+    // resolves a stored selection with resolve_subtitle_restore.
+    std::optional<SubtitleSelection> secondary_subtitle_selection(const QString& key) const;
+    bool save_secondary_subtitle_selection(const QString& key, const SubtitleSelection& selection);
 
     const std::filesystem::path& file() const { return file_; }
 

@@ -57,7 +57,8 @@ void MpvItem::save_playback_position() {
     const auto options = niratan::player::capture_resume_options(
         gap_playback_.persistence_speed(get_double("speed", speed_)),
         get_double("sub-delay", subtitle_delay_), get_double("audio-delay", audio_delay_),
-        niratan::player::audio_tracks(current_track_fields()));
+        niratan::player::audio_tracks(current_track_fields()),
+        get_double("secondary-sub-delay", secondary_subtitle_delay_));
     playback_history_.save(local_video_path_, position, duration_, options);
 }
 
@@ -85,6 +86,9 @@ void MpvItem::restore_playback_position() {
     }
     if (options.audio_delay) {
         set_property("audio-delay", *options.audio_delay);
+    }
+    if (options.secondary_subtitle_delay) {
+        setSecondarySubtitleDelay(*options.secondary_subtitle_delay);
     }
     if (options.audio_selection) {
         if (const auto* identity = std::get_if<niratan::player::AudioTrackIdentity>(

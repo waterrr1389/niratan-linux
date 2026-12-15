@@ -8,7 +8,8 @@
 // height follow the compact FormRow.
 //
 // `rowType` and `rowId` identify the choice for the page; clicked is emitted
-// on a tap.
+// on a tap. A disabled row is dimmed like SwiftUI's `.disabled` and takes no
+// hover or taps.
 
 import QtQuick
 import Niratan
@@ -26,6 +27,7 @@ Item {
     signal clicked()
 
     width: parent ? parent.width : implicitWidth
+    opacity: row.enabled ? 1 : Theme.disabledOpacity
     implicitWidth: content.implicitWidth + 2 * Theme.compactRowPadding
     implicitHeight: Math.max(Theme.compactRowMinHeight, content.implicitHeight + 2 * Theme.rowWrappedPadding)
 

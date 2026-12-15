@@ -10,10 +10,12 @@
 #include <QFileInfo>
 
 #include <algorithm>
+#include <cmath>
 
 namespace {
 
 constexpr auto kRestoreGenerationProperty = "niratanSubtitleRestoreGeneration";
+constexpr double kMaxSecondaryDelaySeconds = 60.0;
 
 QList<QVariantMap> subtitle_tracks(const QVariantList& tracks) {
     QList<QVariantMap> result;
@@ -92,6 +94,8 @@ void MpvItem::refresh_tracks_and_embedded_default() {
         restore_subtitle_selection();
     }
     apply_pending_embedded_subtitle_default();
+    // After the primary, so a remembered secondary never takes its track.
+    restore_secondary_subtitle();
 }
 
 // VideoPlayerScreen+Subtitles.applySubtitlesOff(clearPrimary: false): Off
@@ -145,6 +149,7 @@ bool MpvItem::load_external_subtitle(const QUrl& file, bool remember) {
     if (existing) {
         // mpv's sub-auto may already own the sidecar; select that track
         // instead of adding a second one.
+        release_secondary_for_primary(*existing);
         set_property("sid", *existing);
     } else {
         const QByteArray path = absolute_path.toUtf8();
@@ -182,6 +187,7 @@ void MpvItem::select_subtitle_track(int id, bool remember) {
     if (id <= 0) {
         return;
     }
+    release_secondary_for_primary(id);
     set_property("sid", id);
     setSubtitlesVisible(true);
     if (file_ready_) {
@@ -314,4 +320,168 @@ void MpvItem::restore_subtitle_selection() {
     }
     embedded_subtitle_default_.wait_for_tracks();
     apply_pending_embedded_subtitle_default();
+}
+
+// The secondary subtitle (Linux extension): mpv draws secondary-sid; the
+// rules are in mpv_item.h.
+int MpvItem::secondarySubtitleId() const {
+    return secondary_subtitle_id_;
+}
+
+qreal MpvItem::secondarySubtitleDelay() const {
+    return secondary_subtitle_delay_;
+}
+
+void MpvItem::setSecondarySubtitleDelay(qreal delay) {
+    if (!std::isfinite(delay)) {
+        return;
+    }
+    const qreal clamped = std::clamp(delay, -kMaxSecondaryDelaySeconds, kMaxSecondaryDelaySeconds);
+    if (secondary_subtitle_delay_ == clamped) {
+        return;
+    }
+    secondary_subtitle_delay_ = clamped;
+    set_property("secondary-sub-delay", static_cast<double>(clamped));
+    emit secondarySubtitleDelayChanged();
+}
+
+void MpvItem::apply_secondary_visibility() {
+    set_property("secondary-sub-visibility",
+                 video_settings_.value("videoSecondarySubtitleVisible").toBool(true));
+}
+
+void MpvItem::reset_secondary_subtitle() {
+    set_property("secondary-sid", QStringLiteral("no"));
+    set_property("secondary-sub-delay", 0.0);
+    if (secondary_subtitle_delay_ != 0.0) {
+        secondary_subtitle_delay_ = 0.0;
+        emit secondarySubtitleDelayChanged();
+    }
+    if (secondary_subtitle_id_ != 0) {
+        secondary_subtitle_id_ = 0;
+        emit secondarySubtitleChanged();
+    }
+}
+
+void MpvItem::set_secondary_subtitle(int id) {
+    if (id > 0) {
+        set_property("secondary-sid", id);
+    } else {
+        set_property("secondary-sid", QStringLiteral("no"));
+    }
+    if (file_ready_) {
+        refresh_tracks();
+    }
+}
+
+void MpvItem::remember_secondary_subtitle(const niratan::player::SubtitleSelection& selection) {
+    if (video_settings_.value("videoRememberPlaybackPosition").toBool() &&
+        !local_video_path_.isEmpty()) {
+        playback_history_.save_secondary_subtitle_selection(local_video_path_, selection);
+    }
+}
+
+void MpvItem::release_secondary_for_primary(int id) {
+    if (id <= 0 || id != secondary_subtitle_id_) {
+        return;
+    }
+    set_secondary_subtitle(0);
+    remember_secondary_subtitle(std::monostate{});
+}
+
+void MpvItem::selectSecondarySubtitleTrack(int id) {
+    if (handle_ == nullptr || !file_ready_) {
+        return;
+    }
+    if (id <= 0) {
+        set_secondary_subtitle(0);
+        remember_secondary_subtitle(std::monostate{});
+        return;
+    }
+    const auto tracks = subtitle_tracks(tracks_);
+    const auto track = std::ranges::find(tracks, id, track_id);
+    if (track == tracks.end() || id == selected_subtitle_id_) {
+        return;
+    }
+    set_secondary_subtitle(id);
+    if (secondary_subtitle_id_ != id) {
+        return;
+    }
+    const QString external = track->value(QStringLiteral("externalFilename")).toString();
+    if (external.isEmpty()) {
+        remember_secondary_subtitle(identity(*track));
+    } else if (external.startsWith(QLatin1Char('/'))) {
+        remember_secondary_subtitle(QFileInfo(external).absoluteFilePath());
+    }
+}
+
+void MpvItem::loadSecondarySubtitle(const QUrl& file) {
+    if (!load_secondary_subtitle(file, true)) {
+        emit secondarySubtitleLoadFailed();
+    }
+}
+
+bool MpvItem::load_secondary_subtitle(const QUrl& file, bool remember) {
+    if (handle_ == nullptr || !file_ready_ || !file.isLocalFile() || file.toLocalFile().isEmpty()) {
+        return false;
+    }
+    const QString path = QFileInfo(file.toLocalFile()).absoluteFilePath();
+    if (!QFileInfo(path).isFile()) {
+        return false;
+    }
+    const QUrl url = QUrl::fromLocalFile(path);
+    refresh_tracks();
+    auto existing = niratan::player::existing_external_subtitle_track_id(url, video_tracks());
+    if (!existing) {
+        // auto adds the track without making it the primary.
+        const QByteArray utf8 = path.toUtf8();
+        const char* args[] = {"sub-add", utf8.constData(), "auto", nullptr};
+        if (mpv_command(handle_, args) < 0) {
+            return false;
+        }
+        tracks_dirty_ = true;
+        refresh_tracks();
+        existing = niratan::player::existing_external_subtitle_track_id(url, video_tracks());
+        if (!existing) {
+            return false;
+        }
+    }
+    if (*existing == selected_subtitle_id_) {
+        // The primary already shows this file; mpv cannot show it twice.
+        return true;
+    }
+    set_secondary_subtitle(*existing);
+    if (secondary_subtitle_id_ != *existing) {
+        return false;
+    }
+    if (remember) {
+        remember_secondary_subtitle(path);
+    }
+    return true;
+}
+
+void MpvItem::restore_secondary_subtitle() {
+    if (!file_ready_ || tracks_dirty_ || subtitle_restore_pending_ || local_video_path_.isEmpty() ||
+        secondary_restored_generation_ == load_generation_) {
+        return;
+    }
+    std::optional<niratan::player::SubtitleSelection> saved;
+    if (video_settings_.value("videoRememberPlaybackPosition").toBool()) {
+        saved = playback_history_.secondary_subtitle_selection(local_video_path_);
+    }
+    if (!saved) {
+        secondary_restored_generation_ = load_generation_;
+        return;
+    }
+    const auto resolution = niratan::player::resolve_subtitle_restore(*saved, video_tracks(), true);
+    if (resolution.kind == niratan::player::SubtitleRestoreKind::waiting_for_tracks) {
+        return;
+    }
+    secondary_restored_generation_ = load_generation_;
+    if (resolution.kind == niratan::player::SubtitleRestoreKind::external) {
+        load_secondary_subtitle(resolution.external, false);
+    } else if (resolution.kind == niratan::player::SubtitleRestoreKind::embedded_track &&
+               resolution.track_id != selected_subtitle_id_) {
+        set_secondary_subtitle(resolution.track_id);
+    }
 }

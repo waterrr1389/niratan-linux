@@ -102,6 +102,8 @@ class PlayerInspectorViewModelTest : public QObject {
     void selectingTracksRequestsMpvIds();
     void subtitleTimingValueText();
     void subtitleTimingCommands();
+    void secondaryTrackRows();
+    void secondaryTimingFollowsSubtitleRules();
     void audioTiming();
     void playbackSpeed();
 };
@@ -470,6 +472,87 @@ void PlayerInspectorViewModelTest::subtitleTimingCommands() {
         QCOMPARE(double_from_signal(spy), 10.0);
         QCOMPARE(model.subtitle_input_text(), QStringLiteral("10000"));
     }
+}
+
+// The secondary subtitle list (Linux extension): Off, then the subtitle rows
+// with Subtitle Track's details, selected by isSecondary, the primary disabled.
+void PlayerInspectorViewModelTest::secondaryTrackRows() {
+    PlayerInspectorViewModel model;
+    model.setTracks(QVariantList{
+        QVariantMap{{"type", "audio"}, {"id", 1}, {"title", "Main"}, {"isSelected", true}},
+        QVariantMap{{"type", "sub"},
+                    {"id", 1},
+                    {"title", "日本語"},
+                    {"codec", "ass"},
+                    {"isSelected", true}},
+        QVariantMap{{"type", "sub"},
+                    {"id", 2},
+                    {"title", "English"},
+                    {"language", "eng"},
+                    {"codec", "subrip"},
+                    {"externalFilename", "/videos/a.en.srt"},
+                    {"isSecondary", true}},
+    });
+    const QVariantList rows = model.secondary_subtitle_tracks();
+    QCOMPARE(rows.size(), qsizetype(3));
+    const QVariantMap off = rows.at(0).toMap();
+    QCOMPARE(off.value("id").toInt(), 0);
+    QCOMPARE(off.value("title").toString(), QStringLiteral("Off"));
+    QVERIFY(!off.value("selected").toBool());
+    QVERIFY(off.value("enabled", true).toBool());
+    const QVariantMap primary = rows.at(1).toMap();
+    QCOMPARE(primary.value("id").toInt(), 1);
+    QVERIFY(!primary.value("selected").toBool());
+    QVERIFY(!primary.value("enabled").toBool());
+    const QVariantMap secondary = rows.at(2).toMap();
+    QCOMPARE(secondary.value("title").toString(), QStringLiteral("English · eng"));
+    QCOMPARE(secondary.value("detail").toString(), QStringLiteral("External Subtitles · subrip"));
+    QVERIFY(secondary.value("selected").toBool());
+    QVERIFY(secondary.value("enabled").toBool());
+    // The primary list still marks only the primary.
+    QVERIFY(model.subtitle_tracks().at(1).toMap().value("selected").toBool());
+    QVERIFY(!model.subtitle_tracks().at(2).toMap().value("selected").toBool());
+
+    model.setTracks(QVariantList{QVariantMap{{"type", "sub"}, {"id", 4}, {"isSelected", true}}});
+    QVERIFY(model.secondary_subtitle_tracks().at(0).toMap().value("selected").toBool());
+}
+
+// The secondary offset uses the subtitle offset's steps, clamps, slider range,
+// text and input parsing, and keeps an edit while the value is unchanged.
+void PlayerInspectorViewModelTest::secondaryTimingFollowsSubtitleRules() {
+    PlayerInspectorViewModel model;
+    QSignalSpy spy(&model, &PlayerInspectorViewModel::secondaryDelayRequested);
+    QSignalSpy primary(&model, &PlayerInspectorViewModel::subtitleDelayRequested);
+    QCOMPARE(model.secondary_value_text(), QStringLiteral("+0 ms"));
+    model.stepSecondaryMilliseconds(-1000);
+    model.stepSecondaryMilliseconds(50);
+    QCOMPARE(spy.count(), 2);
+    QCOMPARE(double_from_signal(spy, 1), -0.95);
+    QCOMPARE(model.secondary_value_text(), QStringLiteral("-950 ms"));
+    QCOMPARE(model.secondary_input_text(), QStringLiteral("-950"));
+    QCOMPARE(primary.count(), 0);
+    QCOMPARE(model.subtitle_milliseconds(), 0);
+
+    model.setSecondarySliderMilliseconds(70000.4);
+    QCOMPARE(double_from_signal(spy, 2), 60.0);
+    QCOMPARE(model.secondary_milliseconds(), 60000);
+    QCOMPARE(model.secondary_slider_milliseconds(), 10000);
+
+    model.setSecondaryInput(QStringLiteral(" 1,5 "));
+    model.commitSecondaryInput();
+    QCOMPARE(spy.count(), 3);
+    QCOMPARE(model.secondary_input_text(), QStringLiteral("60000"));
+    model.setSecondaryInput(QStringLiteral("+250"));
+    model.commitSecondaryInput();
+    QCOMPARE(double_from_signal(spy, 3), 0.25);
+
+    model.setSecondaryInput(QStringLiteral("12"));
+    model.setSecondaryDelay(0.25);
+    QCOMPARE(model.secondary_input_text(), QStringLiteral("12"));
+    model.setSecondaryDelay(-1.5);
+    QCOMPARE(model.secondary_value_text(), QStringLiteral("-1500 ms"));
+    QCOMPARE(model.secondary_input_text(), QStringLiteral("-1500"));
+    QCOMPARE(spy.count(), 4);
 }
 
 void PlayerInspectorViewModelTest::audioTiming() {

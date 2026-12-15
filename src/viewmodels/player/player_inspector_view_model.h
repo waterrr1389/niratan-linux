@@ -41,6 +41,15 @@
 // is trimmed, `,` becomes `.`, and a value that does not parse restores the
 // field without changing anything.
 //
+// The secondary subtitle is a Linux extension. `secondarySubtitleTracks` lists
+// Off, then the same subtitle rows and details as `subtitleTracks`; a row is
+// selected when mpv marks its track isSecondary (Off when none is), and the
+// current primary's row has `enabled` false because mpv cannot show one
+// track in both roles. The secondary offset follows the subtitle offset's
+// rules exactly (steps, +-60000 ms clamp, +-10000 ms slider, `+50 ms` text and
+// input parsing); it arrives through `setSecondaryDelay` and changes leave as
+// `secondaryDelayRequested`.
+//
 // The tab strip and its remembered selection are view state, not here.
 
 #pragma once
@@ -66,11 +75,18 @@ class PlayerInspectorViewModel : public QObject {
     Q_PROPERTY(QVariantList videoTracks READ video_tracks NOTIFY tracksChanged)
     Q_PROPERTY(QVariantList audioTracks READ audio_tracks NOTIFY tracksChanged)
     Q_PROPERTY(QVariantList subtitleTracks READ subtitle_tracks NOTIFY tracksChanged)
+    Q_PROPERTY(
+        QVariantList secondarySubtitleTracks READ secondary_subtitle_tracks NOTIFY tracksChanged)
     Q_PROPERTY(int subtitleMilliseconds READ subtitle_milliseconds NOTIFY subtitleChanged)
     Q_PROPERTY(QString subtitleValueText READ subtitle_value_text NOTIFY subtitleChanged)
     Q_PROPERTY(QString subtitleInputText READ subtitle_input_text NOTIFY subtitleInputChanged)
     Q_PROPERTY(
         int subtitleSliderMilliseconds READ subtitle_slider_milliseconds NOTIFY subtitleChanged)
+    Q_PROPERTY(int secondaryMilliseconds READ secondary_milliseconds NOTIFY secondaryChanged)
+    Q_PROPERTY(QString secondaryValueText READ secondary_value_text NOTIFY secondaryChanged)
+    Q_PROPERTY(QString secondaryInputText READ secondary_input_text NOTIFY secondaryInputChanged)
+    Q_PROPERTY(
+        int secondarySliderMilliseconds READ secondary_slider_milliseconds NOTIFY secondaryChanged)
     Q_PROPERTY(double audioDelay READ audio_delay NOTIFY audioChanged)
     Q_PROPERTY(QString audioValueText READ audio_value_text NOTIFY audioChanged)
     Q_PROPERTY(bool audioNeutral READ audio_neutral NOTIFY audioChanged)
@@ -96,6 +112,11 @@ class PlayerInspectorViewModel : public QObject {
     QString subtitle_value_text() const;
     QString subtitle_input_text() const;
     int subtitle_slider_milliseconds() const;
+    QVariantList secondary_subtitle_tracks() const;
+    int secondary_milliseconds() const;
+    QString secondary_value_text() const;
+    QString secondary_input_text() const;
+    int secondary_slider_milliseconds() const;
     double audio_delay() const;
     QString audio_value_text() const;
     bool audio_neutral() const;
@@ -116,6 +137,11 @@ class PlayerInspectorViewModel : public QObject {
     Q_INVOKABLE void setSubtitleSliderMilliseconds(double milliseconds);
     Q_INVOKABLE void setSubtitleInput(const QString& text);
     Q_INVOKABLE void commitSubtitleInput();
+    Q_INVOKABLE void setSecondaryDelay(double seconds);
+    Q_INVOKABLE void stepSecondaryMilliseconds(int delta);
+    Q_INVOKABLE void setSecondarySliderMilliseconds(double milliseconds);
+    Q_INVOKABLE void setSecondaryInput(const QString& text);
+    Q_INVOKABLE void commitSecondaryInput();
     Q_INVOKABLE void stepAudioDelay(double delta);
     Q_INVOKABLE void setAudioDelay(double seconds);
     Q_INVOKABLE void setSpeedInput(const QString& text);
@@ -130,6 +156,8 @@ class PlayerInspectorViewModel : public QObject {
     void tracksChanged();
     void subtitleChanged();
     void subtitleInputChanged();
+    void secondaryChanged();
+    void secondaryInputChanged();
     void audioChanged();
     void speedChanged();
     void speedInputChanged();
@@ -138,6 +166,7 @@ class PlayerInspectorViewModel : public QObject {
     void selectTrackRequested(const QString& type, int id);
     void speedRequested(double speed);
     void subtitleDelayRequested(double seconds);
+    void secondaryDelayRequested(double seconds);
     void audioDelayRequested(double seconds);
 
    private:
@@ -146,6 +175,7 @@ class PlayerInspectorViewModel : public QObject {
     void rebuild_tracks();
     void apply_speed(double requested);
     void apply_subtitle_milliseconds(int milliseconds);
+    void apply_secondary_milliseconds(int milliseconds);
 
     QUrl current_url_;
     QString current_title_;
@@ -156,11 +186,14 @@ class PlayerInspectorViewModel : public QObject {
     QVariantList video_tracks_;
     QVariantList audio_tracks_;
     QVariantList subtitle_tracks_;
+    QVariantList secondary_subtitle_tracks_;
 
     double speed_ = 1.0;
     double subtitle_delay_ = 0.0;
     double audio_delay_ = 0.0;
     QString subtitle_input_ = QStringLiteral("0");
+    double secondary_delay_ = 0.0;
+    QString secondary_input_ = QStringLiteral("0");
     QString speed_input_ = QStringLiteral("1");
 };
 

@@ -153,6 +153,31 @@ private slots:
         QCOMPARE(stored.value("videoSubtitleGapFastForwardSpeed").toDouble(), 2.73);
     }
 
+    // B6 of notes/specs/player-secondary-subtitles.md (Decision D4): the
+    // translation visibility is a Linux-only boolean, true by default, that
+    // survives a reload; a missing or non-bool value reads true.
+    void secondarySubtitleVisibleKey() {
+        const auto key = QStringLiteral("videoSecondarySubtitleVisible");
+        QVERIFY(video_settings().contains(key));
+        QVERIFY(video_settings().value(key).toBool());
+        QVERIFY(!video_settings({{key, false}}).value(key).toBool());
+        QVERIFY(video_settings({{key, "off"}}).value(key).toBool());
+        QVERIFY(video_settings({{key, 0}}).value(key).toBool());
+
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto path = std::filesystem::path(dir.path().toStdString());
+        QVERIFY(load_video_settings(path).value(key).toBool());
+        QVERIFY(store_video_settings(path, {{key, false}}));
+        QVERIFY(!load_video_settings(path).value(key).toBool());
+        QCOMPARE(
+            niratan::storage::read_json_file(path / "settings.json").document.object().value(key),
+            QJsonValue(false));
+        QVERIFY(store_video_settings(path, {{key, true}}));
+        QVERIFY(load_video_settings(path).value(key).toBool());
+        QVERIFY(!store_video_settings(path, {{key, "hidden"}}));
+    }
+
     void studySidebarWidth() {
         QTemporaryDir dir;
         QVERIFY(dir.isValid());

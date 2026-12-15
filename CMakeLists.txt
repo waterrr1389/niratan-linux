@@ -327,6 +327,7 @@ qt_add_library(niratan_app ${niratan_library_type}
     src/views/player/video_window_aspect_bridge.h
     src/views/player/mpv_gap_playback.cpp
     src/views/player/mpv_playback_history.cpp
+    src/views/player/mpv_properties.cpp
     src/views/player/mpv_subtitles.cpp
     src/views/player/mpv_renderer.cpp
     src/views/player/mpv_renderer.h
@@ -590,6 +591,7 @@ qt_add_qml_module(niratan_app
         src/views/player/PlayerDropHandler.qml
         src/views/player/PlayerScreenshot.qml
         src/views/player/PlayerLoadingOverlay.qml
+        src/views/player/PlayerLookupFocus.qml
         src/views/player/PlayerOsd.qml
         src/views/player/PlayerStageInput.qml
         src/views/player/VideoErrorDialog.qml
@@ -609,6 +611,7 @@ qt_add_qml_module(niratan_app
         src/views/player/VideoInspectorVideoTab.qml
         src/views/player/VideoInspectorAudioTab.qml
         src/views/player/VideoInspectorSubtitlesTab.qml
+        src/views/player/VideoInspectorOffsetEditor.qml
         src/views/player/VideoInspectorSubtitleTiming.qml
         src/views/player/VideoInspectorSubtitleAppearance.qml
         src/views/player/VideoInspectorSpeedSection.qml
