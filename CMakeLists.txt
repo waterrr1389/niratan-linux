@@ -608,6 +608,7 @@ qt_add_qml_module(niratan_app
         src/views/player/VideoInspectorPanel.qml
         src/views/player/VideoInspectorSection.qml
         src/views/player/VideoInspectorEpisodesTab.qml
+        src/views/player/VideoFullScreen.qml
         src/views/player/VideoInspectorVideoTab.qml
         src/views/player/VideoInspectorAudioTab.qml
         src/views/player/VideoInspectorSubtitlesTab.qml

@@ -178,6 +178,34 @@ private slots:
         QVERIFY(!store_video_settings(path, {{key, "hidden"}}));
     }
 
+    // Owner decision D4: whether the Video window was maximized when it last
+    // closed is a Linux-only boolean, false by default, that survives a
+    // reload next to the keys it does not own; a non-bool value reads false.
+    void videoWindowMaximizedKey() {
+        const auto key = QStringLiteral("videoWindowMaximized");
+        QVERIFY(video_settings().contains(key));
+        QVERIFY(!video_settings().value(key).toBool());
+        QVERIFY(video_settings({{key, true}}).value(key).toBool());
+        QVERIFY(!video_settings({{key, "yes"}}).value(key).toBool());
+        QVERIFY(!video_settings({{key, 1}}).value(key).toBool());
+
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto path = std::filesystem::path(dir.path().toStdString());
+        QVERIFY(niratan::storage::write_json_file(
+            path / "settings.json", QJsonDocument(QJsonObject{{"unknownKey", "kept"}})));
+        QVERIFY(!load_video_settings(path).value(key).toBool());
+        QVERIFY(store_video_settings(path, {{key, true}}));
+        QVERIFY(load_video_settings(path).value(key).toBool());
+        const auto stored =
+            niratan::storage::read_json_file(path / "settings.json").document.object();
+        QCOMPARE(stored.value(key), QJsonValue(true));
+        QCOMPARE(stored.value("unknownKey"), QJsonValue("kept"));
+        QVERIFY(store_video_settings(path, {{key, false}}));
+        QVERIFY(!load_video_settings(path).value(key).toBool());
+        QVERIFY(!store_video_settings(path, {{key, "maximized"}}));
+    }
+
     void studySidebarWidth() {
         QTemporaryDir dir;
         QVERIFY(dir.isValid());

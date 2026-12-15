@@ -3,6 +3,10 @@
 #include "video_window_aspect_bridge.h"
 
 #include "models/video_window_aspect.h"
+#include "services/player/video_settings.h"
+#include "services/storage/app_roots.h"
+
+#include <QScreen>
 
 #include <cmath>
 #include <optional>
@@ -73,4 +77,36 @@ QSizeF VideoWindowAspectBridge::constrainedFrameSize(const QSizeF& currentFrameS
     return niratan::video::constrained_frame_size(currentFrameSize, proposedFrameSize,
                                                   frameDecorationSize, videoAspectRatio,
                                                   sidebarWidth, minimumFrameSize, resolved);
+}
+
+QRect VideoWindowAspectBridge::availableGeometry(QWindow* window) const {
+    if (window == nullptr || window->screen() == nullptr) {
+        return {};
+    }
+    return window->screen()->availableGeometry();
+}
+
+QRect VideoWindowAspectBridge::availableContentGeometry(QWindow* window) const {
+    const QRect area = availableGeometry(window);
+    if (area.isEmpty()) {
+        return area;
+    }
+    return area.marginsRemoved(window->frameMargins());
+}
+
+void VideoWindowAspectBridge::clearWindowStates(QWindow* window) const {
+    if (window != nullptr) {
+        window->setWindowStates(Qt::WindowNoState);
+    }
+}
+
+bool VideoWindowAspectBridge::storedWindowMaximized() const {
+    return niratan::player::load_video_settings(niratan::storage::data_root())
+        .value(QStringLiteral("videoWindowMaximized"))
+        .toBool();
+}
+
+bool VideoWindowAspectBridge::storeWindowMaximized(bool maximized) const {
+    return niratan::player::store_video_settings(
+        niratan::storage::data_root(), {{QStringLiteral("videoWindowMaximized"), maximized}});
 }

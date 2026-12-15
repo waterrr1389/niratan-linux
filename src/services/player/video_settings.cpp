@@ -92,8 +92,8 @@ QJsonObject video_settings(const QJsonObject& stored) {
         result.insert(key, stored.value(key).toBool(true));
     }
     for (const auto* name : {"videoSubtitleGapFastForwardEnabled", "videoDeinterlacingEnabled",
-                            "videoHDREnhancementEnabled", "videoRespectASSStyle",
-                            "videoSubtitleMaskEnabled"}) {
+                             "videoHDREnhancementEnabled", "videoRespectASSStyle",
+                             "videoSubtitleMaskEnabled", "videoWindowMaximized"}) {
         const auto key = QLatin1StringView(name);
         result.insert(key, stored.value(key).toBool(false));
     }

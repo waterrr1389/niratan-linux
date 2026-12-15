@@ -8,6 +8,8 @@
 // 340 by default, clamped to 320–560 and stored as an integer. Unknown keys
 // are preserved; invalid documents are not replaced. The Linux-only
 // videoSecondarySubtitleVisible (translation subtitles shown) defaults to true.
+// The Linux-only videoWindowMaximized (the Video window was maximized when it
+// last closed, so the next open restores that state) defaults to false.
 
 #pragma once
 

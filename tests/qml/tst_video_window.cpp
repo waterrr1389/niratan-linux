@@ -15,39 +15,26 @@
 // The data root is a temporary directory with generated videos, a bound
 // subtitle and saved playback positions, as in the library view tests.
 
-#include "../viewmodels/data_root.h"
+#include "video_window_fixture.h"
 
-#include "services/player/playback_history.h"
-#include "services/storage/app_paths.h"
-#include "services/video/library_catalog.h"
-#include "services/video/thumbnail_store.h"
+#include "services/player/video_settings.h"
+#include "services/storage/app_roots.h"
 
-#include <QBuffer>
-#include <QColor>
-#include <QDir>
-#include <QFile>
 #include <QGuiApplication>
-#include <QImage>
 #include <QMetaObject>
 #include <QObject>
 #include <QQmlApplicationEngine>
-#include <QQmlComponent>
-#include <QQmlError>
 #include <QQuickItem>
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QScreen>
 #include <QWindow>
-#include <QTemporaryDir>
 #include <QUrl>
 #include <QTest>
 
 #include <algorithm>
 #include <clocale>
 #include <cmath>
-#include <filesystem>
-#include <functional>
-#include <memory>
 
 namespace {
 
@@ -94,124 +81,22 @@ QStringList visual_texts(QQuickItem* page) {
     return texts;
 }
 
-void collect_named(QQuickItem* item, const QString& name, QList<QQuickItem*>& found) {
-    if (item->objectName() == name) {
-        found.append(item);
-    }
-    for (QQuickItem* child : item->childItems()) {
-        collect_named(child, name, found);
-    }
-}
-
 QQuickItem* item_named(QQuickItem* root, const QString& name) {
     QList<QQuickItem*> found;
     if (root != nullptr) {
-        collect_named(root, name, found);
+        niratan::test::collect_named(root, name, found);
     }
     return found.isEmpty() ? nullptr : found.first();
 }
 
-QQuickItem* card_with_id(QQuickItem* root, const QString& id) {
-    QList<QQuickItem*> found;
-    collect_named(root, QStringLiteral("videoCard"), found);
-    for (QQuickItem* card : found) {
-        if (card->property("rowID").toString() == id) {
-            return card;
-        }
-    }
-    return nullptr;
-}
-
-void click(QQuickItem* item) {
-    QVERIFY(item != nullptr);
-    QVERIFY(QMetaObject::invokeMethod(item, "clicked"));
-}
-
-QString touch_file(const QString& path, int size) {
-    QDir().mkpath(QFileInfo(path).absolutePath());
-    QFile file(path);
-    if (!file.open(QIODevice::WriteOnly)) {
-        return {};
-    }
-    file.write(QByteArray(size, 'x'));
-    file.close();
-    return QFileInfo(path).absoluteFilePath();
-}
-
-void seed_thumbnail_cache() {
-    const auto directory = niratan::video::default_thumbnail_cache_directory();
-    if (directory.empty()) {
-        return;
-    }
-    std::error_code error;
-    std::filesystem::create_directories(directory, error);
-    if (error) {
-        return;
-    }
-    QImage image(16, 9, QImage::Format_RGB32);
-    image.fill(QColor(52, 96, 132));
-    QBuffer buffer;
-    buffer.open(QIODevice::WriteOnly);
-    image.save(&buffer, "PNG");
-    const QByteArray bytes = buffer.data();
-
-    niratan::video::LibraryStore store;
-    for (const auto& item : store.catalog().items) {
-        const auto request = niratan::video::ThumbnailRequest::for_item(item);
-        const auto file =
-            directory / (niratan::video::thumbnail_cache_key(request).toStdString() + ".png");
-        QFile output(QString::fromStdString(file.string()));
-        if (output.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-            output.write(bytes);
-        }
-    }
-}
-
-struct Fixture {
-    QString source;
-    QString alpha;
-    QString beta;
-    QString subtitle;
-};
+using niratan::test::card_with_id;
+using niratan::test::click;
+using niratan::test::load_main_window;
+using niratan::test::warmed_video_window;
+using Fixture = niratan::test::VideoFixture;
 
 Fixture make_fixture(const QString& base) {
-    Fixture fixture;
-    fixture.source = base + QStringLiteral("/Anime");
-    QDir().mkpath(fixture.source);
-    fixture.alpha = touch_file(fixture.source + QStringLiteral("/Alpha.mp4"), 10);
-    fixture.beta = touch_file(fixture.source + QStringLiteral("/Beta.mkv"), 30);
-    fixture.subtitle = touch_file(fixture.source + QStringLiteral("/Alpha.ja.srt"), 4);
-
-    const auto root = niratan::storage::data_root();
-    niratan::video::LibraryStore store(root / "video_library.json");
-    const auto source = store.add_source(std::filesystem::path(fixture.source.toStdString()));
-    store.scan_source(source.id);
-    store.bind_subtitle(fixture.alpha, fixture.subtitle);
-    niratan::player::PlaybackHistory history(root / "video_playback_history.json");
-    history.save(fixture.alpha, 20, 100);
-    history.save(fixture.beta, 50, 100);
-    seed_thumbnail_cache();
-    return fixture;
-}
-
-QQuickWindow* load_main_window(QQmlApplicationEngine& engine) {
-    engine.loadFromModule(QStringLiteral("Niratan"), QStringLiteral("MainWindow"));
-    if (engine.rootObjects().isEmpty()) {
-        return nullptr;
-    }
-    return qobject_cast<QQuickWindow*>(engine.rootObjects().constFirst());
-}
-
-// The Video window, which the shell creates after its first frame.
-QQuickWindow* warmed_video_window(QQuickWindow* main) {
-    QQuickWindow* video = nullptr;
-    const bool created = QTest::qWaitFor(
-        [&] {
-            video = main->findChild<QQuickWindow*>(QStringLiteral("videoWindow"));
-            return video != nullptr;
-        },
-        QDeadlineTimer(20000));
-    return created ? video : nullptr;
+    return niratan::test::make_video_fixture(base);
 }
 
 }  // namespace
@@ -232,6 +117,10 @@ class VideoWindowTest : public QObject {
     void window_fits_the_video_aspect();
     void manual_resize_stays_and_restore_refits_data();
     void manual_resize_stays_and_restore_refits();
+    void reopening_restores_maximized_or_the_default_frame_data();
+    void reopening_restores_maximized_or_the_default_frame();
+    void leaving_full_screen_returns_to_maximized();
+    void opening_over_a_minimized_window_keeps_it_maximized();
     void opening_a_video_suspends_library_thumbnails_and_closing_resumes();
 };
 
@@ -712,6 +601,146 @@ void VideoWindowTest::manual_resize_stays_and_restore_refits() {
     const int sidebar_width = qRound(player->property("studySidebarFitWidth").toReal());
     QVERIFY(sidebar_width > 0);
     QTRY_COMPARE(video->size(), QSize(400 + sidebar_width, 300));
+}
+
+void VideoWindowTest::reopening_restores_maximized_or_the_default_frame_data() {
+    QTest::addColumn<bool>("maximized");
+    QTest::addColumn<bool>("full_screen");
+    QTest::newRow("normal") << false << false;
+    QTest::newRow("maximized") << true << false;
+    QTest::newRow("full screen from normal") << false << true;
+    QTest::newRow("full screen from maximized") << true << true;
+}
+
+// B6 with owner decisions D1-D3: a window closed while maximized comes back
+// maximized, and one closed as a normal window comes back at
+// defaultVideoWindowFrame centred on the main window's screen, as
+// VideoWindowPresenter makes a fresh window after windowWillClose. Full screen
+// is not remembered: closing in full screen restores the state it was entered
+// from. Leaving the restored maximized state shows the default frame, which
+// then follows the next video's aspect within the screen.
+void VideoWindowTest::reopening_restores_maximized_or_the_default_frame() {
+    QFETCH(bool, maximized);
+    QFETCH(bool, full_screen);
+    niratan::test::TempDataRoot root;
+    QVERIFY(root.isValid());
+    const Fixture fixture = make_fixture(root.path());
+
+    QQmlApplicationEngine engine;
+    auto* window = load_main_window(engine);
+    QVERIFY(window != nullptr);
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+    auto* video = niratan::test::open_clip(window, fixture.alpha);
+    QVERIFY(video != nullptr);
+    const QSize manual_size(560, 300);
+    video->resize(manual_size);
+    QTRY_COMPARE(video->size(), manual_size);
+
+    if (maximized) {
+        video->showMaximized();
+        QTRY_COMPARE(video->visibility(), QWindow::Maximized);
+        QTRY_VERIFY(video->size() != manual_size);
+    }
+    if (full_screen) {
+        auto* player = video->findChild<QQuickItem*>(QStringLiteral("videoPlayerPage"));
+        QVERIFY(player != nullptr);
+        QVERIFY(QMetaObject::invokeMethod(player, "toggleFullScreen"));
+        QTRY_COMPARE(video->visibility(), QWindow::FullScreen);
+    }
+    // Deliver the platform's state change before the user closes the window.
+    QTest::qWait(100);
+    QVERIFY(QMetaObject::invokeMethod(video, "close"));
+    QTRY_VERIFY(!video->isVisible());
+
+    QVERIFY(niratan::test::open_clip(window, fixture.beta) == video);
+    // The platform settles the shown window's state after a few event loop
+    // passes; a stale or missing state shows within them.
+    QTest::qWait(300);
+    const QRect available = window->screen()->availableGeometry();
+    if (maximized) {
+        QCOMPARE(video->windowStates(), Qt::WindowStates(Qt::WindowMaximized));
+        QCOMPARE(video->visibility(), QWindow::Maximized);
+        QCOMPARE(video->screen(), window->screen());
+        video->showNormal();
+        QTRY_COMPARE(video->visibility(), QWindow::Windowed);
+    } else {
+        QCOMPARE(video->windowStates(), Qt::WindowStates(Qt::WindowNoState));
+        QCOMPARE(video->visibility(), QWindow::Windowed);
+    }
+
+    const double scale =
+        std::min({1.0, double(available.width()) / 1132.0, double(available.height()) / 637.0});
+    QTRY_VERIFY2(std::abs(video->width() - 1132.0 * scale) <= 1.0 &&
+                     std::abs(video->height() - 637.0 * scale) <= 1.0,
+                 qPrintable(QStringLiteral("normal frame %1x%2, expected the default frame")
+                                .arg(video->width())
+                                .arg(video->height())));
+    // Allow the offscreen frame origin offset and rounding to whole pixels.
+    constexpr double centerTolerance = 2.5;
+    const QPointF center = QRectF(available).center();
+    QVERIFY2(
+        std::abs(video->x() + video->width() / 2.0 - center.x()) <= centerTolerance &&
+            std::abs(video->y() + video->height() / 2.0 - center.y()) <= centerTolerance,
+        qPrintable(
+            QStringLiteral("normal frame off centre at %1,%2").arg(video->x()).arg(video->y())));
+
+    auto* mpv = video->findChild<QQuickItem*>(QStringLiteral("mpvItem"));
+    QVERIFY(mpv != nullptr);
+    QVERIFY(mpv->setProperty("aspectRatio", QStringLiteral("4:3")));
+    QTRY_VERIFY2(
+        std::abs(video->width() - video->height() * 4.0 / 3.0) <= 1.5,
+        qPrintable(
+            QStringLiteral("%1x%2 does not follow 4:3").arg(video->width()).arg(video->height())));
+    QVERIFY(video->width() <= available.width() && video->height() <= available.height());
+}
+
+// Owner decision D3: full screen entered from maximized returns to maximized.
+void VideoWindowTest::leaving_full_screen_returns_to_maximized() {
+    niratan::test::TempDataRoot root;
+    QVERIFY(root.isValid());
+    const Fixture fixture = make_fixture(root.path());
+    QQmlApplicationEngine engine;
+    auto* window = load_main_window(engine);
+    QVERIFY(window != nullptr);
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+    auto* video = niratan::test::open_clip(window, fixture.alpha);
+    QVERIFY(video != nullptr);
+    auto* player = video->findChild<QQuickItem*>(QStringLiteral("videoPlayerPage"));
+    QVERIFY(player != nullptr);
+    video->showMaximized();
+    QTRY_COMPARE(video->visibility(), QWindow::Maximized);
+    QVERIFY(QMetaObject::invokeMethod(player, "toggleFullScreen"));
+    QTRY_COMPARE(video->visibility(), QWindow::FullScreen);
+    QVERIFY(QMetaObject::invokeMethod(player, "toggleFullScreen"));
+    QTRY_COMPARE(video->visibility(), QWindow::Maximized);
+    QVERIFY(QMetaObject::invokeMethod(video, "close"));
+    QTRY_VERIFY(!video->isVisible());
+    QVERIFY(niratan::test::open_clip(window, fixture.beta) == video);
+    QTest::qWait(300);
+    QCOMPARE(video->visibility(), QWindow::Maximized);
+}
+
+// Owner decision D1: an open over a minimized maximized window restores it
+// maximized and keeps the stored state.
+void VideoWindowTest::opening_over_a_minimized_window_keeps_it_maximized() {
+    niratan::test::TempDataRoot root;
+    QVERIFY(root.isValid());
+    const Fixture fixture = make_fixture(root.path());
+    QQmlApplicationEngine engine;
+    auto* window = load_main_window(engine);
+    QVERIFY(window != nullptr);
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+    auto* video = niratan::test::open_clip(window, fixture.alpha);
+    QVERIFY(video != nullptr);
+    video->showMaximized();
+    QTRY_COMPARE(video->visibility(), QWindow::Maximized);
+    video->showMinimized();
+    QTRY_COMPARE(video->visibility(), QWindow::Minimized);
+    QVERIFY(niratan::test::open_clip(window, fixture.beta) == video);
+    QTRY_COMPARE(video->visibility(), QWindow::Maximized);
+    QVERIFY(niratan::player::load_video_settings(niratan::storage::data_root())
+                .value(QStringLiteral("videoWindowMaximized"))
+                .toBool());
 }
 
 // B6, B7: a Video session suspends the library's poster generation from the

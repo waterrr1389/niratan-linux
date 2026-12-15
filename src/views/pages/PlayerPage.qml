@@ -101,9 +101,7 @@ Item {
     signal videoLoaded()
     // VideoControlsView.timelineProgressControl's preview suspends auto-hide.
     readonly property bool timelinePreviewActive: controlBar.timelinePreviewActive
-    readonly property bool fullScreen: page.Window.window
-        ? page.Window.window.visibility === Window.FullScreen
-        : false
+    readonly property bool fullScreen: fullScreenState.active
 
     // The readiness the shortcut and delay actions use. It normally follows
     // mpv; keeping it as a page property lets headless tests exercise the key
@@ -474,20 +472,18 @@ Item {
     }
 
     function toggleFullScreen() {
-        var window = page.Window.window
-        if (!window)
-            return
-        if (window.visibility === Window.FullScreen)
-            window.visibility = Window.Windowed
-        else
-            window.visibility = Window.FullScreen
+        fullScreenState.toggle()
         page.notePointerMovement()
     }
 
     function exitFullScreen() {
-        var window = page.Window.window
-        if (window && window.visibility === Window.FullScreen)
-            window.visibility = Window.Windowed
+        fullScreenState.exit()
+    }
+
+    VideoFullScreen {
+        id: fullScreenState
+
+        window: page.Window.window
     }
 
     // Clears everything that belongs to the previous clip, so a reused window

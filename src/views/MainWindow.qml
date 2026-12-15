@@ -260,7 +260,7 @@ ApplicationWindow {
 
         sourceComponent: Component {
             VideoWindow {
-                ownerScreen: window.screen
+                ownerWindow: window
             }
         }
     }

@@ -5,13 +5,22 @@
 // Video window and the player page can share one implementation with the C++
 // tests. A ratio of zero (or NaN) means that no ratio is known.
 //
+// It also hands the Video window what QML's Screen attached type lacks: the
+// available area of one screen (Screen only reports the whole virtual
+// desktop's), and a way to drop a maximized or full-screen state while the
+// window is hidden, so a reopened window starts normal before it is shown.
+// It reads and stores whether the window was maximized when it last closed,
+// settings.json's videoWindowMaximized through services/player/video_settings.
+//
 // QML name: VideoWindowAspect, a singleton in the Niratan module.
 
 #pragma once
 
 #include <QObject>
+#include <QRect>
 #include <QSizeF>
 #include <QVariant>
+#include <QWindow>
 #include <QtQml/qqmlregistration.h>
 
 class VideoWindowAspectBridge : public QObject {
@@ -40,4 +49,17 @@ class VideoWindowAspectBridge : public QObject {
                                             qreal videoAspectRatio, qreal sidebarWidth,
                                             const QSizeF& minimumFrameSize,
                                             const QString& resizeDriver) const;
+    // QScreen::availableGeometry of the window's screen; an empty rectangle
+    // without a window or screen.
+    Q_INVOKABLE QRect availableGeometry(QWindow* window) const;
+    // The part of that area the window's content may take so that its frame,
+    // title bar included, stays on the screen.
+    Q_INVOKABLE QRect availableContentGeometry(QWindow* window) const;
+    // Clears maximized, full-screen and minimized states without showing the
+    // window.
+    Q_INVOKABLE void clearWindowStates(QWindow* window) const;
+    // videoWindowMaximized in the data root's settings.json; storing leaves
+    // every other key as it is and reports whether the file was written.
+    Q_INVOKABLE bool storedWindowMaximized() const;
+    Q_INVOKABLE bool storeWindowMaximized(bool maximized) const;
 };
