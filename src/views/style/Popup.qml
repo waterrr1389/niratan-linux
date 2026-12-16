@@ -13,10 +13,10 @@ T.Popup {
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                              implicitContentHeight + topPadding + bottomPadding)
 
-    padding: 12
+    padding: Theme.popupPadding
 
     background: FloatingBackground {
-        radius: 12
+        radius: Theme.popupRadius
     }
 
     // A small floating surface: a quick fade and settle in, a quicker exit.

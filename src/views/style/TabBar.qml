@@ -15,8 +15,8 @@ T.TabBar {
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                              implicitContentHeight + topPadding + bottomPadding)
 
-    padding: 2
-    spacing: 2
+    padding: Theme.tabBarPadding
+    spacing: Theme.tabBarSpacing
     // Segments share the width equally, as macOS segmented controls do, so
     // the bar is as wide as its widest segment times the count.
     property int measureCount: 0

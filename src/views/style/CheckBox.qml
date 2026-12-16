@@ -19,36 +19,36 @@ T.CheckBox {
                              implicitContentHeight + topPadding + bottomPadding,
                              implicitIndicatorHeight + topPadding + bottomPadding)
 
-    padding: 4
-    spacing: 6
+    padding: Theme.checkBoxPadding
+    spacing: Theme.checkBoxSpacing
     opacity: enabled ? 1 : Theme.disabledOpacity
 
     indicator: Rectangle {
         readonly property bool on: control.checkState !== Qt.Unchecked
 
-        implicitWidth: 14
-        implicitHeight: 14
+        implicitWidth: Theme.checkBoxIndicatorSize
+        implicitHeight: Theme.checkBoxIndicatorSize
         x: control.text ? (control.mirrored ? control.width - width - control.rightPadding
                                             : control.leftPadding)
                         : control.leftPadding + (control.availableWidth - width) / 2
         y: control.topPadding + (control.availableHeight - height) / 2
-        radius: 4
+        radius: Theme.checkBoxIndicatorRadius
         color: on ? Theme.accent : Theme.fieldBackground
         border.width: control.visualFocus ? Theme.focusRingWidth : on ? 0 : Theme.hairlineWidth
         border.color: control.visualFocus ? Theme.accent : Theme.controlStroke
 
         Icon {
             anchors.centerIn: parent
-            size: 11
+            size: Theme.checkBoxGlyphSize
             name: "checkmark"
             color: Theme.textOnAccent
             visible: control.checkState === Qt.Checked
         }
         Rectangle {
             anchors.centerIn: parent
-            width: 8
-            height: 2
-            radius: 1
+            width: Theme.checkBoxDashWidth
+            height: Theme.checkBoxDashHeight
+            radius: Theme.checkBoxDashRadius
             color: Theme.textOnAccent
             visible: control.checkState === Qt.PartiallyChecked
         }

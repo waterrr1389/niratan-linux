@@ -16,9 +16,9 @@ T.TextField {
                              contentHeight + topPadding + bottomPadding,
                              placeholder.implicitHeight + topPadding + bottomPadding)
 
-    padding: 5
-    leftPadding: 9
-    rightPadding: 9
+    padding: Theme.textFieldPadding
+    leftPadding: Theme.fieldTextInset
+    rightPadding: Theme.fieldTextInset
     opacity: enabled ? 1 : Theme.disabledOpacity
 
     color: Theme.textPrimary
@@ -44,9 +44,9 @@ T.TextField {
     }
 
     background: Rectangle {
-        implicitWidth: 180
+        implicitWidth: Theme.textFieldMinimumWidth
         implicitHeight: Theme.controlHeight
-        radius: 7
+        radius: Theme.fieldRadius
         color: Theme.fieldBackground
         border.width: control.activeFocus ? Theme.focusRingWidth : Theme.hairlineWidth
         border.color: control.activeFocus ? Theme.accent : Theme.controlStroke

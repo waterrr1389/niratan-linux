@@ -23,10 +23,10 @@ T.ComboBox {
                              implicitIndicatorHeight + topPadding + bottomPadding)
 
     implicitContentWidthPolicy: T.ComboBox.WidestText
-    padding: 4
-    leftPadding: 12 + (control.mirrored && indicator ? indicator.width + spacing : 0)
-    rightPadding: 10 + (!control.mirrored && indicator ? indicator.width + spacing : 0)
-    spacing: 6
+    padding: Theme.comboBoxPadding
+    leftPadding: Theme.comboBoxLeadingPadding + (control.mirrored && indicator ? indicator.width + spacing : 0)
+    rightPadding: Theme.comboBoxTrailingPadding + (!control.mirrored && indicator ? indicator.width + spacing : 0)
+    spacing: Theme.comboBoxSpacing
     opacity: enabled ? 1 : Theme.disabledOpacity
 
     delegate: T.ItemDelegate {
@@ -36,9 +36,9 @@ T.ComboBox {
         required property int index
 
         width: ListView.view.width
-        implicitHeight: 24
-        leftPadding: 24
-        rightPadding: 12
+        implicitHeight: Theme.comboBoxRowHeight
+        leftPadding: Theme.comboBoxRowLeadingPadding
+        rightPadding: Theme.comboBoxRowTrailingPadding
         text: row.model[control.textRole]
         font: control.font
         highlighted: control.highlightedIndex === row.index
@@ -53,13 +53,13 @@ T.ComboBox {
         }
 
         background: Rectangle {
-            radius: 5
+            radius: Theme.comboBoxRowRadius
             color: row.highlighted ? Theme.accent : "transparent"
 
             Icon {
                 x: 7
                 anchors.verticalCenter: parent.verticalCenter
-                size: 12
+                size: Theme.comboBoxCheckmarkSize
                 name: "checkmark"
                 color: row.highlighted ? Theme.textOnAccent : Theme.textPrimary
                 visible: control.currentIndex === row.index
@@ -70,7 +70,7 @@ T.ComboBox {
     indicator: Icon {
         x: control.mirrored ? control.padding + 6 : control.width - width - 10
         y: control.topPadding + (control.availableHeight - height) / 2
-        size: 12
+        size: Theme.comboBoxChevronSize
         name: "chevron.up.chevron.down"
         color: Theme.textSecondary
     }
@@ -91,7 +91,7 @@ T.ComboBox {
     }
 
     background: Rectangle {
-        implicitWidth: 120
+        implicitWidth: Theme.comboBoxMinimumWidth
         implicitHeight: Theme.controlHeight
         radius: height / 2
         visible: !control.flat || control.down || control.hovered
@@ -112,10 +112,12 @@ T.ComboBox {
         y: control.height + 4
         // As wide as the widest item, as a macOS pop-up menu is; the margins
         // keep a long or wide list inside the window.
-        width: Math.max(control.width, control.implicitContentWidth + 24 + 12 + leftPadding + rightPadding)
+        width: Math.max(control.width,
+                        control.implicitContentWidth + Theme.comboBoxRowLeadingPadding
+                        + Theme.comboBoxRowTrailingPadding + leftPadding + rightPadding)
         height: contentItem.implicitHeight + topPadding + bottomPadding
-        margins: 6
-        padding: 5
+        margins: Theme.comboBoxPopupMargins
+        padding: Theme.comboBoxPopupPadding
         font: control.font
 
         contentItem: ListView {

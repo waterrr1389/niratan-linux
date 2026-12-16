@@ -17,7 +17,7 @@ T.ProgressBar {
 
     contentItem: Item {
         id: content
-        implicitWidth: 120
+        implicitWidth: Theme.progressBarWidth
         implicitHeight: Theme.progressTrackHeight
         clip: true
 
@@ -50,7 +50,7 @@ T.ProgressBar {
         Rectangle {
             id: segment
             visible: control.indeterminate
-            width: parent.width / 3
+            width: parent.width / Theme.progressBarSegmentDivisor
             height: parent.height
             radius: height / 2
             color: Theme.accent
@@ -67,7 +67,7 @@ T.ProgressBar {
     }
 
     background: Rectangle {
-        implicitWidth: 120
+        implicitWidth: Theme.progressBarWidth
         implicitHeight: Theme.progressTrackHeight
         y: (control.height - height) / 2
         height: Theme.progressTrackHeight

@@ -19,8 +19,8 @@ T.ToolButton {
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                              implicitContentHeight + topPadding + bottomPadding)
 
-    padding: 6
-    spacing: 4
+    padding: Theme.toolButtonPadding
+    spacing: Theme.toolButtonSpacing
     opacity: enabled ? 1 : Theme.disabledOpacity
 
     icon.width: 16

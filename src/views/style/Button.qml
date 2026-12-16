@@ -27,11 +27,11 @@ T.Button {
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                              implicitContentHeight + topPadding + bottomPadding)
 
-    padding: 5
+    padding: Theme.pushButtonPadding
     // The capsule inset. A control that sets its own padding resets this too,
     // since horizontalPadding takes precedence over padding.
-    horizontalPadding: 12
-    spacing: 6
+    horizontalPadding: Theme.pushButtonPaddingHorizontal
+    spacing: Theme.pushButtonSpacing
     opacity: enabled ? 1 : Theme.disabledOpacity
 
     icon.width: 14
@@ -49,7 +49,7 @@ T.Button {
     }
 
     background: Rectangle {
-        implicitWidth: 64
+        implicitWidth: Theme.pushButtonMinimumWidth
         implicitHeight: Theme.controlHeight
         radius: height / 2
         visible: !control.flat || control.filled || control.hovered || control.down

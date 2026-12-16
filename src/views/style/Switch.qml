@@ -18,8 +18,8 @@ T.Switch {
                              implicitContentHeight + topPadding + bottomPadding,
                              implicitIndicatorHeight + topPadding + bottomPadding)
 
-    padding: 4
-    spacing: 8
+    padding: Theme.switchPadding
+    spacing: Theme.switchSpacing
     opacity: enabled ? 1 : Theme.disabledOpacity
 
     indicator: SwitchTrack {

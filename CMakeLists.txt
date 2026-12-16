@@ -701,6 +701,7 @@ qt_add_qml_module(niratan_app
         src/views/theme/PlayerChromeSheet.qml
         src/views/theme/Theme.qml
         src/views/theme/ThemeMetrics.qml
+        src/views/theme/ThemeControlMetrics.qml
         src/views/theme/ThemePreview.qml
 )
 # The interface font, Inter, stands in for SF Pro; Japanese falls back to the

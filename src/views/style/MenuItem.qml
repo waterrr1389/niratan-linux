@@ -17,10 +17,10 @@ T.MenuItem {
                              implicitContentHeight + topPadding + bottomPadding,
                              implicitIndicatorHeight + topPadding + bottomPadding)
 
-    padding: 3
-    leftPadding: 22
-    rightPadding: 12
-    spacing: 6
+    padding: Theme.menuItemPadding
+    leftPadding: Theme.menuItemLeftPadding
+    rightPadding: Theme.menuItemRightPadding
+    spacing: Theme.menuItemSpacing
     opacity: enabled ? 1 : Theme.disabledOpacity
 
     readonly property color textColor: control.highlighted ? Theme.textOnAccent : Theme.textPrimary
@@ -48,7 +48,7 @@ T.MenuItem {
     indicator: Icon {
         x: 6
         y: control.topPadding + (control.availableHeight - height) / 2
-        size: 12
+        size: Theme.menuItemCheckmarkSize
         name: "checkmark"
         color: control.textColor
         visible: control.checked
@@ -57,16 +57,16 @@ T.MenuItem {
     arrow: Icon {
         x: control.width - width - 8
         y: control.topPadding + (control.availableHeight - height) / 2
-        size: 11
+        size: Theme.menuItemArrowSize
         name: "chevron.right"
         color: control.textColor
         visible: control.subMenu
     }
 
     background: Rectangle {
-        implicitWidth: 180
-        implicitHeight: 24
-        radius: 5
+        implicitWidth: Theme.menuItemMinimumWidth
+        implicitHeight: Theme.menuItemHeight
+        radius: Theme.menuItemRadius
         color: control.highlighted || control.down ? Theme.accent : "transparent"
     }
 }

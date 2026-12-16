@@ -10,21 +10,21 @@ import Niratan
 Item {
     id: surface
 
-    property real radius: 10
+    property real radius: Theme.floatingRadius
     property color color: Theme.cardBackground
 
     Rectangle {
         anchors.fill: parent
-        anchors.margins: -1
-        anchors.topMargin: 1
-        anchors.bottomMargin: -4
-        radius: surface.radius + 1
+        anchors.margins: Theme.floatingShadowMargins
+        anchors.topMargin: Theme.floatingShadowTopMargin
+        anchors.bottomMargin: Theme.floatingShadowBottomMargin
+        radius: surface.radius + Theme.floatingShadowRadiusOutset
         color: Theme.shadow
         opacity: 0.35
     }
     Rectangle {
         anchors.fill: parent
-        anchors.bottomMargin: -2
+        anchors.bottomMargin: Theme.floatingContactShadowBottomMargin
         radius: surface.radius
         color: Theme.shadow
         opacity: 0.5

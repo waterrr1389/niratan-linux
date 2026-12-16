@@ -20,7 +20,7 @@ T.Slider {
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                              implicitHandleHeight + topPadding + bottomPadding)
 
-    padding: 2
+    padding: Theme.sliderPadding
     opacity: enabled ? 1 : Theme.disabledOpacity
 
     handle: Rectangle {
@@ -31,8 +31,12 @@ T.Slider {
                                  ? (control.availableHeight - height) / 2
                                  : control.visualPosition * (control.availableHeight - height))
         // A pill along the track, as macOS 26 draws the slider knob.
-        implicitWidth: control.horizontal ? (control.small ? 20 : 24) : (control.small ? 14 : 16)
-        implicitHeight: control.horizontal ? (control.small ? 14 : 16) : (control.small ? 20 : 24)
+        implicitWidth: control.horizontal
+                       ? (control.small ? Theme.smallSliderKnobLength : Theme.sliderKnobLength)
+                       : (control.small ? Theme.smallSliderKnobThickness : Theme.sliderKnobThickness)
+        implicitHeight: control.horizontal
+                        ? (control.small ? Theme.smallSliderKnobThickness : Theme.sliderKnobThickness)
+                        : (control.small ? Theme.smallSliderKnobLength : Theme.sliderKnobLength)
         radius: Math.min(width, height) / 2
         color: Theme.knob
         border.width: control.visualFocus ? Theme.focusRingWidth : Theme.hairlineWidth
@@ -44,8 +48,8 @@ T.Slider {
         y: control.topPadding + (control.horizontal ? (control.availableHeight - height) / 2 : 0)
         readonly property real thickness: control.small ? 3 : 4
 
-        implicitWidth: control.horizontal ? 160 : thickness
-        implicitHeight: control.horizontal ? thickness : 160
+        implicitWidth: control.horizontal ? Theme.sliderLength : thickness
+        implicitHeight: control.horizontal ? thickness : Theme.sliderLength
         width: control.horizontal ? control.availableWidth : implicitWidth
         height: control.horizontal ? implicitHeight : control.availableHeight
 

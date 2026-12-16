@@ -18,11 +18,11 @@ T.ToolTip {
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                              implicitContentHeight + topPadding + bottomPadding)
 
-    margins: 6
-    topPadding: 3
-    bottomPadding: 3
-    leftPadding: 7
-    rightPadding: 7
+    margins: Theme.toolTipMargins
+    topPadding: Theme.toolTipPaddingVertical
+    bottomPadding: Theme.toolTipPaddingVertical
+    leftPadding: Theme.toolTipPaddingHorizontal
+    rightPadding: Theme.toolTipPaddingHorizontal
     font.pixelSize: Theme.fontSubheadline
 
     closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutsideParent
@@ -36,6 +36,6 @@ T.ToolTip {
     }
 
     background: FloatingBackground {
-        radius: 6
+        radius: Theme.toolTipRadius
     }
 }

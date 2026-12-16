@@ -18,13 +18,13 @@ T.RadioButton {
                              implicitContentHeight + topPadding + bottomPadding,
                              implicitIndicatorHeight + topPadding + bottomPadding)
 
-    padding: 4
-    spacing: 6
+    padding: Theme.radioButtonPadding
+    spacing: Theme.radioButtonSpacing
     opacity: enabled ? 1 : Theme.disabledOpacity
 
     indicator: Rectangle {
-        implicitWidth: 14
-        implicitHeight: 14
+        implicitWidth: Theme.radioButtonIndicatorSize
+        implicitHeight: Theme.radioButtonIndicatorSize
         x: control.text ? (control.mirrored ? control.width - width - control.rightPadding
                                             : control.leftPadding)
                         : control.leftPadding + (control.availableWidth - width) / 2
@@ -37,9 +37,9 @@ T.RadioButton {
 
         Rectangle {
             anchors.centerIn: parent
-            width: 6
-            height: 6
-            radius: 3
+            width: Theme.radioButtonDotSize
+            height: Theme.radioButtonDotSize
+            radius: Theme.radioButtonDotRadius
             color: Theme.textOnAccent
             visible: control.checked
         }

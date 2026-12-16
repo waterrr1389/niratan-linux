@@ -15,9 +15,9 @@ T.SpinBox {
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                              implicitContentHeight + topPadding + bottomPadding)
 
-    padding: 4
-    leftPadding: 9
-    rightPadding: 4 + Theme.stepperWidth
+    padding: Theme.spinBoxPadding
+    leftPadding: Theme.fieldTextInset
+    rightPadding: Theme.spinBoxPadding + Theme.stepperWidth
     opacity: enabled ? 1 : Theme.disabledOpacity
 
     validator: IntValidator {
@@ -45,11 +45,11 @@ T.SpinBox {
         x: control.width - width - 2
         y: 2
         implicitWidth: Theme.stepperWidth
-        implicitHeight: (control.height - 4) / 2
+        implicitHeight: (control.height - Theme.spinBoxStepperMargin) / 2
 
         Icon {
             anchors.centerIn: parent
-            size: 12
+            size: Theme.spinBoxGlyphSize
             name: "chevron.up"
             opacity: control.value < Math.max(control.from, control.to) ? 1 : 0.35
             color: control.up.pressed || control.up.hovered ? Theme.textPrimary
@@ -61,11 +61,11 @@ T.SpinBox {
         x: control.width - width - 2
         y: control.height / 2
         implicitWidth: Theme.stepperWidth
-        implicitHeight: (control.height - 4) / 2
+        implicitHeight: (control.height - Theme.spinBoxStepperMargin) / 2
 
         Icon {
             anchors.centerIn: parent
-            size: 12
+            size: Theme.spinBoxGlyphSize
             name: "chevron.down"
             opacity: control.value > Math.min(control.from, control.to) ? 1 : 0.35
             color: control.down.pressed || control.down.hovered ? Theme.textPrimary
@@ -74,9 +74,9 @@ T.SpinBox {
     }
 
     background: Rectangle {
-        implicitWidth: 90
+        implicitWidth: Theme.spinBoxWidth
         implicitHeight: Theme.controlHeight
-        radius: 7
+        radius: Theme.fieldRadius
         color: Theme.fieldBackground
         border.width: control.activeFocus ? Theme.focusRingWidth : Theme.hairlineWidth
         border.color: control.activeFocus ? Theme.accent : Theme.controlStroke

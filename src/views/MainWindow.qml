@@ -52,10 +52,10 @@ ApplicationWindow {
     id: window
 
     visible: true
-    width: 960
-    height: 640
-    minimumWidth: 900
-    minimumHeight: 620
+    width: Theme.windowDefaultWidth
+    height: Theme.windowDefaultHeight
+    minimumWidth: Theme.windowMinimumWidth
+    minimumHeight: Theme.windowMinimumHeight
     title: window.sectionTitles[window.sectionIndex]
     color: Theme.windowBackground
 

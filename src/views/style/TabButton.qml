@@ -18,10 +18,10 @@ T.TabButton {
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                              implicitContentHeight + topPadding + bottomPadding)
 
-    padding: 4
-    leftPadding: 10
-    rightPadding: 10
-    spacing: 5
+    padding: Theme.tabButtonPadding
+    leftPadding: Theme.tabButtonPaddingHorizontal
+    rightPadding: Theme.tabButtonPaddingHorizontal
+    spacing: Theme.tabButtonSpacing
     opacity: enabled ? 1 : Theme.disabledOpacity
 
     icon.width: 14
@@ -43,7 +43,7 @@ T.TabButton {
     }
 
     background: Rectangle {
-        implicitHeight: Theme.controlHeight - 4
+        implicitHeight: Theme.controlHeight - 2 * Theme.tabBarPadding
         radius: height / 2
         color: control.checked ? Theme.segmentSelected
                                : control.hovered ? Theme.hoverTint : "transparent"

@@ -17,9 +17,9 @@ T.TextArea {
                              implicitBackgroundHeight + topInset + bottomInset,
                              placeholder.implicitHeight + topPadding + bottomPadding)
 
-    padding: 7
-    leftPadding: 9
-    rightPadding: 9
+    padding: Theme.textAreaPadding
+    leftPadding: Theme.fieldTextInset
+    rightPadding: Theme.fieldTextInset
 
     color: Theme.textPrimary
     selectionColor: Theme.accent
@@ -43,9 +43,9 @@ T.TextArea {
     }
 
     background: Rectangle {
-        implicitWidth: 180
-        implicitHeight: 60
-        radius: 7
+        implicitWidth: Theme.textAreaMinimumWidth
+        implicitHeight: Theme.textAreaMinimumHeight
+        radius: Theme.fieldRadius
         color: Theme.fieldBackground
         border.width: control.activeFocus ? Theme.focusRingWidth : Theme.hairlineWidth
         border.color: control.activeFocus ? Theme.accent : Theme.controlStroke

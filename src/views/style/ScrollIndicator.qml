@@ -14,11 +14,11 @@ T.ScrollIndicator {
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                              implicitContentHeight + topPadding + bottomPadding)
 
-    padding: 3
+    padding: Theme.scrollIndicatorPadding
 
     contentItem: Rectangle {
-        implicitWidth: 3
-        implicitHeight: 3
+        implicitWidth: Theme.scrollIndicatorThickness
+        implicitHeight: Theme.scrollIndicatorThickness
         radius: width / 2
         color: Theme.textSecondary
         visible: control.size < 1.0

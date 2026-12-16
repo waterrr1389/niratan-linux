@@ -14,13 +14,13 @@ T.MenuSeparator {
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                              implicitContentHeight + topPadding + bottomPadding)
 
-    padding: 5
-    leftPadding: 10
-    rightPadding: 10
+    padding: Theme.menuSeparatorPadding
+    leftPadding: Theme.menuSeparatorPaddingHorizontal
+    rightPadding: Theme.menuSeparatorPaddingHorizontal
 
     contentItem: Rectangle {
-        implicitWidth: 160
-        implicitHeight: 1
+        implicitWidth: Theme.menuSeparatorWidth
+        implicitHeight: Theme.menuSeparatorThickness
         color: Theme.separator
     }
 }

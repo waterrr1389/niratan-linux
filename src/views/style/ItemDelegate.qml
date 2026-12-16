@@ -17,10 +17,10 @@ T.ItemDelegate {
                              implicitContentHeight + topPadding + bottomPadding,
                              implicitIndicatorHeight + topPadding + bottomPadding)
 
-    padding: 6
-    leftPadding: 10
-    rightPadding: 10
-    spacing: 8
+    padding: Theme.itemDelegatePadding
+    leftPadding: Theme.itemDelegatePaddingHorizontal
+    rightPadding: Theme.itemDelegatePaddingHorizontal
+    spacing: Theme.itemDelegateSpacing
     opacity: enabled ? 1 : Theme.disabledOpacity
 
     icon.width: 16
@@ -40,7 +40,7 @@ T.ItemDelegate {
     }
 
     background: Rectangle {
-        implicitWidth: 100
+        implicitWidth: Theme.itemDelegateMinimumWidth
         implicitHeight: Theme.controlHeight
         radius: Theme.rowRadius
         color: control.highlighted ? Theme.accent

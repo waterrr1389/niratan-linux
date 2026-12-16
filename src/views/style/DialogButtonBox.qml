@@ -16,9 +16,9 @@ T.DialogButtonBox {
                              implicitContentHeight + topPadding + bottomPadding)
 
     contentWidth: (contentItem as ListView)?.contentWidth
-    spacing: 8
-    padding: 20
-    topPadding: 12
+    spacing: Theme.dialogButtonBoxSpacing
+    padding: Theme.dialogButtonBoxPadding
+    topPadding: Theme.dialogButtonBoxTopPadding
     alignment: Qt.AlignRight
     buttonLayout: T.DialogButtonBox.MacLayout
 

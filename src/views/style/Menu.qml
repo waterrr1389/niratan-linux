@@ -15,7 +15,7 @@ T.Menu {
                              implicitContentHeight + topPadding + bottomPadding)
 
     margins: 0
-    padding: 5
+    padding: Theme.menuPadding
     overlap: 5
 
     delegate: MenuItem {}
@@ -33,8 +33,8 @@ T.Menu {
     }
 
     background: FloatingBackground {
-        implicitWidth: 180
-        implicitHeight: 24
+        implicitWidth: Theme.menuMinimumWidth
+        implicitHeight: Theme.menuMinimumHeight
     }
 
     // A menu fades in briefly, with no scale so the rows stay under the

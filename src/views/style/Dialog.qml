@@ -19,12 +19,12 @@ T.Dialog {
                              + (implicitHeaderHeight > 0 ? implicitHeaderHeight + spacing : 0)
                              + (implicitFooterHeight > 0 ? implicitFooterHeight + spacing : 0))
 
-    padding: 20
-    topPadding: 8
-    spacing: 4
+    padding: Theme.dialogPadding
+    topPadding: Theme.dialogTopPadding
+    spacing: Theme.dialogSpacing
 
     background: FloatingBackground {
-        radius: 16
+        radius: Theme.dialogRadius
     }
 
     // A dialog is a large surface: it fades and settles in at motionNormal
@@ -60,11 +60,11 @@ T.Dialog {
         text: control.title
         visible: control.title
         elide: Label.ElideRight
-        font.bold: true
-        leftPadding: 20
-        rightPadding: 20
-        topPadding: 20
-        bottomPadding: 4
+        font.weight: Theme.weightBold
+        leftPadding: Theme.dialogPadding
+        rightPadding: Theme.dialogPadding
+        topPadding: Theme.dialogPadding
+        bottomPadding: Theme.dialogTitleBottomPadding
     }
 
     footer: DialogButtonBox {

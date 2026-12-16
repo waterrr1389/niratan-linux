@@ -13,7 +13,7 @@ T.Pane {
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                              contentHeight + topPadding + bottomPadding)
 
-    padding: 12
+    padding: Theme.panePadding
 
     background: Rectangle {
         color: Theme.windowBackground

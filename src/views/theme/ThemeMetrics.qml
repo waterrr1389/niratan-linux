@@ -15,7 +15,14 @@
 
 import QtQml
 
-QtObject {
+ThemeControlMetrics {
+    // The main window's size when it first opens and the smallest it can be
+    // made.
+    readonly property int windowDefaultWidth: 960
+    readonly property int windowDefaultHeight: 640
+    readonly property int windowMinimumWidth: 900
+    readonly property int windowMinimumHeight: 620
+
     // Shape rules of an extent. A capsule's radius is half its height (or a
     // circle's half its width); the pixel capsule floors it so a thin track
     // keeps whole-pixel ends.

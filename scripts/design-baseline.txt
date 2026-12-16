@@ -2,30 +2,3 @@
 # scripts/check-design.sh was introduced.
 # Format: <file> <fonts> <weights> <spacing> <sizes>; the counts may only go down.
 
-src/views/MainWindow.qml 0 0 0 4
-src/views/style/BusyIndicator.qml 0 0 1 4
-src/views/style/Button.qml 0 0 3 1
-src/views/style/CheckBox.qml 0 0 2 7
-src/views/style/ComboBox.qml 0 0 8 6
-src/views/style/DialogButtonBox.qml 0 0 3 0
-src/views/style/Dialog.qml 0 1 7 1
-src/views/style/FloatingBackground.qml 0 0 4 2
-src/views/style/ItemDelegate.qml 0 0 4 1
-src/views/style/MenuItem.qml 0 0 4 5
-src/views/style/Menu.qml 0 0 1 2
-src/views/style/MenuSeparator.qml 0 0 3 2
-src/views/style/Pane.qml 0 0 1 0
-src/views/style/Popup.qml 0 0 1 1
-src/views/style/ProgressBar.qml 0 0 0 3
-src/views/style/RadioButton.qml 0 0 2 5
-src/views/style/ScrollBar.qml 0 0 1 0
-src/views/style/ScrollIndicator.qml 0 0 1 2
-src/views/style/Slider.qml 0 0 1 4
-src/views/style/SpinBox.qml 0 0 3 6
-src/views/style/Switch.qml 0 0 2 0
-src/views/style/TabBar.qml 0 0 2 0
-src/views/style/TabButton.qml 0 0 4 1
-src/views/style/TextArea.qml 0 0 3 3
-src/views/style/TextField.qml 0 0 3 2
-src/views/style/ToolButton.qml 0 0 2 0
-src/views/style/ToolTip.qml 0 0 5 1

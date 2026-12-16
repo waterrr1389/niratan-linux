@@ -17,15 +17,15 @@ T.BusyIndicator {
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                              implicitContentHeight + topPadding + bottomPadding)
 
-    padding: 2
+    padding: Theme.busyIndicatorPadding
 
     contentItem: Item {
         id: wheel
 
         readonly property int spokes: 12
 
-        implicitWidth: 20
-        implicitHeight: 20
+        implicitWidth: Theme.busyIndicatorSize
+        implicitHeight: Theme.busyIndicatorSize
         opacity: control.running ? 1 : 0
 
         Behavior on opacity {
@@ -45,8 +45,8 @@ T.BusyIndicator {
 
                 x: (wheel.width - width) / 2
                 y: 0
-                width: Math.max(1.5, wheel.width / 11)
-                height: wheel.height * 0.28
+                width: Math.max(Theme.busyIndicatorSpokeMinimumWidth, wheel.width / Theme.busyIndicatorSpokeWidthDivisor)
+                height: wheel.height * Theme.busyIndicatorSpokeLengthRatio
                 radius: width / 2
                 color: Theme.textSecondary
                 opacity: 1 - spoke.index / wheel.spokes * 0.85
