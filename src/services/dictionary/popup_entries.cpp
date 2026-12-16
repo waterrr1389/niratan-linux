@@ -15,12 +15,12 @@
 #include <string>
 #include <vector>
 
+#include "models/json_fields.h"
+
 namespace niratan::dictionary {
 namespace {
 
-QString text(const std::string& value) {
-    return QString::fromStdString(value);
-}
+using json::text;
 
 QJsonObject step_json(const TraceStep& step) {
     QJsonObject object;

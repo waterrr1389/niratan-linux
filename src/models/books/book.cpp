@@ -21,53 +21,19 @@
 #include <utility>
 #include <vector>
 
+#include "models/json_fields.h"
+
 namespace niratan::books {
 namespace {
 
-QString text(const std::string& value) {
-    return QString::fromStdString(value);
-}
-
-// Synthesized Codable decodes an optional property from an absent key and from
-// a null alike, and rejects a value of any other type. The helpers return false
-// only for the last case, and leave the field cleared for the first.
-bool optional_string(const QJsonObject& object, QLatin1StringView key,
-                     std::optional<std::string>* out) {
-    const QJsonValue value = object.value(key);
-    if (value.isUndefined() || value.isNull()) {
-        out->reset();
-        return true;
-    }
-    if (!value.isString()) {
-        return false;
-    }
-    *out = value.toString().toStdString();
-    return true;
-}
-
-bool required_string(const QJsonObject& object, QLatin1StringView key, std::string* out) {
-    const QJsonValue value = object.value(key);
-    if (!value.isString()) {
-        return false;
-    }
-    *out = value.toString().toStdString();
-    return true;
-}
-
-// An integer property decodes only from a number without a fractional part that
-// fits the property's range; anything else fails instead of saturating.
-std::optional<int> integer_value(const QJsonValue& value) {
-    if (!value.isDouble()) {
-        return std::nullopt;
-    }
-    const double number = value.toDouble();
-    constexpr double kUpperBound = 2147483648.0;  // 2^31, one past INT_MAX
-    if (!std::isfinite(number) || std::trunc(number) != number || number < -kUpperBound ||
-        number >= kUpperBound) {
-        return std::nullopt;
-    }
-    return static_cast<int>(number);
-}
+using json::integer_value;
+using json::optional_integer;
+using json::optional_number;
+using json::optional_string;
+using json::required_integer;
+using json::required_number;
+using json::required_string;
+using json::text;
 
 std::optional<std::int64_t> integer64_value(const QJsonValue& value) {
     if (!value.isDouble()) {
@@ -82,30 +48,6 @@ std::optional<std::int64_t> integer64_value(const QJsonValue& value) {
     return static_cast<std::int64_t>(number);
 }
 
-bool required_integer(const QJsonObject& object, QLatin1StringView key, int* out) {
-    const std::optional<int> number = integer_value(object.value(key));
-    if (!number) {
-        return false;
-    }
-    *out = *number;
-    return true;
-}
-
-bool optional_integer(const QJsonObject& object, QLatin1StringView key,
-                      std::optional<int>* out) {
-    const QJsonValue value = object.value(key);
-    if (value.isUndefined() || value.isNull()) {
-        out->reset();
-        return true;
-    }
-    const std::optional<int> number = integer_value(value);
-    if (!number) {
-        return false;
-    }
-    *out = number;
-    return true;
-}
-
 bool optional_integer64(const QJsonObject& object, QLatin1StringView key,
                         std::optional<std::int64_t>* out) {
     const QJsonValue value = object.value(key);
@@ -118,29 +60,6 @@ bool optional_integer64(const QJsonObject& object, QLatin1StringView key,
         return false;
     }
     *out = number;
-    return true;
-}
-
-bool required_number(const QJsonObject& object, QLatin1StringView key, double* out) {
-    const QJsonValue value = object.value(key);
-    if (!value.isDouble()) {
-        return false;
-    }
-    *out = value.toDouble();
-    return true;
-}
-
-bool optional_number(const QJsonObject& object, QLatin1StringView key,
-                     std::optional<double>* out) {
-    const QJsonValue value = object.value(key);
-    if (value.isUndefined() || value.isNull()) {
-        out->reset();
-        return true;
-    }
-    if (!value.isDouble()) {
-        return false;
-    }
-    *out = value.toDouble();
     return true;
 }
 

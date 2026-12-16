@@ -18,90 +18,17 @@
 #include <optional>
 #include <string>
 
+#include "models/json_fields.h"
+
 namespace niratan::profiles {
 namespace {
 
-bool read_string(const QJsonObject& object, QLatin1StringView key, std::string& target) {
-    const QJsonValue value = object.value(key);
-    if (!value.isString()) {
-        return false;
-    }
-    target = value.toString().toStdString();
-    return true;
-}
-
-bool read_bool(const QJsonObject& object, QLatin1StringView key, bool& target) {
-    const QJsonValue value = object.value(key);
-    if (!value.isBool()) {
-        return false;
-    }
-    target = value.toBool();
-    return true;
-}
-
-bool read_int(const QJsonObject& object, QLatin1StringView key, int& target) {
-    const QJsonValue value = object.value(key);
-    if (!value.isDouble()) {
-        return false;
-    }
-    target = value.toInt();
-    return true;
-}
-
-bool read_double(const QJsonObject& object, QLatin1StringView key, double& target) {
-    const QJsonValue value = object.value(key);
-    if (!value.isDouble()) {
-        return false;
-    }
-    target = value.toDouble();
-    return true;
-}
-
-bool read_optional_string(const QJsonObject& object,
-                          QLatin1StringView key,
-                          std::optional<std::string>& target) {
-    const QJsonValue value = object.value(key);
-    if (value.isUndefined() || value.isNull()) {
-        return true;
-    }
-    if (!value.isString()) {
-        return false;
-    }
-    target = value.toString().toStdString();
-    return true;
-}
-
-bool read_optional_bool(const QJsonObject& object,
-                        QLatin1StringView key,
-                        std::optional<bool>& target) {
-    const QJsonValue value = object.value(key);
-    if (value.isUndefined() || value.isNull()) {
-        return true;
-    }
-    if (!value.isBool()) {
-        return false;
-    }
-    target = value.toBool();
-    return true;
-}
-
-bool read_optional_int(const QJsonObject& object,
-                       QLatin1StringView key,
-                       std::optional<int>& target) {
-    const QJsonValue value = object.value(key);
-    if (value.isUndefined() || value.isNull()) {
-        return true;
-    }
-    if (!value.isDouble()) {
-        return false;
-    }
-    target = value.toInt();
-    return true;
-}
-
-QString text(const std::string& value) {
-    return QString::fromStdString(value);
-}
+using json::read_bool;
+using json::read_int;
+using json::read_optional_bool;
+using json::read_optional_int;
+using json::read_optional_string;
+using json::text;
 
 }  // namespace
 
@@ -148,16 +75,19 @@ std::optional<ReaderProfileSettings> reader_settings_from_json(const QJsonDocume
         object.value(QLatin1StringView("popupSwipeThreshold")).toDouble(40.0), 20.0, 80.0));
     settings.popup_width = static_cast<int>(std::clamp(
         object.value(QLatin1StringView("popupWidth")).toDouble(320.0), 100.0, 1400.0));
-    if (!read_string(object, QLatin1StringView("theme"), settings.theme) ||
-        !read_string(object, QLatin1StringView("uiTheme"), settings.ui_theme) ||
+    if (!json::required_string(object, QLatin1StringView("theme"), &settings.theme) ||
+        !json::required_string(object, QLatin1StringView("uiTheme"), &settings.ui_theme) ||
         !read_bool(object, QLatin1StringView("systemLightSepia"), settings.system_light_sepia) ||
         !read_bool(object, QLatin1StringView("sepiaInvertInDark"), settings.sepia_invert_in_dark) ||
-        !read_string(object, QLatin1StringView("customBackgroundColor"),
-                     settings.custom_background_color) ||
-        !read_string(object, QLatin1StringView("customTextColor"), settings.custom_text_color) ||
-        !read_string(object, QLatin1StringView("customInfoColor"), settings.custom_info_color) ||
+        !json::required_string(object, QLatin1StringView("customBackgroundColor"),
+                               &settings.custom_background_color) ||
+        !json::required_string(object, QLatin1StringView("customTextColor"),
+                               &settings.custom_text_color) ||
+        !json::required_string(object, QLatin1StringView("customInfoColor"),
+                               &settings.custom_info_color) ||
         !read_bool(object, QLatin1StringView("verticalWriting"), settings.vertical_writing) ||
-        !read_string(object, QLatin1StringView("selectedFont"), settings.selected_font) ||
+        !json::required_string(object, QLatin1StringView("selectedFont"),
+                               &settings.selected_font) ||
         !read_int(object, QLatin1StringView("fontSize"), settings.font_size) ||
         !read_bool(object, QLatin1StringView("hideFurigana"), settings.hide_furigana) ||
         !read_bool(object, QLatin1StringView("continuousMode"), settings.continuous_mode) ||
@@ -167,9 +97,11 @@ std::optional<ReaderProfileSettings> reader_settings_from_json(const QJsonDocume
         !read_bool(object, QLatin1StringView("justifyText"), settings.justify_text) ||
         !read_bool(object, QLatin1StringView("blurImages"), settings.blur_images) ||
         !read_bool(object, QLatin1StringView("layoutAdvanced"), settings.layout_advanced) ||
-        !read_double(object, QLatin1StringView("lineHeight"), settings.line_height) ||
-        !read_double(object, QLatin1StringView("characterSpacing"), settings.character_spacing) ||
-        !read_double(object, QLatin1StringView("paragraphSpacing"), settings.paragraph_spacing) ||
+        !json::required_number(object, QLatin1StringView("lineHeight"), &settings.line_height) ||
+        !json::required_number(object, QLatin1StringView("characterSpacing"),
+                               &settings.character_spacing) ||
+        !json::required_number(object, QLatin1StringView("paragraphSpacing"),
+                               &settings.paragraph_spacing) ||
         !read_bool(object, QLatin1StringView("showTitle"), settings.show_title) ||
         !read_bool(object, QLatin1StringView("showCharacters"), settings.show_characters) ||
         !read_bool(object, QLatin1StringView("showPercentage"), settings.show_percentage) ||

@@ -18,12 +18,12 @@
 #include <string>
 #include <utility>
 
+#include "models/json_fields.h"
+
 namespace niratan::profiles {
 namespace {
 
-QString text(const std::string& value) {
-    return QString::fromStdString(value);
-}
+using json::text;
 
 // A missing key is indistinguishable from a wrongly typed one: Codable treats
 // both as a decoding failure, so the caller only needs nullopt.

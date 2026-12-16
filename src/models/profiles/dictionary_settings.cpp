@@ -18,81 +18,17 @@
 #include <string>
 #include <string_view>
 
+#include "models/json_fields.h"
+
 namespace niratan::profiles {
 namespace {
 
-bool read_string(const QJsonObject& object, QLatin1StringView key, std::string& target) {
-    const QJsonValue value = object.value(key);
-    if (!value.isString()) {
-        return false;
-    }
-    target = value.toString().toStdString();
-    return true;
-}
-
-bool read_bool(const QJsonObject& object, QLatin1StringView key, bool& target) {
-    const QJsonValue value = object.value(key);
-    if (!value.isBool()) {
-        return false;
-    }
-    target = value.toBool();
-    return true;
-}
-
-bool read_int(const QJsonObject& object, QLatin1StringView key, int& target) {
-    const QJsonValue value = object.value(key);
-    if (!value.isDouble()) {
-        return false;
-    }
-    target = value.toInt();
-    return true;
-}
-
-bool read_optional_string(const QJsonObject& object,
-                          QLatin1StringView key,
-                          std::optional<std::string>& target) {
-    const QJsonValue value = object.value(key);
-    if (value.isUndefined() || value.isNull()) {
-        return true;
-    }
-    if (!value.isString()) {
-        return false;
-    }
-    target = value.toString().toStdString();
-    return true;
-}
-
-bool read_optional_bool(const QJsonObject& object,
-                        QLatin1StringView key,
-                        std::optional<bool>& target) {
-    const QJsonValue value = object.value(key);
-    if (value.isUndefined() || value.isNull()) {
-        return true;
-    }
-    if (!value.isBool()) {
-        return false;
-    }
-    target = value.toBool();
-    return true;
-}
-
-bool read_optional_int(const QJsonObject& object,
-                       QLatin1StringView key,
-                       std::optional<int>& target) {
-    const QJsonValue value = object.value(key);
-    if (value.isUndefined() || value.isNull()) {
-        return true;
-    }
-    if (!value.isDouble()) {
-        return false;
-    }
-    target = value.toInt();
-    return true;
-}
-
-QString text(const std::string& value) {
-    return QString::fromStdString(value);
-}
+using json::read_bool;
+using json::read_int;
+using json::read_optional_bool;
+using json::read_optional_int;
+using json::read_optional_string;
+using json::text;
 
 // The raw values of CollapseMode in Core/UserConfig.swift.
 bool is_collapse_mode(std::string_view value) {
@@ -167,17 +103,19 @@ std::optional<DictionaryProfileSettings> dictionary_settings_from_json(
                    settings.scan_non_japanese_text) ||
         !read_int(object, QLatin1StringView("maxResults"), settings.max_results) ||
         !read_int(object, QLatin1StringView("scanLength"), settings.scan_length) ||
-        !read_string(object, QLatin1StringView("collapseMode"), settings.collapse_mode) ||
+        !json::required_string(object, QLatin1StringView("collapseMode"),
+                               &settings.collapse_mode) ||
         !read_bool(object, QLatin1StringView("expandFirstDictionary"),
                    settings.expand_first_dictionary) ||
         !read_bool(object, QLatin1StringView("compactGlossaries"), settings.compact_glossaries) ||
-        !read_bool(object, QLatin1StringView("showExpressionTags"), settings.show_expression_tags) ||
+        !read_bool(object, QLatin1StringView("showExpressionTags"),
+                   settings.show_expression_tags) ||
         !read_bool(object, QLatin1StringView("harmonicFrequency"), settings.harmonic_frequency) ||
         !read_bool(object, QLatin1StringView("deduplicatePitchAccents"),
                    settings.deduplicate_pitch_accents) ||
         !read_bool(object, QLatin1StringView("compactPitchAccents"),
                    settings.compact_pitch_accents) ||
-        !read_string(object, QLatin1StringView("customCSS"), settings.custom_css)) {
+        !json::required_string(object, QLatin1StringView("customCSS"), &settings.custom_css)) {
         return std::nullopt;
     }
 

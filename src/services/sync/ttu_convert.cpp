@@ -2,6 +2,7 @@
 
 #include "ttu_convert.h"
 
+#include "models/json_fields.h"
 #include "services/reader/book_session.h"
 #include "ttu_convert_xhtml.h"
 
@@ -27,13 +28,11 @@
 namespace niratan::sync {
 namespace {
 
+using json::text;
+
 namespace fs = std::filesystem;
 constexpr double reference_epoch = 978307200;
 using Archive = std::unique_ptr<zip_t, decltype(&zip_discard)>;
-
-QString text(std::string_view value) {
-    return QString::fromUtf8(value.data(), value.size());
-}
 
 std::optional<QString> utf8(const std::optional<std::string>& bytes) {
     if (!bytes || !QByteArrayView(bytes->data(), bytes->size()).isValidUtf8()) {

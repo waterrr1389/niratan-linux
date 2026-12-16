@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "models/anki/note_type.h"
+#include "models/json_fields.h"
 #include "services/anki/anki_config.h"
 #include "services/anki/anki_requests.h"
 #include "services/anki/duplicate_query.h"
@@ -27,10 +28,6 @@
 namespace niratan::anki {
 
 namespace {
-
-QString utf8(std::string_view text) {
-    return QString::fromUtf8(text.data(), static_cast<qsizetype>(text.size()));
-}
 
 DuplicateLookupResult saved_words_answer(bool is_duplicate) {
     return {.is_duplicate = is_duplicate, .note_ids = {}};
@@ -182,7 +179,7 @@ bool DuplicateLookupService::add_saved_word(std::string_view word) {
 
     QJsonArray array;
     for (const std::string& saved : saved_words_) {
-        array.append(utf8(saved));
+        array.append(json::text(saved));
     }
     const QByteArray bytes = QJsonDocument(array).toJson(QJsonDocument::Compact);
     if (file.write(bytes) != bytes.size()) {

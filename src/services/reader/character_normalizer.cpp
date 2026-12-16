@@ -6,12 +6,10 @@
 #include <QRegularExpression>
 #include <QString>
 
+#include "models/json_fields.h"
+
 namespace niratan::reader {
 namespace {
-
-QString from_utf8(std::string_view text) {
-    return QString::fromUtf8(text.data(), static_cast<qsizetype>(text.size()));
-}
 
 std::string to_utf8(const QString &text) {
     return text.toUtf8().toStdString();
@@ -138,15 +136,15 @@ QString filtered(const QString &markup) {
 }  // namespace
 
 std::string filtered_text(std::string_view markup) {
-    return to_utf8(filtered(from_utf8(markup)));
+    return to_utf8(filtered(json::text(markup)));
 }
 
 int readable_character_count(std::string_view markup) {
-    return static_cast<int>(filtered(from_utf8(markup)).toUcs4().size());
+    return static_cast<int>(filtered(json::text(markup)).toUcs4().size());
 }
 
 std::string decoded_character_references(std::string_view text) {
-    return to_utf8(decoded_references(from_utf8(text)));
+    return to_utf8(decoded_references(json::text(text)));
 }
 
 }  // namespace niratan::reader

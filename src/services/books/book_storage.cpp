@@ -16,6 +16,7 @@
 #include <utility>
 #include <vector>
 
+#include "models/json_fields.h"
 #include "models/sasayaki/sasayaki.h"
 #include "services/novels/epub_book.h"
 #include "services/reader/book_session.h"
@@ -38,10 +39,6 @@ constexpr auto kCoverWidth = "coverWidth";
 
 // Foundation's reference date, 2001-01-01T00:00:00Z.
 constexpr double kReferenceDateOffset = 978307200.0;
-
-QString from_utf8(std::string_view text) {
-    return QString::fromUtf8(text.data(), static_cast<qsizetype>(text.size()));
-}
 
 std::string to_utf8(const QString& text) { return text.toUtf8().toStdString(); }
 
@@ -109,7 +106,7 @@ std::optional<std::string> import_cover(const novels::EpubBook& book,
 }  // namespace
 
 std::string sanitize_file_name(std::string_view name) {
-    const QString source = from_utf8(name);
+    const QString source = json::text(name);
     QString sanitized;
     sanitized.reserve(source.size());
     for (const QChar character : source) {
@@ -119,7 +116,7 @@ std::string sanitize_file_name(std::string_view name) {
 }
 
 std::string export_base_name(std::string_view title) {
-    QString value = from_utf8(title).trimmed();
+    QString value = json::text(title).trimmed();
     // Every trailing ".epub" goes, not only the last one.
     const QString suffix = QStringLiteral(".epub");
     while (value.endsWith(suffix, Qt::CaseInsensitive)) {

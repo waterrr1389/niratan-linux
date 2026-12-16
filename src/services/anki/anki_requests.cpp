@@ -11,13 +11,11 @@
 #include <set>
 #include <utility>
 
+#include "models/json_fields.h"
+
 namespace niratan::anki {
 
 namespace {
-
-QString utf8(std::string_view text) {
-    return QString::fromUtf8(text.data(), static_cast<qsizetype>(text.size()));
-}
 
 // Both note parsers accept only positive numeric IDs. Read Qt's stored integers
 // without rounding them through double. The fallback truncates fractions like
@@ -116,11 +114,12 @@ Request sync_request() {
 }
 
 Request model_field_names_request(std::string_view model_name) {
-    return {.action = "modelFieldNames", .params = QJsonObject{{"modelName", utf8(model_name)}}};
+    return {.action = "modelFieldNames",
+            .params = QJsonObject{{"modelName", json::text(model_name)}}};
 }
 
 Request find_notes_request(std::string_view query) {
-    return {.action = "findNotes", .params = QJsonObject{{"query", utf8(query)}}};
+    return {.action = "findNotes", .params = QJsonObject{{"query", json::text(query)}}};
 }
 
 Request add_note_request(const QJsonObject& note) {
@@ -129,7 +128,7 @@ Request add_note_request(const QJsonObject& note) {
 
 Request store_media_file_request(std::string_view filename, const QByteArray& data) {
     return {.action = "storeMediaFile",
-            .params = QJsonObject{{"filename", utf8(filename)},
+            .params = QJsonObject{{"filename", json::text(filename)},
                                   {"data", QString::fromLatin1(data.toBase64())}}};
 }
 
@@ -165,9 +164,9 @@ Request can_add_notes_request(std::string_view deck, std::string_view note_type,
     const DuplicateOptions options =
         duplicate_options(scope, deck, /*allow_duplicates=*/false, check_all_models);
     QJsonObject note;
-    note.insert("deckName", utf8(deck));
-    note.insert("modelName", utf8(note_type));
-    note.insert("fields", QJsonObject{{utf8(first_field), utf8(word)}});
+    note.insert("deckName", json::text(deck));
+    note.insert("modelName", json::text(note_type));
+    note.insert("fields", QJsonObject{{json::text(first_field), json::text(word)}});
     note.insert("options", scope_to_json(options));
     return {.action = "canAddNotesWithErrorDetail",
             .params = QJsonObject{{"notes", QJsonArray{note}}}};
@@ -191,7 +190,7 @@ std::optional<Request> gui_browse_request(const std::vector<std::int64_t>& note_
         }
         query += std::to_string(valid[index]);
     }
-    return Request{.action = "guiBrowse", .params = QJsonObject{{"query", utf8(query)}}};
+    return Request{.action = "guiBrowse", .params = QJsonObject{{"query", json::text(query)}}};
 }
 
 AddNoteOutcome parse_add_note_result(const AnkiConnectResult& result) {

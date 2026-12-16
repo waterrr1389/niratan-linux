@@ -33,14 +33,18 @@
 #include <utility>
 #include <vector>
 
+#include "models/json_fields.h"
 #include "services/storage/json_file.h"
 
 namespace niratan::player {
 namespace {
 
-QString text(const std::string& value) {
-    return QString::fromStdString(value);
-}
+using json::optional_integer;
+using json::optional_number;
+using json::optional_string;
+using json::required_number;
+using json::required_string;
+using json::text;
 
 // URL.standardizedFileURL: absolute and normalized, resolving symlinks when the
 // path exists. An open current video need not be on disk.
@@ -48,85 +52,6 @@ QString standardized_path(const QString& path) {
     const QFileInfo info(path);
     const QString canonical = info.canonicalFilePath();
     return canonical.isEmpty() ? QDir::cleanPath(info.absoluteFilePath()) : canonical;
-}
-
-// Synthesized Codable decodes an optional property from an absent key and from
-// null alike, and rejects a value of any other type. The helpers return false
-// only for the last case.
-bool optional_string(const QJsonObject& object, QLatin1StringView key,
-                     std::optional<std::string>* out) {
-    const QJsonValue value = object.value(key);
-    if (value.isUndefined() || value.isNull()) {
-        out->reset();
-        return true;
-    }
-    if (!value.isString()) {
-        return false;
-    }
-    *out = value.toString().toStdString();
-    return true;
-}
-
-bool required_string(const QJsonObject& object, QLatin1StringView key, std::string* out) {
-    const QJsonValue value = object.value(key);
-    if (!value.isString()) {
-        return false;
-    }
-    *out = value.toString().toStdString();
-    return true;
-}
-
-bool required_number(const QJsonObject& object, QLatin1StringView key, double* out) {
-    const QJsonValue value = object.value(key);
-    if (!value.isDouble()) {
-        return false;
-    }
-    *out = value.toDouble();
-    return true;
-}
-
-bool optional_number(const QJsonObject& object, QLatin1StringView key,
-                     std::optional<double>* out) {
-    const QJsonValue value = object.value(key);
-    if (value.isUndefined() || value.isNull()) {
-        out->reset();
-        return true;
-    }
-    if (!value.isDouble()) {
-        return false;
-    }
-    *out = value.toDouble();
-    return true;
-}
-
-// An integer property decodes only from a number without a fractional part that
-// fits the property's range; anything else fails instead of saturating.
-std::optional<int> integer_value(const QJsonValue& value) {
-    if (!value.isDouble()) {
-        return std::nullopt;
-    }
-    const double number = value.toDouble();
-    constexpr double kUpperBound = 2147483648.0;  // 2^31, one past INT_MAX
-    if (!std::isfinite(number) || std::trunc(number) != number || number < -kUpperBound ||
-        number >= kUpperBound) {
-        return std::nullopt;
-    }
-    return static_cast<int>(number);
-}
-
-bool optional_integer(const QJsonObject& object, QLatin1StringView key,
-                      std::optional<int>* out) {
-    const QJsonValue value = object.value(key);
-    if (value.isUndefined() || value.isNull()) {
-        out->reset();
-        return true;
-    }
-    const std::optional<int> number = integer_value(value);
-    if (!number) {
-        return false;
-    }
-    *out = *number;
-    return true;
 }
 
 // SubtitleFormat's raw values; decoding rejects any other string, so a stored

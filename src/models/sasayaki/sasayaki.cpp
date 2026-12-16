@@ -9,75 +9,20 @@
 #include <QString>
 
 #include <algorithm>
-#include <cmath>
 #include <optional>
 #include <string>
 #include <utility>
 
+#include "models/json_fields.h"
+
 namespace niratan::sasayaki {
 namespace {
 
-QString text(const std::string& value) {
-    return QString::fromStdString(value);
-}
-
-bool required_string(const QJsonObject& object, QLatin1StringView key, std::string* out) {
-    const QJsonValue value = object.value(key);
-    if (!value.isString()) {
-        return false;
-    }
-    *out = value.toString().toStdString();
-    return true;
-}
-
-bool required_number(const QJsonObject& object, QLatin1StringView key, double* out) {
-    const QJsonValue value = object.value(key);
-    if (!value.isDouble()) {
-        return false;
-    }
-    *out = value.toDouble();
-    return true;
-}
-
-// An absent key and a null both leave the optional property empty, following
-// decodeIfPresent; a value of another type rejects the document.
-bool optional_number(const QJsonObject& object, QLatin1StringView key,
-                     std::optional<double>* out) {
-    const QJsonValue value = object.value(key);
-    if (value.isUndefined() || value.isNull()) {
-        out->reset();
-        return true;
-    }
-    if (!value.isDouble()) {
-        return false;
-    }
-    *out = value.toDouble();
-    return true;
-}
-
-// An integer property decodes only from a number without a fractional part that
-// fits the property's range; anything else fails instead of saturating.
-std::optional<int> integer_value(const QJsonValue& value) {
-    if (!value.isDouble()) {
-        return std::nullopt;
-    }
-    const double number = value.toDouble();
-    constexpr double kUpperBound = 2147483648.0;  // 2^31, one past INT_MAX
-    if (!std::isfinite(number) || std::trunc(number) != number || number < -kUpperBound ||
-        number >= kUpperBound) {
-        return std::nullopt;
-    }
-    return static_cast<int>(number);
-}
-
-bool required_integer(const QJsonObject& object, QLatin1StringView key, int* out) {
-    const std::optional<int> number = integer_value(object.value(key));
-    if (!number) {
-        return false;
-    }
-    *out = *number;
-    return true;
-}
+using json::optional_number;
+using json::required_integer;
+using json::required_number;
+using json::required_string;
+using json::text;
 
 // SasayakiMatch.contextInferred is Bool? in Swift; the producer writes only
 // true, so the flat field reads an absent or null key as false.

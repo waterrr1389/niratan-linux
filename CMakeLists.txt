@@ -139,6 +139,7 @@ qt_add_library(niratan_core ${niratan_library_type}
     src/services/fonts/font_store.h
     src/models/books/book.h
     src/models/color/color_hex.cpp
+    src/models/json_fields.cpp
     src/models/profiles/content_language.cpp
     src/models/profiles/dictionary_settings.cpp
     src/models/profiles/profile_index.cpp

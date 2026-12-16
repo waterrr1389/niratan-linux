@@ -18,6 +18,7 @@
 #include <utility>
 #include <vector>
 
+#include "models/json_fields.h"
 #include "services/reader/character_normalizer.h"
 
 namespace niratan::reader {
@@ -28,10 +29,6 @@ std::string percent_decoded(std::string_view text) {
 }
 
 namespace {
-
-QString from_utf8(std::string_view text) {
-    return QString::fromUtf8(text.data(), static_cast<qsizetype>(text.size()));
-}
 
 std::string to_utf8(const QString& text) { return text.toUtf8().toStdString(); }
 
@@ -117,7 +114,7 @@ std::map<std::string, int> fragment_offsets(std::string_view markup,
         }
     }
 
-    const QString text = from_utf8(markup);
+    const QString text = json::text(markup);
 
     static const QRegularExpression body_regex(QStringLiteral(R"(<body\b[^>]*>)"),
                                                QRegularExpression::CaseInsensitiveOption);

@@ -16,6 +16,7 @@
 #include <system_error>
 #include <utility>
 
+#include "models/json_fields.h"
 #include "services/anki/anki_config.h"
 #include "services/anki/anki_requests.h"
 #include "services/storage/json_file.h"
@@ -26,19 +27,6 @@ namespace {
 
 // Seconds between 1970-01-01 and Foundation's reference date 2001-01-01.
 constexpr double kReferenceDateOffset = 978307200.0;
-
-QString utf8(std::string_view text) {
-    return QString::fromUtf8(text.data(), static_cast<qsizetype>(text.size()));
-}
-
-bool read_string(const QJsonObject& object, const char* key, std::string& out) {
-    const QJsonValue value = object.value(QLatin1StringView(key));
-    if (!value.isString()) {
-        return false;
-    }
-    out = value.toString().toStdString();
-    return true;
-}
 
 // Synthesized Decodable: every member required and typed, lastError optional.
 std::optional<QueuedNote> decode_note(const QJsonValue& value) {
@@ -55,9 +43,10 @@ std::optional<QueuedNote> decode_note(const QJsonValue& value) {
     QueuedNote note;
     const QJsonObject pending = pending_value.toObject();
     const QJsonValue added = pending.value("added");
-    if (!read_string(pending, "word", note.pending.word) ||
-        !read_string(pending, "noteType", note.pending.note_type) ||
-        !read_string(pending, "deck", note.pending.deck) || !added.isDouble()) {
+    if (!json::required_string(pending, QLatin1StringView("word"), &note.pending.word) ||
+        !json::required_string(pending, QLatin1StringView("noteType"), &note.pending.note_type) ||
+        !json::required_string(pending, QLatin1StringView("deck"), &note.pending.deck) ||
+        !added.isDouble()) {
         return std::nullopt;
     }
     note.pending.added = added.toDouble();
@@ -86,21 +75,21 @@ std::optional<QueuedNote> decode_note(const QJsonValue& value) {
 QJsonObject encode_note(const QueuedNote& note) {
     QJsonObject fields;
     for (const auto& [name, value] : note.fields) {
-        fields.insert(utf8(name), utf8(value));
+        fields.insert(json::text(name), json::text(value));
     }
     QJsonArray tags;
     for (const std::string& tag : note.tags) {
-        tags.append(utf8(tag));
+        tags.append(json::text(tag));
     }
     QJsonObject object{{"pending",
-                        QJsonObject{{"word", utf8(note.pending.word)},
-                                    {"noteType", utf8(note.pending.note_type)},
-                                    {"deck", utf8(note.pending.deck)},
+                        QJsonObject{{"word", json::text(note.pending.word)},
+                                    {"noteType", json::text(note.pending.note_type)},
+                                    {"deck", json::text(note.pending.deck)},
                                     {"added", note.pending.added}}},
                        {"fields", fields},
                        {"tags", tags}};
     if (note.last_error) {
-        object.insert("lastError", utf8(*note.last_error));
+        object.insert("lastError", json::text(*note.last_error));
     }
     return object;
 }
@@ -128,7 +117,7 @@ bool names_file(const QueuedNote& note, const std::string& name) {
 }
 
 bool same_ignoring_case(std::string_view left, std::string_view right) {
-    return QString::compare(utf8(left), utf8(right), Qt::CaseInsensitive) == 0;
+    return QString::compare(json::text(left), json::text(right), Qt::CaseInsensitive) == 0;
 }
 
 // AnkiSyncManager.deckMatches.
@@ -138,7 +127,7 @@ bool deck_matches(std::string_view name, std::string_view deck, DuplicateScope s
     }
     const std::string root = deck_root(deck);
     return same_ignoring_case(name, root) ||
-        utf8(name).toLower().startsWith(utf8(root).toLower() + QStringLiteral("::"));
+        json::text(name).toLower().startsWith(json::text(root).toLower() + QStringLiteral("::"));
 }
 
 // The first string "error" of a multi result array; send(_:) reads the
@@ -229,10 +218,10 @@ class SendPass : public std::enable_shared_from_this<SendPass> {
         }
         QJsonObject fields;
         for (const auto& [name, value] : note.fields) {
-            fields.insert(utf8(name), utf8(value));
+            fields.insert(json::text(name), json::text(value));
         }
-        QJsonObject added{{"deckName", utf8(note.pending.deck)},
-                          {"modelName", utf8(note.pending.note_type)},
+        QJsonObject added{{"deckName", json::text(note.pending.deck)},
+                          {"modelName", json::text(note.pending.note_type)},
                           {"fields", fields},
                           {"options",
                            add_note_options(transport.duplicate_scope, note.pending.deck,
@@ -240,7 +229,7 @@ class SendPass : public std::enable_shared_from_this<SendPass> {
         if (!note.tags.empty()) {
             QJsonArray tags;
             for (const std::string& tag : note.tags) {
-                tags.append(utf8(tag));
+                tags.append(json::text(tag));
             }
             added.insert("tags", tags);
         }
@@ -326,7 +315,7 @@ double reference_date_now() {
 bool pending_matches(const PendingNote& pending, std::string_view word, std::string_view note_type,
                      std::string_view deck, DuplicateScope scope, bool check_all_models) {
     const auto key = [](std::string_view text) {
-        return utf8(text).normalized(QString::NormalizationForm_C);
+        return json::text(text).normalized(QString::NormalizationForm_C);
     };
     return key(pending.word) == key(word) &&
         (check_all_models || same_ignoring_case(pending.note_type, note_type)) &&
