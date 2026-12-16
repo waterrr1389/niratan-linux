@@ -76,26 +76,79 @@ QString html_of(std::initializer_list<std::string_view> parts) {
     return QString::fromStdString(text);
 }
 
+bool load_popup(QWebEnginePage& page) {
+    const auto assets = niratan::dictionary::load_popup_assets();
+    if (assets.js.empty()) {
+        return false;
+    }
+    const auto shell =
+        niratan::dictionary::popup_shell_html(QJsonArray{}, {}, niratan::dictionary::PopupConfig{},
+                                              assets.css, assets.selection, assets.js);
+    QSignalSpy loaded(&page, &QWebEnginePage::loadFinished);
+    page.setHtml(QString::fromStdString(shell));
+    return loaded.wait(15000) && loaded.last().at(0).toBool();
+}
+
 }  // namespace
 
 class PopupGlossaryTest : public QObject {
     Q_OBJECT
 
    private slots:
+    void structured_table_and_embedded_image_html();
     void glossary_html_numbers_groups_and_styles_each_dictionary();
 };
 
-void PopupGlossaryTest::glossary_html_numbers_groups_and_styles_each_dictionary() {
-    const auto assets = niratan::dictionary::load_popup_assets();
-    QVERIFY(!assets.js.empty());
-    const auto shell =
-        niratan::dictionary::popup_shell_html(QJsonArray{}, {}, niratan::dictionary::PopupConfig{},
-                                              assets.css, assets.selection, assets.js);
+void PopupGlossaryTest::structured_table_and_embedded_image_html() {
     QWebEnginePage page;
-    QSignalSpy loaded(&page, &QWebEnginePage::loadFinished);
-    page.setHtml(QString::fromStdString(shell));
-    QVERIFY(loaded.wait(15000));
-    QVERIFY(loaded.last().at(0).toBool());
+    QVERIFY(load_popup(page));
+    // As in popup_mining.js, each export starts with an empty media map.
+    const auto nodes = niratan::test::evaluate(page, QStringLiteral(R"JS(
+        window.embedMedia = true;
+        currentDictionaryMedia = new Map();
+        JSON.stringify([
+            {tag:'table', content:{tag:'tr', content:[
+                {tag:'th', content:'Key'}, {tag:'td', content:'Value'}]}},
+            {tag:'img', path:'cat.png', width:80, height:40, data:{alt:'Cat'}}
+        ].map(node => glossaryItemContent({
+            content: JSON.stringify({type:'structured-content', content:node})
+        }, 'A')))
+    )JS"))
+                           .toString();
+    const auto html = QJsonDocument::fromJson(nodes.toUtf8()).array();
+    QCOMPARE(html.size(), 2);
+    QCOMPARE(
+        html.at(0).toString(),
+        QStringLiteral(
+            R"(<span class="structured-content"><div class="gloss-sc-table-container">)"
+            R"(<table style="table-layout:auto;border-collapse:collapse;" class="gloss-sc-table">)"
+            R"(<tr class="gloss-sc-tr"><th style="font-weight:bold;border-style:solid;)"
+            R"(padding:0.25em;vertical-align:top;border-width:1px;border-color:currentColor;")"
+            R"( class="gloss-sc-th">Key</th><td style="border-style:solid;padding:0.25em;)"
+            R"(vertical-align:top;border-width:1px;border-color:currentColor;" class="gloss-sc-td">)"
+            R"(Value</td></tr></table></div></span>)"));
+    QCOMPARE(
+        html.at(1).toString(),
+        QStringLiteral(
+            R"(<span class="structured-content"><span class="gloss-image-link" data-path="cat.png")"
+            R"( data-dictionary="A" data-has-aspect-ratio="true" data-image-rendering="auto")"
+            R"( data-appearance="auto" data-background="true" data-collapsed="false")"
+            R"( data-collapsible="true" style="display: inline-block; position: relative;)"
+            R"( line-height: 1; max-width: 100%;"><span class="gloss-image-container")"
+            R"( style="width: 80em; display: inline-block; white-space: nowrap; max-width: 100%;)"
+            R"( max-height: 100vh; position: relative; vertical-align: top; line-height: 0;)"
+            R"( overflow: hidden; font-size: 1px;"><span class="gloss-image-sizer")"
+            R"( style="padding-top: 50%; display: inline-block; width: 0px; vertical-align: top;)"
+            R"( font-size: 0px;"></span><span class="gloss-image-background"></span>)"
+            R"(<span class="gloss-image-container-overlay"></span><img class="gloss-image")"
+            R"( alt="Cat" src="hoshi_dict_0.png" width="80" height="40" style="display: inline-block;)"
+            R"( vertical-align: top; object-fit: contain; border: none; outline: none;)"
+            R"( position: absolute; left: 0px; top: 0px; width: 100%; height: 100%;"></span></span></span>)"));
+}
+
+void PopupGlossaryTest::glossary_html_numbers_groups_and_styles_each_dictionary() {
+    QWebEnginePage page;
+    QVERIFY(load_popup(page));
 
     const QString result =
         niratan::test::evaluate(page, QString::fromUtf8(glossary_fixture)).toString();
