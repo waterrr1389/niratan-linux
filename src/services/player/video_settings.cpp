@@ -37,6 +37,8 @@ constexpr Number numbers[] = {
     {"videoSubtitleVerticalPositionFraction", 0.9, 0, 1},
     {"videoSubtitleMaskBlurRadius", 10, 0, 20},
     {"videoSubtitleMaskHiddenOpacity", 0, 0, 1},
+    {"videoSecondarySubtitleFontSize", 36, 12, 72},
+    {"videoSecondarySubtitleVerticalPositionFraction", 0.08, 0, 1},
 };
 
 QString color_hex(QString value, const QString& fallback) {
@@ -188,11 +190,13 @@ bool store_video_settings(const std::filesystem::path& directory, const QJsonObj
 QJsonObject subtitle_appearance_defaults() {
     const auto defaults = video_settings();
     QJsonObject result;
-    for (const auto* key : {"videoRespectASSStyle", "videoSubtitleFontFamily", "videoSubtitleFontSize",
-                            "videoSubtitleFontWeight", "videoSubtitleEdgeStyle", "videoSubtitleEdgeStrength",
-                            "videoSubtitleBackgroundOpacity", "videoSubtitleBackgroundDisabled",
-                            "videoSubtitleVerticalPositionFraction", "videoSubtitleColor",
-                            "videoSubtitleLookupHighlightColor", "videoSubtitleLookupHighlightTextColor"}) {
+    for (const auto* key :
+         {"videoRespectASSStyle", "videoSubtitleFontFamily", "videoSubtitleFontSize",
+          "videoSubtitleFontWeight", "videoSubtitleEdgeStyle", "videoSubtitleEdgeStrength",
+          "videoSubtitleBackgroundOpacity", "videoSubtitleBackgroundDisabled",
+          "videoSubtitleVerticalPositionFraction", "videoSubtitleColor",
+          "videoSubtitleLookupHighlightColor", "videoSubtitleLookupHighlightTextColor",
+          "videoSecondarySubtitleFontSize", "videoSecondarySubtitleVerticalPositionFraction"}) {
         result.insert(QLatin1StringView(key), defaults.value(QLatin1StringView(key)));
     }
     return result;

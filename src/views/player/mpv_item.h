@@ -29,7 +29,15 @@
 // created the item reports an error and stays black.
 //
 // The secondary subtitle is a Linux extension drawn by mpv itself
-// (secondary-sid at mpv's default top position, styled by the sub-* options).
+// (secondary-sid, styled by the sub-* options). Its size and position follow
+// videoSecondarySubtitleFontSize and
+// videoSecondarySubtitleVerticalPositionFraction through
+// secondary_subtitle_layout.h: secondary-sub-scale makes it the size of the
+// Japanese line at the same number (sub-font-size, sub-scale and
+// sub-scale-by-window=no stay the primary's), secondary-sub-pos places it,
+// and sub-use-margins=no keeps both inside the picture. The scale is applied
+// again with every settings change and when the item's window or its device
+// pixel ratio changes; the font face is resolved once per font family.
 // loadSecondarySubtitle adds a local file with `sub-add <path> auto`, or
 // reuses the track mpv already has for it (existing_external_subtitle_track_id,
 // as the primary does), and makes it secondary-sid; a file mpv cannot add
@@ -262,6 +270,9 @@ class MpvItem : public QQuickFramebufferObject {
     // ok when mpv's screenshot-to-file command succeeded and the file is not empty.
     void screenshotSaved(const QUrl& file, bool ok);
 
+   protected:
+    void itemChange(ItemChange change, const ItemChangeData& value) override;
+
    private:
     void poll();
     void replace_file(const QUrl& file, bool from_beginning = false);
@@ -277,6 +288,7 @@ class MpvItem : public QQuickFramebufferObject {
     void reset_secondary_subtitle();
     void restore_secondary_subtitle();
     void apply_secondary_visibility();
+    void apply_secondary_appearance();
     void set_secondary_subtitle(int id);
     bool load_secondary_subtitle(const QUrl& file, bool remember);
     void remember_secondary_subtitle(const niratan::player::SubtitleSelection& selection);
@@ -363,4 +375,9 @@ class MpvItem : public QQuickFramebufferObject {
     qreal secondary_subtitle_delay_ = 0.0;
     // The load generation whose remembered secondary has been applied.
     quint64 secondary_restored_generation_ = 0;
+    // The font family whose face the secondary scale was measured on, and
+    // that face's (ascender - descender) / unitsPerEm as libass sizes it.
+    QString secondary_face_family_;
+    bool secondary_face_resolved_ = false;
+    double secondary_height_per_em_ = 1.0;
 };

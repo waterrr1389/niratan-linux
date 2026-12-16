@@ -657,9 +657,7 @@ void MpvItem::apply_video_settings() {
         settings.value("videoSubtitleEdgeStrength").toDouble(), size);
     set_property("sub-border-size", edges.outline);
     set_property("sub-shadow-offset", edges.shadow);
-    set_property("sub-scale-by-window", false);
-
-    apply_secondary_visibility();
+    apply_secondary_appearance();
     // VideoPlayerScreen's preference handlers apply the gap settings, then
     // reevaluate the current position.
     apply_gap_settings();

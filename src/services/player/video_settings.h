@@ -10,6 +10,13 @@
 // videoSecondarySubtitleVisible (translation subtitles shown) defaults to true.
 // The Linux-only videoWindowMaximized (the Video window was maximized when it
 // last closed, so the next open restores that state) defaults to false.
+// The Linux-only secondary (translation) subtitle appearance is clamped like
+// its primary counterparts: videoSecondarySubtitleFontSize (default 36,
+// 12...72, like videoSubtitleFontSize) and
+// videoSecondarySubtitleVerticalPositionFraction (default 0.08, 0...1; 0 the
+// top of the picture). They are global, not per video, and
+// subtitle_appearance_defaults (Restore Defaults,
+// UserConfig.resetVideoSubtitleAppearance) includes both.
 
 #pragma once
 

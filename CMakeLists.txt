@@ -182,6 +182,7 @@ qt_add_library(niratan_core ${niratan_library_type}
     src/services/player/playback_history.cpp
     src/services/player/resume_options.cpp
     src/services/player/screenshot_capture.cpp
+    src/services/player/secondary_subtitle_layout.cpp
     src/services/player/subtitle_default.cpp
     src/services/player/subtitle_document.cpp
     src/services/player/subtitle_gap_playback.cpp
@@ -329,6 +330,7 @@ qt_add_library(niratan_app ${niratan_library_type}
     src/views/player/mpv_playback_history.cpp
     src/views/player/mpv_properties.cpp
     src/views/player/mpv_subtitles.cpp
+    src/views/player/mpv_secondary_appearance.cpp
     src/views/player/mpv_renderer.cpp
     src/views/player/mpv_renderer.h
     src/views/reader/reader_scheme_handler.cpp

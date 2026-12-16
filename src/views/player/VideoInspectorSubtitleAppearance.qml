@@ -6,11 +6,16 @@
 // disabled and opacity, vertical position and the three colours. Each control
 // writes its stored key through the engine; Restore Defaults writes
 // UserConfig.resetVideoSubtitleAppearance's defaults. The mask rows are not
-// drawn (Decision).
+// drawn (Decision). Below Vertical Position, the Linux secondary subtitle's
+// Secondary Font Size and Secondary Vertical Position rows are built like
+// Subtitle Size and Vertical Position
+// (notes/specs/player-secondary-appearance.md D4); Restore Defaults resets
+// them too.
 //
 // Object names: inspectorAssToggle, inspectorFontFamily, inspectorFontSize,
 // inspectorFontWeight, inspectorEdgeStyle, inspectorEdgeStrength,
 // inspectorNoBackground, inspectorBackgroundOpacity, inspectorVerticalPosition,
+// inspectorSecondaryFontSize, inspectorSecondaryVerticalPosition,
 // inspectorSubtitleColor, inspectorLookupHighlightColor,
 // inspectorLookupHighlightTextColor, inspectorRestoreDefaults.
 
@@ -197,6 +202,34 @@ VideoInspectorSection {
         settingKey: "videoSubtitleVerticalPositionFraction"
         glyph: "arrow.up.and.down"
         label: qsTr("Vertical Position")
+        leadingGlyph: "rectangle.topthird.inset.filled"
+        trailingGlyph: "rectangle.bottomthird.inset.filled"
+        from: 0
+        to: 1
+    }
+
+    FormDivider {}
+
+    SettingSlider {
+        id: secondarySizeRow
+
+        controlName: "inspectorSecondaryFontSize"
+        settingKey: "videoSecondarySubtitleFontSize"
+        glyph: "textformat.size"
+        label: qsTr("Secondary Font Size")
+        valueText: Math.trunc(secondarySizeRow.current) + " px"
+        from: 12
+        to: 72
+        stepSize: 1
+    }
+
+    FormDivider {}
+
+    SettingSlider {
+        controlName: "inspectorSecondaryVerticalPosition"
+        settingKey: "videoSecondarySubtitleVerticalPositionFraction"
+        glyph: "arrow.up.and.down"
+        label: qsTr("Secondary Vertical Position")
         leadingGlyph: "rectangle.topthird.inset.filled"
         trailingGlyph: "rectangle.bottomthird.inset.filled"
         from: 0

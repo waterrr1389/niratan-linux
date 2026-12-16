@@ -8,8 +8,12 @@
 // with the compact bottom bar; then a narrow floating bar, a condensed compact
 // bar and the no-video empty state side by side. Right: the study sidebar.
 // The demo tracks give the Subtitles tab a Japanese primary, an English
-// secondary and a Chinese file, with a secondary offset.
+// secondary and a Chinese file, with a secondary offset; an Inspector at the
+// bottom right shows Subtitle Appearance's secondary size and position rows.
 // It is not part of any user flow and wires nothing to playback.
+
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import Niratan
 
@@ -50,6 +54,43 @@ Item {
         canMine: true
         secondarySubtitleSelected: true
         chapters: [{ "start": 300 }, { "start": 900 }]
+    }
+
+    // An Inspector on the Subtitles tab, scrolled once laid out so the
+    // control named scrollTarget sits in the middle of its viewport.
+    component ScrolledInspector: VideoInspectorPanel {
+        id: scrolled
+
+        property string scrollTarget
+
+        engine: demoEngine
+        model: inspectorModel
+        open: true
+
+        function findNamed(item, name) {
+            if (item.objectName === name)
+                return item
+            for (const child of item.children) {
+                const found = findNamed(child, name)
+                if (found)
+                    return found
+            }
+            return null
+        }
+
+        // After the tab has laid out its sections.
+        Timer {
+            running: true
+            interval: 200
+            onTriggered: {
+                const flick = scrolled.children.find(c => c.flickable)?.flickable
+                const target = scrolled.findNamed(scrolled, scrolled.scrollTarget)
+                if (flick && target) {
+                    const y = target.mapToItem(flick.contentItem, 0, 0).y - flick.height / 2
+                    flick.contentY = Math.max(0, Math.min(y, flick.contentHeight - flick.height))
+                }
+            }
+        }
     }
 
     readonly property int sidebarWidth: 420
@@ -134,42 +175,13 @@ Item {
             // The Subtitles tab scrolled to its Secondary Subtitles section, to
             // check that section, the clip at the rounded edges and the scroll
             // bar gutter.
-            VideoInspectorPanel {
-                id: scrolledInspector
-
-                engine: demoEngine
-                model: inspectorModel
-                open: true
+            ScrolledInspector {
                 anchors.top: parent.top
                 anchors.left: parent.left
                 anchors.topMargin: 110
                 anchors.leftMargin: Theme.inspectorOverlayInset
                 maximumHeight: 400
-                function findNamed(item, name) {
-                    if (item.objectName === name)
-                        return item
-                    for (const child of item.children) {
-                        const found = findNamed(child, name)
-                        if (found)
-                            return found
-                    }
-                    return null
-                }
-
-                // After the tab has laid out its sections.
-                Timer {
-                    running: true
-                    interval: 200
-                    onTriggered: {
-                        const flick = scrolledInspector.children.find(c => c.flickable)?.flickable
-                        const open = scrolledInspector.findNamed(scrolledInspector,
-                                                                 "inspectorOpenSecondarySubtitles")
-                        if (flick && open) {
-                            const y = open.mapToItem(flick.contentItem, 0, 0).y - flick.height / 2
-                            flick.contentY = Math.max(0, Math.min(y, flick.contentHeight - flick.height))
-                        }
-                    }
-                }
+                scrollTarget: "inspectorOpenSecondarySubtitles"
             }
         }
 
@@ -264,5 +276,17 @@ Item {
             selectedTab: 2
             playbackReady: true
         }
+    }
+
+    // Subtitle Appearance scrolled to the secondary subtitle's size and
+    // position rows, below Vertical Position, over the empty end of the
+    // chapters list.
+    ScrolledInspector {
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.rightMargin: 2 * sheet.gap
+        anchors.bottomMargin: 2 * sheet.gap
+        maximumHeight: 300
+        scrollTarget: "inspectorSecondaryFontSize"
     }
 }
