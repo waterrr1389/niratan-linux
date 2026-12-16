@@ -70,6 +70,8 @@
 #include "services/dictionary/dictionary_store.h"
 #include "services/profiles/profile_repository.h"
 #include "services/storage/app_paths.h"
+#include "../support/page_script.h"
+#include "../support/mining_bridge.h"
 
 using niratan::anki::AnkiConfigStore;
 using niratan::books::BookStorage;
@@ -77,7 +79,10 @@ using niratan::dictionary::DictionaryStore;
 using niratan::profiles::ProfileRepository;
 using niratan::test::added_id;
 using niratan::test::AnkiStub;
+using niratan::test::evaluate_text;
 using niratan::test::minimal_index;
+using niratan::test::mining_payload;
+using niratan::test::MiningBridgeProbe;
 using niratan::test::write_stored_zip;
 using niratan::viewmodels::AnkiSettingsViewModel;
 using niratan::viewmodels::DictionaryPopupModel;
@@ -143,49 +148,7 @@ bool install_book_extras(const QString& data_root, const QString& folder) {
     return storage.save_metadata(*metadata);
 }
 
-QVariantMap mining_payload(const QString& status, const QString& message,
-                           const QString& note_id = {}) {
-    QVariantMap payload{{"status", status}, {"message", message}};
-    if (!note_id.isEmpty()) {
-        payload.insert("noteID", note_id);
-    }
-    return payload;
-}
-
-QString evaluate(QWebEnginePage& page, const QString& script) {
-    QString result;
-    bool finished = false;
-    QEventLoop loop;
-    page.runJavaScript(script, [&](const QVariant& value) {
-        result = value.toString();
-        finished = true;
-        loop.quit();
-    });
-    QTimer::singleShot(5000, &loop, &QEventLoop::quit);
-    loop.exec();
-    return finished ? result : QString();
-}
-
 }  // namespace
-
-// The bridge exposes the same methods ReaderLookupSurface.qml's
-// dictionaryBridge does, so popup.js reaches the view model unchanged.
-class MiningBridgeProbe : public QObject {
-    Q_OBJECT
-
-   public slots:
-    void mineEntry(int id, const QVariant& data) { emit mineReceived(id, data); }
-    void duplicateCheck(int id, const QVariant& word) { emit duplicateReceived(id, word); }
-    void openAnkiNote(const QVariant& ids) { emit openReceived(ids); }
-    void miningFeedback(const QVariant& data) { emit feedbackReceived(data); }
-
-   signals:
-    void mineReceived(int id, const QVariant& data);
-    void duplicateReceived(int id, const QVariant& word);
-    void openReceived(const QVariant& ids);
-    void feedbackReceived(const QVariant& data);
-    void replyReady(int id, const QVariant& payload);
-};
 
 class FlowReaderMiningTest : public QObject {
     Q_OBJECT
@@ -387,32 +350,34 @@ void FlowReaderMiningTest::connect_reader_lookup_and_add_the_card() {
     QVERIFY(loaded.last().at(0).toBool());
     const auto options = QString::fromUtf8(
         QJsonDocument::fromVariant(mining_.popupMiningOptions()).toJson(QJsonDocument::Compact));
-    evaluate(page,
-             QStringLiteral("window.hoshiMiningRequestBase = 0; window.hoshiMiningOptions = ") +
-                 options + QStringLiteral(";\n") + popup_.bridge_script());
+    evaluate_text(
+        page,
+        QStringLiteral("window.hoshiMiningRequestBase = 0; window.hoshiMiningOptions = ") +
+            options + QStringLiteral(";\n") + popup_.bridge_script());
 
     QString handler;
     QElapsedTimer timer;
     timer.start();
     while (timer.elapsed() < 10000) {
         handler =
-            evaluate(page, QStringLiteral("typeof window.webkit?.messageHandlers?.mineEntry"));
+            evaluate_text(page, QStringLiteral("typeof window.webkit?.messageHandlers?.mineEntry"));
         if (handler == QStringLiteral("object")) {
             break;
         }
         QTest::qWait(50);
     }
     QCOMPARE(handler, QStringLiteral("object"));
-    QCOMPARE(evaluate(page, QStringLiteral("String(window.lookupEntries?.length)")),
+    QCOMPARE(evaluate_text(page, QStringLiteral("String(window.lookupEntries?.length)")),
              QStringLiteral("1"));
-    QCOMPARE(evaluate(page, QStringLiteral("window.lookupEntries[0].expression")), kWord);
-    QCOMPARE(evaluate(page, QStringLiteral("window.lookupEntries[0].reading")), kReading);
-    QCOMPARE(evaluate(page, QStringLiteral("window.lookupEntries[0].matched")), kWord);
-    QCOMPARE(evaluate(page, QStringLiteral("String(window.lookupEntries[0].glossaries.length)")),
-             QStringLiteral("1"));
+    QCOMPARE(evaluate_text(page, QStringLiteral("window.lookupEntries[0].expression")), kWord);
+    QCOMPARE(evaluate_text(page, QStringLiteral("window.lookupEntries[0].reading")), kReading);
+    QCOMPARE(evaluate_text(page, QStringLiteral("window.lookupEntries[0].matched")), kWord);
     QCOMPARE(
-        evaluate(page,
-                 QStringLiteral("document.querySelectorAll('#entries-container .entry').length")),
+        evaluate_text(page, QStringLiteral("String(window.lookupEntries[0].glossaries.length)")),
+        QStringLiteral("1"));
+    QCOMPARE(
+        evaluate_text(
+            page, QStringLiteral("document.querySelectorAll('#entries-container .entry').length")),
         QStringLiteral("1"));
 
     QTRY_COMPARE_WITH_TIMEOUT(duplicates.size(), 1, 5000);
@@ -420,7 +385,7 @@ void FlowReaderMiningTest::connect_reader_lookup_and_add_the_card() {
 
     // Mine 1: the popup builds the content and posts it through the bridge.
     anki_.requests.clear();
-    QCOMPARE(evaluate(page, QStringLiteral("mineEntryAtIndex(0); 'sent';")),
+    QCOMPARE(evaluate_text(page, QStringLiteral("mineEntryAtIndex(0); 'sent';")),
              QStringLiteral("sent"));
     QTRY_COMPARE_WITH_TIMEOUT(mine_results_.size(), 1, 10000);
     QTRY_COMPARE_WITH_TIMEOUT(anki_.actions().size(), qsizetype(4), 10000);
@@ -483,7 +448,7 @@ void FlowReaderMiningTest::connect_reader_lookup_and_add_the_card() {
     anki_.responses["canAddNotesWithErrorDetail"] = {
         {"result", QJsonArray{QJsonObject{{"canAdd", false}}}}};
     anki_.requests.clear();
-    QCOMPARE(evaluate(page, QStringLiteral("mineEntryAtIndex(0); 'sent';")),
+    QCOMPARE(evaluate_text(page, QStringLiteral("mineEntryAtIndex(0); 'sent';")),
              QStringLiteral("sent"));
     QTRY_COMPARE_WITH_TIMEOUT(mine_results_.size(), 2, 10000);
     QTRY_COMPARE_WITH_TIMEOUT(anki_.actions().size(), qsizetype(4), 10000);

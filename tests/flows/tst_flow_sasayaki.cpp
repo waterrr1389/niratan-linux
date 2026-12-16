@@ -57,10 +57,12 @@
 #include "models/sasayaki/sasayaki.h"
 #include "services/books/book_storage.h"
 #include "services/storage/app_paths.h"
+#include "../support/page_script.h"
 
 using niratan::books::BookStorage;
 using niratan::sasayaki::SasayakiMatchData;
 using niratan::sasayaki::SasayakiPlaybackData;
+using niratan::test::evaluate_text;
 using niratan::test::TempDataRoot;
 using niratan::viewmodels::ReaderViewModel;
 using niratan::viewmodels::SasayakiViewModel;
@@ -94,20 +96,6 @@ bool write_bytes(const std::filesystem::path& path, const QByteArray& bytes) {
     QFile file(QString::fromStdString(path.string()));
     return file.open(QIODevice::WriteOnly | QIODevice::Truncate) &&
         file.write(bytes) == bytes.size();
-}
-
-QString evaluate(QWebEnginePage& page, const QString& script) {
-    QString result;
-    bool finished = false;
-    QEventLoop loop;
-    page.runJavaScript(script, [&](const QVariant& value) {
-        result = value.toString();
-        finished = true;
-        loop.quit();
-    });
-    QTimer::singleShot(5000, &loop, &QEventLoop::quit);
-    loop.exec();
-    return finished ? result : QString();
 }
 
 bool saw_active_cue(const QSignalSpy& spy, const QString& id, bool reveal) {
@@ -297,7 +285,7 @@ void SasayakiFlowTest::sasayaki_flow() {
     QElapsedTimer timer;
     timer.start();
     while (timer.elapsed() < 10000) {
-        ready = evaluate(page, QStringLiteral("typeof window.hoshiReader"));
+        ready = evaluate_text(page, QStringLiteral("typeof window.hoshiReader"));
         if (ready == QStringLiteral("object")) {
             break;
         }
@@ -307,36 +295,40 @@ void SasayakiFlowTest::sasayaki_flow() {
 
     const QString first_cues = sasayaki.applyCuesJson();
     QVERIFY(!first_cues.isEmpty());
-    evaluate(page,
-             QStringLiteral("window.hoshiReader.applySasayakiCues(") + first_cues +
-                 QStringLiteral("); 'ok';"));
-    QCOMPARE(
-        evaluate(page,
+    evaluate_text(page,
+                  QStringLiteral("window.hoshiReader.applySasayakiCues(") + first_cues +
+                      QStringLiteral("); 'ok';"));
+    QCOMPARE(evaluate_text(
+                 page,
                  QStringLiteral("String(document.querySelectorAll('.hoshi-sasayaki-cue').length)")),
-        QStringLiteral("2"));
-    QCOMPARE(
-        evaluate(page,
+             QStringLiteral("2"));
+    QCOMPARE(evaluate_text(
+                 page,
                  QStringLiteral("document.querySelectorAll('.hoshi-sasayaki-cue')[0].textContent")),
-        QString::fromUtf8("私は本を読む"));
-    QCOMPARE(
-        evaluate(page,
+             QString::fromUtf8("私は本を読む"));
+    QCOMPARE(evaluate_text(
+                 page,
                  QStringLiteral("document.querySelectorAll('.hoshi-sasayaki-cue')[1].textContent")),
-        QString::fromUtf8("今日は晴れです"));
-
-    evaluate(page, QStringLiteral("window.hoshiReader.highlightSasayakiCue('1', false); 'ok';"));
-    QCOMPARE(evaluate(page,
-                      QStringLiteral(
-                          "String(document.querySelectorAll('.hoshi-sasayaki-active').length)")),
-             QStringLiteral("1"));
-    QCOMPARE(evaluate(page,
-                      QStringLiteral(
-                          "document.querySelectorAll('.hoshi-sasayaki-active')[0].textContent")),
              QString::fromUtf8("今日は晴れです"));
-    evaluate(page, QStringLiteral("window.hoshiReader.clearSasayakiCue(); 'ok';"));
-    QCOMPARE(evaluate(page,
-                      QStringLiteral(
-                          "String(document.querySelectorAll('.hoshi-sasayaki-active').length)")),
-             QStringLiteral("0"));
+
+    evaluate_text(page,
+                  QStringLiteral("window.hoshiReader.highlightSasayakiCue('1', false); 'ok';"));
+    QCOMPARE(
+        evaluate_text(
+            page,
+            QStringLiteral("String(document.querySelectorAll('.hoshi-sasayaki-active').length)")),
+        QStringLiteral("1"));
+    QCOMPARE(
+        evaluate_text(
+            page,
+            QStringLiteral("document.querySelectorAll('.hoshi-sasayaki-active')[0].textContent")),
+        QString::fromUtf8("今日は晴れです"));
+    evaluate_text(page, QStringLiteral("window.hoshiReader.clearSasayakiCue(); 'ok';"));
+    QCOMPARE(
+        evaluate_text(
+            page,
+            QStringLiteral("String(document.querySelectorAll('.hoshi-sasayaki-active').length)")),
+        QStringLiteral("0"));
 
     // B4: audio, the restored position's cue and a delay change that moves it.
     const auto audio = data_root / "sasayaki_audio.m4a";

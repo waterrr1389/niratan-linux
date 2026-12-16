@@ -9,6 +9,7 @@
 // file so a missing output can be tested.
 
 #include "services/player/audio_clip.h"
+#include "../support/fake_ffmpeg.h"
 
 #include <QFile>
 #include <QFileInfo>
@@ -18,6 +19,9 @@
 
 using namespace niratan::player;
 namespace anki = niratan::anki;
+
+using niratan::test::recorded_arguments;
+using niratan::test::value_after;
 
 namespace {
 
@@ -43,14 +47,6 @@ QString fake_ffmpeg(const QTemporaryDir& dir) {
     return path;
 }
 
-QString value_after(const QStringList& arguments, const QString& flag) {
-    const auto index = arguments.indexOf(flag);
-    if (index < 0 || index + 1 >= arguments.size()) {
-        return {};
-    }
-    return arguments.at(index + 1);
-}
-
 struct Fixture {
     QTemporaryDir dir;
     QString source = dir.filePath(QStringLiteral("Show 01.mkv"));
@@ -74,18 +70,6 @@ struct Fixture {
         return value;
     }
 };
-
-QStringList recorded_arguments(const QString& path) {
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly)) {
-        return {};
-    }
-    QStringList lines = QString::fromUtf8(file.readAll()).split(QLatin1Char('\n'));
-    if (!lines.isEmpty() && lines.last().isEmpty()) {
-        lines.removeLast();
-    }
-    return lines;
-}
 
 }  // namespace
 

@@ -100,6 +100,9 @@
 #include "services/player/transcript_extractor.h"
 #include "services/profiles/profile_repository.h"
 #include "services/storage/app_paths.h"
+#include "../support/page_script.h"
+#include "../support/mining_bridge.h"
+#include "../support/fake_ffmpeg.h"
 
 using niratan::anki::AnkiConfigStore;
 using niratan::dictionary::DictionaryStore;
@@ -109,7 +112,13 @@ using niratan::player::ResumeOptions;
 using niratan::profiles::ProfileRepository;
 using niratan::test::added_id;
 using niratan::test::AnkiStub;
+using niratan::test::evaluate_text;
+using niratan::test::fake_ffmpeg;
 using niratan::test::minimal_index;
+using niratan::test::mining_payload;
+using niratan::test::MiningBridgeProbe;
+using niratan::test::recorded_arguments;
+using niratan::test::value_after;
 using niratan::test::write_stored_zip;
 using niratan::viewmodels::DictionaryPopupModel;
 using niratan::viewmodels::MiningViewModel;
@@ -216,86 +225,12 @@ QVariantMap library_row(VideoLibraryViewModel& library, const QString& id) {
     return {};
 }
 
-QString fake_ffmpeg(const QString& directory) {
-    const QString path = QDir(directory).filePath(QStringLiteral("ffmpeg"));
-    write_file(path,
-               "#!/bin/sh\n"
-               "for last; do :; done\n"
-               "printf '%s\\n' \"$@\" > \"$ARGS_FILE\"\n"
-               "printf '%s' \"$FAKE_OUTPUT\" > \"$last\"\n"
-               "exit ${FAKE_EXIT:-0}\n");
-    QFile::setPermissions(path, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
-    return path;
-}
-
-QString value_after(const QStringList& arguments, const QString& flag) {
-    const auto index = arguments.indexOf(flag);
-    if (index < 0 || index + 1 >= arguments.size()) {
-        return {};
-    }
-    return arguments.at(index + 1);
-}
-
-QStringList recorded_arguments(const QString& path) {
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly)) {
-        return {};
-    }
-    QStringList lines = QString::fromUtf8(file.readAll()).split(QLatin1Char('\n'));
-    if (!lines.isEmpty() && lines.last().isEmpty()) {
-        lines.removeLast();
-    }
-    return lines;
-}
-
-QVariantMap mining_payload(const QString& status, const QString& message,
-                           const QString& note_id = {}) {
-    QVariantMap payload{{"status", status}, {"message", message}};
-    if (!note_id.isEmpty()) {
-        payload.insert("noteID", note_id);
-    }
-    return payload;
-}
-
-QString evaluate(QWebEnginePage& page, const QString& script) {
-    QString result;
-    bool finished = false;
-    QEventLoop loop;
-    page.runJavaScript(script, [&](const QVariant& value) {
-        result = value.toString();
-        finished = true;
-        loop.quit();
-    });
-    QTimer::singleShot(5000, &loop, &QEventLoop::quit);
-    loop.exec();
-    return finished ? result : QString();
-}
-
 QString sha1_hex(const QString& text) {
     return QString::fromLatin1(
         QCryptographicHash::hash(text.toUtf8(), QCryptographicHash::Sha1).toHex());
 }
 
 }  // namespace
-
-// The bridge exposes the same methods VideoLookupSurface.qml's dictionaryBridge
-// does, so popup.js reaches the view model unchanged.
-class MiningBridgeProbe : public QObject {
-    Q_OBJECT
-
-   public slots:
-    void mineEntry(int id, const QVariant& data) { emit mineReceived(id, data); }
-    void duplicateCheck(int id, const QVariant& word) { emit duplicateReceived(id, word); }
-    void openAnkiNote(const QVariant& ids) { emit openReceived(ids); }
-    void miningFeedback(const QVariant& data) { emit feedbackReceived(data); }
-
-   signals:
-    void mineReceived(int id, const QVariant& data);
-    void duplicateReceived(int id, const QVariant& word);
-    void openReceived(const QVariant& ids);
-    void feedbackReceived(const QVariant& data);
-    void replyReady(int id, const QVariant& payload);
-};
 
 class FlowVideoMiningTest : public QObject {
     Q_OBJECT
@@ -649,16 +584,17 @@ void FlowVideoMiningTest::open_lookup_and_add_the_card() {
     QVERIFY(loaded.last().at(0).toBool());
     const auto options = QString::fromUtf8(
         QJsonDocument::fromVariant(mining_.popupMiningOptions()).toJson(QJsonDocument::Compact));
-    evaluate(page,
-             QStringLiteral("window.hoshiMiningRequestBase = 0; window.hoshiMiningOptions = ") +
-                 options + QStringLiteral(";\n") + popup->bridge_script());
+    evaluate_text(
+        page,
+        QStringLiteral("window.hoshiMiningRequestBase = 0; window.hoshiMiningOptions = ") +
+            options + QStringLiteral(";\n") + popup->bridge_script());
 
     QString handler;
     QElapsedTimer timer;
     timer.start();
     while (timer.elapsed() < 10000) {
         handler =
-            evaluate(page, QStringLiteral("typeof window.webkit?.messageHandlers?.mineEntry"));
+            evaluate_text(page, QStringLiteral("typeof window.webkit?.messageHandlers?.mineEntry"));
         if (handler == QStringLiteral("object")) {
             break;
         }
@@ -667,15 +603,15 @@ void FlowVideoMiningTest::open_lookup_and_add_the_card() {
     QCOMPARE(handler, QStringLiteral("object"));
 
     // F2: the generated page shows the entry that produced the highlight.
-    QCOMPARE(evaluate(page, QStringLiteral("String(window.lookupEntries?.length)")),
+    QCOMPARE(evaluate_text(page, QStringLiteral("String(window.lookupEntries?.length)")),
              QStringLiteral("1"));
-    QCOMPARE(evaluate(page, QStringLiteral("window.lookupEntries[0].expression")),
+    QCOMPARE(evaluate_text(page, QStringLiteral("window.lookupEntries[0].expression")),
              QStringLiteral("現在"));
-    QCOMPARE(evaluate(page, QStringLiteral("window.lookupEntries[0].matched")),
+    QCOMPARE(evaluate_text(page, QStringLiteral("window.lookupEntries[0].matched")),
              QStringLiteral("現在"));
     QCOMPARE(
-        evaluate(page,
-                 QStringLiteral("document.querySelectorAll('#entries-container .entry').length")),
+        evaluate_text(
+            page, QStringLiteral("document.querySelectorAll('#entries-container .entry').length")),
         QStringLiteral("1"));
 
     // The popup checks the rendered entry for duplicates after its handshake.
@@ -684,7 +620,7 @@ void FlowVideoMiningTest::open_lookup_and_add_the_card() {
 
     // F3-F6: mine through the page, as the Mine button does.
     anki_.requests.clear();
-    QCOMPARE(evaluate(page, QStringLiteral("mineEntryAtIndex(0); 'sent';")),
+    QCOMPARE(evaluate_text(page, QStringLiteral("mineEntryAtIndex(0); 'sent';")),
              QStringLiteral("sent"));
     QTRY_COMPARE_WITH_TIMEOUT(replies.size(), 1, 15000);
 
@@ -758,7 +694,7 @@ void FlowVideoMiningTest::open_lookup_and_add_the_card() {
     screenshot_requests_ = 0;
     QVERIFY(QFile::remove(args_file));
 
-    QCOMPARE(evaluate(page, QStringLiteral("mineEntryAtIndex(0); 'sent';")),
+    QCOMPARE(evaluate_text(page, QStringLiteral("mineEntryAtIndex(0); 'sent';")),
              QStringLiteral("sent"));
     QTRY_COMPARE_WITH_TIMEOUT(replies.size(), 1, 10000);
     QCOMPARE(replies.first(),

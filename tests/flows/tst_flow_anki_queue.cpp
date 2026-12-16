@@ -55,13 +55,17 @@
 #include "services/dictionary/dictionary_store.h"
 #include "services/profiles/profile_repository.h"
 #include "services/storage/app_paths.h"
+#include "../support/page_script.h"
+#include "../support/mining_bridge.h"
 
 using niratan::anki::AnkiConfigStore;
 using niratan::books::BookStorage;
 using niratan::dictionary::DictionaryStore;
 using niratan::profiles::ProfileRepository;
 using niratan::test::AnkiStub;
+using niratan::test::evaluate_text;
 using niratan::test::minimal_index;
+using niratan::test::MiningBridgeProbe;
 using niratan::test::write_stored_zip;
 using niratan::viewmodels::AnkiQueueBackend;
 using niratan::viewmodels::DictionaryPopupModel;
@@ -126,20 +130,6 @@ bool install_cover(const QString& data_root, const QString& folder) {
     return storage.save_metadata(*metadata);
 }
 
-QString evaluate(QWebEnginePage& page, const QString& script) {
-    QString result;
-    bool finished = false;
-    QEventLoop loop;
-    page.runJavaScript(script, [&](const QVariant& value) {
-        result = value.toString();
-        finished = true;
-        loop.quit();
-    });
-    QTimer::singleShot(5000, &loop, &QEventLoop::quit);
-    loop.exec();
-    return finished ? result : QString();
-}
-
 QByteArray read_file(const std::filesystem::path& path) {
     QFile file(QString::fromStdString(path.string()));
     return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray{};
@@ -175,23 +165,6 @@ struct AudioServer {
 };
 
 }  // namespace
-
-class MiningBridgeProbe : public QObject {
-    Q_OBJECT
-
-   public slots:
-    void mineEntry(int id, const QVariant& data) { emit mineReceived(id, data); }
-    void duplicateCheck(int id, const QVariant& word) { emit duplicateReceived(id, word); }
-    void openAnkiNote(const QVariant& ids) { emit openReceived(ids); }
-    void miningFeedback(const QVariant& data) { emit feedbackReceived(data); }
-
-   signals:
-    void mineReceived(int id, const QVariant& data);
-    void duplicateReceived(int id, const QVariant& word);
-    void openReceived(const QVariant& ids);
-    void feedbackReceived(const QVariant& data);
-    void replyReady(int id, const QVariant& payload);
-};
 
 class FlowAnkiQueueTest : public QObject {
     Q_OBJECT
@@ -296,22 +269,24 @@ void FlowAnkiQueueTest::mine_offline_then_send_when_anki_is_back() {
     QVERIFY(loaded.last().at(0).toBool());
     const auto options = QString::fromUtf8(
         QJsonDocument::fromVariant(mining.popupMiningOptions()).toJson(QJsonDocument::Compact));
-    evaluate(page,
-             QStringLiteral("window.hoshiMiningRequestBase = 0; window.hoshiMiningOptions = ") +
-                 options + QStringLiteral(";\n") + popup.bridge_script());
+    evaluate_text(
+        page,
+        QStringLiteral("window.hoshiMiningRequestBase = 0; window.hoshiMiningOptions = ") +
+            options + QStringLiteral(";\n") + popup.bridge_script());
     QElapsedTimer timer;
     timer.start();
-    while (evaluate(page, QStringLiteral("typeof window.webkit?.messageHandlers?.mineEntry")) !=
-               QStringLiteral("object") &&
-           timer.elapsed() < 10000) {
+    while (
+        evaluate_text(page, QStringLiteral("typeof window.webkit?.messageHandlers?.mineEntry")) !=
+            QStringLiteral("object") &&
+        timer.elapsed() < 10000) {
         QTest::qWait(50);
     }
     QTRY_COMPARE_WITH_TIMEOUT(duplicates.size(), 1, 5000);
     // The word audio a configured audio source would have found.
-    evaluate(page, QStringLiteral("audioUrls[0] = '%1'; 'set';").arg(audio.url()));
+    evaluate_text(page, QStringLiteral("audioUrls[0] = '%1'; 'set';").arg(audio.url()));
 
     // Mine 1, offline: queued, answered without a note ID.
-    QCOMPARE(evaluate(page, QStringLiteral("mineEntryAtIndex(0); 'sent';")),
+    QCOMPARE(evaluate_text(page, QStringLiteral("mineEntryAtIndex(0); 'sent';")),
              QStringLiteral("sent"));
     QTRY_COMPARE_WITH_TIMEOUT(results.size(), 1, 10000);
     QCOMPARE(results.first(),
@@ -333,7 +308,7 @@ void FlowAnkiQueueTest::mine_offline_then_send_when_anki_is_back() {
 
     // B9: the same word again while offline is a duplicate of the queued note.
     QTRY_COMPARE_WITH_TIMEOUT(duplicates.size(), 2, 5000);
-    QCOMPARE(evaluate(page, QStringLiteral("mineEntryAtIndex(0); 'sent';")),
+    QCOMPARE(evaluate_text(page, QStringLiteral("mineEntryAtIndex(0); 'sent';")),
              QStringLiteral("sent"));
     QTRY_COMPARE_WITH_TIMEOUT(results.size(), 2, 10000);
     QCOMPARE(results.at(1),

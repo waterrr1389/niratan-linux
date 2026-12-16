@@ -26,13 +26,19 @@
 #include "services/profiles/profile_repository.h"
 #include "viewmodels/anki/anki_queue_backend.h"
 #include "services/storage/app_paths.h"
+#include "../support/mining_bridge.h"
+#include "../support/fake_ffmpeg.h"
 
 using niratan::anki::AnkiConfigStore;
 using niratan::anki::AudioCompressionFormat;
 using niratan::profiles::ProfileRepository;
 using niratan::test::added_id;
 using niratan::test::AnkiStub;
+using niratan::test::fake_ffmpeg;
+using niratan::test::mining_payload;
+using niratan::test::recorded_arguments;
 using niratan::test::TempDataRoot;
+using niratan::test::value_after;
 using niratan::viewmodels::MiningViewModel;
 
 namespace {
@@ -60,14 +66,6 @@ struct Fixture {
 
 QVariantMap content() {
     return {{"expression", expression}, {"matched", expression}};
-}
-
-QVariantMap mining_payload(const QString& status, const QString& message, const QString& id = {}) {
-    QVariantMap payload{{"status", status}, {"message", message}};
-    if (!id.isEmpty()) {
-        payload.insert("noteID", id);
-    }
-    return payload;
 }
 
 QJsonObject dictionary_entry(const QString& file_name, int order, const QString& category,
@@ -107,18 +105,6 @@ bool write_file(const QString& path, const QByteArray& bytes) {
         file.write(bytes) == bytes.size();
 }
 
-QString fake_ffmpeg(const QString& directory) {
-    const QString path = QDir(directory).filePath(QStringLiteral("ffmpeg"));
-    write_file(path,
-               "#!/bin/sh\n"
-               "for last; do :; done\n"
-               "printf '%s\\n' \"$@\" > \"$ARGS_FILE\"\n"
-               "printf '%s' \"$FAKE_OUTPUT\" > \"$last\"\n"
-               "exit ${FAKE_EXIT:-0}\n");
-    QFile::setPermissions(path, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
-    return path;
-}
-
 QString sha1_hex(const QByteArray& bytes) {
     return QString::fromLatin1(QCryptographicHash::hash(bytes, QCryptographicHash::Sha1).toHex());
 }
@@ -140,23 +126,6 @@ QVariantMap video_context(const QString& path, const QString& title) {
             {"nextCueText", QString::fromUtf8("次。")},
             {"subtitleDelay", 0.0},
             {"duration", 30.0}};
-}
-
-QStringList recorded_arguments(const QString& path) {
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly)) {
-        return {};
-    }
-    QStringList lines = QString::fromUtf8(file.readAll()).split(QLatin1Char('\n'));
-    if (!lines.isEmpty() && lines.last().isEmpty()) {
-        lines.removeLast();
-    }
-    return lines;
-}
-
-QString value_after(const QStringList& arguments, const QString& flag) {
-    const auto index = arguments.indexOf(flag);
-    return index >= 0 && index + 1 < arguments.size() ? arguments.at(index + 1) : QString{};
 }
 
 // Answers screenshotRequested the way the video page does: write the still and

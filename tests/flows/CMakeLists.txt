@@ -22,6 +22,7 @@ add_test(NAME flow_reader_settings COMMAND tst_flow_reader_settings)
 
 qt_add_executable(tst_flow_reader_mining
     tst_flow_reader_mining.cpp
+    ../support/mining_bridge.h
 )
 target_include_directories(tst_flow_reader_mining PRIVATE
     ${CMAKE_SOURCE_DIR}/src
@@ -40,6 +41,7 @@ set_tests_properties(flow_reader_mining PROPERTIES
 find_package(Qt6 REQUIRED COMPONENTS GuiPrivate)
 qt_add_executable(tst_flow_anki_queue
     tst_flow_anki_queue.cpp
+    ../support/mining_bridge.h
 )
 target_include_directories(tst_flow_anki_queue PRIVATE
     ${CMAKE_SOURCE_DIR}/src
@@ -55,6 +57,7 @@ set_tests_properties(flow_anki_queue PROPERTIES
 
 qt_add_executable(tst_flow_video_mining
     tst_flow_video_mining.cpp
+    ../support/mining_bridge.h
 )
 target_include_directories(tst_flow_video_mining PRIVATE
     ${CMAKE_SOURCE_DIR}/src
@@ -98,6 +101,7 @@ set_tests_properties(flow_sasayaki PROPERTIES
 
 qt_add_executable(tst_flow_profiles
     tst_flow_profiles.cpp
+    ../support/mining_bridge.h
 )
 target_include_directories(tst_flow_profiles PRIVATE
     ${CMAKE_SOURCE_DIR}/src
