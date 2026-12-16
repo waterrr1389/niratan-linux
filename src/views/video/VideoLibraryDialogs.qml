@@ -163,8 +163,8 @@ Item {
         default property alias buttons: buttonRow.data
 
         anchors.centerIn: parent
-        width: Math.min(Theme.alertWidth, Theme.insetExtent(parent.width, Theme.spacingLg))
-        height: Theme.outsetExtent(alertColumn.implicitHeight, Theme.alertPadding)
+        width: Math.min(Theme.alertWidth, parent.width - 2 * Theme.spacingLg)
+        height: alertColumn.implicitHeight + 2 * Theme.alertPadding
         radius: Theme.cardRadius
         color: Theme.cardBackground
         border.width: Theme.hairlineWidth

@@ -185,9 +185,8 @@ Item {
             objectName: "timeline"
             anchors.verticalCenter: parent.verticalCenter
             x: currentTimeLabel.width + stripRow.spacing
-            width: Theme.widthBetween(stripRow.width, currentTimeLabel.width,
-                                      remainingTimeLabel.width,
-                                      strip.showLabels ? stripRow.spacing : 0)
+            width: Math.max(0, stripRow.width - (strip.showLabels ? stripRow.spacing : 0) * 2
+                                  - currentTimeLabel.width - remainingTimeLabel.width)
             height: Theme.timelineHitHeight
 
             readonly property int trackHeight: strip.emphasized || timelineMouse.containsMouse

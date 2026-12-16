@@ -206,7 +206,7 @@ Rectangle {
             id: rows
 
             x: Theme.sourceListInset
-            width: Theme.insetExtent(list.width, Theme.sourceListInset)
+            width: list.width - 2 * Theme.sourceListInset
             spacing: Theme.sourceListRowSpacing
 
             Repeater {
@@ -300,7 +300,7 @@ Rectangle {
 
         anchors.bottom: parent.bottom
         width: parent.width
-        height: Theme.outsetExtent(newShelf.implicitHeight, Theme.sourceListFooterPadding)
+        height: newShelf.implicitHeight + 2 * Theme.sourceListFooterPadding
 
         Button {
             id: newShelf
