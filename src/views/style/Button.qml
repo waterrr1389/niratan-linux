@@ -59,11 +59,8 @@ T.Button {
                                           : control.flat || control.filled ? 0 : Theme.hairlineWidth
         border.color: control.visualFocus ? Theme.accent : Theme.controlStroke
 
-        Rectangle {
-            anchors.fill: parent
-            radius: parent.radius
-            color: control.down ? Theme.pressTint
-                                : control.hovered ? Theme.hoverTint : "transparent"
+        StateTint {
+            button: control
         }
     }
 }

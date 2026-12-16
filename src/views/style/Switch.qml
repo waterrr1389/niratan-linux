@@ -22,39 +22,14 @@ T.Switch {
     spacing: 8
     opacity: enabled ? 1 : Theme.disabledOpacity
 
-    indicator: Rectangle {
+    indicator: SwitchTrack {
+        toggle: control
         implicitWidth: Theme.switchWidth
         implicitHeight: Theme.switchHeight
         x: control.text ? (control.mirrored ? control.width - width - control.rightPadding
                                             : control.leftPadding)
                         : control.leftPadding + (control.availableWidth - width) / 2
         y: control.topPadding + (control.availableHeight - height) / 2
-        radius: height / 2
-        color: control.checked ? Theme.accent : Theme.trackBackground
-        border.width: control.visualFocus ? Theme.focusRingWidth : 0
-        border.color: Theme.accent
-
-        Rectangle {
-            readonly property real inset: Theme.switchKnobInset
-
-            width: parent.height - 2 * inset
-            height: width
-            radius: width / 2
-            y: inset
-            x: Math.max(inset, Math.min(parent.width - width - inset,
-                                        control.visualPosition * parent.width - width / 2))
-            color: Theme.knob
-            border.width: Theme.hairlineWidth
-            border.color: Theme.controlStroke
-
-            Behavior on x {
-                enabled: !control.down
-                NumberAnimation {
-                    duration: Theme.motionFast
-                    easing.type: Theme.easingState
-                }
-            }
-        }
     }
 
     contentItem: Text {

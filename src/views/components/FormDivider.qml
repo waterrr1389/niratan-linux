@@ -12,13 +12,7 @@ import Niratan
 Rectangle {
     id: divider
 
-    readonly property Item section: {
-        for (let item = parent; item; item = item.parent) {
-            if (item instanceof FormSection)
-                return item
-        }
-        return null
-    }
+    readonly property Item section: FormSections.enclosingSection(parent)
     readonly property bool compact: section ? (section as FormSection).compact : false
 
     x: compact ? Theme.compactRowPadding : Theme.rowPadding

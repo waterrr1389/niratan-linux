@@ -391,6 +391,8 @@ qt_add_resources(niratan_app "reader_scripts"
 set_source_files_properties(src/views/theme/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 set_source_files_properties(src/views/components/FontFamilies.qml
     PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+set_source_files_properties(src/views/components/FormSections.qml
+    PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_qml_module(niratan_app
     ${niratan_qml_options}
     URI Niratan
@@ -408,6 +410,7 @@ qt_add_qml_module(niratan_app
         src/views/components/ListMenuPopup.qml
         src/views/components/FontFamilies.qml
         src/views/components/FormSection.qml
+        src/views/components/FormSections.qml
         src/views/components/InspectorFormSection.qml
         src/views/components/InspectorFormRow.qml
         src/views/components/FormSegmentedRow.qml
@@ -431,6 +434,7 @@ qt_add_qml_module(niratan_app
         src/views/components/InputShield.qml
         src/views/components/LinkButton.qml
         src/views/components/MenuPicker.qml
+        src/views/components/PickerCheckmark.qml
         src/views/components/PageHeader.qml
         src/views/components/PanelHeader.qml
         src/views/components/PanelScaffold.qml
@@ -448,7 +452,9 @@ qt_add_qml_module(niratan_app
         src/views/components/MediaCue.qml
         src/views/components/MediaThumbnail.qml
         src/views/components/StepperControl.qml
+        src/views/components/StateTint.qml
         src/views/components/StyledLabel.qml
+        src/views/components/SwitchTrack.qml
         src/views/components/ToggleSwitch.qml
         src/views/components/ToolbarButton.qml
         src/views/components/ToolbarGroup.qml

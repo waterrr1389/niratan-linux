@@ -22,13 +22,7 @@ T.AbstractButton {
     property bool small: false
     property bool compact: section ? (section as FormSection).compact : false
 
-    readonly property Item section: {
-        for (let item = parent; item; item = item.parent) {
-            if (item instanceof FormSection)
-                return item
-        }
-        return null
-    }
+    readonly property Item section: FormSections.enclosingSection(parent)
 
     implicitWidth: implicitContentWidth + leftPadding + rightPadding
     implicitHeight: implicitContentHeight + topPadding + bottomPadding

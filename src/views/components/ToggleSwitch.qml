@@ -25,37 +25,12 @@ T.Switch {
     spacing: 0
     opacity: enabled ? 1 : Theme.disabledOpacity
 
-    indicator: Rectangle {
+    indicator: SwitchTrack {
+        toggle: control
         implicitWidth: control.small ? Theme.smallSwitchWidth : Theme.switchWidth
         implicitHeight: control.small ? Theme.smallSwitchHeight : Theme.switchHeight
         width: control.width
         height: control.height
-        radius: height / 2
-        color: control.checked ? Theme.accent : Theme.trackBackground
-        border.width: control.visualFocus ? Theme.focusRingWidth : 0
-        border.color: Theme.accent
-
-        Rectangle {
-            readonly property real inset: Theme.switchKnobInset
-
-            width: parent.height - 2 * inset
-            height: width
-            radius: width / 2
-            y: inset
-            x: Math.max(inset, Math.min(parent.width - width - inset,
-                                        control.visualPosition * parent.width - width / 2))
-            color: Theme.knob
-            border.width: Theme.hairlineWidth
-            border.color: Theme.controlStroke
-
-            Behavior on x {
-                enabled: !control.down
-                NumberAnimation {
-                    duration: Theme.motionFast
-                    easing.type: Theme.easingState
-                }
-            }
-        }
     }
 
     contentItem: Item {}

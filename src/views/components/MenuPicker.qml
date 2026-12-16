@@ -73,10 +73,8 @@ T.AbstractButton {
         border.width: Theme.hairlineWidth
         border.color: picker.visualFocus ? Theme.accent : Theme.controlStroke
 
-        Rectangle {
-            anchors.fill: parent
-            radius: parent.radius
-            color: picker.down ? Theme.pressTint : picker.hovered ? Theme.hoverTint : "transparent"
+        StateTint {
+            button: picker
         }
     }
 
@@ -139,13 +137,8 @@ T.AbstractButton {
                 rightPadding: Theme.spacingMd + Theme.pickerGlyphSize + Theme.spacingSm
                 onTriggered: picker.activated(item.index)
 
-                indicator: Icon {
-                    x: item.width - width - Theme.spacingMd
-                    y: item.topPadding + (item.availableHeight - height) / 2
-                    size: Theme.pickerGlyphSize
-                    name: "checkmark"
-                    color: item.highlighted ? Theme.textOnAccent : Theme.textPrimary
-                    visible: item.checked
+                indicator: PickerCheckmark {
+                    row: item
                 }
             }
 

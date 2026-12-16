@@ -48,13 +48,7 @@ Item {
 
     signal moved(real value)
 
-    readonly property Item section: {
-        for (let item = parent; item; item = item.parent) {
-            if (item instanceof FormSection)
-                return item
-        }
-        return null
-    }
+    readonly property Item section: FormSections.enclosingSection(parent)
 
     readonly property real padding: compact ? Theme.compactRowPadding : Theme.rowPadding
     readonly property bool showsGlyph: compact && glyph !== ""

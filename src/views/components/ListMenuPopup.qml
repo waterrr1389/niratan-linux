@@ -90,13 +90,8 @@ T.Popup {
             onHoveredChanged: if (item.hovered) list.currentIndex = item.index
             onClicked: popup.choose(item.index)
 
-            indicator: Icon {
-                x: item.width - width - Theme.spacingMd
-                y: item.topPadding + (item.availableHeight - height) / 2
-                size: Theme.pickerGlyphSize
-                name: "checkmark"
-                color: item.highlighted ? Theme.textOnAccent : Theme.textPrimary
-                visible: item.checked
+            indicator: PickerCheckmark {
+                row: item
             }
         }
     }
