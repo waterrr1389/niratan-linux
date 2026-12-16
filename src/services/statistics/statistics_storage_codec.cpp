@@ -15,13 +15,13 @@
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
-#include <limits>
 #include <map>
 #include <optional>
 #include <string>
 #include <utility>
 #include <vector>
 
+#include "models/json_fields.h"
 #include "services/storage/json_file.h"
 
 namespace niratan::statistics::detail {
@@ -29,22 +29,6 @@ namespace {
 
 QJsonValue field(const QJsonObject& object, const char* key) {
     return object.value(QLatin1StringView(key));
-}
-
-bool decode_int(const QJsonValue& value, int& result) {
-    if (!value.isDouble()) {
-        return false;
-    }
-    const double number = value.toDouble();
-    if (!std::isfinite(number) || std::trunc(number) != number) {
-        return false;
-    }
-    if (number < static_cast<double>(std::numeric_limits<int>::min()) ||
-        number > static_cast<double>(std::numeric_limits<int>::max())) {
-        return false;
-    }
-    result = static_cast<int>(number);
-    return true;
 }
 
 bool decode_int64(const QJsonValue& value, std::int64_t& result) {
@@ -66,22 +50,6 @@ bool decode_int64(const QJsonValue& value, std::int64_t& result) {
     return true;
 }
 
-bool decode_double(const QJsonValue& value, double& result) {
-    if (!value.isDouble()) {
-        return false;
-    }
-    result = value.toDouble();
-    return true;
-}
-
-bool decode_string(const QJsonValue& value, std::string& result) {
-    if (!value.isString()) {
-        return false;
-    }
-    result = value.toString().toStdString();
-    return true;
-}
-
 bool decode_session(const QJsonValue& value, ReadingSession& session) {
     if (!value.isObject()) {
         return false;
@@ -91,7 +59,7 @@ bool decode_session(const QJsonValue& value, ReadingSession& session) {
     if (!decode_int64(field(object, "startedAt"), session.started_at) ||
         !decode_int64(field(object, "endedAt"), session.ended_at) ||
         !decode_int64(field(object, "charactersRead"), characters) ||
-        !decode_double(field(object, "readingTime"), session.reading_time)) {
+        !json::required_number(object, QLatin1StringView("readingTime"), &session.reading_time)) {
         return false;
     }
     session.characters_read = static_cast<qint64>(characters);
@@ -131,14 +99,18 @@ bool decode_statistics(const QJsonValue& value, Statistics& row) {
     const QJsonObject object = value.toObject();
     Statistics decoded;
     std::int64_t characters = 0;
-    if (!decode_string(field(object, "title"), decoded.title) ||
-        !decode_string(field(object, "dateKey"), decoded.date_key) ||
+    if (!json::required_string(object, QLatin1StringView("title"), &decoded.title) ||
+        !json::required_string(object, QLatin1StringView("dateKey"), &decoded.date_key) ||
         !decode_int64(field(object, "charactersRead"), characters) ||
-        !decode_double(field(object, "readingTime"), decoded.reading_time) ||
-        !decode_int(field(object, "minReadingSpeed"), decoded.min_reading_speed) ||
-        !decode_int(field(object, "altMinReadingSpeed"), decoded.alt_min_reading_speed) ||
-        !decode_int(field(object, "lastReadingSpeed"), decoded.last_reading_speed) ||
-        !decode_int(field(object, "maxReadingSpeed"), decoded.max_reading_speed) ||
+        !json::required_number(object, QLatin1StringView("readingTime"), &decoded.reading_time) ||
+        !json::required_integer(object, QLatin1StringView("minReadingSpeed"),
+                                &decoded.min_reading_speed) ||
+        !json::required_integer(object, QLatin1StringView("altMinReadingSpeed"),
+                                &decoded.alt_min_reading_speed) ||
+        !json::required_integer(object, QLatin1StringView("lastReadingSpeed"),
+                                &decoded.last_reading_speed) ||
+        !json::required_integer(object, QLatin1StringView("maxReadingSpeed"),
+                                &decoded.max_reading_speed) ||
         !decode_int64(field(object, "lastStatisticModified"), decoded.last_statistic_modified)) {
         return false;
     }

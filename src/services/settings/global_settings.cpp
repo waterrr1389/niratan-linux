@@ -14,6 +14,7 @@
 #include <string>
 #include <utility>
 
+#include "models/json_fields.h"
 #include "services/storage/app_roots.h"
 #include "services/storage/json_file.h"
 
@@ -137,20 +138,6 @@ DocumentRead read_document(const std::filesystem::path& file) {
     return result;
 }
 
-// `as? Int`: only an integral number decodes.
-std::optional<int> int_value(const QJsonObject& object, const QString& key) {
-    const QJsonValue value = object.value(key);
-    if (!value.isDouble()) {
-        return std::nullopt;
-    }
-    const double number = value.toDouble();
-    const int integer = value.toInt();
-    if (double(integer) != number) {
-        return std::nullopt;
-    }
-    return integer;
-}
-
 // UserConfig.loadColor: a stored string is normalized with ColorHexCodec; a
 // missing key or any other JSON type gives the key's default.
 std::string color_value(const QJsonObject& object, const QString& key,
@@ -202,8 +189,8 @@ StatisticsPreferencesLoad GlobalSettings::statistics_preferences() const {
     load.preferences.enabled = object.value(kEnableStatistics).toBool(false);
     load.preferences.autostart_mode =
         autostart_mode_from_id(object.value(kAutostartMode).toString().toStdString());
-    load.preferences.reset_minutes =
-        statistics::normalized_reset_minutes(int_value(object, kResetTime).value_or(0));
+    load.preferences.reset_minutes = statistics::normalized_reset_minutes(
+        json::integer_value(object.value(kResetTime)).value_or(0));
     return load;
 }
 
@@ -214,12 +201,12 @@ StatisticsTargetSettings GlobalSettings::statistics_targets() const {
         id_text(statistics::daily_target_type_id(DailyTargetType::duration))) {
         targets.daily_target_type = DailyTargetType::duration;
     }
-    targets.daily_character_target =
-        int_value(object, kCharacterTarget).value_or(targets.daily_character_target);
-    targets.daily_duration_target_minutes =
-        int_value(object, kDurationTarget).value_or(targets.daily_duration_target_minutes);
+    targets.daily_character_target = json::integer_value(object.value(kCharacterTarget))
+                                         .value_or(targets.daily_character_target);
+    targets.daily_duration_target_minutes = json::integer_value(object.value(kDurationTarget))
+                                                .value_or(targets.daily_duration_target_minutes);
     targets.weekly_target_days =
-        int_value(object, kWeeklyDays).value_or(targets.weekly_target_days);
+        json::integer_value(object.value(kWeeklyDays)).value_or(targets.weekly_target_days);
     return targets.clamped();
 }
 
