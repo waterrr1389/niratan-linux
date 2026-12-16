@@ -551,6 +551,7 @@ qt_add_qml_module(niratan_app
         src/views/pages/VideoLibraryPage.qml
         src/views/video/VideoLibraryContent.qml
         src/views/video/VideoLibraryDialogs.qml
+        src/views/video/VideoLibraryItem.qml
         src/views/video/VideoLibraryListRow.qml
         src/views/video/VideoLibraryPosterCard.qml
         src/views/video/VideoLibrarySectionHeader.qml

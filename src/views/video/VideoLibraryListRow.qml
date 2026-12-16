@@ -22,42 +22,12 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Niratan
 
-Item {
+VideoLibraryItem {
     id: row
 
-    property var rowData
-    // The page's published file: URL for this item, from the view model's map.
-    property string thumbnailUrl: ""
-    property bool selected: false
-
-    readonly property string rowID: rowData ? rowData.id : ""
-    readonly property string displayTitle: rowData ? rowData.displayTitle : ""
     readonly property string modifiedText: rowData ? rowData.modifiedText : ""
-    readonly property var playback: rowData && rowData.playback ? rowData.playback : null
-    readonly property bool hasPlayback: playback !== null
-    readonly property bool isFinished: playback ? playback.finished === true : false
-    readonly property real progress: playback && playback.progress !== undefined
-                                     ? playback.progress : 0
-    readonly property bool isFavorite: rowData && rowData.metadata
-                                       ? rowData.metadata.isFavorite === true : false
-
-    signal clicked()
-    signal contextMenuRequested(point position)
-    // VideoThumbnailImageView.task(id:): a created row asks once.
-    signal thumbnailRequested()
 
     implicitHeight: Math.max(artwork.height, textColumn.implicitHeight) + Theme.videoRowInset
-
-    Component.onCompleted: {
-        if (row.rowID.length > 0)
-            row.thumbnailRequested()
-    }
-
-    // A recycled ListView delegate asks for its new item (thumbnailTaskID).
-    onRowIDChanged: {
-        if (row.rowID.length > 0)
-            row.thumbnailRequested()
-    }
 
     function parentPath() {
         if (!rowData)
@@ -73,17 +43,6 @@ Item {
         radius: Theme.videoRowSelectionRadius
         color: Theme.accent
         opacity: row.selected ? Theme.videoRowSelectionOpacity : 0
-    }
-
-    TapHandler {
-        gesturePolicy: TapHandler.ReleaseWithinBounds
-        onTapped: row.clicked()
-    }
-
-    TapHandler {
-        gesturePolicy: TapHandler.ReleaseWithinBounds
-        acceptedButtons: Qt.RightButton
-        onTapped: (eventPoint) => row.contextMenuRequested(eventPoint.position)
     }
 
     MediaThumbnail {

@@ -18,58 +18,17 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Niratan
 
-Item {
+VideoLibraryItem {
     id: card
 
-    property var rowData
-    // The page's published file: URL for this item, from the view model's map.
-    property string thumbnailUrl: ""
-    property bool selected: false
     property real posterWidth: Theme.videoPosterDefaultWidth
-
-    readonly property string rowID: rowData ? rowData.id : ""
-    readonly property string displayTitle: rowData ? rowData.displayTitle : ""
-    readonly property var playback: rowData && rowData.playback ? rowData.playback : null
-    readonly property bool hasPlayback: playback !== null
-    readonly property bool isFinished: playback ? playback.finished === true : false
-    readonly property real progress: playback && playback.progress !== undefined
-                                     ? playback.progress : 0
-    readonly property bool isFavorite: rowData && rowData.metadata
-                                       ? rowData.metadata.isFavorite === true : false
-
-    signal clicked()
-    signal contextMenuRequested(point position)
-    // VideoThumbnailImageView.task(id:): a created card asks once.
-    signal thumbnailRequested()
 
     width: posterWidth
     implicitHeight: artwork.height + Theme.videoPosterTitleSpacing + titleText.height
                     + Theme.videoPosterLineSpacing + locationText.height
 
-    Component.onCompleted: {
-        if (card.rowID.length > 0)
-            card.thumbnailRequested()
-    }
-
-    // A recycled delegate asks for its new item (thumbnailTaskID).
-    onRowIDChanged: {
-        if (card.rowID.length > 0)
-            card.thumbnailRequested()
-    }
-
     HoverHandler {
         id: hover
-    }
-
-    TapHandler {
-        gesturePolicy: TapHandler.ReleaseWithinBounds
-        onTapped: card.clicked()
-    }
-
-    TapHandler {
-        gesturePolicy: TapHandler.ReleaseWithinBounds
-        acceptedButtons: Qt.RightButton
-        onTapped: (eventPoint) => card.contextMenuRequested(eventPoint.position)
     }
 
     MediaThumbnail {
