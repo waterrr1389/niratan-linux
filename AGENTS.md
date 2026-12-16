@@ -289,7 +289,11 @@ Unicode rules, do the same rather than assuming ASCII.
   frozen in `scripts/size-baseline.txt` and may shrink but not grow. Meet the
   limit by splitting along a real seam, not by compressing code: one public
   header may have several `.cpp` files, sharing a module-private header such
-  as `<module>_codec.h` that nothing outside the module includes.
+  as `<module>_codec.h` that nothing outside the module includes. A file
+  above 600 lines that the work changes gets a size notice, which does not
+  fail the gate: the implementer names it in the review note and the
+  reviewer decides whether it has a real seam to split along now; one
+  without a seam stays whole.
 - `scripts/check-design.sh` counts literal font sizes, font weights,
   spacing, margin and padding numbers, and sizes (width, height, radius,
   icon size and the like) per QML file under `src/`, except in
