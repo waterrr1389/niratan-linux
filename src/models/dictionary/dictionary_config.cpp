@@ -10,8 +10,6 @@
 #include <QString>
 
 #include <algorithm>
-#include <cmath>
-#include <limits>
 #include <optional>
 #include <string>
 #include <utility>
@@ -31,16 +29,13 @@ std::optional<QJsonObject> object_from(const QByteArray& bytes) {
 
 // Swift's Int decode: a whole JSON number inside the 64-bit range.
 std::optional<std::int64_t> integer_value(const QJsonValue& value) {
-    if (!value.isDouble()) {
+    // Keep exact integer storage: converting INT64_MAX to double rounds it
+    // to 2^63. Different defaults distinguish conversion failure from zero.
+    const auto number = value.toInteger(0);
+    if (number == 0 && value.toInteger(1) != 0) {
         return std::nullopt;
     }
-    const double number = value.toDouble();
-    if (!std::isfinite(number) || std::trunc(number) != number ||
-        number < static_cast<double>(std::numeric_limits<std::int64_t>::min()) ||
-        number > static_cast<double>(std::numeric_limits<std::int64_t>::max())) {
-        return std::nullopt;
-    }
-    return static_cast<std::int64_t>(number);
+    return number;
 }
 
 std::optional<anki::DictionaryCategory> category_value(const QJsonValue& value) {

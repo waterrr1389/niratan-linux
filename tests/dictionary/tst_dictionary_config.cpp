@@ -159,6 +159,8 @@ void DictionaryConfigTest::invalid_documents_are_rejected_data() {
         R"({"termDictionaries":[{"fileName":"A","isEnabled":"true","order":0}],"frequencyDictionaries":[],"pitchDictionaries":[]})");
     QTest::newRow("fractional order") << QByteArray(
         R"({"termDictionaries":[{"fileName":"A","isEnabled":true,"order":1.5}],"frequencyDictionaries":[],"pitchDictionaries":[]})");
+    QTest::newRow("order at two to the power of 63") << QByteArray(
+        R"({"termDictionaries":[{"fileName":"A","isEnabled":true,"order":9223372036854775808.0}],"frequencyDictionaries":[],"pitchDictionaries":[]})");
     QTest::newRow("order not a number") << QByteArray(
         R"({"termDictionaries":[{"fileName":"A","isEnabled":true,"order":"1"}],"frequencyDictionaries":[],"pitchDictionaries":[]})");
     QTest::newRow("unknown category") << QByteArray(
