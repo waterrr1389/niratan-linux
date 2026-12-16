@@ -294,6 +294,8 @@ qt_add_library(niratan_app ${niratan_library_type}
     src/viewmodels/statistics/statistics_format.cpp
     src/viewmodels/statistics/statistics_format.h
     src/viewmodels/statistics/statistics_view_model.cpp
+    src/viewmodels/statistics/statistics_view_model_projection.cpp
+    src/viewmodels/statistics/statistics_view_model_state.h
     src/viewmodels/statistics/statistics_view_model.h
     src/viewmodels/video/video_library_view_model.cpp
     src/viewmodels/video/video_library_view_model.h
@@ -329,6 +331,8 @@ qt_add_library(niratan_app ${niratan_library_type}
     src/viewmodels/settings/video_settings_view_model.cpp
     src/viewmodels/settings/video_settings_view_model.h
     src/viewmodels/sync/sync_settings_view_model.cpp
+    src/viewmodels/sync/sync_settings_view_model_books.cpp
+    src/viewmodels/sync/sync_settings_view_model_state.h
     src/viewmodels/sync/sync_settings_view_model.h
     src/viewmodels/reader/reader_view_model.cpp
     src/viewmodels/reader/reader_view_model_gallery.cpp
