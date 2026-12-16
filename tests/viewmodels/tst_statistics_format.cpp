@@ -66,6 +66,10 @@ class TestStatisticsFormat : public QObject {
         QTest::newRow("hour and a half") << 5400.0 << QStringLiteral("1h 30m");
         QTest::newRow("hundred hours") << 360000.0 << QStringLiteral("100h");
         QTest::newRow("-30 s rounds to zero") << -30.0 << QStringLiteral("0m");
+        QTest::newRow("largest double below half a minute")
+            << 29.999999999999996 << QStringLiteral("0m");
+        QTest::newRow("integer above 2^53 prints shortest digits")
+            << 4.1505174165846491e21 << QStringLiteral("1152921504606847000h");
         QTest::newRow("negative clamps") << -100.0 << QStringLiteral("0m");
     }
     void duration() {
@@ -187,6 +191,8 @@ class TestStatisticsFormat : public QObject {
         QTest::newRow("duration") << 1 << 5400.0 << QStringLiteral("1h 30m");
         QTest::newRow("characters rounded") << 0 << 1249.6 << QStringLiteral("1.3k");
         QTest::newRow("speed rounded") << 2 << 999.4 << QStringLiteral("999/h");
+        QTest::newRow("largest double below a half")
+            << 0 << 0.49999999999999994 << QStringLiteral("0");
     }
     void axis() {
         QFETCH(int, metric);

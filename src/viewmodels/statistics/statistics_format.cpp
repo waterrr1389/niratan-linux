@@ -7,8 +7,6 @@
 #include <QVariantMap>
 
 #include <algorithm>
-#include <array>
-#include <charconv>
 #include <cmath>
 
 #include "models/js_number.h"
@@ -16,8 +14,17 @@
 namespace niratan::viewmodels {
 namespace {
 
-// JavaScript Math.round: halves round towards positive infinity.
+// JavaScript Math.round: halves round towards positive infinity, a value in
+// [-0.5, 0.5) gives a zero of its own sign, and a value that is already
+// integral (every double from 2^52 up) is returned as it is. floor(x + 0.5)
+// alone rounds 0.49999999999999994 and odd integers above 2^52 up.
 double js_round(double value) {
+    if (!std::isfinite(value) || std::abs(value) >= 4503599627370496.0) {
+        return value;
+    }
+    if (value < 0.5 && value >= -0.5) {
+        return std::copysign(0.0, value);
+    }
     return std::floor(value + 0.5);
 }
 
@@ -36,10 +43,9 @@ QString js_number_text(double value) {
         return QStringLiteral("0");
     }
     if (value == std::trunc(value) && std::abs(value) < 1e21) {
-        std::array<char, 32> buffer{};
-        const auto result = std::to_chars(buffer.data(), buffer.data() + buffer.size(), value,
-                                          std::chars_format::fixed, 0);
-        return QString::fromLatin1(buffer.data(), result.ptr - buffer.data());
+        // Shortest digits padded with zeros, as JavaScript prints integers
+        // above 2^53 ("1152921504606847000", not the exact binary value).
+        return QString::number(value, 'f', QLocale::FloatingPointShortest);
     }
     return QString::number(value, 'g', QLocale::FloatingPointShortest);
 }
