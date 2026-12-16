@@ -40,8 +40,6 @@ constexpr auto kCoverWidth = "coverWidth";
 // Foundation's reference date, 2001-01-01T00:00:00Z.
 constexpr double kReferenceDateOffset = 978307200.0;
 
-std::string to_utf8(const QString& text) { return text.toUtf8().toStdString(); }
-
 // macOS forbids these characters in a file name; the Swift sanitizer also
 // splits on every newline and control character. Only the file name component
 // is sanitized, so a sanitized value never contains a separator.
@@ -134,7 +132,7 @@ std::string sanitize_file_name(std::string_view name) {
     for (const QChar character : source) {
         sanitized.append(is_forbidden_character(character) ? QLatin1Char('_') : character);
     }
-    return to_utf8(sanitized.trimmed());
+    return json::to_utf8(sanitized.trimmed());
 }
 
 std::string export_base_name(std::string_view title) {
@@ -160,7 +158,7 @@ std::string export_base_name(std::string_view title) {
     if (value.trimmed().isEmpty()) {
         return "book";
     }
-    return to_utf8(value);
+    return json::to_utf8(value);
 }
 
 double reference_now() {

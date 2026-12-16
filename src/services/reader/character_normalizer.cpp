@@ -11,10 +11,6 @@
 namespace niratan::reader {
 namespace {
 
-std::string to_utf8(const QString &text) {
-    return text.toUtf8().toStdString();
-}
-
 // Characters the reader counts, following the explicit ranges in
 // Util/ReaderCharacterNormalizer.swift. The Unicode properties are matched by
 // range so the result does not depend on the Unicode tables of the regex engine.
@@ -136,7 +132,7 @@ QString filtered(const QString &markup) {
 }  // namespace
 
 std::string filtered_text(std::string_view markup) {
-    return to_utf8(filtered(json::text(markup)));
+    return json::to_utf8(filtered(json::text(markup)));
 }
 
 int readable_character_count(std::string_view markup) {
@@ -144,7 +140,7 @@ int readable_character_count(std::string_view markup) {
 }
 
 std::string decoded_character_references(std::string_view text) {
-    return to_utf8(decoded_references(json::text(text)));
+    return json::to_utf8(decoded_references(json::text(text)));
 }
 
 }  // namespace niratan::reader

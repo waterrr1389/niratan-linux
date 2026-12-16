@@ -18,6 +18,10 @@ QString text(std::string_view value) {
     return QString::fromUtf8(value.data(), static_cast<qsizetype>(value.size()));
 }
 
+std::string to_utf8(const QString& text) {
+    return text.toUtf8().toStdString();
+}
+
 bool required_string(const QJsonObject& object, QLatin1StringView key, std::string* out) {
     const QJsonValue value = object.value(key);
     if (!value.isString()) {

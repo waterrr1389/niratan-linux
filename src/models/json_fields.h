@@ -35,7 +35,8 @@
 //   a value of the wrong type returns false; otherwise as the required form.
 //
 // text converts UTF-8 bytes to a QString; invalid sequences become
-// replacement characters as in QString::fromUtf8.
+// replacement characters as in QString::fromUtf8. to_utf8 is its inverse:
+// QString to UTF-8 bytes, with lone surrogates replaced as QString::toUtf8 does.
 
 #pragma once
 
@@ -51,6 +52,7 @@
 namespace niratan::json {
 
 QString text(std::string_view value);
+std::string to_utf8(const QString& text);
 
 bool required_string(const QJsonObject& object, QLatin1StringView key, std::string* out);
 bool required_number(const QJsonObject& object, QLatin1StringView key, double* out);

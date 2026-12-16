@@ -30,8 +30,6 @@ std::string percent_decoded(std::string_view text) {
 
 namespace {
 
-std::string to_utf8(const QString& text) { return text.toUtf8().toStdString(); }
-
 // The value of the tag's id attribute, else xml:id, following
 // ReaderChapterIndex.attributeValues: attribute names are lowercased and the
 // first spelling of a name wins. Character references are still encoded.
@@ -170,11 +168,12 @@ std::map<std::string, int> fragment_offsets(std::string_view markup,
         if (!raw_identifier.has_value()) {
             continue;
         }
-        const auto match = pending.find(decoded_character_references(to_utf8(*raw_identifier)));
+        const auto match =
+            pending.find(decoded_character_references(json::to_utf8(*raw_identifier)));
         if (match == pending.end()) {
             continue;
         }
-        const int offset = readable_character_count(to_utf8(content.left(tag_start)));
+        const int offset = readable_character_count(json::to_utf8(content.left(tag_start)));
         for (const std::string& fragment : match->second) {
             offsets[fragment] = offset;
         }
