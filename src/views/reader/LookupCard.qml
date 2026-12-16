@@ -54,7 +54,7 @@ Rectangle {
 
     // PopupModels.swift, PopupLayout: popupPadding and screenBorderPadding.
     readonly property int gap: 4
-    readonly property int borderInset: 6
+    readonly property int borderInset: Theme.lookupBorderInset
 
     // PopupView.body: an opaque card in both popupDisableTransparency states.
     // The web view does not take an item opacity, so a translucent frame

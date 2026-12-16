@@ -436,6 +436,9 @@ ThemeMetrics {
     // The reader's top title and progress capsule.
     readonly property int readerInfoCapsulePaddingHorizontal: 16
     readonly property int readerInfoCapsulePaddingVertical: 6
+    // Both sides' paddings, which the capsule adds around its lines.
+    readonly property int readerInfoCapsulePaddingsHorizontal: 2 * readerInfoCapsulePaddingHorizontal
+    readonly property int readerInfoCapsulePaddingsVertical: 2 * readerInfoCapsulePaddingVertical
     readonly property int pickerPaddingHorizontal: 14
     readonly property int pickerGlyphSize: 12
     readonly property int pickerMinimumWidth: 96

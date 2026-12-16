@@ -63,9 +63,9 @@ LookupCard {
     readonly property bool showBelow: surface.spaceBelow >= surface.spaceAbove
         || surface.spaceBelow >= ReaderViewModel.popupHeight
 
-    width: Math.max(1, Math.min(surface.viewportWidth - 2 * surface.borderInset,
+    width: Math.max(Theme.lookupMinimumExtent, Math.min(surface.viewportWidth - Theme.lookupBorderInsets,
                                 ReaderViewModel.popupWidth))
-    height: Math.max(1, Math.min(Math.max(0, (surface.showBelow ? surface.spaceBelow
+    height: Math.max(Theme.lookupMinimumExtent, Math.min(Math.max(0, (surface.showBelow ? surface.spaceBelow
                                                               : surface.spaceAbove)
                                           - surface.borderInset),
                                  ReaderViewModel.popupHeight))

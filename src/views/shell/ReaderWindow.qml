@@ -16,10 +16,10 @@ ApplicationWindow {
     id: readerWindow
 
     objectName: "readerWindow"
-    width: 1100
-    height: 760
-    minimumWidth: 720
-    minimumHeight: 520
+    width: Theme.readerWindowWidth
+    height: Theme.readerWindowHeight
+    minimumWidth: Theme.readerWindowMinimumWidth
+    minimumHeight: Theme.readerWindowMinimumHeight
     visible: false
     title: ReaderViewModel.title
     color: Theme.windowBackground

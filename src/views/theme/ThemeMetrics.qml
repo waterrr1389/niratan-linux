@@ -190,6 +190,12 @@ QtObject {
     readonly property int studyLoopMarkerSize: 20
     readonly property int videoWindowMinimumWidth: 285
     readonly property int videoWindowMinimumHeight: 120
+    // ReaderWindowPresenter.makeWindow opens the reader at 1100x760;
+    // ReaderWindowGeometry.minimumSize keeps it at least 720x520.
+    readonly property int readerWindowWidth: 1100
+    readonly property int readerWindowHeight: 760
+    readonly property int readerWindowMinimumWidth: 720
+    readonly property int readerWindowMinimumHeight: 520
     // While the Inspector is open, Linux keeps enough height for its fixed
     // header and tabs, a scrolling viewport and the playback bar below it.
     readonly property int videoWindowInspectorMinimumHeight: 360
@@ -359,6 +365,8 @@ QtObject {
 
     // nativeTopInfoOverlay: 96 clear of each side, 10 below the top.
     readonly property int readerInfoSideInset: 96
+    // Both sides' insets, which the info capsule's maximum width gives up.
+    readonly property int readerInfoSideInsets: 2 * readerInfoSideInset
     readonly property int readerInfoTopInset: 10
 
     // The lookup surfaces: their corner, the 48 high control bar and its
@@ -373,6 +381,12 @@ QtObject {
     readonly property int lookupContentInset: 7
     // Both sides' insets, which the content's width and height give up.
     readonly property int lookupContentInsets: 2 * lookupContentInset
+    // A cramped popup keeps a 1 px card rather than none.
+    readonly property int lookupMinimumExtent: 1
+    // PopupLayout.screenBorderPadding: the popup stays this far inside the
+    // reader or the video; both sides' insets are what its size gives up.
+    readonly property int lookupBorderInset: 6
+    readonly property int lookupBorderInsets: 2 * lookupBorderInset
     readonly property int lookupControlBarHeight: 48
     readonly property int lookupControlWidth: 52
     readonly property int lookupControlHeight: 32

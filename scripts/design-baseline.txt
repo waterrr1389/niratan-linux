@@ -11,10 +11,6 @@ src/views/pages/LibraryPage.qml 0 0 0 3
 src/views/pages/LibraryShelfSidebar.qml 0 0 0 2
 src/views/pages/SettingsSectionRail.qml 0 0 0 1
 src/views/pages/StatisticsPage.qml 0 0 0 1
-src/views/player/VideoLookupSurface.qml 0 0 0 2
-src/views/reader/ReaderLookupSurface.qml 0 0 0 2
-src/views/reader/ReaderTopInfo.qml 0 0 0 4
-src/views/shell/ReaderWindow.qml 0 0 0 4
 src/views/statistics/StatisticsCalendarCard.qml 0 0 0 1
 src/views/statistics/StatisticsMetricTile.qml 0 0 0 1
 src/views/style/BusyIndicator.qml 0 0 1 5

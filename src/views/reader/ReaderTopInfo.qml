@@ -24,7 +24,7 @@ Item {
 
     readonly property bool showsProgress: ReaderViewModel.showProgressTop
                                           && ReaderViewModel.progressText.length > 0
-    readonly property real maximumWidth: parent.width - 2 * Theme.readerInfoSideInset
+    readonly property real maximumWidth: parent.width - Theme.readerInfoSideInsets
 
     anchors.top: parent.top
     anchors.topMargin: Theme.readerInfoTopInset
@@ -32,9 +32,9 @@ Item {
     readonly property real naturalWidth: Math.max(title.visible ? title.implicitWidth : 0,
                                                   progress.visible ? progress.implicitWidth : 0)
 
-    width: Math.min(naturalWidth + 2 * Theme.readerInfoCapsulePaddingHorizontal,
+    width: Math.min(naturalWidth + Theme.readerInfoCapsulePaddingsHorizontal,
                     maximumWidth)
-    height: lines.implicitHeight + 2 * Theme.readerInfoCapsulePaddingVertical
+    height: lines.implicitHeight + Theme.readerInfoCapsulePaddingsVertical
     visible: ReaderViewModel.showTitle || showsProgress
 
     GlassCapsule {
@@ -45,7 +45,7 @@ Item {
         id: lines
 
         anchors.centerIn: parent
-        width: topInfo.width - 2 * Theme.readerInfoCapsulePaddingHorizontal
+        width: topInfo.width - Theme.readerInfoCapsulePaddingsHorizontal
         spacing: Theme.sourceListRowSpacing
 
         StyledLabel {

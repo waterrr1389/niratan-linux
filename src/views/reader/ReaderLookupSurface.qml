@@ -159,9 +159,9 @@ LookupCard {
     prepareMine: () => surface.activeMining.setSasayakiCue(
         surface.atRoot && surface.popupCue.id !== undefined ? surface.popupCue.id : "")
 
-    width: Math.max(1, fullWidth ? insetWidth : Math.min(ReaderViewModel.popupWidth, vertical
+    width: Math.max(Theme.lookupMinimumExtent, fullWidth ? insetWidth : Math.min(ReaderViewModel.popupWidth, vertical
                     ? Math.min(parent.width, Math.max(leftSpace, rightSpace) - borderInset) : insetWidth))
-    height: Math.max(1, Math.min(ReaderViewModel.popupHeight, insetHeight,
+    height: Math.max(Theme.lookupMinimumExtent, Math.min(ReaderViewModel.popupHeight, insetHeight,
                      vertical || fullWidth ? insetHeight : (placeBelow ? belowSpace : aboveSpace) - borderInset))
     x: fullWidth ? Math.max(0, (parent.width - width) / 2)
        : vertical ? Math.max(0, Math.min(parent.width - width, placeRight
