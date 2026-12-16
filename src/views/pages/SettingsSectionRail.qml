@@ -39,68 +39,56 @@ Rectangle {
         text: sidebar.sections[sidebar.selected].title
     }
 
-    Flickable {
+    SourceListColumn {
         id: list
 
         anchors.fill: parent
         anchors.topMargin: sidebar.toolbarHeight
-        contentHeight: rows.implicitHeight + Theme.spacingSm
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
-        ScrollBar.vertical: ScrollBar {}
 
-        Column {
-            id: rows
+        Repeater {
+            model: sidebar.sections
 
-            x: Theme.sourceListInset
-            width: list.width - 2 * Theme.sourceListInset
-            spacing: Theme.sourceListRowSpacing
+            delegate: Column {
+                id: entry
 
-            Repeater {
-                model: sidebar.sections
+                required property int index
+                required property var modelData
+                width: list.rows.width
 
-                delegate: Column {
-                    id: entry
+                SourceListCaption {
+                    visible: entry.index === 0 || entry.index === 4
+                        || entry.modelData.key === "video" || entry.modelData.key === "sync"
+                    text: entry.index === 0 ? qsTr("Library")
+                        : entry.index === 4 ? qsTr("Reader")
+                        : entry.modelData.key === "video" ? qsTr("Video")
+                        : qsTr("Sync & Data")
+                }
 
-                    required property int index
-                    required property var modelData
-                    width: rows.width
+                Item {
+                    visible: entry.index > sidebar.lastSection
+                    height: Theme.spacingMd
+                    width: parent.width
+                }
 
-                    SourceListCaption {
-                        visible: entry.index === 0 || entry.index === 4
-                            || entry.modelData.key === "video" || entry.modelData.key === "sync"
-                        text: entry.index === 0 ? qsTr("Library")
-                            : entry.index === 4 ? qsTr("Reader")
-                            : entry.modelData.key === "video" ? qsTr("Video")
-                            : qsTr("Sync & Data")
-                    }
+                SourceListRow {
+                    id: row
 
-                    Item {
-                        visible: entry.index > sidebar.lastSection
-                        height: Theme.spacingMd
-                        width: parent.width
-                    }
-
-                    SourceListRow {
-                        id: row
-
-                        objectName: "settingsRow-" + entry.modelData.key
-                        width: entry.width
-                        title: entry.modelData.title
-                        symbol: entry.modelData.symbol
-                        selected: sidebar.selected === entry.index
-                        emphasized: sidebar.activeFocus
-                        activeFocusOnTab: entry.index > sidebar.lastSection
-                        Accessible.onPressAction: row.clicked()
-                        Keys.onSpacePressed: row.clicked()
-                        Keys.onReturnPressed: row.clicked()
-                        onClicked: {
-                            sidebar.forceActiveFocus()
-                            if (entry.index > sidebar.lastSection)
-                                Qt.openUrlExternally("https://github.com/W1ght/Niratan/issues")
-                            else
-                                sidebar.selected = entry.index
-                        }
+                    objectName: "settingsRow-" + entry.modelData.key
+                    width: entry.width
+                    title: entry.modelData.title
+                    symbol: entry.modelData.symbol
+                    selected: sidebar.selected === entry.index
+                    emphasized: sidebar.activeFocus
+                    activeFocusOnTab: entry.index > sidebar.lastSection
+                    Accessible.onPressAction: row.clicked()
+                    Keys.onSpacePressed: row.clicked()
+                    Keys.onReturnPressed: row.clicked()
+                    onClicked: {
+                        sidebar.forceActiveFocus()
+                        if (entry.index > sidebar.lastSection)
+                            Qt.openUrlExternally("https://github.com/W1ght/Niratan/issues")
+                        else
+                            sidebar.selected = entry.index
                     }
                 }
             }

@@ -132,7 +132,7 @@ Rectangle {
         text: column.title
     }
 
-    Flickable {
+    SourceListColumn {
         id: list
 
         objectName: "libraryShelfList"
@@ -143,9 +143,9 @@ Rectangle {
             const position = mapFromItem(null, scenePosition)
             if (position.x < 0 || position.x >= width || position.y < 0 || position.y >= height)
                 return -1
-            const pos = rows.mapFromItem(list, position)
+            const pos = list.rows.mapFromItem(list, position)
             const first = customShelves.itemAt(0)
-            if (!first || pos.y < first.y || pos.x < 0 || pos.x >= rows.width)
+            if (!first || pos.y < first.y || pos.x < 0 || pos.x >= list.rows.width)
                 return -1
             for (let i = 0; i < customShelves.count; ++i) {
                 const row = customShelves.itemAt(i)
@@ -165,11 +165,6 @@ Rectangle {
         anchors.topMargin: column.toolbarHeight
         anchors.bottom: footer.top
         width: parent.width
-        contentHeight: rows.implicitHeight + Theme.spacingSm
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
-
-        ScrollBar.vertical: ScrollBar {}
 
         DragHandler {
             id: shelfDrag
@@ -202,94 +197,86 @@ Rectangle {
             }
         }
 
-        Column {
-            id: rows
+        Repeater {
+            model: [
+                { key: "all", title: qsTr("All Books"), symbol: "books.vertical" },
+                { key: "reading", title: qsTr("Currently Reading"), symbol: "book" },
+                { key: "unshelved", title: qsTr("Unshelved"), symbol: "tray" }
+            ]
 
-            x: Theme.sourceListInset
-            width: list.width - 2 * Theme.sourceListInset
-            spacing: Theme.sourceListRowSpacing
+            delegate: SourceListRow {
+                required property var modelData
 
-            Repeater {
-                model: [
-                    { key: "all", title: qsTr("All Books"), symbol: "books.vertical" },
-                    { key: "reading", title: qsTr("Currently Reading"), symbol: "book" },
-                    { key: "unshelved", title: qsTr("Unshelved"), symbol: "tray" }
-                ]
-
-                delegate: SourceListRow {
-                    required property var modelData
-
-                    objectName: "librarySmartShelfRow"
-                    width: rows.width
-                    symbol: modelData.symbol
-                    title: modelData.title
-                    badge: column.model.smartCounts[modelData.key] ?? 0
-                    selected: column.model.selectedShelf === modelData.key
-                    emphasized: column.activeFocus
-                    onClicked: {
-                        column.forceActiveFocus()
-                        column.model.selectedShelf = modelData.key
-                    }
+                objectName: "librarySmartShelfRow"
+                width: list.rows.width
+                symbol: modelData.symbol
+                title: modelData.title
+                badge: column.model.smartCounts[modelData.key] ?? 0
+                selected: column.model.selectedShelf === modelData.key
+                emphasized: column.activeFocus
+                onClicked: {
+                    column.forceActiveFocus()
+                    column.model.selectedShelf = modelData.key
                 }
             }
+        }
 
-            SourceListCaption {
-                text: qsTr("Shelves")
-            }
+        SourceListCaption {
+            text: qsTr("Shelves")
+        }
 
-            Repeater {
-                id: customShelves
+        Repeater {
+            id: customShelves
 
-                model: column.model.shelves
+            model: column.model.shelves
 
-                delegate: SourceListRow {
-                    id: shelfRow
+            delegate: SourceListRow {
+                id: shelfRow
 
-                    objectName: "libraryCustomShelfRow"
-                    required property int index
-                    required property var modelData
+                objectName: "libraryCustomShelfRow"
+                required property int index
+                required property var modelData
 
-                    width: rows.width
-                    symbol: "folder"
-                    title: modelData.name
-                    badge: modelData.count
-                    selected: column.model.selectedShelf === "shelf:" + modelData.name
-                    emphasized: column.activeFocus
-                    editing: column.editingShelf === modelData.name
-                    editorObjectName: "libraryShelfNameField"
-                    editorPlaceholderText: qsTr("Shelf name")
-                    onClicked: {
-                        column.forceActiveFocus()
-                        column.model.selectedShelf = "shelf:" + modelData.name
-                    }
-                    onDoubleClicked: column.beginRename(modelData.name)
-                    onContextMenuRequested: {
-                        shelfMenu.shelfName = modelData.name
-                        shelfMenu.popup()
-                    }
-                    onEditingChanged: {
-                        if (editing)
-                            editorText = column.draftShelfName
-                    }
-                    onEditorTextChanged: {
-                        if (editing)
-                            column.draftShelfName = editorText
-                    }
-                    onEditorAccepted: column.commitRename(modelData.name)
-                    onEditorCancelled: column.cancelRename(modelData.name)
-                    onEditorFocusLost: column.commitRename(modelData.name)
+                width: list.rows.width
+                symbol: "folder"
+                title: modelData.name
+                badge: modelData.count
+                selected: column.model.selectedShelf === "shelf:" + modelData.name
+                emphasized: column.activeFocus
+                editing: column.editingShelf === modelData.name
+                editorObjectName: "libraryShelfNameField"
+                editorPlaceholderText: qsTr("Shelf name")
+                onClicked: {
+                    column.forceActiveFocus()
+                    column.model.selectedShelf = "shelf:" + modelData.name
+                }
+                onDoubleClicked: column.beginRename(modelData.name)
+                onContextMenuRequested: {
+                    shelfMenu.shelfName = modelData.name
+                    shelfMenu.popup()
+                }
+                onEditingChanged: {
+                    if (editing)
+                        editorText = column.draftShelfName
+                }
+                onEditorTextChanged: {
+                    if (editing)
+                        column.draftShelfName = editorText
+                }
+                onEditorAccepted: column.commitRename(modelData.name)
+                onEditorCancelled: column.cancelRename(modelData.name)
+                onEditorFocusLost: column.commitRename(modelData.name)
 
-                    Rectangle {
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        y: list.dragDestination === customShelves.count ? parent.height : 0
-                        height: Theme.hairlineWidth
-                        color: Theme.accent
-                        visible: list.dragSource >= 0
-                            && (list.dragDestination === shelfRow.index
-                                || (list.dragDestination === customShelves.count
-                                    && shelfRow.index === customShelves.count - 1))
-                    }
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    y: list.dragDestination === customShelves.count ? parent.height : 0
+                    height: Theme.hairlineWidth
+                    color: Theme.accent
+                    visible: list.dragSource >= 0
+                        && (list.dragDestination === shelfRow.index
+                            || (list.dragDestination === customShelves.count
+                                && shelfRow.index === customShelves.count - 1))
                 }
             }
         }

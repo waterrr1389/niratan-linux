@@ -442,6 +442,7 @@ qt_add_qml_module(niratan_app
         src/views/components/RoundedImage.qml
         src/views/components/SegmentedPicker.qml
         src/views/components/SourceListCaption.qml
+        src/views/components/SourceListColumn.qml
         src/views/components/SourceListRow.qml
         src/views/components/SourceListTitle.qml
         src/views/components/InspectorList.qml

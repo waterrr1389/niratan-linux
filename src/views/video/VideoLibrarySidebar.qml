@@ -41,7 +41,7 @@ Rectangle {
 
         objectName: "modeRow-" + modelData.mode
         badgeObjectName: "modeBadge-" + modelData.mode
-        width: rows.width
+        width: list.rows.width
         symbol: modelData.symbol
         title: modelData.title
         badge: sidebar.counts[modelData.mode] ?? 0
@@ -58,54 +58,41 @@ Rectangle {
         text: qsTr("Video Library")
     }
 
-    Flickable {
+    SourceListColumn {
         id: list
 
         anchors.top: parent.top
         anchors.topMargin: sidebar.toolbarHeight
         anchors.bottom: parent.bottom
         width: parent.width
-        contentHeight: rows.implicitHeight + Theme.spacingSm
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
 
-        ScrollBar.vertical: ScrollBar {}
+        SourceListCaption {
+            first: true
+            text: qsTr("Library")
+        }
 
-        Column {
-            id: rows
+        Repeater {
+            model: sidebar.libraryModes
 
-            x: Theme.sourceListInset
-            width: list.width - 2 * Theme.sourceListInset
-            spacing: Theme.sourceListRowSpacing
+            delegate: ModeRow {}
+        }
 
-            SourceListCaption {
-                first: true
-                text: qsTr("Library")
-            }
+        // Missing shows only while it has items or is the current mode.
+        ModeRow {
+            modelData: VideoModes.missingMode
+            visible: (sidebar.counts[modelData.mode] ?? 0) > 0
+                     || sidebar.model.displayMode === modelData.mode
+        }
 
-            Repeater {
-                model: sidebar.libraryModes
+        SourceListCaption {
+            first: false
+            text: qsTr("Organization")
+        }
 
-                delegate: ModeRow {}
-            }
+        Repeater {
+            model: sidebar.organizationModes
 
-            // Missing shows only while it has items or is the current mode.
-            ModeRow {
-                modelData: VideoModes.missingMode
-                visible: (sidebar.counts[modelData.mode] ?? 0) > 0
-                         || sidebar.model.displayMode === modelData.mode
-            }
-
-            SourceListCaption {
-                first: false
-                text: qsTr("Organization")
-            }
-
-            Repeater {
-                model: sidebar.organizationModes
-
-                delegate: ModeRow {}
-            }
+            delegate: ModeRow {}
         }
     }
 }
