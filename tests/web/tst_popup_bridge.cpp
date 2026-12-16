@@ -59,6 +59,28 @@ QJsonArray entries_fixture() {
     return QJsonArray{entry};
 }
 
+// Runs the WebChannel and bridge scripts and returns the type of the
+// playWordAudio handler, waiting up to 10 s for "object": the bridge installs
+// the handlers once the WebChannel handshake resolves.
+QString install_bridge(QWebEnginePage& page, const niratan::dictionary::PopupAssets& assets) {
+    evaluate(page,
+             QString::fromStdString(assets.web_channel) + QStringLiteral("\n") +
+                 QString::fromStdString(assets.bridge));
+
+    QElapsedTimer timer;
+    timer.start();
+    QString handler_type;
+    while (timer.elapsed() < 10000) {
+        handler_type =
+            evaluate(page, QStringLiteral("typeof window.webkit?.messageHandlers?.playWordAudio"));
+        if (handler_type == QStringLiteral("object")) {
+            break;
+        }
+        QTest::qWait(50);
+    }
+    return handler_type;
+}
+
 }  // namespace
 
 class DictionaryBridgeProbe : public QObject {
@@ -204,22 +226,7 @@ void PopupBridgeTest::play_word_audio_reaches_the_bridge() {
     QVERIFY(load_spy.wait(15000));
     QVERIFY(load_spy.last().at(0).toBool());
 
-    evaluate(page,
-             QString::fromStdString(assets.web_channel) + QStringLiteral("\n") +
-                 QString::fromStdString(assets.bridge));
-
-    // The bridge installs the handlers once the WebChannel handshake resolves.
-    QElapsedTimer timer;
-    timer.start();
-    QString handler_type;
-    while (timer.elapsed() < 10000) {
-        handler_type =
-            evaluate(page, QStringLiteral("typeof window.webkit?.messageHandlers?.playWordAudio"));
-        if (handler_type == QStringLiteral("object")) {
-            break;
-        }
-        QTest::qWait(50);
-    }
+    const QString handler_type = install_bridge(page, assets);
     QCOMPARE(handler_type, QStringLiteral("object"));
 
     evaluate(page,
@@ -264,21 +271,7 @@ void PopupBridgeTest::play_entry_audio_uses_the_entry_reading() {
     QVERIFY(load_spy.wait(15000));
     QVERIFY(load_spy.last().at(0).toBool());
 
-    evaluate(page,
-             QString::fromStdString(assets.web_channel) + QStringLiteral("\n") +
-                 QString::fromStdString(assets.bridge));
-
-    QElapsedTimer timer;
-    timer.start();
-    QString handler_type;
-    while (timer.elapsed() < 10000) {
-        handler_type =
-            evaluate(page, QStringLiteral("typeof window.webkit?.messageHandlers?.playWordAudio"));
-        if (handler_type == QStringLiteral("object")) {
-            break;
-        }
-        QTest::qWait(50);
-    }
+    const QString handler_type = install_bridge(page, assets);
     QCOMPARE(handler_type, QStringLiteral("object"));
 
     evaluate(page, QStringLiteral(R"JS(

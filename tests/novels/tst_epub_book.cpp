@@ -131,6 +131,14 @@ std::optional<EpubBook> open_package(const QTemporaryDir& directory, const std::
     return EpubBook::open(path, error);
 }
 
+// A package whose manifest holds only the nav document, over one chapter.
+std::string nav_package_opf() {
+    return package_opf("",
+                       "<item id=\"nav\" href=\"nav.xhtml\" media-type=\"application/xhtml+xml\" "
+                       "properties=\"nav\"/>",
+                       "<itemref idref=\"ch\"/>");
+}
+
 std::string nav_with_links(const std::string& links) {
     return "<?xml version=\"1.0\" encoding=\"utf-8\"?>"
            "<html xmlns=\"http://www.w3.org/1999/xhtml\" "
@@ -545,13 +553,8 @@ void EpubBookTest::nav_titles_are_the_link_text_without_ruby_readings() {
         "<li><a href=\"text/c4.xhtml\">　序章　</a></li>"
         "<li><a href=\"text/c5.xhtml\"> Part <span>One</span>\t</a></li>";
     std::string error;
-    const auto book = open_package(
-        directory,
-        package_opf("",
-                    "<item id=\"nav\" href=\"nav.xhtml\" media-type=\"application/xhtml+xml\" "
-                    "properties=\"nav\"/>",
-                    "<itemref idref=\"ch\"/>"),
-        {{"OEBPS/nav.xhtml", nav_with_links(links)}}, &error);
+    const auto book = open_package(directory, nav_package_opf(),
+                                   {{"OEBPS/nav.xhtml", nav_with_links(links)}}, &error);
     QVERIFY2(book.has_value(), error.c_str());
 
     const std::vector<EpubTocEntry> expected{
@@ -571,13 +574,8 @@ void EpubBookTest::an_empty_nav_title_reads_unknown() {
     const std::string links = "<li><a href=\"text/c1.xhtml\"> </a></li>"
                               "<li><a href=\"text/c2.xhtml\"><rt>よみ</rt></a></li>";
     std::string error;
-    const auto book = open_package(
-        directory,
-        package_opf("",
-                    "<item id=\"nav\" href=\"nav.xhtml\" media-type=\"application/xhtml+xml\" "
-                    "properties=\"nav\"/>",
-                    "<itemref idref=\"ch\"/>"),
-        {{"OEBPS/nav.xhtml", nav_with_links(links)}}, &error);
+    const auto book = open_package(directory, nav_package_opf(),
+                                   {{"OEBPS/nav.xhtml", nav_with_links(links)}}, &error);
     QVERIFY2(book.has_value(), error.c_str());
 
     const std::vector<EpubTocEntry> expected{

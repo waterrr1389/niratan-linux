@@ -22,6 +22,16 @@
 using niratan::test::TempDataRoot;
 using niratan::viewmodels::ReaderViewModel;
 
+namespace {
+
+// The local audio server's source list for the term "test".
+QNetworkRequest local_audio_request(int port) {
+    return QNetworkRequest(
+        QUrl(QStringLiteral("http://127.0.0.1:%1/localaudio/get/?term=test").arg(port)));
+}
+
+}  // namespace
+
 class ReaderWordAudioTest : public QObject {
     Q_OBJECT
 
@@ -36,9 +46,7 @@ class ReaderWordAudioTest : public QObject {
         QVERIFY(reader.localAudioEnabled());
         QVERIFY(reader.media_port() != 0);
         QNetworkAccessManager network;
-        auto* reply = network.get(
-            QNetworkRequest(QUrl(QStringLiteral("http://127.0.0.1:%1/localaudio/get/?term=test")
-                                     .arg(reader.media_port()))));
+        auto* reply = network.get(local_audio_request(reader.media_port()));
         QTRY_VERIFY(reply->isFinished());
         QCOMPARE(reply->error(), QNetworkReply::NoError);
         QCOMPARE(reply->readAll(), R"({"type":"audioSourceList","audioSources":[]})");
@@ -67,9 +75,7 @@ class ReaderWordAudioTest : public QObject {
         QVERIFY(reader.localAudioEnabled());
         QVERIFY(reader.media_port() != 0);
         QNetworkAccessManager network;
-        auto* reply = network.get(
-            QNetworkRequest(QUrl(QStringLiteral("http://127.0.0.1:%1/localaudio/get/?term=test")
-                                     .arg(reader.media_port()))));
+        auto* reply = network.get(local_audio_request(reader.media_port()));
         QTRY_VERIFY(reply->isFinished());
         QCOMPARE(reply->error(), QNetworkReply::NoError);
         QCOMPARE(

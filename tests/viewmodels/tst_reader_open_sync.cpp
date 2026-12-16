@@ -127,6 +127,14 @@ bool make_book() {
     return storage.save_metadata(book) && storage.save_book_info(book.folder, info);
 }
 
+// The Drive tree with the ttu folders and the book's progress, statistics and
+// audiobook files.
+void seed_drive(FakeDriveServer& server) {
+    server.enable_tree();
+    ttu_fixture::seed_folders(server);
+    ttu_fixture::seed_media(server);
+}
+
 std::unique_ptr<SyncSettingsViewModel> make_sync(FakeDriveServer& server) {
     SyncSettingsViewModel::Config config{niratan::storage::data_root().string(),
                                          {},
@@ -249,9 +257,7 @@ void ReaderOpenSyncTest::cleanup() {
 void ReaderOpenSyncTest::open_sync_imports_once_and_reloads() {
     FakeDriveServer server;
     QVERIFY(server.start());
-    server.enable_tree();
-    ttu_fixture::seed_folders(server);
-    ttu_fixture::seed_media(server);
+    seed_drive(server);
     QVERIFY(write_settings());
     QVERIFY(authorize());
     auto sync = make_sync(server);
@@ -327,9 +333,7 @@ void ReaderOpenSyncTest::open_sync_imports_once_and_reloads() {
 void ReaderOpenSyncTest::skipped_open_sync_leaves_the_position() {
     FakeDriveServer server;
     QVERIFY(server.start());
-    server.enable_tree();
-    ttu_fixture::seed_folders(server);
-    ttu_fixture::seed_media(server);
+    seed_drive(server);
     QVERIFY(write_settings());
     QVERIFY(authorize());
     auto sync = make_sync(server);
@@ -357,9 +361,7 @@ void ReaderOpenSyncTest::skipped_open_sync_leaves_the_position() {
 void ReaderOpenSyncTest::close_flushes_an_edited_bookmark() {
     FakeDriveServer server;
     QVERIFY(server.start());
-    server.enable_tree();
-    ttu_fixture::seed_folders(server);
-    ttu_fixture::seed_media(server);
+    seed_drive(server);
     QVERIFY(write_settings());
     QVERIFY(authorize());
     auto sync = make_sync(server);
@@ -399,9 +401,7 @@ void ReaderOpenSyncTest::close_flushes_an_edited_bookmark() {
 void ReaderOpenSyncTest::close_without_an_edit_sends_nothing_then_an_edit_does() {
     FakeDriveServer server;
     QVERIFY(server.start());
-    server.enable_tree();
-    ttu_fixture::seed_folders(server);
-    ttu_fixture::seed_media(server);
+    seed_drive(server);
     QVERIFY(write_settings());
     QVERIFY(authorize());
     auto sync = make_sync(server);
@@ -428,9 +428,7 @@ void ReaderOpenSyncTest::close_without_an_edit_sends_nothing_then_an_edit_does()
 void ReaderOpenSyncTest::close_failure_sets_the_sync_error() {
     FakeDriveServer server;
     QVERIFY(server.start());
-    server.enable_tree();
-    ttu_fixture::seed_folders(server);
-    ttu_fixture::seed_media(server);
+    seed_drive(server);
     QVERIFY(write_settings());
     QVERIFY(authorize());
     auto sync = make_sync(server);
@@ -455,9 +453,7 @@ void ReaderOpenSyncTest::close_failure_sets_the_sync_error() {
 void ReaderOpenSyncTest::close_while_syncing_runs_after_it() {
     FakeDriveServer server;
     QVERIFY(server.start());
-    server.enable_tree();
-    ttu_fixture::seed_folders(server);
-    ttu_fixture::seed_media(server);
+    seed_drive(server);
     QVERIFY(write_settings());
     QVERIFY(authorize());
     auto sync = make_sync(server);
@@ -492,9 +488,7 @@ void ReaderOpenSyncTest::close_while_syncing_runs_after_it() {
 void ReaderOpenSyncTest::page_turned_during_the_open_import_survives() {
     FakeDriveServer server;
     QVERIFY(server.start());
-    server.enable_tree();
-    ttu_fixture::seed_folders(server);
-    ttu_fixture::seed_media(server);
+    seed_drive(server);
     QVERIFY(write_settings());
     QVERIFY(authorize());
     auto sync = make_sync(server);

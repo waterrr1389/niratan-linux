@@ -81,7 +81,7 @@ tests/flows/tst_flow_video_inspector.cpp 10
 tests/flows/tst_flow_video_mining.cpp 184
 tests/flows/tst_flow_video_translation.cpp 108
 tests/fonts/tst_font_store.cpp 15
-tests/novels/tst_epub_book.cpp 91
+tests/novels/tst_epub_book.cpp 81
 tests/novels/zip_writer.h 33
 tests/player/tst_ass_subtitle.cpp 22
 tests/player/tst_audio_clip.cpp 25
@@ -145,14 +145,14 @@ tests/viewmodels/tst_player_lookup_view_model.cpp 26
 tests/viewmodels/tst_player_study_view_model.cpp 12
 tests/viewmodels/tst_profiles_view_model.cpp 64
 tests/viewmodels/tst_reader_fonts.cpp 6
-tests/viewmodels/tst_reader_open_sync.cpp 215
+tests/viewmodels/tst_reader_open_sync.cpp 149
 tests/viewmodels/tst_reader_presentation_text.cpp 63
 tests/viewmodels/tst_reader_sasayaki_navigation.cpp 14
 tests/viewmodels/tst_reader_statistics_session.cpp 18
 tests/viewmodels/tst_reader_upload.cpp 14
-tests/viewmodels/tst_reader_word_audio.cpp 22
+tests/viewmodels/tst_reader_word_audio.cpp 18
 tests/viewmodels/tst_sasayaki_playback.cpp 18
 tests/viewmodels/tst_sasayaki_settings_view_model.cpp 40
 tests/viewmodels/tst_sync_settings_view_model.cpp 122
-tests/web/tst_popup_bridge.cpp 183
+tests/web/tst_popup_bridge.cpp 155
 tests/web/tst_reader_selection.cpp 22
