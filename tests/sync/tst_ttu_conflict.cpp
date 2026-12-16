@@ -149,6 +149,17 @@ TtuSyncOptions options_for(const QString& mode) {
             .push_only = mode == "close"};
 }
 
+// The characters per date key in an uploaded statistics document.
+std::map<std::string, int> uploaded_characters(const QByteArray& media) {
+    std::map<std::string, int> uploaded;
+    for (const auto item : QJsonDocument::fromJson(media).array()) {
+        const auto object = item.toObject();
+        uploaded[object.value("dateKey").toString().toStdString()] =
+            object.value("charactersRead").toInt();
+    }
+    return uploaded;
+}
+
 }  // namespace
 
 class TtuConflictTest : public QObject {
@@ -477,12 +488,7 @@ class TtuConflictTest : public QObject {
                 request.path == QStringLiteral("/upload/drive/v3/files/s");
         });
         QVERIFY(stats != requests.end());
-        std::map<std::string, int> uploaded;
-        for (const auto item : QJsonDocument::fromJson(stats->media).array()) {
-            const auto object = item.toObject();
-            uploaded[object.value("dateKey").toString().toStdString()] =
-                object.value("charactersRead").toInt();
-        }
+        const std::map<std::string, int> uploaded = uploaded_characters(stats->media);
         QCOMPARE(uploaded.count("2023-07-24"), 1U);
         QCOMPARE(uploaded.at("2023-07-24"), 77);
     }
@@ -543,12 +549,7 @@ class TtuConflictTest : public QObject {
         QVERIFY(write_to(QStringLiteral("/upload/drive/v3/files/p")) == requests.end());
         const auto stats = write_to(QStringLiteral("/upload/drive/v3/files/s"));
         QVERIFY(stats != requests.end());
-        std::map<std::string, int> uploaded;
-        for (const auto item : QJsonDocument::fromJson(stats->media).array()) {
-            const auto object = item.toObject();
-            uploaded[object.value("dateKey").toString().toStdString()] =
-                object.value("charactersRead").toInt();
-        }
+        const std::map<std::string, int> uploaded = uploaded_characters(stats->media);
         QCOMPARE(uploaded, (std::map<std::string, int>{{"2023-07-22", 1200}, {"2023-07-24", 77}}));
         const auto audio = write_to(QStringLiteral("/upload/drive/v3/files/a"));
         if (local_audio_newer) {

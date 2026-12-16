@@ -118,7 +118,6 @@ tests/support/test_environment.cpp 13
 tests/support/tst_test_environment.cpp 27
 tests/sync/tst_drive_client.cpp 28
 tests/sync/tst_google_drive_auth.cpp 26
-tests/sync/tst_ttu_conflict.cpp 16
 tests/video/tst_library_catalog.cpp 42
 tests/video/tst_video_thumbnail_store.cpp 150
 tests/viewmodels/tst_anki_settings_view_model.cpp 44
