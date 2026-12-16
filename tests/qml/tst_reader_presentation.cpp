@@ -1731,6 +1731,34 @@ void ReaderPresentationTest::side_panel_contains_wheel_input() {
     QVERIFY(reader_->openBook(folder_));
     QTRY_VERIFY(!reader_->restoring());
 
+    // The restore message can precede the first painted frame of the
+    // revealed chapter. Send input only after a frame with its wheel handler.
+    auto* web = item_named(window->contentItem(), QStringLiteral("readerWeb"));
+    QVERIFY(web != nullptr);
+    QQmlEngine::setObjectOwnership(&js_receiver_, QQmlEngine::CppOwnership);
+    engine.globalObject().setProperty(QStringLiteral("hoshiTestReceiver"),
+                                      engine.newQObject(&js_receiver_));
+    const auto wheel_ready = [&] {
+        return run_reader_javascript(web,
+                                     QStringLiteral(R"JS(
+            (() => {
+                if (window.hoshiReaderRestoreToken !== '%1' ||
+                    !window.hoshiWheelNavigationRegistered || !window.hoshiWheelNavigationEnabled ||
+                    getComputedStyle(document.documentElement).opacity !== '1') return false;
+                if (window.testWheelReady === undefined) {
+                    window.testWheelReady = false;
+                    requestAnimationFrame(() => requestAnimationFrame(() => {
+                        window.testWheelReady = true;
+                    }));
+                }
+                return window.testWheelReady;
+            })()
+        )JS")
+                                         .arg(revision(*reader_)))
+            .toBool();
+    };
+    QTRY_VERIFY(wheel_ready());
+
     const QPointF over_book(100, window->height() / 2);
     static const QPointingDevice trackpad(
         QStringLiteral("test touchpad"), 9002, QInputDevice::DeviceType::TouchPad,
