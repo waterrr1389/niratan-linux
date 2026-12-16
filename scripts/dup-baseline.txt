@@ -5,10 +5,7 @@ src/models/books/book.cpp 10
 src/models/json_fields.cpp 7
 src/models/profiles/profile_ops.cpp 14
 src/models/statistics/dashboard_charts.cpp 34
-src/services/anki/anki_config.cpp 20
 src/services/anki/field_mapping.cpp 28
-src/services/anki/mining.cpp 14
-src/services/anki/mining_card.cpp 14
 src/services/audiobook/audiobook_metadata.cpp 12
 src/services/novels/epub_book_toc.cpp 14
 src/services/player/audio_clip.cpp 13
@@ -20,8 +17,6 @@ src/services/sasayaki/cue_audio.cpp 13
 src/services/statistics/statistics_storage_codec.cpp 16
 src/services/video/library_catalog_codec.cpp 12
 src/services/video/library_metadata.cpp 14
-src/viewmodels/anki/anki_queue_backend.cpp 11
-src/viewmodels/anki/mining_view_model_internal.h 11
 src/viewmodels/dictionary/dictionary_settings_view_model.cpp 38
 src/viewmodels/dictionary/dictionary_settings_view_model_operations.cpp 20
 src/viewmodels/profiles/profiles_view_model.cpp 16

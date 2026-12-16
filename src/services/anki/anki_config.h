@@ -177,6 +177,9 @@ class AnkiConfigStore {
 
    private:
     std::optional<std::filesystem::path> active_profile_directory() const;
+    // Reads the active profile file into settings_, or resets the
+    // profile-owned values when it is missing, damaged or unsafe.
+    void load_active_profile();
 
     std::filesystem::path data_root_;
     const profiles::ProfileRepository* profile_repository_;

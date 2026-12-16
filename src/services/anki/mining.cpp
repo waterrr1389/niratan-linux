@@ -11,35 +11,14 @@
 
 #include "services/anki/anki_config.h"
 #include "services/anki/anki_requests.h"
+#include "services/anki/mining_detail.h"
 #include "services/anki/mining_gate.h"
 
 namespace niratan::anki {
 
-namespace mining_detail {
-
-using MediaDirectory = std::optional<std::filesystem::path>;
-using MediaDirectories = std::map<std::pair<std::string, std::string>, MediaDirectory>;
-using NoteReady = std::function<void(QJsonObject)>;
-
-// Card assembly and media handling live in mining_card.cpp.
-// With a queue the card is built for it: no request, cached directory only,
-// uploads stored in the queue with their markup in the fields.
-void build_card(const MiningDependencies& deps, MediaDirectories& cache, MiningAttempt attempt,
-                const AnkiSettings& settings, NoteQueue* queue, NoteReady ready);
-
-// Defined in mining_card.cpp so video capture and card building share one
-// transport cache. cached_only answers an uncached transport with no
-// directory instead of asking AnkiConnect.
-void resolve_media_directory(const MiningDependencies& deps, MediaDirectories& cache,
-                             std::function<void(MediaDirectory)> callback, bool cached_only);
-
-}  // namespace mining_detail
-
 namespace {
 
-void send(const MiningDependencies& deps, Request request, AnkiConnectClient::Callback callback) {
-    deps.request(std::move(request.action), std::move(request.params), std::move(callback));
-}
+using mining_detail::send;
 
 AnkiMiningResult failed(std::string message) {
     return {AnkiMiningStatus::failed, std::move(message), std::nullopt};

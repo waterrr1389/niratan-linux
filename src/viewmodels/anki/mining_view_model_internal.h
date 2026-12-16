@@ -80,6 +80,27 @@ class MiningConnection : public anki::AnkiConnectClient {
     bool retired_ = false;
 };
 
+// Reads the active profile's stored Anki configuration and moves new
+// requests to a client for its transport when the address or API key changed.
+inline void reload_connection(anki::AnkiConfigStore& config,
+                              const profiles::ProfileRepository& repository,
+                              anki::AnkiConnectConfig& connection, MiningConnection*& client,
+                              QObject& clients) {
+    config = anki::AnkiConfigStore(storage::data_root(), repository);
+    config.load();
+    const auto& transport = config.settings().transport;
+    const auto url = transport && transport->url ? *transport->url : std::string{};
+    const auto api_key = transport ? transport->api_key : std::nullopt;
+    if (!client || connection.url != url || connection.api_key != api_key) {
+        if (client) {
+            client->retire();
+        }
+        connection.url = url;
+        connection.api_key = api_key;
+        client = new MiningConnection(connection, &clients);
+    }
+}
+
 // The two hosts share the saved words, active Anki settings and media cache,
 // like AnkiManager.shared. Toasts and document context belong to each host.
 class MiningBackend {
@@ -92,19 +113,7 @@ class MiningBackend {
     void load_settings() {
         // The settings page persists every edit, so read the current profile
         // without saving a stale outgoing snapshot.
-        config = anki::AnkiConfigStore(storage::data_root(), repository);
-        config.load();
-        const auto& transport = config.settings().transport;
-        const auto url = transport && transport->url ? *transport->url : std::string{};
-        const auto api_key = transport ? transport->api_key : std::nullopt;
-        if (!client || connection.url != url || connection.api_key != api_key) {
-            if (client) {
-                client->retire();
-            }
-            connection.url = url;
-            connection.api_key = api_key;
-            client = new MiningConnection(connection, &clients);
-        }
+        reload_connection(config, repository, connection, client, clients);
     }
 
     std::string repository_profile_id() {

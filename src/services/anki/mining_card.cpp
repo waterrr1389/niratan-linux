@@ -15,20 +15,13 @@
 #include "services/anki/anki_config.h"
 #include "services/anki/anki_requests.h"
 #include "services/anki/media_naming.h"
+#include "services/anki/mining_detail.h"
 
 namespace niratan::anki {
 
 namespace mining_detail {
 
-using MediaDirectory = std::optional<std::filesystem::path>;
-using MediaDirectories = std::map<std::pair<std::string, std::string>, MediaDirectory>;
-using NoteReady = std::function<void(QJsonObject)>;
-
 namespace {
-
-void send(const MiningDependencies& deps, Request request, AnkiConnectClient::Callback callback) {
-    deps.request(std::move(request.action), std::move(request.params), std::move(callback));
-}
 
 QJsonDocument json_content(const Strings& content, std::string_view key) {
     const auto found = content.find(key);

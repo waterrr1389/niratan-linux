@@ -166,6 +166,18 @@ std::filesystem::path AnkiConfigStore::global_config_path() const {
     return data_root_ / std::string(kConfigFile);
 }
 
+void AnkiConfigStore::load_active_profile() {
+    std::optional<ProfileDocument> profile;
+    if (const std::optional<std::filesystem::path> path = profile_config_path(active_profile_id_)) {
+        profile = read_profile(*path);
+    }
+    if (profile.has_value()) {
+        detail::apply_profile(*profile, settings_);
+    } else {
+        detail::reset_profile(settings_);
+    }
+}
+
 void AnkiConfigStore::load() {
     // loadTransport: a decodable global file always replaces the deck lists;
     // its transport keeps url, timeout, forceSync and, unlike Swift, the API
@@ -188,16 +200,7 @@ void AnkiConfigStore::load() {
 
     // loadProfile: the profile file replaces every profile-owned value, or the
     // defaults when it is missing, damaged or not an AnkiProfileConfig.
-    std::optional<ProfileDocument> profile;
-    if (const std::optional<std::filesystem::path> path =
-            profile_config_path(active_profile_id_)) {
-        profile = read_profile(*path);
-    }
-    if (profile.has_value()) {
-        detail::apply_profile(*profile, settings_);
-    } else {
-        detail::reset_profile(settings_);
-    }
+    load_active_profile();
     ensure_transport_url(settings_);
 }
 
@@ -260,16 +263,7 @@ void AnkiConfigStore::activate_profile(std::string_view profile_id) {
     active_profile_id_ = std::string(profile_id);
 
     // loadProfile only: the transport and the URL stay as they are.
-    std::optional<ProfileDocument> profile;
-    if (const std::optional<std::filesystem::path> path =
-            profile_config_path(active_profile_id_)) {
-        profile = read_profile(*path);
-    }
-    if (profile.has_value()) {
-        detail::apply_profile(*profile, settings_);
-    } else {
-        detail::reset_profile(settings_);
-    }
+    load_active_profile();
 }
 
 bool AnkiConfigStore::autofill_field_mappings() {

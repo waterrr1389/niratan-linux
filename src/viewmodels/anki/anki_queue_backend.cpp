@@ -5,7 +5,6 @@
 #include <QGuiApplication>
 
 #include <optional>
-#include <string>
 #include <utility>
 
 #include "services/anki/anki_config.h"
@@ -28,19 +27,7 @@ struct AnkiQueueBackend::State {
         if (auto current = profiles::ProfileRepository::at_data_root()) {
             repository = std::move(*current);
         }
-        config = anki::AnkiConfigStore(storage::data_root(), repository);
-        config.load();
-        const auto& transport = config.settings().transport;
-        const auto url = transport && transport->url ? *transport->url : std::string{};
-        const auto api_key = transport ? transport->api_key : std::nullopt;
-        if (!client || connection.url != url || connection.api_key != api_key) {
-            if (client) {
-                client->retire();
-            }
-            connection.url = url;
-            connection.api_key = api_key;
-            client = new detail::MiningConnection(connection, &clients);
-        }
+        detail::reload_connection(config, repository, connection, client, clients);
     }
 
     // A pass in progress keeps reading the settings it started with.
