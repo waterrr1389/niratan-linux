@@ -243,6 +243,29 @@ QString SasayakiViewModel::applyCuesJson() const {
     return QString::fromUtf8(QJsonDocument(ranges).toJson(QJsonDocument::Compact));
 }
 
+QString SasayakiViewModel::applyCuesScript() const {
+    if (!ReaderViewModel::instance()->has_book() || !has_match()) {
+        return {};
+    }
+    return QStringLiteral("window.hoshiReader.applySasayakiCues(") + applyCuesJson() +
+        QStringLiteral(");");
+}
+
+QString SasayakiViewModel::highlightCueScript(const QString& cueId, bool reveal) const {
+    if (!ReaderViewModel::instance()->has_book() || !has_match()) {
+        return {};
+    }
+    if (cueId.isEmpty()) {
+        return QStringLiteral("window.hoshiReader.clearSasayakiCue()");
+    }
+    // JSON.stringify(cueId): the string as a compact JSON array's only element.
+    const QByteArray array = QJsonDocument(QJsonArray{cueId}).toJson(QJsonDocument::Compact);
+    const QString literal = QString::fromUtf8(array.mid(1, array.size() - 2));
+    return QStringLiteral("window.hoshiReader.highlightSasayakiCue(") + literal +
+        QStringLiteral(", ") + (reveal ? QStringLiteral("true") : QStringLiteral("false")) +
+        QStringLiteral(")");
+}
+
 bool SasayakiViewModel::load_match() {
     auto decoded = book_storage().load_sasayaki_match(state_->folder);
     if (!decoded.has_value()) {

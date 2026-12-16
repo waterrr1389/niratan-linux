@@ -156,37 +156,27 @@ Item {
         web.runJavaScript(ReaderLink.jumpScript(page.linkFragmentPresent, fragment))
     }
 
-    // Re-applies the current chapter's cue ranges. The model's JSON is an
-    // array literal, so it is inserted as an expression like the Swift reader
-    // does; anything else is dropped rather than evaluated. The display of the
+    // Re-applies the current chapter's cue ranges; the model builds the
+    // script and gives none without a book or a match. The display of the
     // restored cue follows through restoreCompleted and activeCueChanged.
     function applySasayakiCues() {
-        if (!ReaderViewModel.hasBook || !sasayaki.hasMatch)
-            return
-        var cues = sasayaki.applyCuesJson()
-        if (cues.length === 0)
-            return
-        try {
-            JSON.parse(cues)
-        } catch (error) {
-            return
-        }
-        web.runJavaScript("window.hoshiReader.applySasayakiCues(" + cues + ");")
+        const script = sasayaki.applyCuesScript()
+        if (script.length > 0)
+            web.runJavaScript(script)
     }
 
+    // Highlights the cue, revealing it when asked, or clears the highlight for
+    // an empty id. A reveal that scrolled reports the chapter progress, kept
+    // only while the same chapter is shown; the clear script reports nothing.
     function highlightSasayakiCue(cueId, reveal) {
-        if (!ReaderViewModel.hasBook || !sasayaki.hasMatch)
+        const script = sasayaki.highlightCueScript(cueId ?? "", reveal === true)
+        if (script.length === 0)
             return
-        if (cueId && cueId.length > 0) {
-            const url = ReaderViewModel.chapterUrl
-            web.runJavaScript("window.hoshiReader.highlightSasayakiCue("
-                              + JSON.stringify(cueId) + ", " + JSON.stringify(reveal) + ")", function (result) {
-                                  if (url === ReaderViewModel.chapterUrl && typeof result === "number")
-                                      ReaderViewModel.updateChapterProgress(result)
-                              })
-        } else {
-            web.runJavaScript("window.hoshiReader.clearSasayakiCue()")
-        }
+        const url = ReaderViewModel.chapterUrl
+        web.runJavaScript(script, function (result) {
+            if (url === ReaderViewModel.chapterUrl && typeof result === "number")
+                ReaderViewModel.updateChapterProgress(result)
+        })
     }
 
     function openTool(tool) {

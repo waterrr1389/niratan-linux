@@ -57,12 +57,16 @@
 // stop) arms the cue's end + delay as that stop time. flushPlayback writes a
 // pending target as-is and never samples a paused player.
 //
-// The reader side is driven from ReaderPage, which owns this model: the page
-// passes applyCuesJson() to window.hoshiReader.applySasayakiCues after each
-// chapter loads, and forwards activeCueChanged, whose reveal flag it passes to
-// highlightSasayakiCue. After matching, the panel asks the page to install the
-// current chapter's new ranges, and the model re-emits activeCueChanged even
-// if the current cue ID is unchanged. The model never touches the web view.
+// The reader side is driven from ReaderPage, which owns this model: after each
+// chapter loads the page runs applyCuesScript(), which hands applyCuesJson() to
+// window.hoshiReader.applySasayakiCues, and it forwards activeCueChanged to
+// highlightCueScript(cueId, reveal), which highlights the cue
+// (highlightSasayakiCue, with the reveal flag) or clears it
+// (clearSasayakiCue) for an empty id. Both scripts are empty while no book is
+// open or the book has no match, and the page then runs nothing. After
+// matching, the panel asks the page to install the current chapter's new
+// ranges, and the model re-emits activeCueChanged even if the current cue ID
+// is unchanged. The model never touches the web view.
 //
 // The lookup popup asks findPopupCue() for the cue under the selection. It is
 // SasayakiPlayer.findCue over the match data, only while audio is loaded, and
@@ -239,6 +243,17 @@ class SasayakiViewModel : public QObject {
     // The current chapter's cue ranges as reader.js applySasayakiCues expects:
     // a compact JSON array of {id, start, length}. Empty without match data.
     Q_INVOKABLE QString applyCuesJson() const;
+
+    // NativeReaderView's .applySasayakiCues: "window.hoshiReader.
+    // applySasayakiCues(<applyCuesJson()>);", also for a chapter without cues.
+    // Empty while no book is open or there is no match.
+    Q_INVOKABLE QString applyCuesScript() const;
+
+    // NativeReaderView's .highlightSasayakiCue and .clearSasayakiCue:
+    // "window.hoshiReader.highlightSasayakiCue(<cueId as a JSON string>,
+    // <reveal>)" for a nonempty id, "window.hoshiReader.clearSasayakiCue()"
+    // for an empty one. Empty while no book is open or there is no match.
+    Q_INVOKABLE QString highlightCueScript(const QString& cueId, bool reveal) const;
 
     // The popup cue at the reader chapter and selection character offset, or
     // an empty map when audio, match data or a covering cue is missing. Keys:
