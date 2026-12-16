@@ -11,7 +11,8 @@
 // playback overlay (a check and "Watched", otherwise the remaining time or
 // position and a progress track), a play glyph on hover, an accent ring when
 // selected, the two-line display title and the "parentFolder · fileSize" line.
-// Clicking opens; the context menu matches the list row's.
+// The size and playback texts come formatted in the row data (sizeText,
+// playbackText). Clicking opens; the context menu matches the list row's.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -54,45 +55,6 @@ Item {
     onRowIDChanged: {
         if (card.rowID.length > 0)
             card.thumbnailRequested()
-    }
-
-    function pad(value) {
-        return value < 10 ? "0" + value : "" + value
-    }
-
-    // VideoTimeFormatter.string(from:).
-    function timeText(seconds) {
-        var total = Math.max(0, Math.floor(seconds))
-        var hours = Math.floor(total / 3600)
-        var minutes = Math.floor((total % 3600) / 60)
-        var secs = total % 60
-        return hours > 0 ? hours + ":" + pad(minutes) + ":" + pad(secs)
-                         : minutes + ":" + pad(secs)
-    }
-
-    // ByteCountFormatter with the file style.
-    function sizeText(bytes) {
-        if (bytes < 1000)
-            return qsTr("%1 bytes").arg(bytes)
-        var units = ["KB", "MB", "GB", "TB"]
-        var value = bytes / 1000
-        var unit = 0
-        while (value >= 1000 && unit < units.length - 1) {
-            value /= 1000
-            ++unit
-        }
-        var rounded = value >= 10 ? Math.round(value) : Math.round(value * 10) / 10
-        return rounded + " " + units[unit]
-    }
-
-    function playbackStateText() {
-        if (!hasPlayback)
-            return ""
-        if (isFinished)
-            return qsTr("Watched")
-        if (playback.remaining !== undefined)
-            return qsTr("%1 left").arg(timeText(playback.remaining))
-        return timeText(playback.position)
     }
 
     HoverHandler {
@@ -170,7 +132,7 @@ Item {
 
                 StyledLabel {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: card.playbackStateText()
+                    text: card.rowData ? card.rowData.playbackText : ""
                     color: Theme.overlayForeground
                     textStyle: Theme.captionFont
                     weight: Theme.weightSemibold
@@ -253,7 +215,7 @@ Item {
         }
 
         StyledLabel {
-            text: card.rowData ? card.sizeText(card.rowData.fileSize) : ""
+            text: card.rowData ? card.rowData.sizeText : ""
             textStyle: Theme.captionFont
             secondary: true
         }

@@ -1,15 +1,28 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Row projection shared by the video library's row builder and its section
-// builders. Module-private: only video_library_rows.cpp and
-// video_library_sections.cpp include it.
+// Row projection shared by the video library's row builder, its section
+// builders and its commands. Module-private: only the video library view
+// model's sources and its tests include it.
 //
 // A Row carries the catalog item, the source name (parent folder when the
 // source is unknown), the cached playback state, the metadata and the
 // source-relative organization Swift's `organization(for:source:)` derives.
+//
+// row_map also carries the texts the list row and the poster card show
+// beside the title (VideoLibraryRowView, VideoLibraryPosterCardView):
+// - sizeText: file_size_text of the file size.
+// - playbackText: "" without playback, "Watched" when finished,
+//   "<time> left" when the playback map has `remaining` (not finished, with
+//   a duration above the position), else the position's time.
+//   Times are format_playback_time (VideoTimeFormatter.string(from:)):
+//   whole seconds, "m:ss" below an hour, "h:mm:ss" from one. A non-finite
+//   time gives "0:00" where the former QML printed "NaN:NaN"; a stored
+//   position or duration is always finite.
+// - modifiedText: modified_text of the modification date.
 
 #pragma once
 
+#include <QDateTime>
 #include <QHash>
 #include <QList>
 #include <QString>
@@ -52,6 +65,16 @@ QString iso_date(const QDateTime& date);
 QString uuid_text(const QUuid& id);
 QVariantList row_list(const QList<Row>& rows);
 QVariantMap row_map(const Row& row);
+// ByteCountFormatter's file style as the library shows it: below 1000
+// "<n> bytes"; otherwise divided by 1000 and stepped through KB, MB, GB and
+// TB while at least 1000 (TB is the last). A value of 10 or more is rounded
+// to an integer, a smaller one to one decimal, half up, and printed without
+// a trailing ".0" or an exponent.
+QString file_size_text(qint64 bytes);
+// The date in local time, in the locale's short date format
+// (QLocale().toString(date, QLocale::ShortFormat)); "" without a date or
+// for an invalid one.
+QString modified_text(const std::optional<QDateTime>& modified_at);
 QVariantMap make_section(const QString& id, const QString& title, const QList<Row>& rows,
                          const QString& collection_id = {});
 bool row_matches(const Row& row, const QString& query);

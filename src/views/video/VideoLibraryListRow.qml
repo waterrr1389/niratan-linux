@@ -12,7 +12,9 @@
 // file size and modified date, with the folder and date dropped first when
 // narrow), and the trailing playback text: "Watched" with a check, otherwise
 // the remaining time, otherwise the position. An in-progress item gets a
-// progress track over the artwork. Clicking opens; the context menu holds
+// progress track over the artwork. The size, date and playback texts come
+// formatted in the row data (sizeText, modifiedText, playbackText).
+// Clicking opens; the context menu holds
 // Play from Beginning, Mark as Watched, Clear Progress (disabled without a
 // playback state) and Reveal in File Manager. There is no Details item.
 pragma ComponentBehavior: Bound
@@ -30,6 +32,7 @@ Item {
 
     readonly property string rowID: rowData ? rowData.id : ""
     readonly property string displayTitle: rowData ? rowData.displayTitle : ""
+    readonly property string modifiedText: rowData ? rowData.modifiedText : ""
     readonly property var playback: rowData && rowData.playback ? rowData.playback : null
     readonly property bool hasPlayback: playback !== null
     readonly property bool isFinished: playback ? playback.finished === true : false
@@ -54,54 +57,6 @@ Item {
     onRowIDChanged: {
         if (row.rowID.length > 0)
             row.thumbnailRequested()
-    }
-
-    function pad(value) {
-        return value < 10 ? "0" + value : "" + value
-    }
-
-    // VideoTimeFormatter.string(from:): a whole number of seconds, hours only
-    // when the duration reaches one.
-    function timeText(seconds) {
-        var total = Math.max(0, Math.floor(seconds))
-        var hours = Math.floor(total / 3600)
-        var minutes = Math.floor((total % 3600) / 60)
-        var secs = total % 60
-        return hours > 0 ? hours + ":" + pad(minutes) + ":" + pad(secs)
-                         : minutes + ":" + pad(secs)
-    }
-
-    // ByteCountFormatter with the file style: bytes below 1000, then
-    // kilobyte steps on a decimal scale.
-    function sizeText(bytes) {
-        if (bytes < 1000)
-            return qsTr("%1 bytes").arg(bytes)
-        var units = ["KB", "MB", "GB", "TB"]
-        var value = bytes / 1000
-        var unit = 0
-        while (value >= 1000 && unit < units.length - 1) {
-            value /= 1000
-            ++unit
-        }
-        var rounded = value >= 10 ? Math.round(value) : Math.round(value * 10) / 10
-        return rounded + " " + units[unit]
-    }
-
-    function playbackStateText() {
-        if (!hasPlayback)
-            return ""
-        if (isFinished)
-            return qsTr("Watched")
-        if (playback.remaining !== undefined)
-            return qsTr("%1 left").arg(timeText(playback.remaining))
-        return timeText(playback.position)
-    }
-
-    function modifiedText() {
-        if (!rowData || !rowData.modifiedAt)
-            return ""
-        var date = new Date(rowData.modifiedAt)
-        return isNaN(date.getTime()) ? "" : Qt.formatDate(date, Qt.locale(), Locale.ShortFormat)
     }
 
     function parentPath() {
@@ -225,19 +180,19 @@ Item {
                 tertiary: true
             }
             StyledLabel {
-                text: row.rowData ? row.sizeText(row.rowData.fileSize) : ""
+                text: row.rowData ? row.rowData.sizeText : ""
                 textStyle: Theme.captionFont
                 secondary: true
             }
             StyledLabel {
-                visible: row.width >= Theme.videoRowDetailWidth && row.modifiedText().length > 0
+                visible: row.width >= Theme.videoRowDetailWidth && row.modifiedText.length > 0
                 text: "\u00b7"
                 textStyle: Theme.captionFont
                 tertiary: true
             }
             StyledLabel {
-                visible: row.width >= Theme.videoRowDetailWidth && row.modifiedText().length > 0
-                text: row.modifiedText()
+                visible: row.width >= Theme.videoRowDetailWidth && row.modifiedText.length > 0
+                text: row.modifiedText
                 textStyle: Theme.captionFont
                 secondary: true
             }
@@ -261,7 +216,7 @@ Item {
         }
 
         StyledLabel {
-            text: row.playbackStateText()
+            text: row.rowData ? row.rowData.playbackText : ""
             color: row.isFinished ? Theme.textSecondary : Theme.accent
             textStyle: Theme.captionFont
             weight: Theme.weightMedium

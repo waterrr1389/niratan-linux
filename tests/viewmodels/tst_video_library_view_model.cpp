@@ -20,6 +20,12 @@
 // Remote items, media servers and the YouTube link sheet are out of scope.
 // The two @AppStorage values of VideoLibraryView.swift live in settings.json
 // through player/video_settings.h.
+//
+// The row texts (sizeText, playbackText, modifiedText) follow the QML they
+// replace, VideoLibraryListRow.qml and VideoLibraryPosterCard.qml `sizeText`,
+// `timeText`, `playbackStateText` and `modifiedText`, which follow
+// `ByteCountFormatter` (.file), `VideoTimeFormatter.string(from:)` and
+// `VideoLibraryPlaybackText.state`.
 
 #include "data_root.h"
 #include "services/player/playback_history.h"
@@ -28,6 +34,7 @@
 #include "services/storage/json_file.h"
 #include "services/video/library_catalog.h"
 #include "services/video/thumbnail_store.h"
+#include "viewmodels/video/video_library_rows.h"
 #include "viewmodels/video/video_library_view_model.h"
 
 #include <QDateTime>
@@ -35,6 +42,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonObject>
+#include <QLocale>
 #include <QMutex>
 #include <QSet>
 #include <QSignalSpy>
@@ -43,7 +51,11 @@
 #include <QUrl>
 #include <QTest>
 
+#include <ctime>
 #include <filesystem>
+#include <limits>
+#include <optional>
+#include <utility>
 
 using niratan::player::PlaybackHistory;
 using niratan::video::LibraryStore;
@@ -1393,6 +1405,151 @@ class VideoLibraryViewModelTest : public QObject {
         QTRY_COMPARE_WITH_TIMEOUT(view_model.thumbnailUrls().value(fixture.alpha).toString(),
                                   QUrl::fromLocalFile(second_cache).toString(), 5000);
         QCOMPARE(generator->call_count(), 2);
+    }
+
+    void fileSizeTextStepsThroughDecimalUnits() {
+        using niratan::viewmodels::detail::file_size_text;
+        const QList<std::pair<qint64, QString>> cases{
+            {0, QStringLiteral("0 bytes")},
+            {999, QStringLiteral("999 bytes")},
+            {1000, QStringLiteral("1 KB")},
+            {1040, QStringLiteral("1 KB")},
+            {1050, QStringLiteral("1.1 KB")},
+            {1060, QStringLiteral("1.1 KB")},
+            {1250, QStringLiteral("1.3 KB")},
+            {1500, QStringLiteral("1.5 KB")},
+            {9999, QStringLiteral("10 KB")},
+            {10500, QStringLiteral("11 KB")},
+            {12345, QStringLiteral("12 KB")},
+            {999999, QStringLiteral("1000 KB")},
+            {1000000, QStringLiteral("1 MB")},
+            {2500000000LL, QStringLiteral("2.5 GB")},
+            {1500000000000000LL, QStringLiteral("1500 TB")},
+            {std::numeric_limits<qint64>::max(), QStringLiteral("9223372 TB")},
+        };
+        for (const auto& [bytes, expected] : cases) {
+            QVERIFY2(file_size_text(bytes) == expected,
+                     qPrintable(QStringLiteral("%1 bytes gave \"%2\", expected \"%3\"")
+                                    .arg(bytes)
+                                    .arg(file_size_text(bytes), expected)));
+        }
+    }
+
+    void modifiedTextIsTheShortLocalDate() {
+        using niratan::viewmodels::detail::modified_text;
+        QCOMPARE(modified_text(std::nullopt), QString());
+        QCOMPARE(modified_text(QDateTime()), QString());
+
+        const QLocale previous_locale;
+        const QByteArray previous_tz = qgetenv("TZ");
+        const bool had_tz = qEnvironmentVariableIsSet("TZ");
+        QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedStates));
+        qputenv("TZ", "Asia/Tokyo");
+        tzset();
+
+        // 20:00 UTC on 31 January is 1 February in Tokyo.
+        const QDateTime modified(QDate(2024, 1, 31), QTime(20, 0), QTimeZone::UTC);
+        const QString text = modified_text(modified);
+        const QString expected =
+            QLocale().toString(modified.toLocalTime().date(), QLocale::ShortFormat);
+
+        QLocale::setDefault(previous_locale);
+        if (had_tz) {
+            qputenv("TZ", previous_tz);
+        } else {
+            qunsetenv("TZ");
+        }
+        tzset();
+
+        QCOMPARE(expected, QStringLiteral("2/1/24"));
+        QCOMPARE(text, expected);
+    }
+
+    void rowMapCarriesThePlaybackText() {
+        using niratan::player::PlaybackState;
+        using niratan::viewmodels::detail::Row;
+        using niratan::viewmodels::detail::row_map;
+        const auto playback_text = [](std::optional<PlaybackState> playback) {
+            Row row;
+            row.item.path = QStringLiteral("/videos/Alpha.mp4");
+            row.item.title = QStringLiteral("Alpha");
+            row.playback = playback;
+            return row_map(row).value(QStringLiteral("playbackText")).toString();
+        };
+        const auto state = [](double position, std::optional<double> duration, bool finished) {
+            PlaybackState playback;
+            playback.position = position;
+            playback.duration = duration;
+            playback.finished = finished;
+            return std::optional<PlaybackState>(playback);
+        };
+
+        QCOMPARE(playback_text(std::nullopt), QString());
+        QCOMPARE(playback_text(state(100, 100, true)), QStringLiteral("Watched"));
+        QCOMPARE(playback_text(state(30, 90, true)), QStringLiteral("Watched"));
+        QCOMPARE(playback_text(state(0, std::nullopt, true)), QStringLiteral("Watched"));
+        QCOMPARE(playback_text(state(30, 90, false)), QStringLiteral("1:00 left"));
+        QCOMPARE(playback_text(state(0.5, 3600.2, false)), QStringLiteral("59:59 left"));
+        QCOMPARE(playback_text(state(0, 3723, false)), QStringLiteral("1:02:03 left"));
+        QCOMPARE(playback_text(state(75.9, std::nullopt, false)), QStringLiteral("1:15"));
+        QCOMPARE(playback_text(state(0, std::nullopt, false)), QStringLiteral("0:00"));
+        QCOMPARE(playback_text(state(59, std::nullopt, false)), QStringLiteral("0:59"));
+        QCOMPARE(playback_text(state(3600, std::nullopt, false)), QStringLiteral("1:00:00"));
+        QCOMPARE(playback_text(state(3723, 3723, false)), QStringLiteral("1:02:03"));
+        QCOMPARE(playback_text(state(95, 90, false)), QStringLiteral("1:35"));
+    }
+
+    void rowMapCarriesTheSizeAndModifiedTexts() {
+        using niratan::viewmodels::detail::Row;
+        using niratan::viewmodels::detail::row_map;
+        Row row;
+        row.item.path = QStringLiteral("/videos/Alpha.mp4");
+        row.item.title = QStringLiteral("Alpha");
+        row.item.file_size = 2500000000LL;
+        QVariantMap map = row_map(row);
+        QCOMPARE(map.value(QStringLiteral("sizeText")).toString(), QStringLiteral("2.5 GB"));
+        QVERIFY(map.contains(QStringLiteral("modifiedText")));
+        QCOMPARE(map.value(QStringLiteral("modifiedText")).toString(), QString());
+
+        row.item.modified_at = QDateTime::fromSecsSinceEpoch(1700000000, QTimeZone::UTC);
+        map = row_map(row);
+        QCOMPARE(
+            map.value(QStringLiteral("modifiedText")).toString(),
+            QLocale().toString(row.item.modified_at->toLocalTime().date(), QLocale::ShortFormat));
+    }
+
+    void sectionRowsCarryTheirTexts() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto fixture = build_simple_fixture(dir.path());
+        Q_UNUSED(fixture);
+        VideoLibraryViewModel view_model;
+        view_model.setDisplayMode(QStringLiteral("all"));
+
+        const auto date_text = [](qint64 seconds) {
+            return QLocale().toString(
+                QDateTime::fromSecsSinceEpoch(seconds, QTimeZone::UTC).toLocalTime().date(),
+                QLocale::ShortFormat);
+        };
+        const auto beta = row_titled(view_model, QStringLiteral("Beta"));
+        QVERIFY(!beta.isEmpty());
+        QCOMPARE(beta.value(QStringLiteral("sizeText")).toString(), QStringLiteral("30 bytes"));
+        QCOMPARE(beta.value(QStringLiteral("playbackText")).toString(),
+                 QStringLiteral("0:50 left"));
+        QCOMPARE(beta.value(QStringLiteral("modifiedText")).toString(), date_text(30));
+
+        const auto alpha = row_titled(view_model, QStringLiteral("Alpha"));
+        QVERIFY(!alpha.isEmpty());
+        QCOMPARE(alpha.value(QStringLiteral("sizeText")).toString(), QStringLiteral("10 bytes"));
+        QCOMPARE(alpha.value(QStringLiteral("playbackText")).toString(),
+                 QStringLiteral("1:20 left"));
+
+        const auto gamma = row_titled(view_model, QStringLiteral("Gamma"));
+        QVERIFY(!gamma.isEmpty());
+        QCOMPARE(gamma.value(QStringLiteral("sizeText")).toString(), QStringLiteral("20 bytes"));
+        QVERIFY(gamma.contains(QStringLiteral("playbackText")));
+        QCOMPARE(gamma.value(QStringLiteral("playbackText")).toString(), QString());
+        QCOMPARE(gamma.value(QStringLiteral("modifiedText")).toString(), date_text(20));
     }
 };
 

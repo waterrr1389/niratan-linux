@@ -389,6 +389,7 @@ class VideoLibraryViewTest : public QObject {
     void selection_keeps_the_visible_delegates();
     void context_menu_is_created_on_demand_for_rows_and_cards();
     void list_row_shows_favorite_metadata_and_progress();
+    void row_and_card_show_the_row_data_texts();
     void folder_headers_collapse_and_a_single_section_hides_its_header();
     void refresh_finds_missing_files_and_the_missing_row_appears();
     void delete_collection_asks_then_removes_only_the_collection();
@@ -1345,6 +1346,50 @@ void VideoLibraryViewTest::list_row_shows_favorite_metadata_and_progress() {
     QVERIFY(model->setProperty("displayMode", QStringLiteral("finished")));
     QTRY_VERIFY((row = row_with_id(page, fixture.alpha)) != nullptr);
     QVERIFY(visual_texts(row).contains(QStringLiteral("Watched")));
+}
+
+// The list row and the poster card show the size, playback and date texts the
+// row data carries (sizeText, playbackText, modifiedText) rather than
+// formatting them again: replacing the row data's texts replaces what shows.
+void VideoLibraryViewTest::row_and_card_show_the_row_data_texts() {
+    niratan::test::TempDataRoot root;
+    QVERIFY(root.isValid());
+    const Fixture fixture = make_fixture(root.path());
+
+    QQuickWindow window;
+    QString error;
+    std::unique_ptr<QObject> object = create_page(window, QSize(960, 640), error);
+    QVERIFY2(object != nullptr, qPrintable(error));
+    auto* page = qobject_cast<QQuickItem*>(object.get());
+    QVERIFY(page != nullptr);
+    QObject* model = find_model(page);
+    QVERIFY(model != nullptr);
+
+    const auto with_marks = [](QQuickItem* item) {
+        QVariantMap data = item->property("rowData").toMap();
+        data.insert(QStringLiteral("sizeText"), QStringLiteral("size-mark"));
+        data.insert(QStringLiteral("playbackText"), QStringLiteral("playback-mark"));
+        data.insert(QStringLiteral("modifiedText"), QStringLiteral("modified-mark"));
+        return data;
+    };
+
+    QQuickItem* card = nullptr;
+    QTRY_COMPARE(model->property("layoutMode").toString(), QStringLiteral("posters"));
+    QTRY_VERIFY((card = card_with_id(page, fixture.alpha)) != nullptr);
+    QVERIFY(card->setProperty("rowData", with_marks(card)));
+    const auto shows = [](QQuickItem* item, const char* text) {
+        return shown_control(item, "QQuickText", QString::fromLatin1(text)) != nullptr;
+    };
+    QVERIFY2(shows(card, "size-mark"), "the card does not show the row data's size text");
+    QVERIFY2(shows(card, "playback-mark"), "the card does not show the row data's playback text");
+
+    click(shown_item_named(page, QStringLiteral("layoutListButton")));
+    QQuickItem* row = nullptr;
+    QTRY_VERIFY((row = row_with_id(page, fixture.alpha)) != nullptr);
+    QVERIFY(row->setProperty("rowData", with_marks(row)));
+    QVERIFY2(shows(row, "size-mark"), "the row does not show the row data's size text");
+    QVERIFY2(shows(row, "playback-mark"), "the row does not show the row data's playback text");
+    QVERIFY2(shows(row, "modified-mark"), "the row does not show the row data's modified text");
 }
 
 // B5: a generated single section hides its header, a folder section shows one
