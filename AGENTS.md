@@ -289,7 +289,11 @@ Unicode rules, do the same rather than assuming ASCII.
   frozen in `scripts/size-baseline.txt` and may shrink but not grow. Meet the
   limit by splitting along a real seam, not by compressing code: one public
   header may have several `.cpp` files, sharing a module-private header such
-  as `<module>_codec.h` that nothing outside the module includes. A file
+  as `<module>_codec.h` that nothing outside the module includes. 800 is a
+  target, not a reason to cut a cohesive file apart: a baseline file that
+  is still above it after every real seam is split keeps its entry at the
+  new count, with a `# reason` comment on the line above it, once the
+  coordinator accepts the reason. A new file never starts above 800. A file
   above 600 lines that the work changes gets a size notice, which does not
   fail the gate: the implementer names it in the review note and the
   reviewer decides whether it has a real seam to split along now; one
