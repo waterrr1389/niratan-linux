@@ -36,8 +36,6 @@ src/viewmodels/profiles/profiles_view_model.cpp 16
 src/viewmodels/sasayaki/sasayaki_view_model_playback.cpp 16
 src/viewmodels/statistics/statistics_view_model.cpp 12
 src/viewmodels/sync/sync_settings_view_model.cpp 102
-src/viewmodels/video/video_library_commands.cpp 44
-src/viewmodels/video/video_library_rows.cpp 44
 src/views/components/FormButton.qml 16
 src/views/components/FormRow.qml 11
 src/views/components/FormSliderRow.qml 11

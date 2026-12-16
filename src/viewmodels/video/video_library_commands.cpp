@@ -5,6 +5,7 @@
 // side lives in video_library_view_model.cpp.
 
 #include "viewmodels/video/video_library_view_model.h"
+#include "viewmodels/video/video_library_rows.h"
 
 #include <QFileInfo>
 
@@ -13,10 +14,6 @@
 
 namespace niratan::viewmodels {
 namespace {
-
-QString uuid_text(const QUuid& id) {
-    return id.toString(QUuid::WithoutBraces).toUpper();
-}
 
 QString collection_kind_text(video::CollectionKind kind) {
     return kind == video::CollectionKind::smart ? QStringLiteral("smart")
@@ -53,53 +50,15 @@ QString rule_match_text(video::SmartRuleMatch match) {
     return QStringLiteral("contains");
 }
 
-video::SmartRule rule_from_variant(const QVariantMap& map) {
-    video::SmartRule rule;
-    const QString id = map.value(QStringLiteral("id")).toString();
-    rule.id = id.isEmpty() ? QUuid::createUuid() : QUuid::fromString(id);
-    const QString field = map.value(QStringLiteral("field")).toString();
-    if (field == QStringLiteral("parentFolder")) {
-        rule.field = video::SmartRuleField::parent_folder;
-    } else if (field == QStringLiteral("path")) {
-        rule.field = video::SmartRuleField::path;
-    } else if (field == QStringLiteral("tag")) {
-        rule.field = video::SmartRuleField::tag;
-    } else if (field == QStringLiteral("hasBoundSubtitle")) {
-        rule.field = video::SmartRuleField::has_bound_subtitle;
-    } else if (field == QStringLiteral("playbackState")) {
-        rule.field = video::SmartRuleField::playback_state;
-    } else {
-        rule.field = video::SmartRuleField::file_name;
-    }
-    const QString match = map.value(QStringLiteral("match")).toString();
-    if (match == QStringLiteral("equals")) {
-        rule.match = video::SmartRuleMatch::equals;
-    } else if (match == QStringLiteral("isTrue")) {
-        rule.match = video::SmartRuleMatch::is_true;
-    } else {
-        rule.match = video::SmartRuleMatch::contains;
-    }
-    rule.value = map.value(QStringLiteral("value")).toString();
-    return rule;
-}
-
-QList<video::SmartRule> rules_from_variant(const QVariantList& rules) {
-    QList<video::SmartRule> result;
-    for (const auto& rule : rules) {
-        result.append(rule_from_variant(rule.toMap()));
-    }
-    return result;
-}
-
 QVariantMap collection_map(const video::Collection& collection) {
     QVariantMap map;
-    map.insert(QStringLiteral("id"), uuid_text(collection.id));
+    map.insert(QStringLiteral("id"), detail::uuid_text(collection.id));
     map.insert(QStringLiteral("name"), collection.name);
     map.insert(QStringLiteral("kind"), collection_kind_text(collection.kind));
     map.insert(QStringLiteral("itemPaths"), collection.item_paths);
     QVariantList rules;
     for (const auto& rule : collection.smart_rules) {
-        rules.append(QVariantMap{{QStringLiteral("id"), uuid_text(rule.id)},
+        rules.append(QVariantMap{{QStringLiteral("id"), detail::uuid_text(rule.id)},
                                  {QStringLiteral("field"), rule_field_text(rule.field)},
                                  {QStringLiteral("match"), rule_match_text(rule.match)},
                                  {QStringLiteral("value"), rule.value}});
@@ -290,14 +249,14 @@ QVariantMap VideoLibraryViewModel::createCollection(const QString& name, const Q
 
 QVariantMap VideoLibraryViewModel::createSmartCollection(const QString& name,
                                                          const QVariantList& rules) {
-    const auto collection = store_.create_smart_collection(name, rules_from_variant(rules));
+    const auto collection = store_.create_smart_collection(name, detail::rules_from_variant(rules));
     notifyRows();
     return collection_map(collection);
 }
 
 void VideoLibraryViewModel::updateSmartCollection(const QString& id, const QString& name,
                                                   const QVariantList& rules) {
-    store_.update_smart_collection(QUuid::fromString(id), name, rules_from_variant(rules));
+    store_.update_smart_collection(QUuid::fromString(id), name, detail::rules_from_variant(rules));
     notifyRows();
 }
 
