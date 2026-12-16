@@ -237,6 +237,7 @@ ReaderScripts load_reader_scripts() {
     };
     ReaderScripts scripts;
     scripts.selection = read(QStringLiteral("selection.js"));
+    scripts.common = read(QStringLiteral("reader_common.js"));
     scripts.reader = read(QStringLiteral("reader.js"));
     scripts.scrollreader = read(QStringLiteral("scrollreader.js"));
     scripts.highlights = read(QStringLiteral("highlights.js"));
@@ -372,6 +373,11 @@ std::string reader_script_block(const ShellInput& input, const ReaderScripts& sc
         script += '\n';
     }
     script += "    window.hoshiSelection.language = '" + input.content_language + "';\n";
+
+    script += scripts.common;
+    if (!script.empty() && script.back() != '\n') {
+        script += '\n';
+    }
 
     script += appearance.continuous ? scripts.scrollreader : scripts.reader;
     if (!script.empty() && script.back() != '\n') {

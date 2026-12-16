@@ -356,6 +356,7 @@ qt_add_resources(niratan_app "reader_scripts"
         src/web/reader/highlights.js
         src/web/reader/paragraph.js
         src/web/reader/reader.js
+        src/web/reader/reader_common.js
         src/web/reader/scrollreader.js
         src/web/reader/selection.js
 )

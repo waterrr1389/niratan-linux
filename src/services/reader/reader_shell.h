@@ -75,6 +75,9 @@ struct ShellInput {
 
 struct ReaderScripts {
     std::string selection;
+    // The hoshiReader members both modes share; injected right before the mode
+    // script, which adds its own members to the same object.
+    std::string common;
     std::string reader;
     std::string scrollreader;
     std::string highlights;
@@ -86,8 +89,9 @@ struct ReaderScripts {
 // Loads the reader scripts from Qt resources. Call once at startup.
 ReaderScripts load_reader_scripts();
 
-// The chapter with the stylesheet and script inserted. `scripts.reader` is
-// used unless appearance.continuous selects `scripts.scrollreader`.
+// The chapter with the stylesheet and script inserted. `scripts.common` is
+// followed by `scripts.reader`, unless appearance.continuous selects
+// `scripts.scrollreader`.
 std::string reader_document(const std::string& chapter_html, const ShellInput& input,
                             const ReaderScripts& scripts);
 
