@@ -575,10 +575,6 @@ void MpvItem::resetSpeed() {
     setSpeed(1.0);
 }
 
-QString MpvItem::speedLabel(qreal value) const {
-    return niratan::player::speed_label(value);
-}
-
 bool MpvItem::acceptSpeedInput(const QString& input) {
     const auto value = niratan::player::parse_speed(input);
     if (!loaded_ || !value) {

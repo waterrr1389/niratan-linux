@@ -293,6 +293,8 @@ qt_add_library(niratan_app ${niratan_library_type}
     src/viewmodels/player/player_lookup_policy.h
     src/viewmodels/player/player_lookup_view_model.cpp
     src/viewmodels/player/player_lookup_view_model.h
+    src/viewmodels/player/player_speed.cpp
+    src/viewmodels/player/player_speed.h
     src/viewmodels/player/player_study_view_model.cpp
     src/viewmodels/player/player_study_view_model.h
     src/viewmodels/player/player_study_view_model_navigation.cpp

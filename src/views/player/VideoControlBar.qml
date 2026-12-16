@@ -145,38 +145,20 @@ Item {
         progress.clearTimelinePreview()
     }
 
-    // VideoTimeFormatter.string(from:).
+    // VideoTimeFormatter.string(from:), in PlayerKeys.
     function formatTime(seconds) {
-        if (!isFinite(seconds) || seconds <= 0)
-            return "0:00"
-        const total = Math.floor(seconds)
-        const hours = Math.floor(total / 3600)
-        const minutes = Math.floor((total % 3600) / 60)
-        const remainder = total % 60
-        const secondsText = remainder < 10 ? "0" + remainder : String(remainder)
-        if (hours > 0) {
-            const minutesText = minutes < 10 ? "0" + minutes : String(minutes)
-            return hours + ":" + minutesText + ":" + secondsText
-        }
-        return minutes + ":" + secondsText
+        return PlayerKeys.formatTime(seconds)
     }
 
-    // VideoPlaybackSpeed.label with the "x" suffix the pill shows.
+    // VideoPlaybackSpeed.label, in PlayerSpeed, with the "x" suffix the pill
+    // shows.
     function speedLabel(value) {
-        const normalized = bar.normalizedSpeed(value)
-        if (normalized === 0.25)
-            return "0.25x"
-        if (normalized === Math.trunc(normalized))
-            return String(Math.trunc(normalized)) + "x"
-        return normalized.toFixed(1) + "x"
+        return PlayerSpeed.label(value) + "x"
     }
 
+    // VideoPlaybackSpeed.normalized, in PlayerSpeed.
     function normalizedSpeed(value) {
-        if (!isFinite(value))
-            return 1
-        if (value <= 0.25)
-            return 0.25
-        return Math.min(5, Math.max(0.3, Math.round(value * 10) / 10))
+        return PlayerSpeed.normalized(value)
     }
 
     // VideoControlsView: the floating bar's controlDragSurface takes every
@@ -280,21 +262,14 @@ Item {
         Item {
             id: floatingRow
 
-            VideoVolumeControl {
+            BarVolume {
                 id: floatingVolume
 
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
-                visible: bar.density === "full"
-                isMuted: bar.isMuted
-                volume: bar.volume
-                onToggleMuteRequested: bar.toggleMuteRequested()
-                onVolumeChangeRequested: function (value) {
-                    bar.volumeChangeRequested(value)
-                }
             }
 
-            VideoTransportControls {
+            BarTransport {
                 readonly property real leadingEdge: floatingVolume.visible
                     ? floatingVolume.width + Theme.spacingSm : 0
                 readonly property real trailingEdge: floatingTrailing.x - Theme.spacingSm
@@ -304,20 +279,6 @@ Item {
                                Math.min((floatingRow.width - width) / 2, trailingEdge - width))
                 anchors.verticalCenter: parent.verticalCenter
                 width: implicitWidth
-                isPlaying: bar.isPlaying
-                isPaused: bar.isPaused
-                isMuted: bar.isMuted
-                volume: bar.volume
-                showVolume: false
-                previousEnabled: bar.previousEnabled
-                nextEnabled: bar.nextEnabled
-                onTogglePlaybackRequested: bar.togglePlaybackRequested()
-                onPreviousRequested: bar.previousRequested()
-                onNextRequested: bar.nextRequested()
-                onToggleMuteRequested: bar.toggleMuteRequested()
-                onVolumeChangeRequested: function (value) {
-                    bar.volumeChangeRequested(value)
-                }
             }
 
             Row {
@@ -332,25 +293,8 @@ Item {
                     visible: bar.density !== "minimal"
                 }
 
-                VideoUtilityControls {
+                BarUtility {
                     anchors.verticalCenter: parent.verticalCenter
-                    density: bar.density
-                    studyOpen: bar.studyOpen
-                    canMine: bar.canMine
-                    isFullScreen: bar.isFullScreen
-                    inspectorOpen: bar.inspectorOpen
-                    gapFastForwardEnabled: bar.gapFastForwardEnabled
-                    canSaveScreenshot: bar.canSaveScreenshot
-                    secondarySubtitleSelected: bar.secondarySubtitleSelected
-                    secondarySubtitleVisible: bar.secondarySubtitleVisible
-                    onToggleSecondarySubtitlesRequested: bar.toggleSecondarySubtitlesRequested()
-                    onToggleStudyRequested: bar.toggleStudyRequested()
-                    onOpenVideoRequested: bar.openVideoRequested()
-                    onMineSubtitleRequested: bar.mineSubtitleRequested()
-                    onToggleInspectorRequested: bar.toggleInspectorRequested()
-                    onToggleFullScreenRequested: bar.toggleFullScreenRequested()
-                    onToggleGapFastForwardRequested: bar.toggleGapFastForwardRequested()
-                    onSaveScreenshotRequested: bar.saveScreenshotRequested()
                 }
             }
         }
@@ -367,34 +311,13 @@ Item {
                 Layout.fillWidth: true
             }
 
-            VideoTransportControls {
-                isPlaying: bar.isPlaying
-                isPaused: bar.isPaused
-                isMuted: bar.isMuted
-                volume: bar.volume
+            BarTransport {
                 volumeLeads: false
-                showVolume: false
-                onOverlay: true
-                previousEnabled: bar.previousEnabled
-                nextEnabled: bar.nextEnabled
-                onTogglePlaybackRequested: bar.togglePlaybackRequested()
-                onPreviousRequested: bar.previousRequested()
-                onNextRequested: bar.nextRequested()
-                onToggleMuteRequested: bar.toggleMuteRequested()
-                onVolumeChangeRequested: function (value) {
-                    bar.volumeChangeRequested(value)
-                }
+                overlayStyle: true
             }
 
-            VideoVolumeControl {
-                visible: bar.density === "full"
-                onOverlay: true
-                isMuted: bar.isMuted
-                volume: bar.volume
-                onToggleMuteRequested: bar.toggleMuteRequested()
-                onVolumeChangeRequested: function (value) {
-                    bar.volumeChangeRequested(value)
-                }
+            BarVolume {
+                overlayStyle: true
             }
 
             StyledLabel {
@@ -416,27 +339,67 @@ Item {
                 visible: bar.density !== "minimal"
             }
 
-            VideoUtilityControls {
+            BarUtility {
                 Layout.alignment: Qt.AlignVCenter
-                density: bar.density
-                studyOpen: bar.studyOpen
-                canMine: bar.canMine
-                isFullScreen: bar.isFullScreen
-                inspectorOpen: bar.inspectorOpen
-                gapFastForwardEnabled: bar.gapFastForwardEnabled
-                canSaveScreenshot: bar.canSaveScreenshot
-                secondarySubtitleSelected: bar.secondarySubtitleSelected
-                secondarySubtitleVisible: bar.secondarySubtitleVisible
-                onToggleSecondarySubtitlesRequested: bar.toggleSecondarySubtitlesRequested()
-                onToggleStudyRequested: bar.toggleStudyRequested()
-                onOpenVideoRequested: bar.openVideoRequested()
-                onMineSubtitleRequested: bar.mineSubtitleRequested()
-                onToggleInspectorRequested: bar.toggleInspectorRequested()
-                onToggleFullScreenRequested: bar.toggleFullScreenRequested()
-                onToggleGapFastForwardRequested: bar.toggleGapFastForwardRequested()
-                onSaveScreenshotRequested: bar.saveScreenshotRequested()
             }
         }
+    }
+
+    // The transport, volume and tool clusters with the bindings and intents
+    // both rows share; each row adds its own placement and overlay style.
+    component BarTransport: VideoTransportControls {
+        // The compact row draws on the video; `onOverlay` reads as a handler
+        // name where the inline type is used, so rows set this instead.
+        property bool overlayStyle: false
+
+        onOverlay: overlayStyle
+        isPlaying: bar.isPlaying
+        isPaused: bar.isPaused
+        isMuted: bar.isMuted
+        volume: bar.volume
+        showVolume: false
+        previousEnabled: bar.previousEnabled
+        nextEnabled: bar.nextEnabled
+        onTogglePlaybackRequested: bar.togglePlaybackRequested()
+        onPreviousRequested: bar.previousRequested()
+        onNextRequested: bar.nextRequested()
+        onToggleMuteRequested: bar.toggleMuteRequested()
+        onVolumeChangeRequested: function (value) {
+            bar.volumeChangeRequested(value)
+        }
+    }
+
+    component BarVolume: VideoVolumeControl {
+        property bool overlayStyle: false
+
+        onOverlay: overlayStyle
+        visible: bar.density === "full"
+        isMuted: bar.isMuted
+        volume: bar.volume
+        onToggleMuteRequested: bar.toggleMuteRequested()
+        onVolumeChangeRequested: function (value) {
+            bar.volumeChangeRequested(value)
+        }
+    }
+
+    component BarUtility: VideoUtilityControls {
+        density: bar.density
+        studyOpen: bar.studyOpen
+        canMine: bar.canMine
+        isFullScreen: bar.isFullScreen
+        inspectorOpen: bar.inspectorOpen
+        gapFastForwardEnabled: bar.gapFastForwardEnabled
+        canSaveScreenshot: bar.canSaveScreenshot
+        secondarySubtitleSelected: bar.secondarySubtitleSelected
+        secondarySubtitleVisible: bar.secondarySubtitleVisible
+        onToggleSecondarySubtitlesRequested: bar.toggleSecondarySubtitlesRequested()
+        onToggleStudyRequested: bar.toggleStudyRequested()
+        onOpenVideoRequested: bar.openVideoRequested()
+        onMineSubtitleRequested: bar.mineSubtitleRequested()
+        onToggleInspectorRequested: bar.toggleInspectorRequested()
+        onToggleFullScreenRequested: bar.toggleFullScreenRequested()
+        onToggleGapFastForwardRequested: bar.toggleGapFastForwardRequested()
+        onSaveScreenshotRequested: bar.saveScreenshotRequested()
     }
 
     component SpeedPill: Button {

@@ -1346,6 +1346,17 @@ add_test(NAME video_window_screens COMMAND tst_video_window_screens)
 set_tests_properties(video_window_screens PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
 
+qt_add_executable(tst_player_speed_label
+    qml/tst_player_speed_label.cpp
+)
+target_include_directories(tst_player_speed_label PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_player_speed_label PRIVATE niratan_qml Qt6::Test
+    Qt6::Quick Qt6::QuickControls2)
+target_compile_options(tst_player_speed_label PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME player_speed_label COMMAND tst_player_speed_label)
+set_tests_properties(player_speed_label PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
+
 qt_add_executable(tst_player_controls
     qml/tst_player_controls.cpp
 )

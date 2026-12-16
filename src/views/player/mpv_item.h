@@ -218,7 +218,6 @@ class MpvItem : public QQuickFramebufferObject {
     Q_INVOKABLE void rotateClockwise();
     Q_INVOKABLE void stepSpeed(int direction);
     Q_INVOKABLE void resetSpeed();
-    Q_INVOKABLE QString speedLabel(qreal value) const;
     Q_INVOKABLE bool acceptSpeedInput(const QString& input);
 
     QVariantMap videoSettings() const;

@@ -35,7 +35,6 @@ src/viewmodels/dictionary/dictionary_settings_view_model.cpp 56
 src/viewmodels/dictionary/dictionary_settings_view_model_catalog.cpp 30
 src/viewmodels/dictionary/dictionary_settings_view_model_operations.cpp 20
 src/viewmodels/library/library_view_model.cpp 23
-src/viewmodels/player/player_lookup_view_model.cpp 36
 src/viewmodels/profiles/profiles_view_model.cpp 16
 src/viewmodels/reader/reader_view_model_navigation.cpp 32
 src/viewmodels/sasayaki/sasayaki_view_model_playback.cpp 16
@@ -51,10 +50,7 @@ src/views/components/MenuPicker.qml 11
 src/views/components/ToggleSwitch.qml 28
 src/views/pages/SettingsSectionRail.qml 12
 src/views/pages/VideoLibraryPage.qml 17
-src/views/player/VideoControlBar.qml 79
-src/views/player/VideoInspectorVideoTab.qml 15
 src/views/player/VideoLookupSurface.qml 87
-src/views/player/VideoProgressStrip.qml 30
 src/views/reader/ReaderGoToChaptersTab.qml 14
 src/views/reader/ReaderGoToHighlightsTab.qml 14
 src/views/reader/ReaderLookupSurface.qml 87

@@ -48,21 +48,13 @@ Rectangle {
 
     onSpeedChanged: inputText = panel.label(panel.speed)
 
+    // VideoPlaybackSpeed.normalized and label, in PlayerSpeed.
     function normalized(value) {
-        if (!isFinite(value))
-            return 1
-        if (value <= 0.25)
-            return 0.25
-        return Math.min(5, Math.max(0.3, Math.round(value * 10) / 10))
+        return PlayerSpeed.normalized(value)
     }
 
     function label(value) {
-        const normalizedValue = panel.normalized(value)
-        if (normalizedValue === 0.25)
-            return "0.25"
-        if (normalizedValue === Math.trunc(normalizedValue))
-            return String(Math.trunc(normalizedValue))
-        return normalizedValue.toFixed(1)
+        return PlayerSpeed.label(value)
     }
 
     function isPresetSelected(value) {

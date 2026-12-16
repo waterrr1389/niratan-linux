@@ -38,6 +38,11 @@ struct PlayerLookupViewModel::State {
 
     void refresh_current_cues(PlayerLookupViewModel& view);
     void resume_after_popup(PlayerLookupViewModel& view);
+    // Replaces the document and its cue store with `parsed`, or clears both,
+    // then refreshes the cues on screen.
+    void replace_document(PlayerLookupViewModel& view, std::optional<SubtitleDocument> parsed);
+    // Hides the popup, clears the active cue and resumes a paused playback.
+    void dismiss_popup(PlayerLookupViewModel& view);
 };
 
 PlayerLookupViewModel::PlayerLookupViewModel(QObject* parent)
@@ -72,33 +77,24 @@ int PlayerLookupViewModel::hover_delay_ms() const {
 
 void PlayerLookupViewModel::setSubtitleDocument(const QUrl& file, const QByteArray& bytes,
                                                 bool readable) {
-    state_->document.reset();
-    state_->cue_store.reset();
+    std::optional<SubtitleDocument> parsed;
     if (!file.isEmpty() && readable) {
         // No format hint: the source path's extension decides, as
         // SubtitleParser.format(for:) does, so a dotless name is rejected.
-        auto parsed = player::parse_subtitle_document(bytes, file);
-        if (parsed.document) {
-            state_->cue_store.emplace(*parsed.document);
-            state_->document = std::move(parsed.document);
-        }
+        parsed = player::parse_subtitle_document(bytes, file).document;
     }
-    state_->refresh_current_cues(*this);
+    state_->replace_document(*this, std::move(parsed));
 }
 
 void PlayerLookupViewModel::setEmbeddedSubtitle(const QByteArray& bytes) {
-    state_->document.reset();
-    state_->cue_store.reset();
+    std::optional<SubtitleDocument> parsed;
     if (!bytes.isEmpty()) {
         // SubtitleParser.parse(data:format: .embedded): an extracted embedded
         // track is SRT whatever its source name would suggest.
-        auto parsed = player::parse_subtitle_document(bytes, QUrl(), player::SubtitleFormat::srt);
-        if (parsed.document) {
-            state_->cue_store.emplace(*parsed.document);
-            state_->document = std::move(parsed.document);
-        }
+        parsed =
+            player::parse_subtitle_document(bytes, QUrl(), player::SubtitleFormat::srt).document;
     }
-    state_->refresh_current_cues(*this);
+    state_->replace_document(*this, std::move(parsed));
 }
 
 void PlayerLookupViewModel::updatePlayback(double position, double subtitleDelay) {
@@ -153,15 +149,7 @@ QVariantMap PlayerLookupViewModel::lookupAt(const QString& cueId, int utf16Offse
     if (!state_->popup->has_results()) {
         // PopupPresentationCoordinator.present returns nil; the coordinator
         // then drops the popup, the active cue and any remembered resume.
-        if (state_->has_popup) {
-            state_->has_popup = false;
-            emit popupChanged();
-        }
-        if (!state_->active_cue_id.isEmpty()) {
-            state_->active_cue_id.clear();
-            emit activeCueChanged();
-        }
-        state_->resume_after_popup(*this);
+        state_->dismiss_popup(*this);
         return {};
     }
 
@@ -219,15 +207,7 @@ QVariantMap PlayerLookupViewModel::miningSelection() const {
 
 void PlayerLookupViewModel::closeLookup() {
     state_->popup->clear();
-    if (state_->has_popup) {
-        state_->has_popup = false;
-        emit popupChanged();
-    }
-    if (!state_->active_cue_id.isEmpty()) {
-        state_->active_cue_id.clear();
-        emit activeCueChanged();
-    }
-    state_->resume_after_popup(*this);
+    state_->dismiss_popup(*this);
 }
 
 bool PlayerLookupViewModel::setShiftPressed(bool pressed) {
@@ -271,6 +251,29 @@ void PlayerLookupViewModel::State::resume_after_popup(PlayerLookupViewModel& vie
         emit view.playRequested();
     }
     should_resume = false;
+}
+
+void PlayerLookupViewModel::State::replace_document(PlayerLookupViewModel& view,
+                                                    std::optional<SubtitleDocument> parsed) {
+    document.reset();
+    cue_store.reset();
+    if (parsed) {
+        cue_store.emplace(*parsed);
+        document = std::move(parsed);
+    }
+    refresh_current_cues(view);
+}
+
+void PlayerLookupViewModel::State::dismiss_popup(PlayerLookupViewModel& view) {
+    if (has_popup) {
+        has_popup = false;
+        emit view.popupChanged();
+    }
+    if (!active_cue_id.isEmpty()) {
+        active_cue_id.clear();
+        emit view.activeCueChanged();
+    }
+    resume_after_popup(view);
 }
 
 }  // namespace niratan::viewmodels

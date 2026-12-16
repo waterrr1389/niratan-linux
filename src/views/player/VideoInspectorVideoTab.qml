@@ -41,19 +41,9 @@ Column {
     readonly property bool hasABRange: engine.loopStart >= 0 && engine.loopEnd > engine.loopStart
     readonly property var aspectValues: ["-1", "16:9", "4:3", "1:1", "21:9"]
 
+    // VideoTimeFormatter.string(from:), in PlayerKeys.
     function formatTime(seconds) {
-        if (!isFinite(seconds) || seconds <= 0)
-            return "0:00"
-        const total = Math.floor(seconds)
-        const hours = Math.floor(total / 3600)
-        const minutes = Math.floor((total % 3600) / 60)
-        const remainder = total % 60
-        const secondsText = remainder < 10 ? "0" + remainder : String(remainder)
-        if (hours > 0) {
-            const minutesText = minutes < 10 ? "0" + minutes : String(minutes)
-            return hours + ":" + minutesText + ":" + secondsText
-        }
-        return minutes + ":" + secondsText
+        return PlayerKeys.formatTime(seconds)
     }
 
     component SettingToggle: FormToggleRow {

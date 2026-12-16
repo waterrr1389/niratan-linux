@@ -207,11 +207,11 @@ Item {
     // VideoPlaybackSpeed.normalized: 0.25...5 in 0.1 steps, with 0.25 kept
     // as the floor for speeds at or below it.
     function formatSpeed(value) {
-        return mpv.speedLabel(value) + "x"
+        return PlayerSpeed.label(value) + "x"
     }
 
     function speedIs(value) {
-        return mpv.speedLabel(mpv.speed) === mpv.speedLabel(value)
+        return PlayerSpeed.label(mpv.speed) === PlayerSpeed.label(value)
     }
 
     // VideoPlayerScreen.delayOSDValue, in PlayerKeys.
