@@ -108,4 +108,16 @@ inline QByteArray minimal_index(const QString& title) {
         .toUtf8();
 }
 
+// The active profile's dictionary list with the imported Probe term dictionary
+// enabled at order 0, as the fixture dictionaries are addressed by file name.
+inline bool write_probe_config(const std::filesystem::path& directory) {
+    QFile file(QString::fromStdString((directory / "dictionary_config.json").string()));
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        return false;
+    }
+    const QByteArray bytes =
+        R"({"termDictionaries":[{"fileName":"Probe","isEnabled":true,"order":0}],"frequencyDictionaries":[],"pitchDictionaries":[]})";
+    return file.write(bytes) == bytes.size();
+}
+
 }  // namespace niratan::test

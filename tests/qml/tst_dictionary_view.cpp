@@ -27,6 +27,7 @@
 // (`DictionarySearchView.onChange(profileRepository.index.globalActiveProfileId)`).
 
 #include "../viewmodels/data_root.h"
+#include "../viewmodels/setup_step.h"
 
 #include "services/dictionary/dictionary_store.h"
 #include "services/profiles/profile_repository.h"
@@ -54,6 +55,8 @@
 #include <clocale>
 #include <filesystem>
 #include <memory>
+
+using niratan::test::write_probe_config;
 
 namespace {
 
@@ -139,18 +142,6 @@ QObject* dictionary_bridge(QQuickItem* page) {
     return bridge;
 }
 
-// The active profile's dictionary list with the imported Probe term dictionary
-// enabled at order 0, as the fixture dictionaries are addressed by file name.
-bool write_probe_config(const std::filesystem::path& directory) {
-    QFile file(QString::fromStdString((directory / "dictionary_config.json").string()));
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        return false;
-    }
-    const QByteArray bytes =
-        R"({"termDictionaries":[{"fileName":"Probe","isEnabled":true,"order":0}],"frequencyDictionaries":[],"pitchDictionaries":[]})";
-    return file.write(bytes) == bytes.size();
-}
-
 }  // namespace
 
 class DictionaryViewTest : public QObject {
@@ -174,6 +165,18 @@ class DictionaryViewTest : public QObject {
     // Creates the page at size inside a shown, active window; null with error
     // set when the component is missing or cannot be created.
     std::unique_ptr<QObject> create_page(QQuickWindow& window, const QSize& size, QString& error);
+
+    // Checks that create_page made an Item and hands it back as page.
+    void page_item(QObject* object, const QString& error, QQuickItem*& page);
+
+    // Runs the lookup "decide" from the page's field with Return and waits
+    // for its results; hands back the field and the popup model.
+    void search_decide(QQuickWindow& window, QQuickItem* page, QQuickItem*& field, QObject*& model);
+
+    // Loads MainWindow into engine, opens the Dictionary section and waits for
+    // its search bar; hands back the window, the bar and its page.
+    void open_dictionary_section(QQmlApplicationEngine& engine, QQuickWindow*& window,
+                                 QQuickItem*& bar, QQuickItem*& page);
 
     // Empty when the component loaded without a QML warning.
     QString warnings_after(const QString& label);
@@ -256,6 +259,41 @@ std::unique_ptr<QObject> DictionaryViewTest::create_page(QQuickWindow& window, c
     return object;
 }
 
+void DictionaryViewTest::page_item(QObject* object, const QString& error, QQuickItem*& page) {
+    QVERIFY2(object != nullptr, qPrintable(error));
+    page = qobject_cast<QQuickItem*>(object);
+    QVERIFY2(page != nullptr, "DictionaryPage is not an Item");
+}
+
+void DictionaryViewTest::search_decide(QQuickWindow& window, QQuickItem* page, QQuickItem*& field,
+                                       QObject*& model) {
+    field = page->findChild<QQuickItem*>(QStringLiteral("field"));
+    QVERIFY2(field != nullptr, "DictionaryPage has no search field");
+    model = page->findChild<QObject*>(QStringLiteral("popupModel"));
+    QVERIFY2(model != nullptr, "DictionaryPage has no popup model");
+
+    field->forceActiveFocus();
+    field->setProperty("text", QStringLiteral("decide"));
+    QTest::keyClick(&window, Qt::Key_Return);
+    QTRY_VERIFY2(model->property("hasResults").toBool(), "Return did not run the lookup");
+}
+
+void DictionaryViewTest::open_dictionary_section(QQmlApplicationEngine& engine,
+                                                 QQuickWindow*& window, QQuickItem*& bar,
+                                                 QQuickItem*& page) {
+    engine.loadFromModule(QStringLiteral("Niratan"), QStringLiteral("MainWindow"));
+    QVERIFY2(!engine.rootObjects().isEmpty(), "MainWindow was not created");
+    window = qobject_cast<QQuickWindow*>(engine.rootObjects().constFirst());
+    QVERIFY(window != nullptr);
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+
+    window->setProperty("sectionIndex", 1);
+    QTRY_VERIFY((bar = item_named_in(window->contentItem(), QStringLiteral("searchBar"))) !=
+                nullptr);
+    page = bar->parentItem();
+    QVERIFY2(page != nullptr, "the search bar has no page parent");
+}
+
 // B1, B3: the bar is the page's first content; no "Dictionary" heading text
 // and no PageHeader band exist, and the field is the shared one with an empty
 // placeholder.
@@ -263,9 +301,8 @@ void DictionaryViewTest::page_has_no_title_band() {
     QQuickWindow window;
     QString error;
     std::unique_ptr<QObject> object = create_page(window, QSize(960, 600), error);
-    QVERIFY2(object != nullptr, qPrintable(error));
-    auto* page = qobject_cast<QQuickItem*>(object.get());
-    QVERIFY2(page != nullptr, "DictionaryPage is not an Item");
+    QQuickItem* page = nullptr;
+    NIRATAN_SETUP(page_item(object.get(), error, page));
 
     const QString warnings = warnings_after(QStringLiteral("DictionaryPage"));
     QVERIFY2(warnings.isEmpty(), qPrintable(warnings));
@@ -344,9 +381,8 @@ void DictionaryViewTest::search_bar_keeps_a_top_gap() {
     QQuickWindow window;
     QString error;
     std::unique_ptr<QObject> object = create_page(window, QSize(960, 640), error);
-    QVERIFY2(object != nullptr, qPrintable(error));
-    auto* page = qobject_cast<QQuickItem*>(object.get());
-    QVERIFY2(page != nullptr, "DictionaryPage is not an Item");
+    QQuickItem* page = nullptr;
+    NIRATAN_SETUP(page_item(object.get(), error, page));
     verify(page);
     QString warnings = warnings_after(QStringLiteral("DictionaryPage"));
     QVERIFY2(warnings.isEmpty(), qPrintable(warnings));
@@ -356,9 +392,8 @@ void DictionaryViewTest::search_bar_keeps_a_top_gap() {
 
     error.clear();
     std::unique_ptr<QObject> minimum = create_page(window, QSize(900, 620), error);
-    QVERIFY2(minimum != nullptr, qPrintable(error));
-    auto* minimum_page = qobject_cast<QQuickItem*>(minimum.get());
-    QVERIFY2(minimum_page != nullptr, "DictionaryPage is not an Item");
+    QQuickItem* minimum_page = nullptr;
+    NIRATAN_SETUP(page_item(minimum.get(), error, minimum_page));
     verify(minimum_page);
     warnings = warnings_after(QStringLiteral("DictionaryPage at the minimum size"));
     QVERIFY2(warnings.isEmpty(), qPrintable(warnings));
@@ -370,9 +405,8 @@ void DictionaryViewTest::clear_control_clears_and_refocuses() {
     QQuickWindow window;
     QString error;
     std::unique_ptr<QObject> object = create_page(window, QSize(960, 640), error);
-    QVERIFY2(object != nullptr, qPrintable(error));
-    auto* page = qobject_cast<QQuickItem*>(object.get());
-    QVERIFY2(page != nullptr, "DictionaryPage is not an Item");
+    QQuickItem* page = nullptr;
+    NIRATAN_SETUP(page_item(object.get(), error, page));
 
     auto* field = page->findChild<QQuickItem*>(QStringLiteral("field"));
     QVERIFY2(field != nullptr, "DictionaryPage has no search field");
@@ -396,9 +430,8 @@ void DictionaryViewTest::submit_looks_up_the_query() {
     QQuickWindow window;
     QString error;
     std::unique_ptr<QObject> object = create_page(window, QSize(960, 640), error);
-    QVERIFY2(object != nullptr, qPrintable(error));
-    auto* page = qobject_cast<QQuickItem*>(object.get());
-    QVERIFY2(page != nullptr, "DictionaryPage is not an Item");
+    QQuickItem* page = nullptr;
+    NIRATAN_SETUP(page_item(object.get(), error, page));
 
     auto* field = page->findChild<QQuickItem*>(QStringLiteral("field"));
     QVERIFY2(field != nullptr, "DictionaryPage has no search field");
@@ -438,9 +471,8 @@ void DictionaryViewTest::dictionary_page_shows_the_query_heading() {
     QQuickWindow window;
     QString error;
     std::unique_ptr<QObject> object = create_page(window, QSize(960, 640), error);
-    QVERIFY2(object != nullptr, qPrintable(error));
-    auto* page = qobject_cast<QQuickItem*>(object.get());
-    QVERIFY2(page != nullptr, "DictionaryPage is not an Item");
+    QQuickItem* page = nullptr;
+    NIRATAN_SETUP(page_item(object.get(), error, page));
 
     auto* field = page->findChild<QQuickItem*>(QStringLiteral("field"));
     QVERIFY2(field != nullptr, "DictionaryPage has no search field");
@@ -471,19 +503,12 @@ void DictionaryViewTest::bridge_answers_its_inline_lookups() {
     QQuickWindow window;
     QString error;
     std::unique_ptr<QObject> object = create_page(window, QSize(960, 640), error);
-    QVERIFY2(object != nullptr, qPrintable(error));
-    auto* page = qobject_cast<QQuickItem*>(object.get());
-    QVERIFY2(page != nullptr, "DictionaryPage is not an Item");
+    QQuickItem* page = nullptr;
+    NIRATAN_SETUP(page_item(object.get(), error, page));
 
-    auto* field = page->findChild<QQuickItem*>(QStringLiteral("field"));
-    QVERIFY2(field != nullptr, "DictionaryPage has no search field");
-    auto* model = page->findChild<QObject*>(QStringLiteral("popupModel"));
-    QVERIFY2(model != nullptr, "DictionaryPage has no popup model");
-
-    field->forceActiveFocus();
-    field->setProperty("text", QStringLiteral("decide"));
-    QTest::keyClick(&window, Qt::Key_Return);
-    QTRY_VERIFY2(model->property("hasResults").toBool(), "Return did not run the lookup");
+    QQuickItem* field = nullptr;
+    QObject* model = nullptr;
+    NIRATAN_SETUP(search_decide(window, page, field, model));
 
     QObject* bridge = dictionary_bridge(page);
     QVERIFY2(bridge != nullptr, "DictionaryPage has no single dictionary bridge");
@@ -506,19 +531,12 @@ void DictionaryViewTest::profile_switch_reloads_the_searched_page() {
     QQuickWindow window;
     QString error;
     std::unique_ptr<QObject> object = create_page(window, QSize(960, 640), error);
-    QVERIFY2(object != nullptr, qPrintable(error));
-    auto* page = qobject_cast<QQuickItem*>(object.get());
-    QVERIFY2(page != nullptr, "DictionaryPage is not an Item");
+    QQuickItem* page = nullptr;
+    NIRATAN_SETUP(page_item(object.get(), error, page));
 
-    auto* field = page->findChild<QQuickItem*>(QStringLiteral("field"));
-    QVERIFY2(field != nullptr, "DictionaryPage has no search field");
-    auto* model = page->findChild<QObject*>(QStringLiteral("popupModel"));
-    QVERIFY2(model != nullptr, "DictionaryPage has no popup model");
-
-    field->forceActiveFocus();
-    field->setProperty("text", QStringLiteral("decide"));
-    QTest::keyClick(&window, Qt::Key_Return);
-    QTRY_VERIFY2(model->property("hasResults").toBool(), "Return did not run the lookup");
+    QQuickItem* field = nullptr;
+    QObject* model = nullptr;
+    NIRATAN_SETUP(search_decide(window, page, field, model));
 
     niratan::profiles::ProfileRepository profiles{niratan::storage::data_root()};
     const auto english =
@@ -543,9 +561,8 @@ void DictionaryViewTest::page_opens_without_focusing_the_field() {
     QQuickWindow window;
     QString error;
     std::unique_ptr<QObject> object = create_page(window, QSize(960, 640), error);
-    QVERIFY2(object != nullptr, qPrintable(error));
-    auto* page = qobject_cast<QQuickItem*>(object.get());
-    QVERIFY2(page != nullptr, "DictionaryPage is not an Item");
+    QQuickItem* page = nullptr;
+    NIRATAN_SETUP(page_item(object.get(), error, page));
 
     auto* field = page->findChild<QQuickItem*>(QStringLiteral("field"));
     QVERIFY2(field != nullptr, "DictionaryPage has no search field");
@@ -563,18 +580,10 @@ void DictionaryViewTest::page_opens_without_focusing_the_field() {
 // bar keeps its top gap, and the results start at the bar's bottom.
 void DictionaryViewTest::shell_places_the_dictionary_at_the_content_top() {
     QQmlApplicationEngine engine;
-    engine.loadFromModule(QStringLiteral("Niratan"), QStringLiteral("MainWindow"));
-    QVERIFY2(!engine.rootObjects().isEmpty(), "MainWindow was not created");
-    auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().constFirst());
-    QVERIFY(window != nullptr);
-    QVERIFY(QTest::qWaitForWindowExposed(window));
-
-    window->setProperty("sectionIndex", 1);
+    QQuickWindow* window = nullptr;
     QQuickItem* bar = nullptr;
-    QTRY_VERIFY((bar = item_named_in(window->contentItem(), QStringLiteral("searchBar"))) !=
-                nullptr);
-    auto* page = bar->parentItem();
-    QVERIFY2(page != nullptr, "the search bar has no page parent");
+    QQuickItem* page = nullptr;
+    NIRATAN_SETUP(open_dictionary_section(engine, window, bar, page));
 
     QTRY_COMPARE(page->mapToItem(window->contentItem(), QPointF()).y(), 0.0);
     QTRY_VERIFY2(bar->mapToItem(window->contentItem(), QPointF()).y() >= 8.0,
@@ -603,18 +612,10 @@ void DictionaryViewTest::shell_places_the_dictionary_at_the_content_top() {
 // and restoring the sidebar returns the full-page span.
 void DictionaryViewTest::collapsed_sidebar_insets_the_search_bar() {
     QQmlApplicationEngine engine;
-    engine.loadFromModule(QStringLiteral("Niratan"), QStringLiteral("MainWindow"));
-    QVERIFY2(!engine.rootObjects().isEmpty(), "MainWindow was not created");
-    auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().constFirst());
-    QVERIFY(window != nullptr);
-    QVERIFY(QTest::qWaitForWindowExposed(window));
-
-    window->setProperty("sectionIndex", 1);
+    QQuickWindow* window = nullptr;
     QQuickItem* bar = nullptr;
-    QTRY_VERIFY((bar = item_named_in(window->contentItem(), QStringLiteral("searchBar"))) !=
-                nullptr);
-    auto* page = bar->parentItem();
-    QVERIFY2(page != nullptr, "the search bar has no page parent");
+    QQuickItem* page = nullptr;
+    NIRATAN_SETUP(open_dictionary_section(engine, window, bar, page));
 
     auto* results = item_named_in(page, QStringLiteral("results"));
     QVERIFY2(results != nullptr, "DictionaryPage has no results surface");
@@ -652,9 +653,8 @@ void DictionaryViewTest::aligned_page_checks_after_the_shell_change() {
         QQuickWindow window;
         QString error;
         std::unique_ptr<QObject> object = create_page(window, size, error);
-        QVERIFY2(object != nullptr, qPrintable(error));
-        auto* page = qobject_cast<QQuickItem*>(object.get());
-        QVERIFY2(page != nullptr, "DictionaryPage is not an Item");
+        QQuickItem* page = nullptr;
+        NIRATAN_SETUP(page_item(object.get(), error, page));
 
         auto* bar = page->findChild<QQuickItem*>(QStringLiteral("searchBar"));
         QVERIFY2(bar != nullptr, "DictionaryPage has no search bar");

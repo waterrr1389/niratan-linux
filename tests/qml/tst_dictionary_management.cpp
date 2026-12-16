@@ -24,6 +24,8 @@
 #include <memory>
 
 #include "../viewmodels/data_root.h"
+#include "../viewmodels/setup_step.h"
+#include "lookup_card_probe.h"
 #include "services/dictionary/dictionary_store.h"
 #include "services/storage/app_paths.h"
 #include "viewmodels/settings/settings_view_model.h"
@@ -31,19 +33,9 @@
 #include "views/reader/reader_scheme_handler.h"
 #include "yomitan_fixture.h"
 
-namespace {
+using niratan::test::find_named;
 
-QQuickItem* item_named(QQuickItem* root, const QString& name) {
-    if (root->objectName() == name) {
-        return root;
-    }
-    for (auto* child : root->childItems()) {
-        if (auto* result = item_named(child, name)) {
-            return result;
-        }
-    }
-    return nullptr;
-}
+namespace {
 
 void click(QQuickWindow* window, QQuickItem* item) {
     QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
@@ -66,6 +58,33 @@ std::unique_ptr<QObject> open_settings(QQmlComponent& component) {
         component.createWithInitialProperties({{QStringLiteral("sectionIndex"), 3}}));
 }
 
+// Opens MainWindow on the settings section and clicks the dictionaries row;
+// hands back the window object, the window and its content item.
+void open_dictionaries(QQmlComponent& component, std::unique_ptr<QObject>& object,
+                       QQuickWindow*& window, QQuickItem*& content) {
+    object = open_settings(component);
+    QVERIFY2(object, qPrintable(component.errorString()));
+    window = qobject_cast<QQuickWindow*>(object.get());
+    QVERIFY(window);
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+    content = window->contentItem();
+    auto* rail = find_named(content, QStringLiteral("settingsRow-dictionaries"));
+    QVERIFY(rail);
+    click(window, rail);
+}
+
+// Imports the Probe term dictionary from a zip written into folder.
+void import_probe(const QString& folder) {
+    using namespace niratan::test;
+    const auto archive = std::filesystem::path(folder.toStdString()) / "probe.zip";
+    write_stored_zip(archive,
+                     {{"index.json", minimal_index(QStringLiteral("Probe"))},
+                      {"term_bank_1.json", minimal_term_bank()}});
+    QVERIFY(niratan::dictionary::DictionaryStore(niratan::storage::dictionaries_root())
+                .import_zip(archive)
+                .ok);
+}
+
 }  // namespace
 
 class DictionaryManagementTest : public QObject {
@@ -75,30 +94,25 @@ class DictionaryManagementTest : public QObject {
     void recommended_selection_starts_selected_and_can_be_cleared() {
         QQmlEngine engine;
         QQmlComponent component(&engine);
-        const auto object = open_settings(component);
-        QVERIFY2(object, qPrintable(component.errorString()));
-        auto* window = qobject_cast<QQuickWindow*>(object.get());
-        QVERIFY(window);
-        QVERIFY(QTest::qWaitForWindowExposed(window));
-        auto* content = window->contentItem();
-        auto* rail = item_named(content, QStringLiteral("settingsRow-dictionaries"));
-        QVERIFY(rail);
-        click(window, rail);
+        std::unique_ptr<QObject> object;
+        QQuickWindow* window = nullptr;
+        QQuickItem* content = nullptr;
+        NIRATAN_SETUP(open_dictionaries(component, object, window, content));
         QQuickItem* open = nullptr;
-        QTRY_VERIFY((open = item_named(content, QStringLiteral("recommendedDictionariesButton"))));
+        QTRY_VERIFY((open = find_named(content, QStringLiteral("recommendedDictionariesButton"))));
         QTRY_VERIFY(open->isEnabled());
         click(window, open);
         QQuickItem* download = nullptr;
         QTRY_VERIFY(
-            (download = item_named(content, QStringLiteral("downloadRecommendedDictionaries"))));
-        auto* row = item_named(content, QStringLiteral("recommendedDictionaryRow"));
+            (download = find_named(content, QStringLiteral("downloadRecommendedDictionaries"))));
+        auto* row = find_named(content, QStringLiteral("recommendedDictionaryRow"));
         QVERIFY(row);
         QVERIFY(!row->property("recommendationId").toString().isEmpty());
-        auto* toggle = item_named(row, QStringLiteral("toggleRecommendedDictionary"));
+        auto* toggle = find_named(row, QStringLiteral("toggleRecommendedDictionary"));
         QVERIFY(toggle);
         QVERIFY(toggle->property("checked").toBool());
         QVERIFY(download->isEnabled());
-        auto* select = item_named(content, QStringLiteral("selectAllRecommended"));
+        auto* select = find_named(content, QStringLiteral("selectAllRecommended"));
         QVERIFY(select);
         click(window, select);
         QTRY_VERIFY(!download->isEnabled());
@@ -110,38 +124,27 @@ class DictionaryManagementTest : public QObject {
         using namespace niratan::test;
         TempDataRoot data;
         QVERIFY(data.isValid());
-        const auto archive = std::filesystem::path(data.path().toStdString()) / "probe.zip";
-        write_stored_zip(archive,
-                         {{"index.json", minimal_index(QStringLiteral("Probe"))},
-                          {"term_bank_1.json", minimal_term_bank()}});
-        QVERIFY(niratan::dictionary::DictionaryStore(niratan::storage::dictionaries_root())
-                    .import_zip(archive)
-                    .ok);
+        NIRATAN_SETUP(import_probe(data.path()));
         niratan::viewmodels::SettingsViewModel prefs;
         prefs.setCollapseMode(QStringLiteral("Custom"));
         QQmlEngine engine;
         QQmlComponent component(&engine);
-        const auto object = open_settings(component);
-        QVERIFY2(object, qPrintable(component.errorString()));
-        auto* window = qobject_cast<QQuickWindow*>(object.get());
-        QVERIFY(window);
-        QVERIFY(QTest::qWaitForWindowExposed(window));
-        auto* content = window->contentItem();
-        auto* rail = item_named(content, QStringLiteral("settingsRow-dictionaries"));
-        QVERIFY(rail);
-        click(window, rail);
+        std::unique_ptr<QObject> object;
+        QQuickWindow* window = nullptr;
+        QQuickItem* content = nullptr;
+        NIRATAN_SETUP(open_dictionaries(component, object, window, content));
         QQuickItem* page = nullptr;
-        QTRY_VERIFY((page = item_named(content, QStringLiteral("settings-dictionaries"))));
-        auto* hidden_updates = item_named(page, QStringLiteral("dictionaryUpdatesCard"));
+        QTRY_VERIFY((page = find_named(content, QStringLiteral("settings-dictionaries"))));
+        auto* hidden_updates = find_named(page, QStringLiteral("dictionaryUpdatesCard"));
         QVERIFY(hidden_updates);
         QVERIFY(!hidden_updates->isVisible());
-        auto* first = item_named(page, QStringLiteral("expandFirstDictionarySwitch"));
-        auto* configure = item_named(page, QStringLiteral("configureCollapsedDictionaries"));
-        auto* pitch = item_named(page, QStringLiteral("pitchDedupeSwitch"));
+        auto* first = find_named(page, QStringLiteral("expandFirstDictionarySwitch"));
+        auto* configure = find_named(page, QStringLiteral("configureCollapsedDictionaries"));
+        auto* pitch = find_named(page, QStringLiteral("pitchDedupeSwitch"));
         QVERIFY(first);
         QVERIFY(configure);
         QVERIFY(pitch);
-        auto* mode = item_named(page, QStringLiteral("dictionaryCollapseModePicker"));
+        auto* mode = find_named(page, QStringLiteral("dictionaryCollapseModePicker"));
         QVERIFY(mode);
         QVERIFY(QMetaObject::invokeMethod(mode, "activated", Q_ARG(int, 0)));
         QTRY_VERIFY(!first->isVisible());
@@ -161,12 +164,12 @@ class DictionaryManagementTest : public QObject {
         QVERIFY(configure->isVisible());
         click(window, configure);
         QQuickItem* row = nullptr;
-        QTRY_VERIFY((row = item_named(content, QStringLiteral("collapsedDictionaryRow"))));
+        QTRY_VERIFY((row = find_named(content, QStringLiteral("collapsedDictionaryRow"))));
         QCOMPARE(row->property("dictionaryTitle").toString(), QStringLiteral("Probe"));
         QVERIFY(!row->property("collapsed").toBool());
         click(window, row);
         QQuickItem* toggled = nullptr;
-        QTRY_VERIFY((toggled = item_named(content, QStringLiteral("collapsedDictionaryRow"))));
+        QTRY_VERIFY((toggled = find_named(content, QStringLiteral("collapsedDictionaryRow"))));
         QTRY_VERIFY(toggled->property("collapsed").toBool());
     }
 
@@ -195,13 +198,7 @@ class DictionaryManagementTest : public QObject {
             }
         });
         const QByteArray base = "http://127.0.0.1:" + QByteArray::number(server.serverPort());
-        const auto archive = std::filesystem::path(data.path().toStdString()) / "probe.zip";
-        write_stored_zip(archive,
-                         {{"index.json", minimal_index(QStringLiteral("Probe"))},
-                          {"term_bank_1.json", minimal_term_bank()}});
-        QVERIFY(niratan::dictionary::DictionaryStore(niratan::storage::dictionaries_root())
-                    .import_zip(archive)
-                    .ok);
+        NIRATAN_SETUP(import_probe(data.path()));
         const auto index = [&](const QString& revision) {
             return QJsonDocument(QJsonObject{{"title", "Probe"},
                                              {"revision", revision},
@@ -219,25 +216,20 @@ class DictionaryManagementTest : public QObject {
         file.close();
         QQmlEngine engine;
         QQmlComponent component(&engine);
-        const auto object = open_settings(component);
-        QVERIFY2(object, qPrintable(component.errorString()));
-        auto* window = qobject_cast<QQuickWindow*>(object.get());
-        QVERIFY(window);
-        QVERIFY(QTest::qWaitForWindowExposed(window));
-        auto* content = window->contentItem();
-        auto* rail = item_named(content, QStringLiteral("settingsRow-dictionaries"));
-        QVERIFY(rail);
-        click(window, rail);
+        std::unique_ptr<QObject> object;
+        QQuickWindow* window = nullptr;
+        QQuickItem* content = nullptr;
+        NIRATAN_SETUP(open_dictionaries(component, object, window, content));
         QQuickItem* page = nullptr;
-        QTRY_VERIFY((page = item_named(content, QStringLiteral("settings-dictionaries"))));
+        QTRY_VERIFY((page = find_named(content, QStringLiteral("settings-dictionaries"))));
         QQuickItem* card = nullptr;
-        QTRY_VERIFY((card = item_named(page, QStringLiteral("dictionaryUpdatesCard"))));
+        QTRY_VERIFY((card = find_named(page, QStringLiteral("dictionaryUpdatesCard"))));
         QTRY_VERIFY_WITH_TIMEOUT(card->isVisible(), 1000);
         // The card turns visible once the library loads, and its column only
         // places it on its next polish; until then it lies at the top, where
         // a click on its button lands on another row.
         QTRY_VERIFY(card->y() > 0);
-        QQuickItem* check = item_named(page, QStringLiteral("checkDictionaryUpdates"));
+        QQuickItem* check = find_named(page, QStringLiteral("checkDictionaryUpdates"));
         QVERIFY(check);
         QVERIFY(check->isEnabled());
         click(window, check);
@@ -252,13 +244,13 @@ class DictionaryManagementTest : public QObject {
         QVERIFY(dialog);
         QTRY_VERIFY(dialog->property("visible").toBool());
         QQuickItem* candidate = nullptr;
-        QTRY_VERIFY((candidate = item_named(content, QStringLiteral("updateCandidateRow"))));
+        QTRY_VERIFY((candidate = find_named(content, QStringLiteral("updateCandidateRow"))));
         QCOMPARE(candidate->property("candidateTitle").toString(), QStringLiteral("Probe"));
         QCOMPARE(candidate->property("candidateRevision").toString(), QStringLiteral("1"));
-        QQuickItem* update = item_named(content, QStringLiteral("updateSelectedDictionaries"));
+        QQuickItem* update = find_named(content, QStringLiteral("updateSelectedDictionaries"));
         QVERIFY(update);
         QVERIFY(update->isEnabled());
-        QQuickItem* all = item_named(content, QStringLiteral("selectAllUpdateCandidates"));
+        QQuickItem* all = find_named(content, QStringLiteral("selectAllUpdateCandidates"));
         QVERIFY(all);
         click(window, all);
         QTRY_VERIFY(!update->isEnabled());

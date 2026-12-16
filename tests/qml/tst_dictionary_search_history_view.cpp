@@ -17,6 +17,7 @@
 #include "services/storage/app_paths.h"
 #include "views/dictionary/audio_scheme_handler.h"
 #include "views/reader/reader_scheme_handler.h"
+#include "lookup_card_probe.h"
 #include "yomitan_fixture.h"
 
 #include <QAccessible>
@@ -37,6 +38,9 @@
 #include <filesystem>
 #include <memory>
 
+using niratan::test::find_named;
+using niratan::test::write_probe_config;
+
 namespace {
 
 QStringList g_warnings;
@@ -56,18 +60,6 @@ void collect_qml_messages(QtMsgType type, const QMessageLogContext& context,
 bool shown(QQuickItem* item) {
     return item != nullptr && item->isVisible() && item->opacity() > 0 && item->width() > 0 &&
         item->height() > 0;
-}
-
-QQuickItem* named(QQuickItem* item, const QString& name) {
-    if (item->objectName() == name) {
-        return item;
-    }
-    for (auto* child : item->childItems()) {
-        if (auto* found = named(child, name)) {
-            return found;
-        }
-    }
-    return nullptr;
 }
 
 void collect_texts(QQuickItem* item, QStringList& texts) {
@@ -168,16 +160,6 @@ double stored_first_date() {
         .toDouble();
 }
 
-bool write_probe_config(const std::filesystem::path& directory) {
-    QFile file(QString::fromStdString((directory / "dictionary_config.json").string()));
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        return false;
-    }
-    const QByteArray bytes =
-        R"({"termDictionaries":[{"fileName":"Probe","isEnabled":true,"order":0}],"frequencyDictionaries":[],"pitchDictionaries":[]})";
-    return file.write(bytes) == bytes.size();
-}
-
 }  // namespace
 
 class DictionarySearchHistoryViewTest : public QObject {
@@ -247,10 +229,10 @@ void DictionarySearchHistoryViewTest::search_select_remove_and_clear() {
     window_->requestActivate();
     QVERIFY(QTest::qWaitForWindowActive(window_));
     QQuickItem* content = window_->contentItem();
-    QTRY_VERIFY((field_ = named(content, QStringLiteral("field"))) != nullptr);
+    QTRY_VERIFY((field_ = find_named(content, QStringLiteral("field"))) != nullptr);
     QObject* model = nullptr;
     QTRY_VERIFY((model = window_->findChild<QObject*>(QStringLiteral("popupModel"))) != nullptr);
-    QVERIFY(!shown(named(content, QStringLiteral("searchHistory"))));
+    QVERIFY(!shown(find_named(content, QStringLiteral("searchHistory"))));
 
     // A search with results is remembered and the history stays hidden while
     // the results show.
@@ -258,23 +240,23 @@ void DictionarySearchHistoryViewTest::search_select_remove_and_clear() {
     QTRY_VERIFY(model->property("hasResults").toBool());
     QTRY_COMPARE(stored_terms(), QStringList{"decide"});
     QVERIFY(stored_bytes().contains('\n'));
-    QVERIFY(!shown(named(content, QStringLiteral("searchHistory"))));
+    QVERIFY(!shown(find_named(content, QStringLiteral("searchHistory"))));
     const double first_date = stored_first_date();
 
     // An empty query shows the history under Today with Clear.
     submit(QString());
     QTRY_VERIFY(!model->property("hasResults").toBool());
     QQuickItem* list = nullptr;
-    QTRY_VERIFY(shown(list = named(content, QStringLiteral("searchHistory"))));
+    QTRY_VERIFY(shown(list = find_named(content, QStringLiteral("searchHistory"))));
     QTRY_COMPARE(row_terms(list), QStringList{"decide"});
     const auto headers = shown_named(list, QStringLiteral("searchHistoryHeader"));
     QCOMPARE(headers.size(), 1);
     QVERIFY2(texts(headers.first()).contains(QStringLiteral("Today")),
              qPrintable(texts(headers.first()).join(QStringLiteral(" | "))));
-    QVERIFY(shown(named(headers.first(), QStringLiteral("searchHistoryClear"))));
+    QVERIFY(shown(find_named(headers.first(), QStringLiteral("searchHistoryClear"))));
     auto* row = row_for(list, QStringLiteral("decide"));
     QVERIFY(row);
-    QVERIFY(shown(named(row, QStringLiteral("searchHistoryIcon"))));
+    QVERIFY(shown(find_named(row, QStringLiteral("searchHistoryIcon"))));
     QVERIFY(QRect(QPoint(), window_->size()).contains(center(row)));
 
     // Choosing the row searches for it again and moves it first.
@@ -282,22 +264,22 @@ void DictionarySearchHistoryViewTest::search_select_remove_and_clear() {
     QTRY_VERIFY(model->property("hasResults").toBool());
     QCOMPARE(field_->property("text").toString(), QStringLiteral("decide"));
     QCOMPARE(model->property("lastQuery").toString(), QStringLiteral("decide"));
-    QTRY_VERIFY(!shown(named(content, QStringLiteral("searchHistory"))));
+    QTRY_VERIFY(!shown(find_named(content, QStringLiteral("searchHistory"))));
     QCOMPARE(stored_terms(), QStringList{"decide"});
     QVERIFY(stored_first_date() >= first_date);
 
     // The row's visible Remove control.
     submit(QString());
-    QTRY_VERIFY(shown(list = named(content, QStringLiteral("searchHistory"))));
+    QTRY_VERIFY(shown(list = find_named(content, QStringLiteral("searchHistory"))));
     QTRY_VERIFY((row = row_for(list, QStringLiteral("decide"))) != nullptr);
-    auto* remove = named(row, QStringLiteral("searchHistoryRemove"));
+    auto* remove = find_named(row, QStringLiteral("searchHistoryRemove"));
     QVERIFY(shown(remove));
     QAccessibleInterface* accessible = QAccessible::queryAccessibleInterface(remove);
     QVERIFY(accessible);
     QCOMPARE(accessible->text(QAccessible::Name), QStringLiteral("Remove"));
     QTest::mouseClick(window_, Qt::LeftButton, Qt::NoModifier, center(remove));
     QTRY_COMPARE(stored_terms(), QStringList{});
-    QTRY_VERIFY(!shown(named(content, QStringLiteral("searchHistory"))));
+    QTRY_VERIFY(!shown(find_named(content, QStringLiteral("searchHistory"))));
     QVERIFY(!model->property("hasResults").toBool());
 
     // Two terms; the context menu's Remove drops only the clicked one.
@@ -306,7 +288,7 @@ void DictionarySearchHistoryViewTest::search_select_remove_and_clear() {
     submit(QStringLiteral("school"));
     QTRY_COMPARE(stored_terms(), (QStringList{"school", "decide"}));
     submit(QString());
-    QTRY_VERIFY(shown(list = named(content, QStringLiteral("searchHistory"))));
+    QTRY_VERIFY(shown(list = find_named(content, QStringLiteral("searchHistory"))));
     QTRY_COMPARE(row_terms(list), (QStringList{"school", "decide"}));
     QQuickItem* school = row_for(list, QStringLiteral("school"));
     QQuickItem* decide = row_for(list, QStringLiteral("decide"));
@@ -315,18 +297,18 @@ void DictionarySearchHistoryViewTest::search_select_remove_and_clear() {
     QTRY_VERIFY(decide->mapToScene({}).y() > school->mapToScene({}).y());
     QTest::mouseClick(window_, Qt::RightButton, Qt::NoModifier, center(decide));
     QQuickItem* action = nullptr;
-    QTRY_VERIFY(shown(action = named(content, QStringLiteral("searchHistoryRemoveAction"))));
+    QTRY_VERIFY(shown(action = find_named(content, QStringLiteral("searchHistoryRemoveAction"))));
     QVERIFY(texts(action).contains(QStringLiteral("Remove")));
     QTest::mouseClick(window_, Qt::LeftButton, Qt::NoModifier, center(action));
     QTRY_COMPARE(stored_terms(), QStringList{"school"});
     QTRY_COMPARE(row_terms(list), QStringList{"school"});
 
     // Clear empties the list and saves [].
-    auto* clear = named(list, QStringLiteral("searchHistoryClear"));
+    auto* clear = find_named(list, QStringLiteral("searchHistoryClear"));
     QVERIFY(shown(clear));
     QVERIFY(texts(clear).contains(QStringLiteral("Clear")));
     QTest::mouseClick(window_, Qt::LeftButton, Qt::NoModifier, center(clear));
-    QTRY_VERIFY(!shown(named(content, QStringLiteral("searchHistory"))));
+    QTRY_VERIFY(!shown(find_named(content, QStringLiteral("searchHistory"))));
     const QJsonDocument document = QJsonDocument::fromJson(stored_bytes());
     QVERIFY(document.isArray());
     QCOMPARE(document.array(), QJsonArray{});

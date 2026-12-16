@@ -1088,7 +1088,8 @@ set_tests_properties(settings_anki_queue PROPERTIES
 qt_add_executable(tst_dictionary_management
     qml/tst_dictionary_management.cpp
 )
-target_include_directories(tst_dictionary_management PRIVATE ${CMAKE_SOURCE_DIR}/tests/dictionary)
+target_include_directories(tst_dictionary_management PRIVATE ${CMAKE_SOURCE_DIR}/tests/dictionary
+    ${CMAKE_SOURCE_DIR}/tests/viewmodels)
 target_link_libraries(tst_dictionary_management PRIVATE niratan_qml Qt6::Test
     Qt6::Quick Qt6::QuickControls2 Qt6::WebEngineQuick)
 target_compile_options(tst_dictionary_management PRIVATE -Wall -Wextra -Wpedantic -Werror)
@@ -1309,7 +1310,7 @@ qt_add_executable(tst_dictionary_search_history_view
     qml/tst_dictionary_search_history_view.cpp
 )
 target_include_directories(tst_dictionary_search_history_view PRIVATE ${CMAKE_SOURCE_DIR}/src
-    ${CMAKE_SOURCE_DIR}/tests/dictionary)
+    ${CMAKE_SOURCE_DIR}/tests/dictionary ${CMAKE_SOURCE_DIR}/tests/viewmodels)
 target_link_libraries(tst_dictionary_search_history_view PRIVATE niratan_qml Qt6::Test
     Qt6::Quick Qt6::QuickControls2 Qt6::WebEngineQuick)
 target_compile_options(tst_dictionary_search_history_view PRIVATE -Wall -Wextra -Wpedantic -Werror)
