@@ -95,6 +95,8 @@ MpvItem::MpvItem(QQuickItem* parent) : QQuickFramebufferObject(parent),
     set_option("input-cursor", "no");
     set_option("sid", "no");
     set_option("vo", "libmpv");
+    // MpvRenderer::render never waits, so frames must arrive when due.
+    set_option("video-timing-offset", "0");
     set_option("keep-open", "yes");
     set_option("hwdec", "auto-safe");
     set_option("terminal", "no");

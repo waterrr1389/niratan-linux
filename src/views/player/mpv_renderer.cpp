@@ -141,9 +141,15 @@ void MpvRenderer::render() {
     // the frame in its normal orientation. Flipping here shows the video
     // upside down.
     int flip_y = 0;
+    // This runs on the scene graph render thread, which also draws the
+    // interface. Waiting here for the frame's display time would hold every
+    // interface frame to the video's frame rate; MpvItem sets
+    // video-timing-offset to 0 so frames arrive when they are due instead.
+    int block_for_target_time = 0;
     mpv_render_param params[] = {
         {MPV_RENDER_PARAM_OPENGL_FBO, &target},
         {MPV_RENDER_PARAM_FLIP_Y, &flip_y},
+        {MPV_RENDER_PARAM_BLOCK_FOR_TARGET_TIME, &block_for_target_time},
         {MPV_RENDER_PARAM_INVALID, nullptr},
     };
     mpv_render_context_render(context_, params);
