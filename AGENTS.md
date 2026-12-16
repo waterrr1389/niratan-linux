@@ -101,8 +101,11 @@ similar restructuring change nothing the owner can observe. Such a module
 has no behaviour table: the existing tests are its specification and are
 frozen from the start.
 
-- The task file lists what moves where, the tests that cover it and the
-  files that may change.
+- The task file is short: the scope, the files that may change and the
+  tests that cover it. The implementer starts from it at once. Meanwhile
+  `Audit` compares the copies on its own and records every difference in
+  the task file; the review reconciles that list with what the implementer
+  reports, so a difference one of them missed still surfaces.
 - No assertion changes. A test file changes only to follow a moved symbol
   or to share setup code, and `Audit` reads that diff line by line.
 - Logic that no test reaches gets one first, written against the code as it
@@ -302,7 +305,10 @@ Unicode rules, do the same rather than assuming ASCII.
   characters and the same banned words.
 - Install the hooks once per clone: `git config core.hooksPath scripts/hooks`.
   `pre-commit` runs the gate and refuses a commit while unstaged or untracked
-  changes exist, because the gate builds the working tree. A commit that
+  changes exist, because the gate builds the working tree. A gate that
+  passes records the `HEAD` and tree it proved (`build/.check-passed`), and
+  the hook accepts exactly that tree without running it again: run
+  `scripts/check.sh`, stage everything, commit. A commit that
   stages only Markdown runs `scripts/check-style.sh` instead of the full
   gate. Tests that start a local listener use an OS-assigned port so a
   running Niratan can keep its usual port.

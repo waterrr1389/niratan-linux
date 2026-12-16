@@ -18,4 +18,11 @@ if [ -z "$(git diff --cached --name-only --diff-filter=ACMR | grep -v '\.md$')" 
     exec scripts/check-style.sh
 fi
 
+# scripts/check.sh already passed on exactly this HEAD and tree.
+if [ -f build/.check-passed ] \
+    && [ "$(cat build/.check-passed)" = "$(git rev-parse HEAD) $(git write-tree)" ]; then
+    echo "pre-commit: the gate already passed on this tree."
+    exit 0
+fi
+
 exec scripts/check.sh
