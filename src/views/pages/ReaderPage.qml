@@ -664,31 +664,8 @@ Item {
         objectName: "readerLeadingPanel"
         edge: Qt.LeftEdge
         width: Theme.readerGoToPanelWidth
-        height: page.height - 2 * Theme.readerPanelInset
-        y: Theme.readerPanelInset
-        // x is the open position and the slide lives in the translate offset,
-        // so a window resize never retargets the animation. A closing panel
-        // keeps its content until it has faded and takes no input meanwhile.
         x: Theme.readerPanelInset
-        opacity: page.leadingPanelRequested ? 1 : 0
-        visible: page.leadingPanelRequested || opacity > 0
-        enabled: page.leadingPanelRequested
-        transform: Translate {
-            x: page.leadingPanelRequested ? 0 : -(leadingPanel.width + Theme.readerPanelInset)
-            Behavior on x {
-                NumberAnimation {
-                    duration: Theme.motionSlow
-                    easing.type: Theme.easingEmphasis
-                }
-            }
-        }
-
-        Behavior on opacity {
-            NumberAnimation {
-                duration: Theme.motionFast
-                easing.type: Theme.easingStandard
-            }
-        }
+        requested: page.leadingPanelRequested
 
         // A reopen during the exit starts from fresh content, as a new sheet
         // does on the Mac, instead of reusing the outgoing item's state.
@@ -707,31 +684,11 @@ Item {
         objectName: "readerTrailingPanel"
         edge: Qt.RightEdge
         width: Theme.readerSidePanelWidth(page.width)
-        height: page.height - 2 * Theme.readerPanelInset
-        y: Theme.readerPanelInset
-        // Same shape as leadingPanel. shownTool keeps the last trailing tool
-        // so the closing panel slides out with the content it had.
+        // shownTool keeps the last trailing tool so the closing panel slides
+        // out with the content it had.
         property string shownTool: ""
         x: page.width - Theme.readerPanelInset - width
-        opacity: page.trailingPanelRequested ? 1 : 0
-        visible: page.trailingPanelRequested || opacity > 0
-        enabled: page.trailingPanelRequested
-        transform: Translate {
-            x: page.trailingPanelRequested ? 0 : trailingPanel.width + Theme.readerPanelInset
-            Behavior on x {
-                NumberAnimation {
-                    duration: Theme.motionSlow
-                    easing.type: Theme.easingEmphasis
-                }
-            }
-        }
-
-        Behavior on opacity {
-            NumberAnimation {
-                duration: Theme.motionFast
-                easing.type: Theme.easingStandard
-            }
-        }
+        requested: page.trailingPanelRequested
 
         Connections {
             target: page
