@@ -66,8 +66,7 @@ StatisticsCard {
     Flickable {
         id: calendarScroll
         Layout.fillWidth: true
-        Layout.preferredHeight: 7 * Theme.calendarCellSize + 6 * Theme.calendarCellSpacing
-                                + Theme.calendarScrollBarRoom
+        Layout.preferredHeight: Theme.calendarWeekHeight + Theme.calendarScrollBarRoom
         contentWidth: weeksRow.width
         contentHeight: height
         clip: true

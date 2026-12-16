@@ -107,6 +107,8 @@ QtObject {
     readonly property int calendarCellSize: 12
     readonly property int calendarCellSpacing: 4
     readonly property int calendarCellRadius: 3
+    // A week column: seven cells and the six gaps between them.
+    readonly property int calendarWeekHeight: 7 * calendarCellSize + 6 * calendarCellSpacing
     readonly property int calendarSelectedStroke: 2
     readonly property real calendarRangeOpacity: 0.45
     readonly property int calendarScrollBarRoom: 18

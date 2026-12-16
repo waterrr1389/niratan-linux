@@ -3,7 +3,6 @@
 # Format: <file> <fonts> <weights> <spacing> <sizes>; the counts may only go down.
 
 src/views/MainWindow.qml 0 0 0 4
-src/views/statistics/StatisticsCalendarCard.qml 0 0 0 1
 src/views/style/BusyIndicator.qml 0 0 1 4
 src/views/style/Button.qml 0 0 3 1
 src/views/style/CheckBox.qml 0 0 2 7
