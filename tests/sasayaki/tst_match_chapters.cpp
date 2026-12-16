@@ -19,63 +19,15 @@
 
 #include "services/novels/epub_book.h"
 #include "services/sasayaki/match_chapters.h"
+#include "../novels/zip_writer.h"
 
 using niratan::novels::EpubBook;
 using niratan::sasayaki::match_chapters;
 using niratan::sasayaki::MatchChapter;
+using niratan::test::container_xml;
+using niratan::test::ZipWriter;
 
 namespace {
-
-class ZipWriter {
-   public:
-    explicit ZipWriter(const std::filesystem::path& path) {
-        int error = 0;
-        zip_ = zip_open(path.c_str(), ZIP_CREATE | ZIP_TRUNCATE, &error);
-    }
-
-    ~ZipWriter() {
-        if (zip_ != nullptr) {
-            zip_close(zip_);
-        }
-    }
-
-    ZipWriter(const ZipWriter&) = delete;
-    ZipWriter& operator=(const ZipWriter&) = delete;
-
-    bool valid() const { return zip_ != nullptr; }
-
-    void close() {
-        if (zip_ != nullptr) {
-            zip_close(zip_);
-            zip_ = nullptr;
-        }
-    }
-
-    void add(const std::string& name, std::string data) {
-        if (zip_ == nullptr) {
-            return;
-        }
-        storage_.push_back(std::move(data));
-        std::string& stored = storage_.back();
-        zip_source_t* source = zip_source_buffer(zip_, stored.data(), stored.size(), 0);
-        if (source == nullptr) {
-            return;
-        }
-        zip_file_add(zip_, name.c_str(), source, ZIP_FL_OVERWRITE);
-    }
-
-   private:
-    zip_t* zip_ = nullptr;
-    std::vector<std::string> storage_;
-};
-
-std::string container_xml(const std::string& rootfile) {
-    return "<?xml version=\"1.0\"?>"
-           "<container version=\"1.0\" "
-           "xmlns=\"urn:oasis:names:tc:opendocument:xmlns:container\">"
-           "<rootfiles><rootfile full-path=\"" +
-        rootfile + "\" media-type=\"application/oebps-package+xml\"/></rootfiles></container>";
-}
 
 std::string package_head() {
     return "<?xml version=\"1.0\"?><package xmlns=\"http://www.idpf.org/2007/opf\" "

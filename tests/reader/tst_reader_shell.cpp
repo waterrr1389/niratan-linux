@@ -6,14 +6,17 @@
 
 #include <string>
 
+#include "reader_scripts_stub.h"
+
 using niratan::reader::Appearance;
 using niratan::reader::Colors;
 using niratan::reader::PageSize;
-using niratan::reader::ReaderScripts;
-using niratan::reader::ShellInput;
 using niratan::reader::reader_document;
 using niratan::reader::reader_script_block;
 using niratan::reader::reader_style_block;
+using niratan::reader::ReaderScripts;
+using niratan::reader::ShellInput;
+using niratan::test::scripts;
 
 // Cases follow NativeReaderView.injectReader: the injected script, the
 // viewport, the page size variables, the reader selection and the restore
@@ -31,17 +34,6 @@ ShellInput input() {
     shell.restore_token = "token-1";
     shell.initial_restore_expression = "window.hoshiReader.restoreProgress(0.25)";
     return shell;
-}
-
-ReaderScripts scripts() {
-    ReaderScripts result;
-    result.selection = "/* selection */";
-    result.reader = "/* reader */";
-    result.scrollreader = "/* scrollreader */";
-    result.highlights = "/* highlights */";
-    result.paragraph = "/* paragraph */";
-    result.webchannel = "/* webchannel */";
-    return result;
 }
 
 bool has(const std::string& text, const std::string& needle) {

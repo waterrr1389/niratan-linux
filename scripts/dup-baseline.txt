@@ -82,7 +82,8 @@ tests/flows/tst_flow_video_inspector.cpp 10
 tests/flows/tst_flow_video_mining.cpp 184
 tests/flows/tst_flow_video_translation.cpp 108
 tests/fonts/tst_font_store.cpp 15
-tests/novels/tst_epub_book.cpp 146
+tests/novels/tst_epub_book.cpp 91
+tests/novels/zip_writer.h 33
 tests/player/tst_ass_subtitle.cpp 22
 tests/player/tst_audio_clip.cpp 25
 tests/player/tst_mining_history.cpp 44
@@ -123,11 +124,9 @@ tests/qml/tst_video_window.cpp 314
 tests/qml/video_overlay_fixture.h 30
 tests/qml/video_window_fixture.h 9
 tests/reader/reader_book_fixture.h 24
-tests/reader/tst_book_session.cpp 49
-tests/reader/tst_reader_shell.cpp 14
 tests/reader/tst_reading_tracker.cpp 220
 tests/sasayaki/tst_cue_audio.cpp 40
-tests/sasayaki/tst_match_chapters.cpp 206
+tests/sasayaki/tst_match_chapters.cpp 73
 tests/settings/tst_global_settings.cpp 17
 tests/storage/tst_app_paths.cpp 32
 tests/storage/tst_json_file.cpp 18

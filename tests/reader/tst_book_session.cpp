@@ -13,59 +13,21 @@
 #include <utility>
 #include <vector>
 
+#include "../novels/zip_writer.h"
+#include "reader_scripts_stub.h"
+
 using niratan::books::BookInfo;
 using niratan::reader::BookSession;
 using niratan::reader::container_mime_type;
 using niratan::reader::ReaderScripts;
 using niratan::reader::ShellInput;
+using niratan::test::scripts;
+using niratan::test::ZipWriter;
 
 // Util/BookProcessor.swift and Core/BookStorage.swift define the chapter
 // accounting; the fixture is a minimal container with two chapters and a
 // nested table of contents.
 namespace {
-
-class ZipWriter {
-   public:
-    explicit ZipWriter(const std::filesystem::path& path) {
-        int error = 0;
-        zip_ = zip_open(path.c_str(), ZIP_CREATE | ZIP_TRUNCATE, &error);
-    }
-
-    ~ZipWriter() {
-        if (zip_ != nullptr) {
-            zip_close(zip_);
-        }
-    }
-
-    ZipWriter(const ZipWriter&) = delete;
-    ZipWriter& operator=(const ZipWriter&) = delete;
-
-    bool valid() const { return zip_ != nullptr; }
-
-    void add(const std::string& name, std::string data) {
-        if (zip_ == nullptr) {
-            return;
-        }
-        storage_.push_back(std::move(data));
-        std::string& stored = storage_.back();
-        zip_source_t* source = zip_source_buffer(zip_, stored.data(), stored.size(), 0);
-        if (source == nullptr) {
-            return;
-        }
-        zip_file_add(zip_, name.c_str(), source, ZIP_FL_OVERWRITE);
-    }
-
-    void close() {
-        if (zip_ != nullptr) {
-            zip_close(zip_);
-            zip_ = nullptr;
-        }
-    }
-
-   private:
-    zip_t* zip_ = nullptr;
-    std::vector<std::string> storage_;
-};
 
 std::string chapter_one() {
     return "<html><body><p id=\"start\">第一章です。</p><p>続き</p></body></html>";
@@ -133,17 +95,6 @@ bool add_entries(const std::filesystem::path& path,
         }
     }
     return zip_close(zip) == 0;
-}
-
-ReaderScripts scripts() {
-    ReaderScripts result;
-    result.selection = "/* selection */";
-    result.reader = "/* reader */";
-    result.scrollreader = "/* scrollreader */";
-    result.highlights = "/* highlights */";
-    result.paragraph = "/* paragraph */";
-    result.webchannel = "/* webchannel */";
-    return result;
 }
 
 }  // namespace
