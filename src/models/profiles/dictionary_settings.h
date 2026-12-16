@@ -41,11 +41,9 @@
 // properties it sets explicitly (twoColumnLayout false, frequencySortOrder
 // "Auto", frequencySortDictionary "", searchTextSize 26), so an empty optional
 // here means the key was absent from a stored document, not that the default is
-// empty. Values pass through without trimming, clamping or range checks; the
-// view's stepper ranges are not part of the stored shape. An Int key must be a
-// JSON number, but a fractional value or one outside the int range decodes as 0
-// because QJsonValue::toInt() rejects it, as in the reader_settings codec;
-// Swift's Int decode rejects the document instead.
+// empty. The view's stepper ranges are not part of the stored shape. An Int
+// key must be a whole JSON number representable as int; otherwise the codec
+// rejects the document.
 
 #pragma once
 

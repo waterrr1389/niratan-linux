@@ -27,9 +27,7 @@
 //
 // Reference targets, used by the profile settings decoders:
 // - read_bool: isBool only; otherwise false and `target` untouched.
-// - read_int: any JSON number, stored as QJsonValue::toInt(), which gives 0
-//   for a fractional or out-of-int value and still returns true; anything
-//   else returns false and leaves `target` untouched.
+// - read_int: as required_integer, with a reference target.
 // - read_optional_string, read_optional_bool, read_optional_int: an absent
 //   key or null returns true and leaves `target` untouched (it is not reset);
 //   a value of the wrong type returns false; otherwise as the required form.

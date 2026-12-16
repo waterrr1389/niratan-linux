@@ -37,6 +37,7 @@ class ReaderSettingsTest : public QObject {
     void the_document_uses_the_swift_keys();
     void missing_optional_keys_stay_empty();
     void a_missing_or_wrong_required_key_is_rejected();
+    void invalid_integer_fields_are_rejected();
     void extra_keys_are_ignored();
     void hover_delay_defaults_and_clamps();
     void popup_defaults_and_bounds();
@@ -232,6 +233,16 @@ void ReaderSettingsTest::a_missing_or_wrong_required_key_is_rejected() {
     object = reader_settings_to_json(default_reader_settings()).object();
     object.insert("textSpeed", "fast");
     QVERIFY(!reader_settings_from_json(QJsonDocument(object)).has_value());
+}
+
+void ReaderSettingsTest::invalid_integer_fields_are_rejected() {
+    for (const auto* key : {"fontSize", "horizontalPadding", "verticalPadding", "textSpeed"}) {
+        auto object = reader_settings_to_json(default_reader_settings()).object();
+        for (double value : {1.5, 2147483648.0, -2147483649.0}) {
+            object.insert(key, value);
+            QVERIFY2(!reader_settings_from_json(QJsonDocument(object)), key);
+        }
+    }
 }
 
 void ReaderSettingsTest::extra_keys_are_ignored() {

@@ -113,12 +113,7 @@ bool read_bool(const QJsonObject& object, QLatin1StringView key, bool& target) {
 }
 
 bool read_int(const QJsonObject& object, QLatin1StringView key, int& target) {
-    const QJsonValue value = object.value(key);
-    if (!value.isDouble()) {
-        return false;
-    }
-    target = value.toInt();
-    return true;
+    return required_integer(object, key, &target);
 }
 
 bool read_optional_string(const QJsonObject& object, QLatin1StringView key,
@@ -153,11 +148,7 @@ bool read_optional_int(const QJsonObject& object, QLatin1StringView key,
     if (value.isUndefined() || value.isNull()) {
         return true;
     }
-    if (!value.isDouble()) {
-        return false;
-    }
-    target = value.toInt();
-    return true;
+    return optional_integer(object, key, &target);
 }
 
 }  // namespace niratan::json

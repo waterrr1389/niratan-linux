@@ -46,6 +46,7 @@ class DictionarySettingsTest : public QObject {
     void null_optional_keys_stay_empty();
     void a_missing_or_wrong_required_key_is_rejected();
     void a_wrong_optional_type_is_rejected();
+    void invalid_integer_fields_are_rejected();
     void extra_keys_are_ignored();
     void resolved_settings_fill_the_missing_optionals();
     void resolved_settings_keep_present_values();
@@ -218,6 +219,16 @@ void DictionarySettingsTest::a_wrong_optional_type_is_rejected() {
     object = dictionary_settings_to_json(default_dictionary_settings()).object();
     object.insert("frequencySortDictionary", 1);
     QVERIFY(!dictionary_settings_from_json(QJsonDocument(object)).has_value());
+}
+
+void DictionarySettingsTest::invalid_integer_fields_are_rejected() {
+    for (const auto* key : {"searchTextSize", "maxResults", "scanLength"}) {
+        auto object = dictionary_settings_to_json(default_dictionary_settings()).object();
+        for (double value : {1.5, 2147483648.0, -2147483649.0}) {
+            object.insert(key, value);
+            QVERIFY2(!dictionary_settings_from_json(QJsonDocument(object)), key);
+        }
+    }
 }
 
 void DictionarySettingsTest::extra_keys_are_ignored() {
