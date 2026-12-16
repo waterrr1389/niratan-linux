@@ -57,6 +57,8 @@
 #include "services/storage/app_paths.h"
 #include "../support/page_script.h"
 #include "../support/mining_bridge.h"
+#include "../support/file_io.h"
+#include "../reader/reader_book_fixture.h"
 
 using niratan::anki::AnkiConfigStore;
 using niratan::books::BookStorage;
@@ -86,13 +88,8 @@ QString sha1(const QByteArray& bytes) {
     return QString::fromLatin1(QCryptographicHash::hash(bytes, QCryptographicHash::Sha1).toHex());
 }
 
-QString revision(const ReaderViewModel& reader) {
-    return QUrlQuery(QUrl(reader.chapter_url())).queryItemValue(QStringLiteral("v"));
-}
-
-void send(ReaderViewModel& reader, const QString& name, const QJsonObject& data) {
-    reader.message(name, QString::fromUtf8(QJsonDocument(data).toJson(QJsonDocument::Compact)));
-}
+using niratan::test::revision;
+using niratan::test::send;
 
 bool install_dictionary(const std::filesystem::path& data_root) {
     const auto zip = data_root / "queue_dictionary.zip";
@@ -131,8 +128,7 @@ bool install_cover(const QString& data_root, const QString& folder) {
 }
 
 QByteArray read_file(const std::filesystem::path& path) {
-    QFile file(QString::fromStdString(path.string()));
-    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray{};
+    return niratan::test::read_bytes(path);
 }
 
 // A web audio host: every GET answers the same bytes.

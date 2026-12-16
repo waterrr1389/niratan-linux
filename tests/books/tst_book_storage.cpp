@@ -4,6 +4,8 @@
 #include "services/books/book_storage.h"
 #include "services/storage/json_file.h"
 
+#include "../novels/zip_writer.h"
+
 #include <QJsonObject>
 #include <QTemporaryDir>
 #include <QTest>
@@ -27,57 +29,15 @@ using niratan::books::sanitize_file_name;
 // directory layout and the import guarantees; the fixture is a minimal EPUB.
 namespace {
 
-class ZipWriter {
-   public:
-    explicit ZipWriter(const std::filesystem::path& path) {
-        int error = 0;
-        zip_ = zip_open(path.c_str(), ZIP_CREATE | ZIP_TRUNCATE, &error);
-    }
-    ~ZipWriter() {
-        if (zip_ != nullptr) {
-            zip_close(zip_);
-        }
-    }
-    ZipWriter(const ZipWriter&) = delete;
-    ZipWriter& operator=(const ZipWriter&) = delete;
-
-    bool valid() const { return zip_ != nullptr; }
-
-    void add(const std::string& name, std::string data) {
-        if (zip_ == nullptr) {
-            return;
-        }
-        storage_.push_back(std::move(data));
-        std::string& stored = storage_.back();
-        zip_source_t* source = zip_source_buffer(zip_, stored.data(), stored.size(), 0);
-        if (source == nullptr) {
-            return;
-        }
-        zip_file_add(zip_, name.c_str(), source, ZIP_FL_OVERWRITE);
-    }
-
-    void close() {
-        if (zip_ != nullptr) {
-            zip_close(zip_);
-            zip_ = nullptr;
-        }
-    }
-
-   private:
-    zip_t* zip_ = nullptr;
-    std::vector<std::string> storage_;
-};
+using niratan::test::container_xml;
+using niratan::test::ZipWriter;
 
 std::filesystem::path make_epub(const QTemporaryDir& directory, const std::string& name,
                                 const std::string& title) {
     const std::filesystem::path path = std::filesystem::path(directory.path().toStdString()) / name;
     ZipWriter zip(path);
     zip.add("mimetype", "application/epub+zip");
-    zip.add("META-INF/container.xml",
-            "<?xml version=\"1.0\"?><container version=\"1.0\" "
-            "xmlns=\"urn:oasis:names:tc:opendocument:xmlns:container\">"
-            "<rootfiles><rootfile full-path=\"OEBPS/content.opf\" "
-            "media-type=\"application/oebps-package+xml\"/></rootfiles></container>");
+    zip.add("META-INF/container.xml", container_xml("OEBPS/content.opf"));
     zip.add("OEBPS/content.opf",
             "<?xml version=\"1.0\"?><package xmlns=\"http://www.idpf.org/2007/opf\" "
             "version=\"3.0\"><metadata xmlns:dc=\"http://purl.org/dc/elements/1.1/\">"

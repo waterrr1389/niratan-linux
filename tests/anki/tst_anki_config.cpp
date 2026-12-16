@@ -20,6 +20,7 @@
 #include "services/profiles/profile_repository.h"
 #include "services/storage/app_paths.h"
 #include "services/storage/json_file.h"
+#include "../support/file_io.h"
 
 using niratan::anki::AnkiConfigStore;
 using niratan::anki::AnkiSaveResult;
@@ -87,13 +88,7 @@ void write_json(const std::filesystem::path& path, const QJsonObject& object) {
     write_bytes(path, QJsonDocument(object).toJson(QJsonDocument::Compact));
 }
 
-QByteArray read_bytes(const std::filesystem::path& path) {
-    QFile file(QString::fromStdString(path.string()));
-    if (!file.open(QIODevice::ReadOnly)) {
-        return {};
-    }
-    return file.readAll();
-}
+using niratan::test::read_bytes;
 
 std::optional<QJsonObject> read_json_object(const std::filesystem::path& path) {
     const niratan::storage::JsonReadResult read = niratan::storage::read_json_file(path);

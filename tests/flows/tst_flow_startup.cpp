@@ -162,15 +162,7 @@ QQuickWindow* child_window(QQuickWindow* main, const QString& name) {
     return main->findChild<QQuickWindow*>(name);
 }
 
-bool write_probe_config(const std::filesystem::path& directory) {
-    QFile file(QString::fromStdString((directory / "dictionary_config.json").string()));
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        return false;
-    }
-    const QByteArray bytes =
-        R"({"termDictionaries":[{"fileName":"Probe","isEnabled":true,"order":0}],"frequencyDictionaries":[],"pitchDictionaries":[]})";
-    return file.write(bytes) == bytes.size();
-}
+using niratan::test::write_probe_config;
 
 }  // namespace
 

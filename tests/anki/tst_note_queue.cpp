@@ -29,6 +29,7 @@
 #include <vector>
 
 #include "services/anki/anki_config.h"
+#include "../support/file_io.h"
 
 using namespace niratan::anki;
 
@@ -47,8 +48,7 @@ bool put_media(const std::filesystem::path& root, const char* name, const QByteA
 }
 
 QByteArray read_file(const std::filesystem::path& path) {
-    QFile file(QString::fromStdString(path.string()));
-    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray{};
+    return niratan::test::read_bytes(path);
 }
 
 QueuedNote note(std::string word, double added = 800000000.25,

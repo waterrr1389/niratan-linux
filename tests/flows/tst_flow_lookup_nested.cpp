@@ -60,6 +60,7 @@
 #include "services/storage/app_paths.h"
 #include "../support/quick_items.h"
 #include "../support/qml_test_app.h"
+#include "../reader/reader_book_fixture.h"
 
 using niratan::test::AnkiStub;
 using niratan::test::find_named;
@@ -73,13 +74,8 @@ const QString kSentence = QStringLiteral("今日は学校に行きます。");
 const QString kWord = QStringLiteral("学校");
 const QString kChildWord = QStringLiteral("生徒");
 
-QString revision(const ReaderViewModel& reader) {
-    return QUrlQuery(QUrl(reader.chapter_url())).queryItemValue(QStringLiteral("v"));
-}
-
-void send(ReaderViewModel& reader, const QString& name, const QJsonObject& data) {
-    reader.message(name, QString::fromUtf8(QJsonDocument(data).toJson(QJsonDocument::Compact)));
-}
+using niratan::test::revision;
+using niratan::test::send;
 
 // 学校 names 生徒 in its glossary and 生徒 has an entry of its own.
 bool install_dictionary(const std::filesystem::path& data_root) {

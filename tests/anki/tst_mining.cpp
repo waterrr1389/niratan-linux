@@ -22,6 +22,7 @@
 
 #include "services/anki/anki_config.h"
 #include "services/anki/anki_requests.h"
+#include "../support/file_io.h"
 
 using namespace niratan::anki;
 
@@ -46,15 +47,8 @@ AnkiConnectResult unreachable_reply() {
     return {false, {}, "Connection refused", true};
 }
 
-bool write_file(const QString& path, const QByteArray& bytes) {
-    QFile file(path);
-    return file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size();
-}
-
-QByteArray read_file(const QString& path) {
-    QFile file(path);
-    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray{};
-}
+using niratan::test::read_file;
+using niratan::test::write_file;
 
 struct Fixture {
     QTemporaryDir data;

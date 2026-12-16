@@ -20,6 +20,7 @@
 #include "services/profiles/profile_repository.h"
 #include "services/storage/app_paths.h"
 #include "viewmodels/profiles/profiles_view_model.h"
+#include "../support/file_io.h"
 
 #include <QFile>
 #include <QMap>
@@ -57,13 +58,7 @@ std::filesystem::path anki_file(std::string_view id) {
     return profile_directory(id) / "anki_config.json";
 }
 
-QByteArray read_bytes(const std::filesystem::path& path) {
-    QFile file(QString::fromStdString(path.string()));
-    if (!file.open(QIODevice::ReadOnly)) {
-        return {};
-    }
-    return file.readAll();
-}
+using niratan::test::read_bytes;
 
 bool write_bytes(const std::filesystem::path& path, const QByteArray& bytes) {
     std::filesystem::create_directories(path.parent_path());

@@ -28,6 +28,7 @@
 #include "services/storage/app_paths.h"
 #include "../support/mining_bridge.h"
 #include "../support/fake_ffmpeg.h"
+#include "../support/file_io.h"
 
 using niratan::anki::AnkiConfigStore;
 using niratan::anki::AudioCompressionFormat;
@@ -99,11 +100,7 @@ std::filesystem::path dictionary_config_path(const ProfileRepository& profiles,
     return directory ? *directory / "dictionary_config.json" : std::filesystem::path{};
 }
 
-bool write_file(const QString& path, const QByteArray& bytes) {
-    QFile file(path);
-    return file.open(QIODevice::WriteOnly | QIODevice::Truncate) &&
-        file.write(bytes) == bytes.size();
-}
+using niratan::test::write_file;
 
 QString sha1_hex(const QByteArray& bytes) {
     return QString::fromLatin1(QCryptographicHash::hash(bytes, QCryptographicHash::Sha1).toHex());

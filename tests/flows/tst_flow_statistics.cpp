@@ -44,6 +44,8 @@
 #include "services/books/book_storage.h"
 #include "services/statistics/statistics_storage.h"
 #include "services/storage/app_paths.h"
+#include "../support/statistics_settings.h"
+#include "../reader/reader_book_fixture.h"
 
 using niratan::viewmodels::ReaderViewModel;
 using niratan::viewmodels::StatisticsViewModel;
@@ -73,38 +75,13 @@ qint64 now_ms() {
 }
 
 // The tracker ignores an interval whose end is not later than its baseline.
-void wait_for_clock_tick() {
-    const qint64 start = now_ms();
-    while (now_ms() == start) {
-        QTest::qWait(1);
-    }
-}
-
-QString revision(const ReaderViewModel& reader) {
-    return QUrlQuery(QUrl(reader.chapter_url())).queryItemValue(QStringLiteral("v"));
-}
-
-void send(ReaderViewModel& reader, const QString& name, const QJsonObject& data) {
-    reader.message(name, QString::fromUtf8(QJsonDocument(data).toJson(QJsonDocument::Compact)));
-}
-
-void complete_restore(ReaderViewModel& reader) {
-    send(reader, QStringLiteral("restoreCompleted"), {{"token", revision(reader)}});
-}
+using niratan::test::complete_restore;
+using niratan::test::revision;
+using niratan::test::send;
+using niratan::test::wait_for_clock_tick;
 
 bool write_settings(bool enabled, const QString& autostart_mode) {
-    const auto root = niratan::storage::data_root();
-    std::error_code error;
-    std::filesystem::create_directories(root, error);
-    const QJsonObject settings{
-        {"enableStatistics", enabled},
-        {"statisticsAutostartMode", autostart_mode},
-        {"statisticsResetTime", 0},
-        {"statisticsResetTimeMigratedToMinutes", true},
-    };
-    QFile file(QString::fromStdString((root / "settings.json").string()));
-    return file.open(QIODevice::WriteOnly | QIODevice::Truncate) &&
-        file.write(QJsonDocument(settings).toJson()) > 0;
+    return niratan::test::write_statistics_settings(enabled, autostart_mode);
 }
 
 QString book_root(const QString& folder) {

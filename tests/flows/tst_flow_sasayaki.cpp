@@ -58,6 +58,7 @@
 #include "services/books/book_storage.h"
 #include "services/storage/app_paths.h"
 #include "../support/page_script.h"
+#include "../support/file_io.h"
 
 using niratan::books::BookStorage;
 using niratan::sasayaki::SasayakiMatchData;
@@ -92,11 +93,7 @@ QString chapter_path(int index) {
     return index == 0 ? QStringLiteral("first.xhtml") : QStringLiteral("second.xhtml");
 }
 
-bool write_bytes(const std::filesystem::path& path, const QByteArray& bytes) {
-    QFile file(QString::fromStdString(path.string()));
-    return file.open(QIODevice::WriteOnly | QIODevice::Truncate) &&
-        file.write(bytes) == bytes.size();
-}
+using niratan::test::write_bytes;
 
 bool saw_active_cue(const QSignalSpy& spy, const QString& id, bool reveal) {
     for (const auto& emission : spy) {

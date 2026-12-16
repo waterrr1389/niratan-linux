@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "services/statistics/statistics_storage.h"
+#include "../support/file_io.h"
 
 #include <QByteArray>
 #include <QDate>
@@ -191,13 +192,7 @@ std::optional<QJsonDocument> read_document(const std::filesystem::path& path) {
     return QJsonDocument::fromJson(file.readAll());
 }
 
-QByteArray read_bytes(const std::filesystem::path& path) {
-    QFile file(QString::fromStdString(path.string()));
-    if (!file.open(QIODevice::ReadOnly)) {
-        return {};
-    }
-    return file.readAll();
-}
+using niratan::test::read_bytes;
 
 const Statistics* find_row(const std::vector<Statistics>& rows,
                            const std::string& date_key) {

@@ -10,6 +10,7 @@
 
 #include "services/player/audio_clip.h"
 #include "../support/fake_ffmpeg.h"
+#include "../support/file_io.h"
 
 #include <QFile>
 #include <QFileInfo>
@@ -27,11 +28,7 @@ namespace {
 
 constexpr auto clip_error = "Unable to capture the subtitle audio clip.";
 
-bool write_file(const QString& path, const QByteArray& bytes) {
-    QFile file(path);
-    return file.open(QIODevice::WriteOnly | QIODevice::Truncate) &&
-        file.write(bytes) == bytes.size();
-}
+using niratan::test::write_file;
 
 QString fake_ffmpeg(const QTemporaryDir& dir) {
     const QString path = dir.filePath(QStringLiteral("ffmpeg"));

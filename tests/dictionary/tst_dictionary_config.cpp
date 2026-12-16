@@ -9,6 +9,7 @@
 
 #include "models/dictionary/dictionary_config.h"
 #include "services/dictionary/dictionary_config_store.h"
+#include "../support/file_io.h"
 
 #include <QFile>
 #include <QJsonArray>
@@ -44,18 +45,8 @@ std::filesystem::path path_in(const QTemporaryDir& root, const std::string& name
     return std::filesystem::path(root.path().toStdString()) / name;
 }
 
-bool write_bytes(const std::filesystem::path& path, const QByteArray& bytes) {
-    QFile file(QString::fromStdString(path.string()));
-    return file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size();
-}
-
-QByteArray read_bytes(const std::filesystem::path& path) {
-    QFile file(QString::fromStdString(path.string()));
-    if (!file.open(QIODevice::ReadOnly)) {
-        return {};
-    }
-    return file.readAll();
-}
+using niratan::test::read_bytes;
+using niratan::test::write_bytes;
 
 DictionaryInfo installed(const std::string& title) {
     return DictionaryInfo{std::filesystem::path("/dictionaries/Term") / title, title};

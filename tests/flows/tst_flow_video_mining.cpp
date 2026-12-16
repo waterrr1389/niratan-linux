@@ -103,6 +103,7 @@
 #include "../support/page_script.h"
 #include "../support/mining_bridge.h"
 #include "../support/fake_ffmpeg.h"
+#include "../support/file_io.h"
 
 using niratan::anki::AnkiConfigStore;
 using niratan::dictionary::DictionaryStore;
@@ -141,11 +142,7 @@ const QString pendingMessage = QString::fromUtf8("Preparing card…");
 constexpr double kDuration = 30;
 constexpr int kAudioStreamIndex = 3;
 
-bool write_file(const QString& path, const QByteArray& bytes) {
-    QFile file(path);
-    return file.open(QIODevice::WriteOnly | QIODevice::Truncate) &&
-        file.write(bytes) == bytes.size();
-}
+using niratan::test::write_file;
 
 // A short PCM WAV (8 kHz, mono, 16 bit). The bytes are never decoded: the
 // frame comes from the test and the clip from the fake ffmpeg.

@@ -31,6 +31,7 @@
 #include <string>
 
 #include "services/storage/app_paths.h"
+#include "../support/statistics_settings.h"
 
 using niratan::viewmodels::ReaderViewModel;
 using niratan::viewmodels::SettingsViewModel;
@@ -42,18 +43,7 @@ const QString kFirstChapter = QStringLiteral("あいうえおかきくけこ");
 const QString kSecondChapter = QStringLiteral("さしすせそたちつ");
 
 bool write_statistics_enabled() {
-    const auto root = niratan::storage::data_root();
-    std::error_code error;
-    std::filesystem::create_directories(root, error);
-    const QJsonObject settings{
-        {"enableStatistics", true},
-        {"statisticsAutostartMode", "Off"},
-        {"statisticsResetTime", 0},
-        {"statisticsResetTimeMigratedToMinutes", true},
-    };
-    QFile file(QString::fromStdString((root / "settings.json").string()));
-    return file.open(QIODevice::WriteOnly | QIODevice::Truncate) &&
-        file.write(QJsonDocument(settings).toJson()) > 0;
+    return niratan::test::write_statistics_settings(true, QStringLiteral("Off"));
 }
 
 bool contains(const std::string& document, const char* text) {

@@ -52,6 +52,7 @@
 #include "data_root.h"
 #include "epub_fixture.h"
 #include "../support/qml_test_app.h"
+#include "../support/sync_book.h"
 
 using niratan::statistics::StatisticsSyncMode;
 using niratan::test::complete_restore;
@@ -85,34 +86,7 @@ bool write_settings() {
 }
 
 bool make_book() {
-    const niratan::books::BookStorage storage(niratan::storage::data_root());
-    niratan::books::BookMetadata book;
-    book.id = "book";
-    book.folder = kFolder.toStdString();
-    book.title = "My Book";
-    book.epub = "book.epub";
-    const auto directory = storage.book_directory(book.folder);
-    if (!directory || !QDir().mkpath(QString::fromStdString(directory->string()))) {
-        return false;
-    }
-    std::string first;
-    std::string second;
-    for (int index = 0; index < kFirstCharacters; ++index) {
-        first += "あ";
-    }
-    for (int index = 0; index < kSecondCharacters; ++index) {
-        second += "い";
-    }
-    if (!niratan::test::write_epub(*directory / "book.epub", "My Book", first, second)) {
-        return false;
-    }
-    niratan::books::BookInfo info;
-    info.character_count = kFirstCharacters + kSecondCharacters;
-    info.chapter_info.emplace("first.xhtml",
-                              niratan::books::ChapterInfo{0, 0, kFirstCharacters, {}});
-    info.chapter_info.emplace(
-        "second.xhtml", niratan::books::ChapterInfo{1, kFirstCharacters, kSecondCharacters, {}});
-    return storage.save_metadata(book) && storage.save_book_info(book.folder, info);
+    return niratan::test::make_sync_book(kFolder, kFirstCharacters, kSecondCharacters);
 }
 
 bool write_playback(double position) {

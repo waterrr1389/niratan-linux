@@ -18,6 +18,7 @@
 #include "services/storage/json_file.h"
 #include "services/video/library_catalog.h"
 #include "services/video/media_types.h"
+#include "../support/file_io.h"
 
 #include <QFile>
 #include <QFileInfo>
@@ -59,19 +60,11 @@ QString touch_file(const QString& path, qint64 size = 1, qint64 modified_seconds
 }
 
 bool write_bytes(const QString& path, const QByteArray& bytes) {
-    QFile file(path);
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        return false;
-    }
-    return file.write(bytes) == bytes.size();
+    return niratan::test::write_file(path, bytes);
 }
 
 QByteArray read_bytes(const QString& path) {
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly)) {
-        return {};
-    }
-    return file.readAll();
+    return niratan::test::read_file(path);
 }
 
 // Seconds between 1970-01-01 and Foundation's reference date.

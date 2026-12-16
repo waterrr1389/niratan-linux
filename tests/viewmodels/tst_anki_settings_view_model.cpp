@@ -29,6 +29,7 @@
 #include "services/storage/app_paths.h"
 #include "viewmodels/anki/anki_queue_backend.h"
 #include "viewmodels/anki/mining_view_model.h"
+#include "../support/file_io.h"
 
 using niratan::anki::AnkiConfigStore;
 using niratan::anki::AnkiSettings;
@@ -75,10 +76,7 @@ struct Fixture {
     }
 };
 
-bool write_bytes(const std::filesystem::path& path, const QByteArray& bytes) {
-    QFile file(QString::fromStdString(path.string()));
-    return file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size();
-}
+using niratan::test::write_bytes;
 
 }  // namespace
 

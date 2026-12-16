@@ -12,24 +12,17 @@
 
 #pragma once
 
-#include <zip.h>
+#include "../support/zip_archive.h"
 
 #include <filesystem>
 #include <string>
 #include <string_view>
 #include <utility>
-#include <vector>
 
 namespace niratan::test {
 
 inline bool write_epub(const std::filesystem::path& path, std::string_view title,
                        std::string_view first_chapter, std::string_view second_chapter) {
-    int error = 0;
-    zip_t* archive = zip_open(path.c_str(), ZIP_CREATE | ZIP_TRUNCATE, &error);
-    if (archive == nullptr) {
-        return false;
-    }
-
     const std::string opf =
         R"XML(<package xmlns="http://www.idpf.org/2007/opf" version="3.0">
     <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
@@ -52,7 +45,9 @@ inline bool write_epub(const std::filesystem::path& path, std::string_view title
         return R"XML(<html><body><p>)XML" + std::string(text) + R"XML(</p></body></html>)XML";
     };
 
-    const std::vector<std::pair<std::string, std::string>> entries{
+    const std::string first = chapter(first_chapter);
+    const std::string second = chapter(second_chapter);
+    const std::pair<const char*, std::string_view> entries[]{
         {"mimetype", "application/epub+zip"},
         {"META-INF/container.xml",
          R"XML(<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container" version="1.0">
@@ -62,25 +57,10 @@ inline bool write_epub(const std::filesystem::path& path, std::string_view title
 </container>
 )XML"},
         {"book.opf", opf},
-        {"first.xhtml", chapter(first_chapter)},
-        {"second.xhtml", chapter(second_chapter)},
+        {"first.xhtml", first},
+        {"second.xhtml", second},
     };
-
-    for (const auto& [name, bytes] : entries) {
-        zip_source_t* source = zip_source_buffer(archive, bytes.data(), bytes.size(), 0);
-        if (source == nullptr || zip_file_add(archive, name.c_str(), source, 0) < 0) {
-            if (source != nullptr) {
-                zip_source_free(source);
-            }
-            zip_discard(archive);
-            return false;
-        }
-    }
-    if (zip_close(archive) < 0) {
-        zip_discard(archive);
-        return false;
-    }
-    return true;
+    return write_zip(path, entries);
 }
 
 }  // namespace niratan::test

@@ -14,6 +14,7 @@
 
 #include "data_root.h"
 #include "services/storage/app_paths.h"
+#include "../support/file_io.h"
 
 #include <QFile>
 #include <QTest>
@@ -34,16 +35,8 @@ bool prepare_app() {
     return !error;
 }
 
-bool write_bytes(const std::filesystem::path& path, const QByteArray& bytes) {
-    QFile file(QString::fromStdString(path.string()));
-    return file.open(QIODevice::WriteOnly | QIODevice::Truncate) &&
-        file.write(bytes) == bytes.size();
-}
-
-QByteArray read_bytes(const std::filesystem::path& path) {
-    QFile file(QString::fromStdString(path.string()));
-    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray{};
-}
+using niratan::test::read_bytes;
+using niratan::test::write_bytes;
 
 }  // namespace
 

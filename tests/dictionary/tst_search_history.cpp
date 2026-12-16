@@ -9,6 +9,7 @@
 #include "services/dictionary/search_history.h"
 
 #include "yomitan_fixture.h"
+#include "../support/file_io.h"
 
 #include <QByteArray>
 #include <QFile>
@@ -31,8 +32,7 @@ using niratan::test::write_bytes;
 namespace {
 
 QByteArray read_file(const std::filesystem::path& path) {
-    QFile file(QString::fromStdString(path.string()));
-    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray{};
+    return niratan::test::read_bytes(path);
 }
 
 QJsonArray stored(const std::filesystem::path& root) {

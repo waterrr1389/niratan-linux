@@ -72,6 +72,7 @@
 #include "services/storage/app_paths.h"
 #include "../support/page_script.h"
 #include "../support/mining_bridge.h"
+#include "../reader/reader_book_fixture.h"
 
 using niratan::anki::AnkiConfigStore;
 using niratan::books::BookStorage;
@@ -103,13 +104,8 @@ const QString findQuery = QStringLiteral("\"note:Lapis\" \"expression:学校\"")
 
 const QByteArray kCover = QByteArray("cover\0bytes", 11);
 
-QString revision(const ReaderViewModel& reader) {
-    return QUrlQuery(QUrl(reader.chapter_url())).queryItemValue(QStringLiteral("v"));
-}
-
-void send(ReaderViewModel& reader, const QString& name, const QJsonObject& data) {
-    reader.message(name, QString::fromUtf8(QJsonDocument(data).toJson(QJsonDocument::Compact)));
-}
+using niratan::test::revision;
+using niratan::test::send;
 
 bool install_dictionary(const std::filesystem::path& data_root) {
     const auto zip = data_root / "mining_dictionary.zip";

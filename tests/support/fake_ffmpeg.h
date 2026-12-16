@@ -12,10 +12,11 @@
 
 #pragma once
 
+#include "file_io.h"
+
 #include <QByteArray>
 #include <QDir>
 #include <QFile>
-#include <QIODevice>
 #include <QLatin1Char>
 #include <QString>
 #include <QStringList>
@@ -29,11 +30,7 @@ inline QString fake_ffmpeg(const QString& directory) {
                               "printf '%s\\n' \"$@\" > \"$ARGS_FILE\"\n"
                               "printf '%s' \"$FAKE_OUTPUT\" > \"$last\"\n"
                               "exit ${FAKE_EXIT:-0}\n";
-    QFile file(path);
-    if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        file.write(script);
-    }
-    file.close();
+    write_file(path, script);
     QFile::setPermissions(path, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
     return path;
 }

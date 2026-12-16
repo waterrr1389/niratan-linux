@@ -42,6 +42,7 @@
 #include "services/profiles/profile_repository.h"
 #include "services/settings/settings_store.h"
 #include "services/storage/app_paths.h"
+#include "../support/statistics_settings.h"
 
 namespace presentation = niratan::viewmodels::reader_presentation;
 using niratan::test::complete_restore;
@@ -92,11 +93,6 @@ namespace {
 const QString kTitle = QStringLiteral("表示の本");
 
 bool write_nav_epub(const std::filesystem::path& path) {
-    int error = 0;
-    zip_t* archive = zip_open(path.c_str(), ZIP_CREATE | ZIP_TRUNCATE, &error);
-    if (archive == nullptr) {
-        return false;
-    }
     const std::string opf =
         R"XML(<package xmlns="http://www.idpf.org/2007/opf" version="3.0">
     <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
@@ -124,7 +120,9 @@ bool write_nav_epub(const std::filesystem::path& path) {
     const auto chapter = [](const std::string& text) {
         return "<html><body><p>" + text + "</p></body></html>";
     };
-    const std::vector<std::pair<std::string, std::string>> entries{
+    const std::string first = chapter("あいうえおかきくけこ");
+    const std::string second = chapter("さしすせそたちつ");
+    const std::pair<const char*, std::string_view> entries[]{
         {"mimetype", "application/epub+zip"},
         {"META-INF/container.xml",
          R"XML(<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container" version="1.0">
@@ -135,39 +133,14 @@ bool write_nav_epub(const std::filesystem::path& path) {
 )XML"},
         {"book.opf", opf},
         {"nav.xhtml", nav},
-        {"first.xhtml", chapter("あいうえおかきくけこ")},
-        {"second.xhtml", chapter("さしすせそたちつ")},
+        {"first.xhtml", first},
+        {"second.xhtml", second},
     };
-    for (const auto& [name, bytes] : entries) {
-        zip_source_t* source = zip_source_buffer(archive, bytes.data(), bytes.size(), 0);
-        if (source == nullptr || zip_file_add(archive, name.c_str(), source, 0) < 0) {
-            if (source != nullptr) {
-                zip_source_free(source);
-            }
-            zip_discard(archive);
-            return false;
-        }
-    }
-    if (zip_close(archive) < 0) {
-        zip_discard(archive);
-        return false;
-    }
-    return true;
+    return niratan::test::write_zip(path, entries);
 }
 
 bool write_global_settings(bool statistics_enabled) {
-    const auto root = niratan::storage::data_root();
-    std::error_code error;
-    std::filesystem::create_directories(root, error);
-    const QJsonObject settings{
-        {"enableStatistics", statistics_enabled},
-        {"statisticsAutostartMode", "Off"},
-        {"statisticsResetTime", 0},
-        {"statisticsResetTimeMigratedToMinutes", true},
-    };
-    QFile file(QString::fromStdString((root / "settings.json").string()));
-    return file.open(QIODevice::WriteOnly | QIODevice::Truncate) &&
-        file.write(QJsonDocument(settings).toJson()) > 0;
+    return niratan::test::write_statistics_settings(statistics_enabled, QStringLiteral("Off"));
 }
 
 niratan::profiles::ReaderProfileSettings base_settings() {

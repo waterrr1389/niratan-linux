@@ -2,6 +2,8 @@
 
 #pragma once
 
+#include "../support/file_io.h"
+
 #include <QByteArray>
 #include <QFile>
 #include <QString>
@@ -107,13 +109,6 @@ inline QByteArray minimal_index(const QString& title) {
                "\"isUpdatable\":false,\"indexUrl\":\"\",\"downloadUrl\":\"\"}")
         .arg(title)
         .toUtf8();
-}
-
-// Writes bytes to path, replacing the file (QFile's WriteOnly truncates it);
-// false when it cannot be opened or not every byte is written.
-inline bool write_bytes(const std::filesystem::path& path, const QByteArray& bytes) {
-    QFile file(QString::fromStdString(path.string()));
-    return file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size();
 }
 
 // Writes a dictionary's minimal index.json into directory, creating it first.

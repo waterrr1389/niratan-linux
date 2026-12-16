@@ -28,6 +28,7 @@
 #include <QWaitCondition>
 
 #include "../viewmodels/data_root.h"
+#include "../support/file_io.h"
 
 #include <algorithm>
 #include <atomic>
@@ -59,10 +60,7 @@ bool write_file(const QString& path, const QByteArray& bytes) {
         file.write(bytes) == bytes.size();
 }
 
-QByteArray read_file(const QString& path) {
-    QFile file(path);
-    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray{};
-}
+using niratan::test::read_file;
 
 ThumbnailRequest request_for(const QString& path, qint64 file_size = 1024,
                              std::optional<qint64> modified_msecs = std::nullopt) {

@@ -2,8 +2,7 @@
 //
 // The reader view model tests' book fixture and message helpers.
 //
-// write_zip writes the given entries, in order, to a new archive, and leaves
-// no file behind when an entry cannot be added. write_epub writes the
+// write_epub writes, through support/zip_archive.h's write_zip, the
 // two-chapter "Cue" EPUB: one.xhtml holds 一二三四五 and two.xhtml あいう,
 // each one paragraph of ideographs or kana only, so every character counts and
 // the chapters hold exactly 5 and 3 characters. make_book stores it with its
@@ -34,34 +33,12 @@
 #include <system_error>
 #include <utility>
 
+#include "../support/zip_archive.h"
 #include "services/books/book_storage.h"
 #include "services/storage/app_paths.h"
+#include "../support/statistics_settings.h"
 
 namespace niratan::test {
-
-inline bool write_zip(const std::filesystem::path& path,
-                      std::span<const std::pair<const char*, std::string_view>> entries) {
-    int error = 0;
-    zip_t* archive = zip_open(path.c_str(), ZIP_CREATE | ZIP_TRUNCATE, &error);
-    if (archive == nullptr) {
-        return false;
-    }
-    for (const auto& [name, bytes] : entries) {
-        auto* source = zip_source_buffer(archive, bytes.data(), bytes.size(), 0);
-        if (source == nullptr || zip_file_add(archive, name, source, 0) < 0) {
-            if (source != nullptr) {
-                zip_source_free(source);
-            }
-            zip_discard(archive);
-            return false;
-        }
-    }
-    if (zip_close(archive) < 0) {
-        zip_discard(archive);
-        return false;
-    }
-    return true;
-}
 
 inline bool write_epub(const std::filesystem::path& path) {
     const std::string opf = R"XML(<package xmlns="http://www.idpf.org/2007/opf" version="3.0">
@@ -119,18 +96,7 @@ inline void complete_restore(viewmodels::ReaderViewModel& reader) {
 }
 
 inline bool write_statistics_settings() {
-    const auto root = niratan::storage::data_root();
-    std::error_code error;
-    std::filesystem::create_directories(root, error);
-    const QJsonObject settings{
-        {"enableStatistics", true},
-        {"statisticsAutostartMode", "On"},
-        {"statisticsResetTime", 0},
-        {"statisticsResetTimeMigratedToMinutes", true},
-    };
-    QFile file(QString::fromStdString((root / "settings.json").string()));
-    return file.open(QIODevice::WriteOnly | QIODevice::Truncate) &&
-        file.write(QJsonDocument(settings).toJson()) > 0;
+    return write_statistics_settings(true, QStringLiteral("On"));
 }
 
 inline void wait_for_clock_tick() {

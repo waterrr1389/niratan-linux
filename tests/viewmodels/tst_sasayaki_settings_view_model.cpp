@@ -26,6 +26,7 @@
 #include "services/settings/global_settings.h"
 #include "services/settings/settings_store.h"
 #include "services/storage/app_paths.h"
+#include "../support/file_io.h"
 
 using niratan::settings::GlobalSettings;
 using niratan::settings::SettingsStore;
@@ -45,19 +46,9 @@ std::filesystem::path reader_settings_file() {
     return directory.has_value() ? *directory / "reader_settings.json" : std::filesystem::path{};
 }
 
-void write_text(const std::filesystem::path& path, const std::string& text) {
-    std::ofstream stream(path, std::ios::binary | std::ios::trunc);
-    stream << text;
-}
-
-std::string read_text(const std::filesystem::path& path) {
-    std::ifstream stream(path, std::ios::binary);
-    return std::string(std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>());
-}
-
-QJsonObject read_object(const std::filesystem::path& path) {
-    return QJsonDocument::fromJson(QByteArray::fromStdString(read_text(path))).object();
-}
+using niratan::test::read_object;
+using niratan::test::read_text;
+using niratan::test::write_text;
 
 QStringList sorted_keys(const QJsonObject& object) {
     QStringList keys = object.keys();

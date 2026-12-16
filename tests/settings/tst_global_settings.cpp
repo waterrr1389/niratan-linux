@@ -20,6 +20,7 @@
 
 #include "models/sasayaki/sasayaki_settings.h"
 #include "models/statistics/statistics.h"
+#include "../support/file_io.h"
 
 using niratan::sasayaki::SasayakiSettings;
 using niratan::settings::autostart_mode_from_id;
@@ -37,19 +38,9 @@ std::filesystem::path settings_file(const QTemporaryDir& dir) {
     return std::filesystem::path(dir.path().toStdString()) / "settings.json";
 }
 
-void write_text(const std::filesystem::path& path, const std::string& text) {
-    std::ofstream stream(path, std::ios::binary | std::ios::trunc);
-    stream << text;
-}
-
-std::string read_text(const std::filesystem::path& path) {
-    std::ifstream stream(path, std::ios::binary);
-    return std::string(std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>());
-}
-
-QJsonObject read_object(const std::filesystem::path& path) {
-    return QJsonDocument::fromJson(QByteArray::fromStdString(read_text(path))).object();
-}
+using niratan::test::read_object;
+using niratan::test::read_text;
+using niratan::test::write_text;
 
 }  // namespace
 

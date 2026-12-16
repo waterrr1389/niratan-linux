@@ -11,6 +11,7 @@
 // WRITE_OUTPUT=0 skips the file so a missing output can be tested.
 
 #include "services/sasayaki/cue_audio.h"
+#include "../support/file_io.h"
 
 #include <QDir>
 #include <QFile>
@@ -76,10 +77,7 @@ QString order_fake_ffmpeg(const QString& directory) {
                         "exit 0\n");
 }
 
-QByteArray read_file(const QString& path) {
-    QFile file(path);
-    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray{};
-}
+using niratan::test::read_file;
 
 CueAudioRequest clip_request(const QString& stem, double start, double end, double rate = 1.0,
                              bool mp3 = false, int bitrate = 64) {

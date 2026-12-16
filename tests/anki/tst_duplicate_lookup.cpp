@@ -25,6 +25,7 @@
 #include "services/anki/anki_config.h"
 #include "services/anki/anki_requests.h"
 #include "services/anki/duplicate_query.h"
+#include "../support/file_io.h"
 
 using niratan::anki::AnkiConnectClient;
 using niratan::anki::AnkiConnectResult;
@@ -51,21 +52,8 @@ std::filesystem::path temp_root(const QTemporaryDir& directory) {
     return std::filesystem::path(directory.path().toStdString());
 }
 
-bool write_bytes(const std::filesystem::path& path, const QByteArray& bytes) {
-    QFile file(QString::fromStdString(path.string()));
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        return false;
-    }
-    return file.write(bytes) == bytes.size();
-}
-
-QByteArray read_bytes(const std::filesystem::path& path) {
-    QFile file(QString::fromStdString(path.string()));
-    if (!file.open(QIODevice::ReadOnly)) {
-        return {};
-    }
-    return file.readAll();
-}
+using niratan::test::read_bytes;
+using niratan::test::write_bytes;
 
 AnkiConnectResult ok_result(QJsonValue value) {
     AnkiConnectResult result;

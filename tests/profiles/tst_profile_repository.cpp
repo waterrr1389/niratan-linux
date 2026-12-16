@@ -18,6 +18,7 @@
 #include "services/storage/app_paths.h"
 #include "services/storage/json_file.h"
 #include "../viewmodels/setup_step.h"
+#include "../support/file_io.h"
 
 using niratan::dictionary::DictionaryConfig;
 using niratan::dictionary::load_collapsed_dictionaries;
@@ -43,15 +44,8 @@ std::filesystem::path index_file(const QTemporaryDir& directory) {
     return app_dir(directory) / "Profiles" / "profiles.json";
 }
 
-void write_text(const std::filesystem::path& path, const std::string& text) {
-    std::ofstream stream(path, std::ios::binary | std::ios::trunc);
-    stream << text;
-}
-
-std::string read_text(const std::filesystem::path& path) {
-    std::ifstream stream(path, std::ios::binary);
-    return std::string(std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>());
-}
+using niratan::test::read_text;
+using niratan::test::write_text;
 
 std::optional<ProfileIndex> persisted_index(const QTemporaryDir& directory) {
     const auto read = read_json_file(index_file(directory));
