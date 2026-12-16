@@ -26,7 +26,6 @@
 #include <QLocale>
 #include <QSignalSpy>
 #include <QUrl>
-#include <QUrlQuery>
 #include <QTest>
 
 #include <zip.h>
@@ -37,6 +36,7 @@
 #include <utility>
 #include <vector>
 
+#include "../reader/reader_book_fixture.h"
 #include "data_root.h"
 #include "models/profiles/reader_settings.h"
 #include "services/profiles/profile_repository.h"
@@ -44,6 +44,8 @@
 #include "services/storage/app_paths.h"
 
 namespace presentation = niratan::viewmodels::reader_presentation;
+using niratan::test::complete_restore;
+using niratan::test::revision;
 using niratan::viewmodels::ReaderViewModel;
 using presentation::PageCount;
 using presentation::ProgressInput;
@@ -179,16 +181,6 @@ niratan::profiles::ReaderProfileSettings base_settings() {
     settings.show_reading_speed = true;
     settings.show_reading_time = true;
     return settings;
-}
-
-QString revision(const ReaderViewModel& reader) {
-    return QUrlQuery(QUrl(reader.chapter_url())).queryItemValue(QStringLiteral("v"));
-}
-
-void complete_restore(ReaderViewModel& reader) {
-    reader.message(QStringLiteral("restoreCompleted"),
-                   QString::fromUtf8(QJsonDocument(QJsonObject{{"token", revision(reader)}})
-                                         .toJson(QJsonDocument::Compact)));
 }
 
 }  // namespace

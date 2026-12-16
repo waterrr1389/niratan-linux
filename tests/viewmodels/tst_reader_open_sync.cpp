@@ -24,7 +24,6 @@
 #include <QJsonObject>
 #include <QSignalSpy>
 #include <QTimeZone>
-#include <QUrlQuery>
 #include <QJsonArray>
 #include <QTest>
 
@@ -38,6 +37,7 @@
 #include <utility>
 #include <vector>
 
+#include "../reader/reader_book_fixture.h"
 #include "data_root.h"
 #include "fakes/fake_drive_server.h"
 #include "fakes/ttu_fixture.h"
@@ -50,6 +50,7 @@
 #include "services/sync/oauth_credentials.h"
 
 using niratan::statistics::StatisticsSyncMode;
+using niratan::test::complete_restore;
 using niratan::viewmodels::ReaderViewModel;
 using niratan::viewmodels::SasayakiViewModel;
 using niratan::viewmodels::SyncSettingsViewModel;
@@ -166,16 +167,6 @@ niratan::statistics::Statistics today_row(int characters) {
 bool import_today(int characters) {
     return niratan::statistics::import_daily_statistics(book_root(), {today_row(characters)},
                                                         StatisticsSyncMode::merge, 0);
-}
-
-QString revision(const ReaderViewModel& reader) {
-    return QUrlQuery(QUrl(reader.chapter_url())).queryItemValue(QStringLiteral("v"));
-}
-
-void complete_restore(ReaderViewModel& reader) {
-    reader.message(QStringLiteral("restoreCompleted"),
-                   QString::fromUtf8(QJsonDocument(QJsonObject{{"token", revision(reader)}})
-                                         .toJson(QJsonDocument::Compact)));
 }
 
 // Also removes the ttu sync baseline, so each test starts as a first sync.

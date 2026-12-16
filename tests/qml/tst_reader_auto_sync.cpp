@@ -39,7 +39,6 @@
 #include <QQmlEngine>
 #include <QQuickStyle>
 #include <QQuickWindow>
-#include <QUrlQuery>
 #include <QTest>
 #include <QtWebEngineQuick/QtWebEngineQuick>
 
@@ -49,10 +48,12 @@
 #include <memory>
 #include <string>
 
+#include "../reader/reader_book_fixture.h"
 #include "data_root.h"
 #include "epub_fixture.h"
 
 using niratan::statistics::StatisticsSyncMode;
+using niratan::test::complete_restore;
 using niratan::viewmodels::ReaderViewModel;
 using niratan::viewmodels::SasayakiViewModel;
 using niratan::viewmodels::SyncSettingsViewModel;
@@ -127,18 +128,6 @@ bool import_today(int characters, std::int64_t stamp) {
     row.last_statistic_modified = stamp;
     return niratan::statistics::import_daily_statistics(book_root(), {row},
                                                         StatisticsSyncMode::merge, 0);
-}
-
-QString revision(const ReaderViewModel& reader) {
-    return QUrlQuery(QUrl(reader.chapter_url())).queryItemValue(QStringLiteral("v"));
-}
-
-void send(ReaderViewModel& reader, const QString& name, const QJsonObject& data) {
-    reader.message(name, QString::fromUtf8(QJsonDocument(data).toJson(QJsonDocument::Compact)));
-}
-
-void complete_restore(ReaderViewModel& reader) {
-    send(reader, QStringLiteral("restoreCompleted"), {{"token", revision(reader)}});
 }
 
 }  // namespace

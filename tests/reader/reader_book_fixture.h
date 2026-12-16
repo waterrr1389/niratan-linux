@@ -8,7 +8,8 @@
 // each one paragraph of ideographs or kana only, so every character counts and
 // the chapters hold exactly 5 and 3 characters. make_book stores it with its
 // metadata under a book folder of the given name, whose id and title are that
-// name too.
+// name too. complete_restore reports the shown chapter's restore as the page
+// does.
 
 #pragma once
 
@@ -110,6 +111,11 @@ inline QString revision(const viewmodels::ReaderViewModel& reader) {
 inline void send(viewmodels::ReaderViewModel& reader, const QString& name,
                  const QJsonObject& data) {
     reader.message(name, QString::fromUtf8(QJsonDocument(data).toJson(QJsonDocument::Compact)));
+}
+
+// The page's restoreCompleted report for the chapter now shown.
+inline void complete_restore(viewmodels::ReaderViewModel& reader) {
+    send(reader, QStringLiteral("restoreCompleted"), {{"token", revision(reader)}});
 }
 
 inline bool write_statistics_settings() {
