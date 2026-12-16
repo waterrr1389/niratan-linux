@@ -4,7 +4,7 @@
 // request/reply handlers settle the page's promises; feedback and selection
 // are one-way. The inline lookup handlers (getEntries, lookupRedirect,
 // queryTextSelected) work the same way the mining handlers do.
-// hoshiShowSelectionStep relies on popup.js's global redirect.
+// hoshiShowSelectionStep relies on popup_history.js's global redirect.
 
 (() => {
     if (!window.renderPopup || !window.qt?.webChannelTransport) return;

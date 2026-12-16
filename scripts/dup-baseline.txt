@@ -52,6 +52,7 @@ src/views/style/Switch.qml 94
 src/views/style/TextArea.qml 18
 src/views/style/TextField.qml 18
 src/views/video/VideoLibraryContent.qml 12
+src/web/dictionary_popup/popup_glossary.js 20
 src/web/reader/reader.js 16
 src/web/reader/scrollreader.js 16
 tests/anki/tst_anki_connect.cpp 126

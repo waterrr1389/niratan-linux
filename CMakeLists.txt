@@ -223,7 +223,17 @@ qt_add_resources(niratan_core "dictionary_popup_assets"
     BASE "src/web/dictionary_popup"
     FILES
         src/web/dictionary_popup/popup.css
-        src/web/dictionary_popup/popup.js
+        src/web/dictionary_popup/popup_base.js
+        src/web/dictionary_popup/popup_furigana.js
+        src/web/dictionary_popup/popup_glossary.js
+        src/web/dictionary_popup/popup_mining.js
+        src/web/dictionary_popup/popup_structured_content.js
+        src/web/dictionary_popup/popup_tags.js
+        src/web/dictionary_popup/popup_actions.js
+        src/web/dictionary_popup/popup_entry.js
+        src/web/dictionary_popup/popup_history.js
+        src/web/dictionary_popup/popup_layout.js
+        src/web/dictionary_popup/popup_render.js
         src/web/dictionary_popup/bridge.js
 )
 # The reader's selection.js also serves the popup document
