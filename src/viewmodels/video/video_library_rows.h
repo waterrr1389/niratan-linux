@@ -78,6 +78,17 @@ QString modified_text(const std::optional<QDateTime>& modified_at);
 QVariantMap make_section(const QString& id, const QString& title, const QList<Row>& rows,
                          const QString& collection_id = {});
 bool row_matches(const Row& row, const QString& query);
+// VideoLibraryDisplayMode.usesCollapsibleSections: series, folders and
+// collections; false for every other string, an unknown mode included.
+bool uses_collapsible_sections(const QString& mode);
+// Whether a section draws its header (VideoLibraryView
+// `shouldHideSingleSectionHeader` and `duplicateSectionHeaderID`): always in
+// a collapsible mode; otherwise hidden exactly when it is the only section
+// and its id is the mode's own section id (continueWatching -> continue,
+// needsReview -> needs-review, favorites, unwatched, finished, missing,
+// recent and all -> the mode name, any other mode -> "").
+bool section_header_visible(const QString& mode, qsizetype section_count,
+                            const QString& section_id);
 QList<video::SmartRule> rules_from_variant(const QVariantList& rules);
 bool rules_match(const QList<video::SmartRule>& rules, const Row& row);
 bool covered_by_collection(const video::LibraryCatalog& catalog, const Row& row);

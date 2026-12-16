@@ -9,6 +9,7 @@
 
 #include "services/player/video_settings.h"
 #include "services/video/thumbnail_scheduler.h"
+#include "viewmodels/video/video_library_rows.h"
 
 #include <algorithm>
 #include <utility>
@@ -175,7 +176,28 @@ QString VideoLibraryViewModel::emptyDescription() const {
 }
 
 QVariantList VideoLibraryViewModel::sections() const {
-    return sectionsData();
+    QVariantList sections = sectionsData();
+    const qsizetype count = sections.size();
+    for (QVariant& section : sections) {
+        QVariantMap map = section.toMap();
+        map.insert(QStringLiteral("showsHeader"),
+                   detail::section_header_visible(display_mode_, count,
+                                                  map.value(QStringLiteral("id")).toString()));
+        section = map;
+    }
+    return sections;
+}
+
+int VideoLibraryViewModel::itemCount() const {
+    qsizetype count = 0;
+    for (const QVariant& section : sectionsData()) {
+        count += section.toMap().value(QStringLiteral("rows")).toList().size();
+    }
+    return static_cast<int>(count);
+}
+
+bool VideoLibraryViewModel::collapsibleSections() const {
+    return detail::uses_collapsible_sections(display_mode_);
 }
 
 QVariantMap VideoLibraryViewModel::modeCounts() const {

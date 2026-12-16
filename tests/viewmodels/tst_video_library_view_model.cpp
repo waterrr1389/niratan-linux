@@ -26,6 +26,13 @@
 // `timeText`, `playbackStateText` and `modifiedText`, which follow
 // `ByteCountFormatter` (.file), `VideoTimeFormatter.string(from:)` and
 // `VideoLibraryPlaybackText.state`.
+//
+// The section header rules, collapsibleSections and itemCount follow the QML
+// they replace: VideoLibraryContent.qml `usesCollapsibleSections`,
+// `duplicateHeaderID` and `sectionHeaderVisible`, and VideoLibraryPage.qml
+// `sectionCount`, which follow VideoLibraryView.swift
+// `usesCollapsibleSections`, `duplicateSectionHeaderID` and
+// `shouldHideSingleSectionHeader`.
 
 #include "data_root.h"
 #include "services/player/playback_history.h"
@@ -43,6 +50,7 @@
 #include <QFileInfo>
 #include <QJsonObject>
 #include <QLocale>
+#include <QMetaProperty>
 #include <QMutex>
 #include <QSet>
 #include <QSignalSpy>
@@ -1550,6 +1558,155 @@ class VideoLibraryViewModelTest : public QObject {
         QVERIFY(gamma.contains(QStringLiteral("playbackText")));
         QCOMPARE(gamma.value(QStringLiteral("playbackText")).toString(), QString());
         QCOMPARE(gamma.value(QStringLiteral("modifiedText")).toString(), date_text(20));
+    }
+
+    void collapsibleSectionsAreTheOrganizationModes() {
+        using niratan::viewmodels::detail::uses_collapsible_sections;
+        for (const char* mode : {"series", "folders", "collections"}) {
+            QVERIFY2(uses_collapsible_sections(QString::fromLatin1(mode)), mode);
+        }
+        for (const char* mode :
+             {"continueWatching", "favorites", "unwatched", "finished", "missing", "recent", "all",
+              "needsReview", "", "bogus", "Series"}) {
+            QVERIFY2(!uses_collapsible_sections(QString::fromLatin1(mode)), mode);
+        }
+    }
+
+    void sectionHeaderHidesOnlyTheModesOwnSingleSection() {
+        using niratan::viewmodels::detail::section_header_visible;
+        struct Case {
+            const char* mode;
+            qsizetype count;
+            const char* id;
+            bool visible;
+        };
+        const Case cases[] = {
+            {"all", 1, "all", false},
+            {"all", 2, "all", true},
+            {"all", 1, "recent", true},
+            {"all", 0, "all", true},
+            {"series", 1, "series-x", true},
+            {"series", 1, "", true},
+            {"folders", 1, "", true},
+            {"collections", 1, "", true},
+            {"needsReview", 1, "needs-review", false},
+            {"needsReview", 1, "needsReview", true},
+            {"continueWatching", 1, "continue", false},
+            {"continueWatching", 1, "continueWatching", true},
+            {"favorites", 1, "favorites", false},
+            {"unwatched", 1, "unwatched", false},
+            {"finished", 1, "finished", false},
+            {"missing", 1, "missing", false},
+            {"recent", 1, "recent", false},
+            {"recent", 3, "recent", true},
+            {"bogus", 1, "all", true},
+            {"bogus", 1, "", false},
+            {"", 1, "", false},
+        };
+        for (const Case& test : cases) {
+            const bool visible = section_header_visible(QString::fromLatin1(test.mode), test.count,
+                                                        QString::fromLatin1(test.id));
+            QVERIFY2(visible == test.visible,
+                     qPrintable(QStringLiteral("(%1, %2, %3) gave %4")
+                                    .arg(QString::fromLatin1(test.mode))
+                                    .arg(test.count)
+                                    .arg(QString::fromLatin1(test.id))
+                                    .arg(visible)));
+        }
+    }
+
+    void sectionsCarryWhetherTheyShowAHeader() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto fixture = build_organized_fixture(dir.path());
+        Q_UNUSED(fixture);
+        VideoLibraryViewModel view_model;
+
+        view_model.setDisplayMode(QStringLiteral("all"));
+        auto sections = view_model.sections();
+        QCOMPARE(sections.size(), 1);
+        QVERIFY(sections[0].toMap().contains(QStringLiteral("showsHeader")));
+        QCOMPARE(sections[0].toMap().value(QStringLiteral("showsHeader")).toBool(), false);
+
+        view_model.setDisplayMode(QStringLiteral("series"));
+        sections = view_model.sections();
+        QCOMPARE(sections.size(), 2);
+        for (const QVariant& section : sections) {
+            QVERIFY(section.toMap().contains(QStringLiteral("showsHeader")));
+            QCOMPARE(section.toMap().value(QStringLiteral("showsHeader")).toBool(), true);
+        }
+
+        // One series section still shows its header: series is collapsible.
+        view_model.setSearchText(QStringLiteral("Movie"));
+        sections = view_model.sections();
+        QCOMPARE(sections.size(), 1);
+        QCOMPARE(sections[0].toMap().value(QStringLiteral("showsHeader")).toBool(), true);
+    }
+
+    void itemCountSumsTheRowsOfEverySection() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto fixture = build_simple_fixture(dir.path());
+        Q_UNUSED(fixture);
+        VideoLibraryViewModel view_model;
+
+        const QMetaProperty property = view_model.metaObject()->property(
+            view_model.metaObject()->indexOfProperty("itemCount"));
+        QVERIFY(property.isValid());
+        QCOMPARE(QByteArray(property.notifySignal().name()), QByteArrayLiteral("sectionsChanged"));
+
+        QCOMPARE(view_model.displayMode(), QStringLiteral("continueWatching"));
+        QCOMPARE(view_model.property("itemCount").toInt(), 2);
+
+        QSignalSpy spy(&view_model, &VideoLibraryViewModel::sectionsChanged);
+        view_model.setDisplayMode(QStringLiteral("all"));
+        QVERIFY(spy.count() >= 1);
+        QCOMPARE(view_model.property("itemCount").toInt(), 3);
+
+        spy.clear();
+        view_model.setSearchText(QStringLiteral("beta"));
+        QVERIFY(spy.count() >= 1);
+        QCOMPARE(view_model.property("itemCount").toInt(), 1);
+
+        view_model.setSearchText(QString());
+        view_model.setDisplayMode(QStringLiteral("series"));
+        int rows = 0;
+        for (const QVariant& section : view_model.sections()) {
+            rows += section.toMap().value(QStringLiteral("rows")).toList().size();
+        }
+        QCOMPARE(rows, 3);
+        QCOMPARE(view_model.property("itemCount").toInt(), rows);
+
+        QTemporaryDir empty_dir;
+        QVERIFY(empty_dir.isValid());
+        use_data_home(empty_dir.path());
+        VideoLibraryViewModel empty;
+        QVERIFY(!empty.hasSources());
+        QCOMPARE(empty.property("itemCount").toInt(), 0);
+    }
+
+    void collapsibleSectionsFollowTheDisplayMode() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto fixture = build_simple_fixture(dir.path());
+        Q_UNUSED(fixture);
+        VideoLibraryViewModel view_model;
+
+        const QMetaProperty property = view_model.metaObject()->property(
+            view_model.metaObject()->indexOfProperty("collapsibleSections"));
+        QVERIFY(property.isValid());
+        QCOMPARE(QByteArray(property.notifySignal().name()),
+                 QByteArrayLiteral("displayModeChanged"));
+
+        QCOMPARE(view_model.property("collapsibleSections").toBool(), false);
+        QSignalSpy spy(&view_model, &VideoLibraryViewModel::displayModeChanged);
+        for (const char* mode : {"series", "folders", "collections"}) {
+            view_model.setDisplayMode(QString::fromLatin1(mode));
+            QVERIFY2(view_model.property("collapsibleSections").toBool(), mode);
+        }
+        view_model.setDisplayMode(QStringLiteral("all"));
+        QCOMPARE(view_model.property("collapsibleSections").toBool(), false);
+        QCOMPARE(spy.count(), 4);
     }
 };
 

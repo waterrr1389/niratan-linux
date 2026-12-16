@@ -40,32 +40,9 @@ Item {
     readonly property bool hasSections: sections.length > 0
     readonly property bool listMode: model && model.layoutMode === "list"
     readonly property string mode: model ? model.displayMode : ""
+    // VideoLibraryDisplayMode.usesCollapsibleSections for the current mode.
+    readonly property bool collapsible: model ? model.collapsibleSections : false
     property var contextRow: null
-
-    function usesCollapsibleSections(mode) {
-        return mode === "series" || mode === "folders" || mode === "collections"
-    }
-
-    // VideoLibraryView.duplicateSectionHeaderID.
-    function duplicateHeaderID(mode) {
-        switch (mode) {
-        case "continueWatching": return "continue"
-        case "favorites": return "favorites"
-        case "unwatched": return "unwatched"
-        case "finished": return "finished"
-        case "missing": return "missing"
-        case "recent": return "recent"
-        case "all": return "all"
-        case "needsReview": return "needs-review"
-        default: return ""
-        }
-    }
-
-    // shouldHideSingleSectionHeader: one generated section draws no header.
-    function sectionHeaderVisible(section) {
-        return usesCollapsibleSections(mode)
-               || !(sections.length === 1 && section.id === duplicateHeaderID(mode))
-    }
 
     function sectionCollapsed(sectionId) {
         return content.collapsedSections[sectionId] === true
@@ -86,10 +63,10 @@ Item {
     // one visual grid row, so even a section with hundreds of cards stays lazy.
     function entries(columns) {
         const result = []
-        const collapsible = usesCollapsibleSections(mode)
+        const collapsible = content.collapsible
         for (const section of sections) {
             const firstGap = result.length === 0 ? 0 : listMode ? 2 : 30
-            const showHeader = sectionHeaderVisible(section)
+            const showHeader = section.showsHeader
             const expanded = !collapsible || !sectionCollapsed(section.id)
             if (showHeader)
                 result.push({ section: section, gap: firstGap, expanded: expanded })
@@ -209,7 +186,7 @@ Item {
                     objectName: "sectionHeader"
                     title: entry.modelData.section.title
                     count: entry.modelData.section.rows.length
-                    collapsible: content.usesCollapsibleSections(content.mode)
+                    collapsible: content.collapsible
                     expanded: entry.modelData.expanded
                     hasCollection: entry.modelData.section.collectionId.length > 0
                     onClicked: content.toggleSection(entry.modelData.section.id, entry.index)

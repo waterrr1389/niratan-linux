@@ -28,10 +28,14 @@
 //
 // `id` is the item's absolute path everywhere. Rows are QVariantMaps with the
 // camelCase members of VideoLibraryRow; `sections` holds {id, title, rows,
-// collectionId}, `modeCounts` is keyed by the Swift case names and leaves
+// collectionId, showsHeader}, `modeCounts` is keyed by the Swift case names and leaves
 // needsReview out, and `sourceSummaries` holds {id, name, path, itemCount,
 // inProgressCount, missingCount, lastScannedAt, lastError}. Absent optionals
 // are invalid QVariants, dates are ISO 8601 strings and UUIDs are uppercase.
+// showsHeader is detail::section_header_visible for the display mode and the
+// number of sections. `collapsibleSections` is
+// detail::uses_collapsible_sections of the display mode, and `itemCount` the
+// number of rows over all sections.
 //
 // Selection is one id plus the batch list. `selectedItemIDs` is writable so
 // the page can mark several rows; replacing it leaves `selectedItemID`
@@ -89,6 +93,8 @@ class VideoLibraryViewModel : public QObject {
     Q_PROPERTY(QString emptyTitle READ emptyTitle NOTIFY emptyTitleChanged)
     Q_PROPERTY(QString emptyDescription READ emptyDescription NOTIFY emptyDescriptionChanged)
     Q_PROPERTY(QVariantList sections READ sections NOTIFY sectionsChanged)
+    Q_PROPERTY(int itemCount READ itemCount NOTIFY sectionsChanged)
+    Q_PROPERTY(bool collapsibleSections READ collapsibleSections NOTIFY displayModeChanged)
     Q_PROPERTY(QVariantMap modeCounts READ modeCounts NOTIFY modeCountsChanged)
     Q_PROPERTY(QVariantList sourceSummaries READ sourceSummaries NOTIFY sourceSummariesChanged)
     Q_PROPERTY(int playbackHistoryRevision READ playbackHistoryRevision NOTIFY
@@ -127,6 +133,8 @@ class VideoLibraryViewModel : public QObject {
     QString emptyTitle() const;
     QString emptyDescription() const;
     QVariantList sections() const;
+    int itemCount() const;
+    bool collapsibleSections() const;
     QVariantMap modeCounts() const;
     QVariantList sourceSummaries() const;
     int playbackHistoryRevision() const { return playback_history_revision_; }

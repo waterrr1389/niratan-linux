@@ -177,6 +177,22 @@ QString plain_number(double value) {
     return QString::fromLatin1(buffer, result.ptr - buffer);
 }
 
+// VideoLibraryView.duplicateSectionHeaderID: the id of the one section a
+// mode generates, whose header would only repeat the page title.
+QString duplicate_header_id(const QString& mode) {
+    static const QHash<QString, QString> ids{
+        {QStringLiteral("continueWatching"), QStringLiteral("continue")},
+        {QStringLiteral("favorites"), QStringLiteral("favorites")},
+        {QStringLiteral("unwatched"), QStringLiteral("unwatched")},
+        {QStringLiteral("finished"), QStringLiteral("finished")},
+        {QStringLiteral("missing"), QStringLiteral("missing")},
+        {QStringLiteral("recent"), QStringLiteral("recent")},
+        {QStringLiteral("all"), QStringLiteral("all")},
+        {QStringLiteral("needsReview"), QStringLiteral("needs-review")},
+    };
+    return ids.value(mode);
+}
+
 QVariantMap metadata_map(const video::ItemMetadata& metadata) {
     QVariantMap map;
     if (metadata.display_title) {
@@ -438,6 +454,17 @@ bool row_matches(const Row& row, const QString& query) {
         field_matches(row.metadata.tags.join(u' ')) ||
         field_matches(row.metadata.bound_subtitle_path.value_or(QString())) ||
         field_matches(row.item.path);
+}
+
+bool uses_collapsible_sections(const QString& mode) {
+    return mode == QStringLiteral("series") || mode == QStringLiteral("folders") ||
+        mode == QStringLiteral("collections");
+}
+
+bool section_header_visible(const QString& mode, qsizetype section_count,
+                            const QString& section_id) {
+    return uses_collapsible_sections(mode) ||
+        !(section_count == 1 && section_id == duplicate_header_id(mode));
 }
 
 QList<video::SmartRule> rules_from_variant(const QVariantList& rules) {

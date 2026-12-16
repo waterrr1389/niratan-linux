@@ -65,13 +65,6 @@ Item {
 
     readonly property string modeTitle: VideoModes.entry(video.displayMode)?.title ?? ""
     readonly property var sections: video.sections
-    readonly property int sectionCount: {
-        var count = 0
-        var list = page.sections
-        for (let i = 0; i < list.length; ++i)
-            count += list[i].rows.length
-        return count
-    }
 
     // VideoLibraryView.open: select, resolve the stored progress, then hand
     // the path, subtitle and flag to the shell. A missing file leaves the
@@ -232,7 +225,7 @@ Item {
                     id: headerCount
 
                     objectName: "headerCount"
-                    text: page.sectionCount
+                    text: video.itemCount
                     textStyle: Theme.title3Font
                     secondary: true
                     monospacedDigits: true
