@@ -74,6 +74,8 @@ struct ShellInput {
 };
 
 struct ReaderScripts {
+    // selection.js followed by the reader-only shift_hover.js, which adds the
+    // Shift hover lookup to the hoshiSelection object.
     std::string selection;
     // The hoshiReader members both modes share; injected right before the mode
     // script, which adds its own members to the same object.

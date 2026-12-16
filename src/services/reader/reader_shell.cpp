@@ -237,6 +237,10 @@ ReaderScripts load_reader_scripts() {
     };
     ReaderScripts scripts;
     scripts.selection = read(QStringLiteral("selection.js"));
+    if (!scripts.selection.ends_with('\n')) {
+        scripts.selection += '\n';
+    }
+    scripts.selection += read(QStringLiteral("shift_hover.js"));
     scripts.common = read(QStringLiteral("reader_common.js"));
     scripts.reader = read(QStringLiteral("reader.js"));
     scripts.scrollreader = read(QStringLiteral("scrollreader.js"));

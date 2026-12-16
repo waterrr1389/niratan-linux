@@ -365,6 +365,7 @@ qt_add_resources(niratan_app "reader_scripts"
         src/web/reader/reader_common.js
         src/web/reader/scrollreader.js
         src/web/reader/selection.js
+        src/web/reader/shift_hover.js
 )
 set_source_files_properties(src/views/theme/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 set_source_files_properties(src/views/components/FontFamilies.qml
