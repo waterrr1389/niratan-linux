@@ -159,8 +159,8 @@ Item {
         objectName: "coverSizePanel"
         parent: toolbar
         visible: false
-        width: coverSizeRow.implicitWidth + 2 * Theme.popoverPadding
-        height: coverSizeRow.implicitHeight + 2 * Theme.popoverPadding
+        width: Theme.outsetExtent(coverSizeRow.implicitWidth, Theme.popoverPadding)
+        height: Theme.outsetExtent(coverSizeRow.implicitHeight, Theme.popoverPadding)
         x: Math.max(Theme.spacingSm, Math.min(toolbar.width - width - Theme.spacingSm,
                                 coverSizeButton.mapToItem(toolbar, 0, 0).x
                                 + coverSizeButton.width - width))

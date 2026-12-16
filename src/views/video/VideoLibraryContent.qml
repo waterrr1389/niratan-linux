@@ -102,7 +102,7 @@ Item {
         id: noSources
 
         anchors.centerIn: parent
-        width: Math.min(Theme.unavailableWidth, content.width - 2 * Theme.spacingXl)
+        width: Math.min(Theme.unavailableWidth, Theme.insetExtent(content.width, Theme.spacingXl))
         visible: content.model !== null && !content.model.hasSources
         symbol: "film.stack"
         title: qsTr("No Video Folders")
@@ -124,7 +124,7 @@ Item {
     // Sources but nothing in this mode.
     UnavailableView {
         anchors.centerIn: parent
-        width: Math.min(Theme.unavailableWidth, content.width - 2 * Theme.spacingXl)
+        width: Math.min(Theme.unavailableWidth, Theme.insetExtent(content.width, Theme.spacingXl))
         visible: content.model !== null && content.model.hasSources
                  && !content.hasSections
         symbol: content.modeSymbol(content.model ? content.model.displayMode : "")
@@ -217,7 +217,7 @@ Item {
                     // Swift List's separator is omitted after a section's last row.
                     Rectangle {
                         x: Theme.videoRowLeading
-                        width: parent.width - 2 * Theme.videoRowLeading
+                        width: Theme.insetExtent(parent.width, Theme.videoRowLeading)
                         height: Theme.hairlineWidth
                         color: Theme.separator
                         visible: entry.modelData.separator

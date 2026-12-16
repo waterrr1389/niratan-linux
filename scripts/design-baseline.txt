@@ -36,7 +36,3 @@ src/views/style/TextArea.qml 0 0 3 3
 src/views/style/TextField.qml 0 0 3 2
 src/views/style/ToolButton.qml 0 0 2 1
 src/views/style/ToolTip.qml 0 0 5 1
-src/views/video/VideoLibraryContent.qml 0 0 0 3
-src/views/video/VideoLibraryDialogs.qml 0 0 0 2
-src/views/video/VideoLibrarySidebar.qml 0 0 0 1
-src/views/video/VideoLibraryToolbar.qml 0 0 0 2

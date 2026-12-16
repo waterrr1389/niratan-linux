@@ -75,7 +75,7 @@ Rectangle {
             id: rows
 
             x: Theme.sourceListInset
-            width: list.width - 2 * Theme.sourceListInset
+            width: Theme.insetExtent(list.width, Theme.sourceListInset)
             spacing: Theme.sourceListRowSpacing
 
             SourceListCaption {
