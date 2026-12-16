@@ -47,13 +47,9 @@ bool LibraryViewModel::reorderBook(const QString& source, const QString& target)
         emit sortChanged();
     }
     if (!saved) {
-        state_->import_error = false;
-        state_->error = tr("Could not save the book order.");
-        emit errorChanged();
+        report_error(tr("Could not save the book order."));
     } else if (!prefs_saved) {
-        state_->import_error = false;
-        state_->error = tr("Could not save the library settings.");
-        emit errorChanged();
+        report_error(tr("Could not save the library settings."));
     }
     return true;
 }
@@ -67,9 +63,7 @@ bool LibraryViewModel::moveShelves(const QList<int>& source, int destination) {
     state_->rebuild_views();
     emit shelvesChanged();
     if (!saved) {
-        state_->import_error = false;
-        state_->error = tr("Could not save the shelf order.");
-        emit errorChanged();
+        report_error(tr("Could not save the shelf order."));
     }
     return true;
 }

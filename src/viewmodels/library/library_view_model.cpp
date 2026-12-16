@@ -225,9 +225,7 @@ void LibraryViewModel::setSortOption(int option) {
     }
     state_->prefs.sort_option = clamped;
     if (!state_->storage.save_library_prefs(state_->prefs)) {
-        state_->error = tr("Could not save the library settings.");
-        state_->import_error = false;
-        emit errorChanged();
+        report_error(tr("Could not save the library settings."));
     }
     state_->rebuild_views();
     emit booksChanged();
@@ -243,9 +241,7 @@ void LibraryViewModel::setCoverWidth(int width) {
     }
     state_->prefs.cover_width = clamped;
     if (!state_->storage.save_library_prefs(state_->prefs)) {
-        state_->error = tr("Could not save the library settings.");
-        state_->import_error = false;
-        emit errorChanged();
+        report_error(tr("Could not save the library settings."));
     }
     emit layoutChanged();
 }
@@ -256,6 +252,18 @@ bool LibraryViewModel::isImportError() const { return state_->import_error; }
 
 QString LibraryViewModel::import_progress() const {
     return import_progress_;
+}
+
+void LibraryViewModel::report_error(const QString& message) {
+    state_->error = message;
+    state_->import_error = false;
+    emit errorChanged();
+}
+
+void LibraryViewModel::publish_shelves() {
+    state_->rebuild_views();
+    emit booksChanged();
+    emit shelvesChanged();
 }
 
 void LibraryViewModel::clearError() {
@@ -382,17 +390,13 @@ QString LibraryViewModel::exportBaseName(const QString& folder) const {
 void LibraryViewModel::exportBook(const QString& folder, const QUrl& destination) {
     const auto index = state_->find_book(folder.toStdString());
     if (!index.has_value()) {
-        state_->error = tr("Book not found.");
-        state_->import_error = false;
-        emit errorChanged();
+        report_error(tr("Book not found."));
         return;
     }
     const books::ExportResult result = state_->storage.export_epub(
         state_->library.books[*index].metadata, destination.toLocalFile().toStdString());
     if (result.outcome != books::ExportOutcome::exported) {
-        state_->error = QString::fromStdString(result.error);
-        state_->import_error = false;
-        emit errorChanged();
+        report_error(QString::fromStdString(result.error));
         return;
     }
     emit bookExported(destination.toLocalFile());
@@ -416,9 +420,7 @@ void LibraryViewModel::recordBookAccess(const QString& folder) {
     }
     metadata->last_access = books::reference_now();
     if (!state_->storage.save_metadata(*metadata)) {
-        state_->error = tr("Could not save the book details.");
-        state_->import_error = false;
-        emit errorChanged();
+        report_error(tr("Could not save the book details."));
     }
     if (const auto index = state_->find_book(folder_name)) {
         state_->library.books[*index].metadata.last_access = metadata->last_access;
@@ -438,9 +440,7 @@ void LibraryViewModel::renameBook(const QString& folder, const QString& title) {
     BookMetadata& book = state_->library.books[*index].metadata;
     book.renamed_title = trimmed.empty() ? std::nullopt : std::optional<std::string>(trimmed);
     if (!state_->storage.save_metadata(book)) {
-        state_->error = tr("Could not save the book details.");
-        state_->import_error = false;
-        emit errorChanged();
+        report_error(tr("Could not save the book details."));
         state_->rebuild_views();
         emit booksChanged();
         return;
@@ -456,9 +456,7 @@ void LibraryViewModel::deleteBook(const QString& folder) {
     }
     const std::string id = state_->library.books[*index].metadata.id;
     if (!state_->storage.delete_book(folder_name)) {
-        state_->error = tr("Could not delete the book.");
-        state_->import_error = false;
-        emit errorChanged();
+        report_error(tr("Could not delete the book."));
         return;
     }
     // A deleted book is off every shelf, and the model helper is what takes an
@@ -468,13 +466,9 @@ void LibraryViewModel::deleteBook(const QString& folder) {
     std::erase(state_->library.manual_order, id);
     const bool order_saved = state_->storage.save_book_order(state_->library.manual_order);
     if (!order_saved) {
-        state_->error = tr("Could not save the book order.");
-        state_->import_error = false;
-        emit errorChanged();
+        report_error(tr("Could not save the book order."));
     } else if (!shelves_saved) {
-        state_->error = tr("Could not save the shelves.");
-        state_->import_error = false;
-        emit errorChanged();
+        report_error(tr("Could not save the shelves."));
     }
     refresh();
 }
@@ -515,12 +509,8 @@ QString LibraryViewModel::createShelf(const QString& name) {
     }
     state_->library.shelves.push_back(BookShelf{*normalized, {}});
     if (!state_->storage.save_shelves(state_->library.shelves)) {
-        state_->error = tr("Could not save the shelves.");
-        state_->import_error = false;
-        emit errorChanged();
-        state_->rebuild_views();
-        emit booksChanged();
-        emit shelvesChanged();
+        report_error(tr("Could not save the shelves."));
+        publish_shelves();
         return QString::fromStdString(*normalized);
     }
     refresh();
@@ -547,9 +537,7 @@ bool LibraryViewModel::renameShelf(const QString& from, const QString& to) {
     shelf->name = *normalized;
     const bool saved = state_->storage.save_shelves(state_->library.shelves);
     if (!saved) {
-        state_->error = tr("Could not save the shelves.");
-        state_->import_error = false;
-        emit errorChanged();
+        report_error(tr("Could not save the shelves."));
     }
     const std::string old_key =
         selection_text(LibraryShelfSelection{LibraryShelf::shelf, old_name});
@@ -561,9 +549,7 @@ bool LibraryViewModel::renameShelf(const QString& from, const QString& to) {
     if (saved) {
         refresh();
     } else {
-        state_->rebuild_views();
-        emit booksChanged();
-        emit shelvesChanged();
+        publish_shelves();
     }
     return true;
 }
@@ -575,9 +561,7 @@ void LibraryViewModel::deleteShelf(const QString& name) {
     });
     const bool saved = state_->storage.save_shelves(state_->library.shelves);
     if (!saved) {
-        state_->error = tr("Could not save the shelves.");
-        state_->import_error = false;
-        emit errorChanged();
+        report_error(tr("Could not save the shelves."));
     }
     if (state_->selected ==
         selection_text(LibraryShelfSelection{LibraryShelf::shelf, target})) {
@@ -587,9 +571,7 @@ void LibraryViewModel::deleteShelf(const QString& name) {
     if (saved) {
         refresh();
     } else {
-        state_->rebuild_views();
-        emit booksChanged();
-        emit shelvesChanged();
+        publish_shelves();
     }
 }
 
@@ -626,12 +608,8 @@ void LibraryViewModel::moveBooksToShelf(const QStringList& folders, const QStrin
                            destination);
     }
     if (!state_->storage.save_shelves(state_->library.shelves)) {
-        state_->error = tr("Could not save the shelves.");
-        state_->import_error = false;
-        emit errorChanged();
-        state_->rebuild_views();
-        emit booksChanged();
-        emit shelvesChanged();
+        report_error(tr("Could not save the shelves."));
+        publish_shelves();
         return;
     }
     refresh();

@@ -138,6 +138,11 @@ class LibraryViewModel : public QObject {
     void importProgressChanged();
 
    private:
+    // Sets a non-import error message and emits errorChanged.
+    void report_error(const QString& message);
+    // Rebuilds the views, then emits booksChanged and shelvesChanged.
+    void publish_shelves();
+
     struct State;
     std::unique_ptr<State> state_;
     QString import_progress_;
