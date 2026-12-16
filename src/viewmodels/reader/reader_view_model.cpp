@@ -34,10 +34,16 @@ using niratan::statistics::StatisticsAutostartMode;
 
 double clamp_progress(double progress) { return std::min(std::max(progress, 0.0), 1.0); }
 
+// Compact JSON for an inline <script>; "<" is escaped so the data cannot close it.
+QByteArray script_json(const QJsonDocument& document) {
+    QByteArray json = document.toJson(QJsonDocument::Compact);
+    json.replace("<", "\\u003c");
+    return json;
+}
+
 std::string script_string(const QString& value) {
-    QByteArray array = QJsonDocument(QJsonArray{value}).toJson(QJsonDocument::Compact);
     // An EPUB identifier is data even when embedded in an inline script.
-    array.replace("<", "\\u003c");
+    const QByteArray array = script_json(QJsonDocument(QJsonArray{value}));
     return array.mid(1, array.size() - 2).toStdString();
 }
 
@@ -377,18 +383,38 @@ void ReaderViewModel::revealAfterLoadFailure(const QString& url) {
     }
     // NativeReaderView.handleRestoreCompleted runs for every completion, the fallback included:
     // the load ends, the fragment is spent and the player is told. No page position is reported.
+    finish_restore(nullptr);
+}
+
+void ReaderViewModel::finish_restore(const QJsonObject* completion) {
+    const bool report_restored_page = std::exchange(state_->report_restored_page, false);
     state_->restoring = false;
-    state_->report_restored_page = false;
-    state_->fragment.clear();
+    if (!completion) {
+        state_->fragment.clear();  // the fallback spends it before announcing the change
+    }
     emit restoreStateChanged();
+    if (!state_->fragment.isNull()) {
+        state_->fragment.clear();
+        // An explicit jump records the destination without counting it as read.
+        state_->chapter_progress =
+            clamp_progress(completion->value(QStringLiteral("fragmentProgress")).toDouble());
+        emit progressChanged();
+    } else if (completion && report_restored_page) {
+        const auto progress = completion->value(QStringLiteral("pageProgress"));
+        if (progress.isDouble()) {
+            updateChapterProgress(progress.toDouble());
+        }
+    }
     if (std::exchange(state_->jump_pending, false)) {
         persist_bookmark();
         if (state_->tracker) {
-            state_->tracker->reset_position(character_offset(), now_milliseconds());
+            const int offset = completion
+                ? state_->session->character_offset(state_->chapter_index, state_->chapter_progress)
+                : character_offset();
+            state_->tracker->reset_position(offset, now_milliseconds());
         }
     }
-    state_->reveal_cue_after_restore = false;
-    emit documentRestored(false);
+    emit documentRestored(std::exchange(state_->reveal_cue_after_restore, false) && completion);
 }
 
 bool ReaderViewModel::vertical_writing() const { return state_->settings.vertical_writing; }
@@ -652,31 +678,7 @@ void ReaderViewModel::message(const QString& name, const QString& payload) {
         start_tracking_on_navigation();
         emit pageTurnRequested(direction);
     } else if (name == QStringLiteral("restoreCompleted") && state_->restoring) {
-        const bool report_restored_page = std::exchange(state_->report_restored_page, false);
-        state_->restoring = false;
-        emit restoreStateChanged();
-        if (!state_->fragment.isNull()) {
-            state_->fragment.clear();
-            // An explicit jump records the destination without counting it as read.
-            state_->chapter_progress =
-                clamp_progress(data.value(QStringLiteral("fragmentProgress")).toDouble());
-            emit progressChanged();
-        } else if (report_restored_page) {
-            const auto progress = data.value(QStringLiteral("pageProgress"));
-            if (progress.isDouble()) {
-                updateChapterProgress(progress.toDouble());
-            }
-        }
-        if (std::exchange(state_->jump_pending, false)) {
-            persist_bookmark();
-            if (state_->tracker) {
-                state_->tracker->reset_position(
-                    state_->session->character_offset(state_->chapter_index, state_->chapter_progress),
-                    now_milliseconds());
-            }
-        }
-        const bool reveal = std::exchange(state_->reveal_cue_after_restore, false);
-        emit documentRestored(reveal);
+        finish_restore(&data);
     } else if (name == QStringLiteral("progressChanged") && !state_->restoring &&
                state_->settings.continuous_mode && !property("internalJumpInProgress").toBool()) {
         const QJsonValue value = data.value(QStringLiteral("progress"));
@@ -869,9 +871,7 @@ std::string ReaderViewModel::shell_document(const std::string& path) {
         state_->highlights, state_->session->character_offset(state_->chapter_index, 0),
         state_->session->character_offset(state_->chapter_index, 1));
     if (!highlights.empty()) {
-        auto json = books::highlights_to_json(highlights).toJson(QJsonDocument::Compact);
-        json.replace("<", "\\u003c");
-        input.highlights_json = json.toStdString();
+        input.highlights_json = script_json(books::highlights_to_json(highlights)).toStdString();
     }
     if (!state_->fragment.isNull()) {
         input.initial_restore_expression =

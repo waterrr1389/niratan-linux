@@ -530,6 +530,11 @@ class ReaderViewModel : public QObject {
     void update_palette();
     void set_pagination(int index, int count);
     void persist_bookmark();
+    // Ends a restore. `completion` is the page's restoreCompleted payload, which
+    // applies its fragmentProgress or pageProgress and may reveal the cue; null
+    // is the load-failure fallback, which reports no page position and reveals
+    // nothing.
+    void finish_restore(const QJsonObject* completion);
     // Credits the elapsed time without characters and writes the live
     // session. Called before a chapter change; never on a page turn.
     void save_statistics();
