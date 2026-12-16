@@ -11,27 +11,17 @@
 
 #include "layout.h"
 
-#include <array>
-#include <charconv>
 #include <string>
+
+#include "css_units.h"
 
 namespace niratan::reader {
 namespace {
 
-// injectReader interpolates Swift numbers, which print in the shortest form
-// that round-trips. CSS reads the same value either way.
-std::string number(double value) {
-    std::array<char, 32> buffer{};
-    const std::to_chars_result result =
-        std::to_chars(buffer.data(), buffer.data() + buffer.size(), value);
-    return std::string(buffer.data(), result.ptr);
-}
-
-std::string px(double value) { return number(value) + "px"; }
-
-std::string vw(double value) { return number(value) + "vw"; }
-
-std::string vh(double value) { return number(value) + "vh"; }
+using css_units::number;
+using css_units::px;
+using css_units::vh;
+using css_units::vw;
 
 // Models/Highlight.swift, HighlightColor.css. Injection order follows
 // HighlightColor.allCases.

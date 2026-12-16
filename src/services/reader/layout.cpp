@@ -2,31 +2,18 @@
 
 #include "layout.h"
 
-#include <array>
-#include <charconv>
 #include <string>
+
+#include "css_units.h"
 
 namespace niratan::reader {
 namespace {
 
-// NativeReaderView.injectReader, horizontalSpreadColumnGap.
-constexpr int kSpreadColumnGap = 32;
-
-// injectReader converts the paddings to Double before dividing, so halves keep
-// their fraction. CSS reads "5" and "5.0" alike, so the shortest round-trip
-// form is enough.
-std::string number(double value) {
-    std::array<char, 32> buffer{};
-    const std::to_chars_result result =
-        std::to_chars(buffer.data(), buffer.data() + buffer.size(), value);
-    return std::string(buffer.data(), result.ptr);
-}
-
-std::string px(double value) { return number(value) + "px"; }
-
-std::string vw(double value) { return number(value) + "vw"; }
-
-std::string vh(double value) { return number(value) + "vh"; }
+using css_units::kSpreadColumnGap;
+using css_units::number;
+using css_units::px;
+using css_units::vh;
+using css_units::vw;
 
 // Vertical cap shared by paged and continuous vertical writing: the full page
 // height minus the overlap share that the block-end padding also reserves.

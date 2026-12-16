@@ -18,9 +18,6 @@ src/services/player/mining_history.cpp 17
 src/services/player/mpvacious_source.cpp 12
 src/services/player/subtitle_ass.cpp 7
 src/services/player/subtitle_document.cpp 7
-src/services/reader/layout.cpp 13
-src/services/reader/reader_css.cpp 7
-src/services/reader/reader_shell.cpp 20
 src/services/sasayaki/cue_audio.cpp 13
 src/services/statistics/statistics_storage_codec.cpp 16
 src/services/sync/ttu_drive.cpp 17

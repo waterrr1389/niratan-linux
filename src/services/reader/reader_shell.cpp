@@ -9,16 +9,17 @@
 
 #include <algorithm>
 #include <array>
-#include <charconv>
 #include <cstddef>
 #include <string>
 #include <string_view>
 
+#include "css_units.h"
+
 namespace niratan::reader {
 namespace {
 
-// injectReader, horizontalSpreadColumnGap.
-constexpr int kSpreadColumnGap = 32;
+using css_units::kSpreadColumnGap;
+using css_units::number;
 
 // Escapes the characters that would terminate or corrupt a single-quoted
 // JavaScript string. injectReader uses a JSON literal, which escapes control
@@ -49,14 +50,6 @@ std::string js_string(const std::string& value) {
         }
     }
     return escaped;
-}
-
-// Shortest round-trip form, so an integral size prints without a decimal part.
-std::string number(double value) {
-    std::array<char, 32> buffer{};
-    const std::to_chars_result result =
-        std::to_chars(buffer.data(), buffer.data() + buffer.size(), value);
-    return std::string(buffer.data(), result.ptr);
 }
 
 bool is_horizontal_spread(const Appearance& appearance) {
