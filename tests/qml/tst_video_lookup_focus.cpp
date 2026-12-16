@@ -5,12 +5,10 @@
 // popup gives its web view the keyboard, so closing the popup must hand the
 // keyboard back to the player page; otherwise the shortcuts stop working.
 
-#include "services/dictionary/dictionary_store.h"
-#include "services/storage/app_paths.h"
 #include "viewmodels/player/player_lookup_view_model.h"
 
-#include "../dictionary/yomitan_fixture.h"
 #include "data_root.h"
+#include "video_overlay_fixture.h"
 
 #include <QDir>
 #include <QFile>
@@ -24,7 +22,6 @@
 #include <QtWebEngineQuick/QtWebEngineQuick>
 
 #include <clocale>
-#include <filesystem>
 
 using niratan::viewmodels::PlayerLookupViewModel;
 
@@ -37,6 +34,8 @@ class VideoLookupFocusTest : public QObject {
 };
 
 namespace {
+
+using niratan::test::import_dictionary;
 
 QQuickItem* web_view_in(QQuickItem* item) {
     if (item == nullptr) {
@@ -51,18 +50,6 @@ QQuickItem* web_view_in(QQuickItem* item) {
         }
     }
     return nullptr;
-}
-
-bool import_dictionary(const QString& folder) {
-    const auto zip = std::filesystem::path(folder.toStdString()) / "dictionary.zip";
-    niratan::test::write_stored_zip(
-        zip,
-        {{QStringLiteral("index.json"), niratan::test::minimal_index(QStringLiteral("Probe"))},
-         {QStringLiteral("term_bank_1.json"),
-          QByteArray(R"([["星","ほし","","n",0,["star"],1,""]])")}});
-    return niratan::dictionary::DictionaryStore(niratan::storage::dictionaries_root())
-        .import_zip(zip)
-        .ok;
 }
 
 // A video window with a subtitle lookup popup open over a placeholder file.

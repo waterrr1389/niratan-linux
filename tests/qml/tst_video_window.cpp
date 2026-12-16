@@ -89,9 +89,13 @@ QQuickItem* item_named(QQuickItem* root, const QString& name) {
     return found.isEmpty() ? nullptr : found.first();
 }
 
-using niratan::test::card_with_id;
 using niratan::test::click;
 using niratan::test::load_main_window;
+using niratan::test::load_video_window;
+using niratan::test::open_card;
+using niratan::test::show_main_window;
+using niratan::test::wait_for_card;
+using niratan::test::wait_for_player;
 using niratan::test::warmed_video_window;
 using Fixture = niratan::test::VideoFixture;
 
@@ -157,9 +161,8 @@ void VideoWindowTest::video_window_geometry_follows_swift() {
     make_fixture(root.path());
 
     QQmlApplicationEngine engine;
-    auto* window = load_main_window(engine);
-    QVERIFY(window != nullptr);
-    QVERIFY(QTest::qWaitForWindowExposed(window));
+    QQuickWindow* window = nullptr;
+    NIRATAN_SETUP(show_main_window(engine, window));
     auto* video = warmed_video_window(window);
     QVERIFY2(video != nullptr, "the Video window is not declared");
 
@@ -218,12 +221,11 @@ void VideoWindowTest::opening_from_beginning_passes_the_flag() {
     const Fixture fixture = make_fixture(root.path());
 
     QQmlApplicationEngine engine;
-    auto* window = load_main_window(engine);
-    QVERIFY(window != nullptr);
-    QVERIFY(QTest::qWaitForWindowExposed(window));
+    QQuickWindow* window = nullptr;
+    NIRATAN_SETUP(show_main_window(engine, window));
     window->setProperty("sectionIndex", 2);
     QQuickItem* card = nullptr;
-    QTRY_VERIFY((card = card_with_id(window->contentItem(), fixture.alpha)) != nullptr);
+    NIRATAN_SETUP(wait_for_card(window, fixture.alpha, card));
     QVERIFY(QMetaObject::invokeMethod(card, "contextMenuRequested",
                                       Q_ARG(QPointF, card->boundingRect().center())));
     QObject* menu = nullptr;
@@ -242,8 +244,7 @@ void VideoWindowTest::opening_from_beginning_passes_the_flag() {
     QVERIFY(video != nullptr);
     QTRY_VERIFY(video->isVisible());
     QQuickItem* player = nullptr;
-    QTRY_VERIFY((player = video->findChild<QQuickItem*>(QStringLiteral("videoPlayerPage"))) !=
-                nullptr);
+    NIRATAN_SETUP(wait_for_player(video, player));
     QCOMPARE(player->property("startFromBeginning").toBool(), true);
     QTRY_COMPARE(player->property("videoFile").toUrl(), QUrl::fromLocalFile(fixture.alpha));
 }
@@ -256,19 +257,15 @@ void VideoWindowTest::video_window_is_its_own_full_screen() {
     const Fixture fixture = make_fixture(root.path());
 
     QQmlApplicationEngine engine;
-    auto* window = load_main_window(engine);
-    QVERIFY(window != nullptr);
-    QVERIFY(QTest::qWaitForWindowExposed(window));
+    QQuickWindow* window = nullptr;
+    NIRATAN_SETUP(show_main_window(engine, window));
     window->setProperty("sectionIndex", 2);
     QQuickItem* card = nullptr;
-    QTRY_VERIFY((card = card_with_id(window->contentItem(), fixture.alpha)) != nullptr);
-    auto* video = warmed_video_window(window);
-    QVERIFY(video != nullptr);
-    click(card);
-    QTRY_VERIFY(video->isVisible());
+    NIRATAN_SETUP(wait_for_card(window, fixture.alpha, card));
+    QQuickWindow* video = nullptr;
+    NIRATAN_SETUP(open_card(window, card, video));
     QQuickItem* player = nullptr;
-    QTRY_VERIFY((player = video->findChild<QQuickItem*>(QStringLiteral("videoPlayerPage"))) !=
-                nullptr);
+    NIRATAN_SETUP(wait_for_player(video, player));
 
     QCOMPARE(player->window(), video);
     QCOMPARE(int(window->visibility()), int(QWindow::Windowed));
@@ -288,21 +285,17 @@ void VideoWindowTest::opening_reuses_one_window_and_passes_the_request() {
     const Fixture fixture = make_fixture(root.path());
 
     QQmlApplicationEngine engine;
-    auto* window = load_main_window(engine);
-    QVERIFY(window != nullptr);
-    QVERIFY(QTest::qWaitForWindowExposed(window));
+    QQuickWindow* window = nullptr;
+    NIRATAN_SETUP(show_main_window(engine, window));
     window->setProperty("sectionIndex", 2);
     QQuickItem* card = nullptr;
-    QTRY_VERIFY((card = card_with_id(window->contentItem(), fixture.alpha)) != nullptr);
+    NIRATAN_SETUP(wait_for_card(window, fixture.alpha, card));
 
-    auto* video = warmed_video_window(window);
-    QVERIFY(video != nullptr);
-    click(card);
-    QTRY_VERIFY(video->isVisible());
+    QQuickWindow* video = nullptr;
+    NIRATAN_SETUP(open_card(window, card, video));
 
     QQuickItem* player = nullptr;
-    QTRY_VERIFY((player = video->findChild<QQuickItem*>(QStringLiteral("videoPlayerPage"))) !=
-                nullptr);
+    NIRATAN_SETUP(wait_for_player(video, player));
     QCOMPARE(player->property("initialVideoUrl").toUrl(), QUrl::fromLocalFile(fixture.alpha));
     QCOMPARE(player->property("initialSubtitleUrl").toUrl(), QUrl::fromLocalFile(fixture.subtitle));
     QCOMPARE(player->property("startFromBeginning").toBool(), false);
@@ -311,7 +304,7 @@ void VideoWindowTest::opening_reuses_one_window_and_passes_the_request() {
                  QUrl::fromLocalFile(fixture.subtitle));
 
     QQuickItem* second = nullptr;
-    QTRY_VERIFY((second = card_with_id(window->contentItem(), fixture.beta)) != nullptr);
+    NIRATAN_SETUP(wait_for_card(window, fixture.beta, second));
     click(second);
     QTRY_COMPARE(player->property("videoFile").toUrl(), QUrl::fromLocalFile(fixture.beta));
     QTRY_VERIFY(player->property("pendingSubtitleUrl").toUrl().toString().isEmpty());
@@ -327,25 +320,21 @@ void VideoWindowTest::closing_unloads_and_refreshes_the_library() {
     const Fixture fixture = make_fixture(root.path());
 
     QQmlApplicationEngine engine;
-    auto* window = load_main_window(engine);
-    QVERIFY(window != nullptr);
-    QVERIFY(QTest::qWaitForWindowExposed(window));
+    QQuickWindow* window = nullptr;
+    NIRATAN_SETUP(show_main_window(engine, window));
     window->setProperty("sectionIndex", 2);
     QObject* model = window->findChild<QObject*>(QStringLiteral("videoLibraryModel"));
     QVERIFY(model != nullptr);
     QVERIFY(model->setProperty("displayMode", QStringLiteral("all")));
     QVERIFY(model->setProperty("sortOption", QStringLiteral("title")));
     QQuickItem* card = nullptr;
-    QTRY_VERIFY((card = card_with_id(window->contentItem(), fixture.alpha)) != nullptr);
+    NIRATAN_SETUP(wait_for_card(window, fixture.alpha, card));
     const QString alpha_id = card->property("rowID").toString();
-    auto* video = warmed_video_window(window);
-    QVERIFY(video != nullptr);
-    click(card);
-    QTRY_VERIFY(video->isVisible());
+    QQuickWindow* video = nullptr;
+    NIRATAN_SETUP(open_card(window, card, video));
 
     QQuickItem* player = nullptr;
-    QTRY_VERIFY((player = video->findChild<QQuickItem*>(QStringLiteral("videoPlayerPage"))) !=
-                nullptr);
+    NIRATAN_SETUP(wait_for_player(video, player));
     QVERIFY(QMetaObject::invokeMethod(player, "toggleFullScreen"));
     QTRY_COMPARE(int(video->visibility()), int(QWindow::FullScreen));
     QVERIFY(model->setProperty("layoutMode", QStringLiteral("list")));
@@ -374,21 +363,17 @@ void VideoWindowTest::closing_resets_the_player_and_reopening_shows_only_the_new
     const Fixture fixture = make_fixture(root.path());
 
     QQmlApplicationEngine engine;
-    auto* window = load_main_window(engine);
-    QVERIFY(window != nullptr);
-    QVERIFY(QTest::qWaitForWindowExposed(window));
+    QQuickWindow* window = nullptr;
+    NIRATAN_SETUP(show_main_window(engine, window));
     window->setProperty("sectionIndex", 2);
 
     QQuickItem* alpha = nullptr;
-    QTRY_VERIFY((alpha = card_with_id(window->contentItem(), fixture.alpha)) != nullptr);
-    auto* video = warmed_video_window(window);
-    QVERIFY(video != nullptr);
-    click(alpha);
-    QTRY_VERIFY(video->isVisible());
+    NIRATAN_SETUP(wait_for_card(window, fixture.alpha, alpha));
+    QQuickWindow* video = nullptr;
+    NIRATAN_SETUP(open_card(window, alpha, video));
 
     QQuickItem* player = nullptr;
-    QTRY_VERIFY((player = video->findChild<QQuickItem*>(QStringLiteral("videoPlayerPage"))) !=
-                nullptr);
+    NIRATAN_SETUP(wait_for_player(video, player));
     QTRY_COMPARE(player->property("videoFile").toUrl(), QUrl::fromLocalFile(fixture.alpha));
     QCOMPARE(player->property("pendingSubtitleUrl").toUrl(), QUrl::fromLocalFile(fixture.subtitle));
 
@@ -420,7 +405,7 @@ void VideoWindowTest::closing_resets_the_player_and_reopening_shows_only_the_new
     QTRY_VERIFY(!error_dialog->property("visible").toBool());
 
     QQuickItem* beta = nullptr;
-    QTRY_VERIFY((beta = card_with_id(window->contentItem(), fixture.beta)) != nullptr);
+    NIRATAN_SETUP(wait_for_card(window, fixture.beta, beta));
     click(beta);
     QTRY_VERIFY(video->isVisible());
     QCOMPARE(window->findChildren<QQuickWindow*>(QStringLiteral("videoWindow")).size(), 1);
@@ -450,9 +435,8 @@ void VideoWindowTest::empty_window_shows_the_no_video_copy() {
     const Fixture fixture = make_fixture(root.path());
 
     QQmlApplicationEngine engine;
-    engine.load(QUrl(QStringLiteral("qrc:/qt/qml/Niratan/src/views/shell/VideoWindow.qml")));
-    auto* video = qobject_cast<QQuickWindow*>(engine.rootObjects().value(0));
-    QVERIFY(video != nullptr);
+    QQuickWindow* video = nullptr;
+    NIRATAN_SETUP(load_video_window(engine, video));
     QCOMPARE(video->objectName(), QStringLiteral("videoWindow"));
     QVERIFY(QMetaObject::invokeMethod(video, "show"));
     QVERIFY(QTest::qWaitForWindowExposed(video));
@@ -483,8 +467,7 @@ void VideoWindowTest::empty_window_shows_the_no_video_copy() {
     picker->setProperty("selectedFile", QUrl::fromLocalFile(fixture.beta));
     QVERIFY(QMetaObject::invokeMethod(picker, "accepted"));
     QQuickItem* opened = nullptr;
-    QTRY_VERIFY((opened = video->findChild<QQuickItem*>(QStringLiteral("videoPlayerPage"))) !=
-                nullptr);
+    NIRATAN_SETUP(wait_for_player(video, opened));
     QTRY_COMPARE(opened->property("videoFile").toUrl(), QUrl::fromLocalFile(fixture.beta));
     QTRY_VERIFY(!empty->isVisible());
 }
@@ -497,9 +480,8 @@ void VideoWindowTest::window_fits_the_video_aspect() {
     QVERIFY(root.isValid());
 
     QQmlApplicationEngine engine;
-    engine.load(QUrl(QStringLiteral("qrc:/qt/qml/Niratan/src/views/shell/VideoWindow.qml")));
-    auto* video = qobject_cast<QQuickWindow*>(engine.rootObjects().value(0));
-    QVERIFY(video != nullptr);
+    QQuickWindow* video = nullptr;
+    NIRATAN_SETUP(load_video_window(engine, video));
     QVERIFY(QMetaObject::invokeMethod(video, "show"));
     QVERIFY(QTest::qWaitForWindowExposed(video));
     QQuickItem* player = video->findChild<QQuickItem*>(QStringLiteral("videoPlayerPage"));
@@ -550,9 +532,8 @@ void VideoWindowTest::manual_resize_stays_and_restore_refits() {
     QVERIFY(root.isValid());
 
     QQmlApplicationEngine engine;
-    engine.load(QUrl(QStringLiteral("qrc:/qt/qml/Niratan/src/views/shell/VideoWindow.qml")));
-    auto* video = qobject_cast<QQuickWindow*>(engine.rootObjects().value(0));
-    QVERIFY(video != nullptr);
+    QQuickWindow* video = nullptr;
+    NIRATAN_SETUP(load_video_window(engine, video));
     video->show();
     QVERIFY(QTest::qWaitForWindowExposed(video));
     if (QGuiApplication::platformName() == QStringLiteral("wayland"))
@@ -627,9 +608,8 @@ void VideoWindowTest::reopening_restores_maximized_or_the_default_frame() {
     const Fixture fixture = make_fixture(root.path());
 
     QQmlApplicationEngine engine;
-    auto* window = load_main_window(engine);
-    QVERIFY(window != nullptr);
-    QVERIFY(QTest::qWaitForWindowExposed(window));
+    QQuickWindow* window = nullptr;
+    NIRATAN_SETUP(show_main_window(engine, window));
     auto* video = niratan::test::open_clip(window, fixture.alpha);
     QVERIFY(video != nullptr);
     const QSize manual_size(560, 300);
@@ -700,9 +680,8 @@ void VideoWindowTest::leaving_full_screen_returns_to_maximized() {
     QVERIFY(root.isValid());
     const Fixture fixture = make_fixture(root.path());
     QQmlApplicationEngine engine;
-    auto* window = load_main_window(engine);
-    QVERIFY(window != nullptr);
-    QVERIFY(QTest::qWaitForWindowExposed(window));
+    QQuickWindow* window = nullptr;
+    NIRATAN_SETUP(show_main_window(engine, window));
     auto* video = niratan::test::open_clip(window, fixture.alpha);
     QVERIFY(video != nullptr);
     auto* player = video->findChild<QQuickItem*>(QStringLiteral("videoPlayerPage"));
@@ -727,9 +706,8 @@ void VideoWindowTest::opening_over_a_minimized_window_keeps_it_maximized() {
     QVERIFY(root.isValid());
     const Fixture fixture = make_fixture(root.path());
     QQmlApplicationEngine engine;
-    auto* window = load_main_window(engine);
-    QVERIFY(window != nullptr);
-    QVERIFY(QTest::qWaitForWindowExposed(window));
+    QQuickWindow* window = nullptr;
+    NIRATAN_SETUP(show_main_window(engine, window));
     auto* video = niratan::test::open_clip(window, fixture.alpha);
     QVERIFY(video != nullptr);
     video->showMaximized();
@@ -751,9 +729,8 @@ void VideoWindowTest::opening_a_video_suspends_library_thumbnails_and_closing_re
     const Fixture fixture = make_fixture(root.path());
 
     QQmlApplicationEngine engine;
-    auto* window = load_main_window(engine);
-    QVERIFY(window != nullptr);
-    QVERIFY(QTest::qWaitForWindowExposed(window));
+    QQuickWindow* window = nullptr;
+    NIRATAN_SETUP(show_main_window(engine, window));
     window->setProperty("sectionIndex", 2);
     QObject* model = window->findChild<QObject*>(QStringLiteral("videoLibraryModel"));
     QVERIFY(model != nullptr);
@@ -761,14 +738,11 @@ void VideoWindowTest::opening_a_video_suspends_library_thumbnails_and_closing_re
     QVERIFY(!model->property("thumbnailsSuspended").toBool());
 
     QQuickItem* card = nullptr;
-    QTRY_VERIFY((card = card_with_id(window->contentItem(), fixture.alpha)) != nullptr);
-    auto* video = warmed_video_window(window);
-    QVERIFY(video != nullptr);
-    click(card);
-    QTRY_VERIFY(video->isVisible());
+    NIRATAN_SETUP(wait_for_card(window, fixture.alpha, card));
+    QQuickWindow* video = nullptr;
+    NIRATAN_SETUP(open_card(window, card, video));
     QQuickItem* player = nullptr;
-    QTRY_VERIFY((player = video->findChild<QQuickItem*>(QStringLiteral("videoPlayerPage"))) !=
-                nullptr);
+    NIRATAN_SETUP(wait_for_player(video, player));
     QTRY_COMPARE(player->property("videoFile").toUrl(), QUrl::fromLocalFile(fixture.alpha));
     QTRY_VERIFY(player->property("videoSessionActive").toBool());
     QTRY_VERIFY(video->property("videoSessionActive").toBool());

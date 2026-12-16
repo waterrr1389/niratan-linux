@@ -5,11 +5,8 @@
 // subtitle reaches the subtitle row and opens the lookup. The stage's hover
 // and wheel handling sit above the video and must not take the click.
 
-#include "services/dictionary/dictionary_store.h"
-#include "services/storage/app_paths.h"
-
-#include "../dictionary/yomitan_fixture.h"
 #include "data_root.h"
+#include "video_overlay_fixture.h"
 
 #include <QDir>
 #include <QFile>
@@ -23,7 +20,6 @@
 #include <QtWebEngineQuick/QtWebEngineQuick>
 
 #include <clocale>
-#include <filesystem>
 
 class VideoSubtitleClickTest : public QObject {
     Q_OBJECT
@@ -32,33 +28,8 @@ class VideoSubtitleClickTest : public QObject {
     void a_click_on_a_subtitle_opens_the_lookup();
 };
 
-namespace {
-
-QQuickItem* find_type(QQuickItem* item, QLatin1StringView type) {
-    if (QLatin1StringView(item->metaObject()->className()).startsWith(type)) {
-        return item;
-    }
-    for (QQuickItem* child : item->childItems()) {
-        if (QQuickItem* found = find_type(child, type)) {
-            return found;
-        }
-    }
-    return nullptr;
-}
-
-bool import_dictionary(const QString& folder) {
-    const auto zip = std::filesystem::path(folder.toStdString()) / "dictionary.zip";
-    niratan::test::write_stored_zip(
-        zip,
-        {{QStringLiteral("index.json"), niratan::test::minimal_index(QStringLiteral("Probe"))},
-         {QStringLiteral("term_bank_1.json"),
-          QByteArray(R"([["星","ほし","","n",0,["star"],1,""]])")}});
-    return niratan::dictionary::DictionaryStore(niratan::storage::dictionaries_root())
-        .import_zip(zip)
-        .ok;
-}
-
-}  // namespace
+using niratan::test::find_type;
+using niratan::test::import_dictionary;
 
 void VideoSubtitleClickTest::a_click_on_a_subtitle_opens_the_lookup() {
     niratan::test::TempDataRoot root;

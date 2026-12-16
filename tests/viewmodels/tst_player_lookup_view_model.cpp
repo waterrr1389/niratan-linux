@@ -59,6 +59,14 @@ void load(PlayerLookupViewModel& model, const QByteArray& bytes) {
     model.setSubtitleDocument(subtitle_url(), bytes, true);
 }
 
+// Pause on lookup with a 45 ms hover delay, the document loaded and playback
+// one second in, where every fixture's first cue is on screen.
+void show_cue_at_one_second(PlayerLookupViewModel& model, const QByteArray& bytes) {
+    model.setLookupSettings(true, 45);
+    load(model, bytes);
+    model.updatePlayback(1.0, 0.0);
+}
+
 QStringList ids(const QVariantList& cues) {
     QStringList result;
     for (const QVariant& entry : cues) {
@@ -250,9 +258,7 @@ void PlayerLookupViewModelTest::b4_first_lookup_pauses_once_when_playing() {
     PlayerLookupViewModel model;
     QSignalSpy pause(&model, &PlayerLookupViewModel::pauseRequested);
     QSignalSpy play(&model, &PlayerLookupViewModel::playRequested);
-    model.setLookupSettings(true, 45);
-    load(model, cue);
-    model.updatePlayback(1.0, 0.0);
+    show_cue_at_one_second(model, cue);
     model.setPlaying(true);
     bool popup_visible_at_pause = false;
     QObject::connect(&model, &PlayerLookupViewModel::pauseRequested, &model,
@@ -278,9 +284,7 @@ void PlayerLookupViewModelTest::b4_first_lookup_pauses_once_when_playing() {
     PlayerLookupViewModel stopped;
     QSignalSpy stopped_pause(&stopped, &PlayerLookupViewModel::pauseRequested);
     QSignalSpy stopped_play(&stopped, &PlayerLookupViewModel::playRequested);
-    stopped.setLookupSettings(true, 45);
-    load(stopped, cue);
-    stopped.updatePlayback(1.0, 0.0);
+    show_cue_at_one_second(stopped, cue);
     stopped.setPlaying(false);
     QVERIFY(!stopped.lookupAt(QStringLiteral("1"), 0).isEmpty());
     QCOMPARE(stopped_pause.count(), 0);
@@ -293,11 +297,9 @@ void PlayerLookupViewModelTest::b5_replacement_does_not_pause_again() {
     PlayerLookupViewModel model;
     QSignalSpy pause(&model, &PlayerLookupViewModel::pauseRequested);
     QSignalSpy play(&model, &PlayerLookupViewModel::playRequested);
-    model.setLookupSettings(true, 45);
-    load(model,
-         srt(QStringLiteral("1\n00:00:00,000 --> 00:00:10,000\n星\n\n"
-                            "2\n00:00:11,000 --> 00:00:20,000\n😀\n")));
-    model.updatePlayback(1.0, 0.0);
+    show_cue_at_one_second(model,
+                           srt(QStringLiteral("1\n00:00:00,000 --> 00:00:10,000\n星\n\n"
+                                              "2\n00:00:11,000 --> 00:00:20,000\n😀\n")));
     model.setPlaying(true);
 
     QVERIFY(!model.lookupAt(QStringLiteral("1"), 0).isEmpty());
@@ -318,12 +320,10 @@ void PlayerLookupViewModelTest::b6_no_candidate_keeps_the_popup_and_no_result_cl
     PlayerLookupViewModel model;
     QSignalSpy pause(&model, &PlayerLookupViewModel::pauseRequested);
     QSignalSpy play(&model, &PlayerLookupViewModel::playRequested);
-    model.setLookupSettings(true, 45);
-    load(model,
-         srt(QStringLiteral("1\n00:00:00,000 --> 00:00:10,000\n星\n\n"
-                            "2\n00:00:11,000 --> 00:00:20,000\n😀\n\n"
-                            "3\n00:00:21,000 --> 00:00:30,000\nxyzzy\n")));
-    model.updatePlayback(1.0, 0.0);
+    show_cue_at_one_second(model,
+                           srt(QStringLiteral("1\n00:00:00,000 --> 00:00:10,000\n星\n\n"
+                                              "2\n00:00:11,000 --> 00:00:20,000\n😀\n\n"
+                                              "3\n00:00:21,000 --> 00:00:30,000\nxyzzy\n")));
     model.setPlaying(true);
 
     QVERIFY(!model.lookupAt(QStringLiteral("1"), 0).isEmpty());
@@ -352,9 +352,7 @@ void PlayerLookupViewModelTest::b7_close_resumes_once() {
     PlayerLookupViewModel model;
     QSignalSpy pause(&model, &PlayerLookupViewModel::pauseRequested);
     QSignalSpy play(&model, &PlayerLookupViewModel::playRequested);
-    model.setLookupSettings(true, 45);
-    load(model, srt(QStringLiteral("1\n00:00:00,000 --> 00:00:10,000\n星\n")));
-    model.updatePlayback(1.0, 0.0);
+    show_cue_at_one_second(model, srt(QStringLiteral("1\n00:00:00,000 --> 00:00:10,000\n星\n")));
     model.setPlaying(true);
     QVERIFY(!model.lookupAt(QStringLiteral("1"), 0).isEmpty());
     QCOMPARE(pause.count(), 1);
@@ -378,9 +376,7 @@ void PlayerLookupViewModelTest::b8_resume_uses_the_pause_flag() {
     QVERIFY(use_profile(kJapaneseProfile));
     PlayerLookupViewModel model;
     QSignalSpy pause(&model, &PlayerLookupViewModel::pauseRequested);
-    model.setLookupSettings(true, 45);
-    load(model, srt(QStringLiteral("1\n00:00:00,000 --> 00:00:10,000\n星\n")));
-    model.updatePlayback(1.0, 0.0);
+    show_cue_at_one_second(model, srt(QStringLiteral("1\n00:00:00,000 --> 00:00:10,000\n星\n")));
     model.setPlaying(true);
     QVERIFY(!model.lookupAt(QStringLiteral("1"), 0).isEmpty());
     QCOMPARE(pause.count(), 1);
@@ -396,9 +392,8 @@ void PlayerLookupViewModelTest::b8_resume_uses_the_pause_flag() {
 void PlayerLookupViewModelTest::b9_matched_text_shortens_the_highlight() {
     QVERIFY(use_profile(english_profile_));
     PlayerLookupViewModel model;
-    model.setLookupSettings(true, 45);
-    load(model, srt(QStringLiteral("1\n00:00:00,000 --> 00:00:10,000\ndecided now\n")));
-    model.updatePlayback(1.0, 0.0);
+    show_cue_at_one_second(model,
+                           srt(QStringLiteral("1\n00:00:00,000 --> 00:00:10,000\ndecided now\n")));
     model.setPlaying(false);
 
     const auto map = model.lookupAt(QStringLiteral("1"), 0);
@@ -459,9 +454,7 @@ void PlayerLookupViewModelTest::b11_popup_model_is_reused_and_needs_a_result() {
     QVERIFY(popup);
     QVERIFY(!model.has_popup());
 
-    model.setLookupSettings(true, 45);
-    load(model, srt(QStringLiteral("1\n00:00:00,000 --> 00:00:10,000\n星\n")));
-    model.updatePlayback(1.0, 0.0);
+    show_cue_at_one_second(model, srt(QStringLiteral("1\n00:00:00,000 --> 00:00:10,000\n星\n")));
     model.setPlaying(false);
     QVERIFY(!model.lookupAt(QStringLiteral("1"), 0).isEmpty());
     QVERIFY(model.has_popup());

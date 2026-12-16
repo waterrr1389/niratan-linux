@@ -17,6 +17,7 @@
 #include "viewmodels/player/player_study_view_model.h"
 
 #include "data_root.h"
+#include "setup_step.h"
 #include "services/player/mining_history.h"
 #include "services/player/mining_history_store.h"
 
@@ -96,6 +97,36 @@ niratan::player::MiningHistoryItem history_item(const char* id, double created_a
 const QByteArray kPrimaryPaired = QByteArray("1\n00:00:01,000 --> 00:00:03,000\n星が見える\n\n"
                                              "2\n00:00:04,000 --> 00:00:06,000\n月も見える\n\n"
                                              "3\n00:00:07,000 --> 00:00:08,000\n静か\n");
+
+// Mines kSrt as `video`'s embedded transcript at 1.5 s, inside its first cue.
+void mine_embedded_transcript(PlayerStudyViewModel& model, const QUrl& video) {
+    model.setVideo(video);
+    model.setPlaybackReady(true);
+    model.setEmbeddedTranscript(kSrt, {});
+    model.updatePlayback(1.5, 0.0);
+    model.mineCurrentSubtitle();
+}
+
+// Episode 1.mkv and Episode 1.ja.srt, one byte each, in a valid directory.
+void write_episode_files(const QTemporaryDir& directory, QString& video, QString& subtitle) {
+    QVERIFY(directory.isValid());
+    video = directory.filePath(QStringLiteral("Episode 1.mkv"));
+    subtitle = directory.filePath(QStringLiteral("Episode 1.ja.srt"));
+    for (const QString& path : {video, subtitle}) {
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(QByteArrayLiteral("x"));
+    }
+}
+
+// Opens `video` ready to play at 0 s with a 0.5 s subtitle delay, then jumps
+// to the history record "ready".
+void jump_to_ready_from(PlayerStudyViewModel& model, const QUrl& video) {
+    model.setVideo(video);
+    model.setPlaybackReady(true);
+    model.updatePlayback(0.0, 0.5);
+    model.jumpToHistory(QStringLiteral("ready"));
+}
 
 QVariantMap chapter_row(int id, const char* title, double start, double duration) {
     QVariantMap row{{QStringLiteral("id"), id},
@@ -204,11 +235,7 @@ void PlayerStudyViewModelTest::minedFormatComesFromTheParsedDocument() {
 
     QVERIFY(MiningHistoryStore::at_data_root().clear());
     PlayerStudyViewModel embedded;
-    embedded.setVideo(file("/tmp/video.mkv"));
-    embedded.setPlaybackReady(true);
-    embedded.setEmbeddedTranscript(kSrt, {});
-    embedded.updatePlayback(1.5, 0.0);
-    embedded.mineCurrentSubtitle();
+    mine_embedded_transcript(embedded, file("/tmp/video.mkv"));
     const auto embedded_items = MiningHistoryStore::at_data_root().load_snapshot().items;
     QCOMPARE(embedded_items.size(), 1u);
     QCOMPARE(embedded_items.front().subtitle_format, std::optional<std::string>("embedded"));
@@ -253,11 +280,7 @@ void PlayerStudyViewModelTest::mined_titles_keep_the_full_stemless_name() {
     // B7: an embedded transcript's source is the video file's own name.
     QVERIFY(MiningHistoryStore::at_data_root().clear());
     PlayerStudyViewModel embedded;
-    embedded.setVideo(file("/tmp/Episode"));
-    embedded.setPlaybackReady(true);
-    embedded.setEmbeddedTranscript(kSrt, {});
-    embedded.updatePlayback(1.5, 0.0);
-    embedded.mineCurrentSubtitle();
+    mine_embedded_transcript(embedded, file("/tmp/Episode"));
     const auto embedded_items = MiningHistoryStore::at_data_root().load_snapshot().items;
     QCOMPARE(embedded_items.size(), 1u);
     QCOMPARE(embedded_items.front().video_file_name, std::string("Episode"));
@@ -620,14 +643,9 @@ void PlayerStudyViewModelTest::historySearchFiltersAndGroupsSections() {
 // the resolved subtitle or embedded track and the delayed seek time.
 void PlayerStudyViewModelTest::historyJumpReportsResolvedDestinations() {
     QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString video = directory.filePath(QStringLiteral("Episode 1.mkv"));
-    const QString subtitle = directory.filePath(QStringLiteral("Episode 1.ja.srt"));
-    for (const QString& path : {video, subtitle}) {
-        QFile file(path);
-        QVERIFY(file.open(QIODevice::WriteOnly));
-        file.write(QByteArrayLiteral("x"));
-    }
+    QString video;
+    QString subtitle;
+    NIRATAN_SETUP(write_episode_files(directory, video, subtitle));
     const QString canonical_video = QFileInfo(video).canonicalFilePath();
     const QString canonical_subtitle = QFileInfo(subtitle).canonicalFilePath();
 
@@ -694,28 +712,20 @@ void PlayerStudyViewModelTest::historyJumpReportsResolvedDestinations() {
                                     std::filesystem::path(link.toStdString()), link_error);
     QVERIFY(!link_error);
 
-    model.setVideo(QUrl::fromLocalFile(directory.filePath(QStringLiteral("./Episode 1.mkv"))));
-    model.setPlaybackReady(true);
-    model.updatePlayback(0.0, 0.5);
-    model.jumpToHistory(QStringLiteral("ready"));
+    jump_to_ready_from(model,
+                       QUrl::fromLocalFile(directory.filePath(QStringLiteral("./Episode 1.mkv"))));
     QCOMPARE(video_requests.size(), 0);
     QCOMPARE(subtitle_requests.size(), 1);
     subtitle_requests.clear();
 
-    model.setVideo(QUrl::fromLocalFile(link));
-    model.setPlaybackReady(true);
-    model.updatePlayback(0.0, 0.5);
-    model.jumpToHistory(QStringLiteral("ready"));
+    jump_to_ready_from(model, QUrl::fromLocalFile(link));
     QCOMPARE(video_requests.size(), 0);
     QCOMPARE(subtitle_requests.size(), 1);
     subtitle_requests.clear();
 
     // With another video open, the reopen keeps the pending jump when the same
     // file arrives under a symlink path.
-    model.setVideo(QUrl::fromLocalFile(other_video));
-    model.setPlaybackReady(true);
-    model.updatePlayback(0.0, 0.5);
-    model.jumpToHistory(QStringLiteral("ready"));
+    jump_to_ready_from(model, QUrl::fromLocalFile(other_video));
     QCOMPARE(video_requests.size(), 1);
     video_requests.clear();
     QCOMPARE(subtitle_requests.size(), 0);
@@ -750,14 +760,9 @@ void PlayerStudyViewModelTest::historyJumpReportsResolvedDestinations() {
 // playback; a remote record keeps its existing notice.
 void PlayerStudyViewModelTest::historyJumpReportsMissingSources() {
     QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString video = directory.filePath(QStringLiteral("Episode 1.mkv"));
-    const QString subtitle = directory.filePath(QStringLiteral("Episode 1.ja.srt"));
-    for (const QString& path : {video, subtitle}) {
-        QFile file(path);
-        QVERIFY(file.open(QIODevice::WriteOnly));
-        file.write(QByteArrayLiteral("x"));
-    }
+    QString video;
+    QString subtitle;
+    NIRATAN_SETUP(write_episode_files(directory, video, subtitle));
     const QString canonical_video = QFileInfo(video).canonicalFilePath();
 
     auto store = MiningHistoryStore::at_data_root();

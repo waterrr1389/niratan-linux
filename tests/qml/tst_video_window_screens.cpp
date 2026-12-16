@@ -95,12 +95,9 @@ void VideoWindowScreensTest::default_frame_lands_on_the_main_windows_screen() {
     QTRY_COMPARE(window->screen(), second);
     window->setProperty("sectionIndex", 2);
     QQuickItem* card = nullptr;
-    QTRY_VERIFY((card = niratan::test::card_with_id(window->contentItem(), fixture.alpha)) !=
-                nullptr);
-    auto* video = niratan::test::warmed_video_window(window);
-    QVERIFY(video != nullptr);
-    niratan::test::click(card);
-    QTRY_VERIFY(video->isVisible());
+    NIRATAN_SETUP(niratan::test::wait_for_card(window, fixture.alpha, card));
+    QQuickWindow* video = nullptr;
+    NIRATAN_SETUP(niratan::test::open_card(window, card, video));
     QVERIFY(QTest::qWaitForWindowExposed(video));
 
     const QRect available = second->availableGeometry();
@@ -118,9 +115,8 @@ void VideoWindowScreensTest::aspect_fit_stays_within_its_screen() {
     QVERIFY(root.isValid());
 
     QQmlApplicationEngine engine;
-    engine.load(QUrl(QStringLiteral("qrc:/qt/qml/Niratan/src/views/shell/VideoWindow.qml")));
-    auto* video = qobject_cast<QQuickWindow*>(engine.rootObjects().value(0));
-    QVERIFY(video != nullptr);
+    QQuickWindow* video = nullptr;
+    NIRATAN_SETUP(niratan::test::load_video_window(engine, video));
     QScreen* first = screen_named(QStringLiteral("eDP-2"));
     QVERIFY(first != nullptr);
     video->setScreen(first);

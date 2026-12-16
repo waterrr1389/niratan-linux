@@ -3,11 +3,14 @@
 // Shared setup for the Video window tests: a video library with two clips, a
 // bound subtitle, saved playback positions and cached posters inside the
 // test's data root, and helpers that load MainWindow, find a library card and
-// wait for the Video window the shell creates after its first frame.
+// wait for the Video window the shell creates after its first frame. The
+// setup helpers check each step with the test's own assertions; a test calls
+// them through NIRATAN_SETUP so a failed step ends it.
 
 #pragma once
 
 #include "data_root.h"
+#include "setup_step.h"
 
 #include "services/player/playback_history.h"
 #include "services/storage/app_paths.h"
@@ -27,6 +30,7 @@
 #include <QQuickWindow>
 #include <QString>
 #include <QTest>
+#include <QUrl>
 
 #include <filesystem>
 #include <system_error>
@@ -161,6 +165,39 @@ inline QQuickWindow* open_clip(QQuickWindow* main, const QString& clip) {
         return nullptr;
     }
     return video;
+}
+
+// MainWindow loaded and exposed.
+inline void show_main_window(QQmlApplicationEngine& engine, QQuickWindow*& window) {
+    window = load_main_window(engine);
+    QVERIFY(window != nullptr);
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+}
+
+// The library card of `clip` in the shown Video section.
+inline void wait_for_card(QQuickWindow* window, const QString& clip, QQuickItem*& card) {
+    QTRY_VERIFY((card = card_with_id(window->contentItem(), clip)) != nullptr);
+}
+
+// Clicks a library card and waits until the warmed Video window shows.
+inline void open_card(QQuickWindow* window, QQuickItem* card, QQuickWindow*& video) {
+    video = warmed_video_window(window);
+    QVERIFY(video != nullptr);
+    click(card);
+    QTRY_VERIFY(video->isVisible());
+}
+
+// The player page inside the Video window.
+inline void wait_for_player(QQuickWindow* video, QQuickItem*& player) {
+    QTRY_VERIFY((player = video->findChild<QQuickItem*>(QStringLiteral("videoPlayerPage"))) !=
+                nullptr);
+}
+
+// A Video window loaded on its own, not yet shown.
+inline void load_video_window(QQmlApplicationEngine& engine, QQuickWindow*& video) {
+    engine.load(QUrl(QStringLiteral("qrc:/qt/qml/Niratan/src/views/shell/VideoWindow.qml")));
+    video = qobject_cast<QQuickWindow*>(engine.rootObjects().value(0));
+    QVERIFY(video != nullptr);
 }
 
 }  // namespace niratan::test

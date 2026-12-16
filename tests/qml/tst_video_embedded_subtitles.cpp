@@ -6,6 +6,7 @@
 // transcript to QML as a byte array, which arrives as an ArrayBuffer.
 
 #include "../viewmodels/data_root.h"
+#include "video_overlay_fixture.h"
 
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
@@ -24,21 +25,7 @@ class VideoEmbeddedSubtitlesTest : public QObject {
     void an_extracted_transcript_shows_the_clickable_subtitles();
 };
 
-namespace {
-
-QQuickItem* find_type(QQuickItem* item, QLatin1StringView type) {
-    if (QLatin1StringView(item->metaObject()->className()).startsWith(type)) {
-        return item;
-    }
-    for (QQuickItem* child : item->childItems()) {
-        if (QQuickItem* found = find_type(child, type)) {
-            return found;
-        }
-    }
-    return nullptr;
-}
-
-}  // namespace
+using niratan::test::find_type;
 
 void VideoEmbeddedSubtitlesTest::an_extracted_transcript_shows_the_clickable_subtitles() {
     QQmlApplicationEngine engine;
