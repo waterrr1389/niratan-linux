@@ -308,6 +308,14 @@ Unicode rules, do the same rather than assuming ASCII.
   view model, a view or a flow test, directly or through another wired
   service; `scripts/wired-baseline.txt` lists today's unwired headers and may
   only shrink.
+- `scripts/check-dup.sh` runs jscpd over `src/` and `tests/` and counts
+  copied lines per file; `scripts/dup-baseline.txt` freezes today's counts
+  and may only shrink, and a new file starts at zero. A split may carry a
+  count to the new file without the sum growing. `--list` shows every
+  clone. Before writing a helper, search for one that already does the
+  job; code that does what existing code does is shared, not copied and
+  reworded until the gate stops matching it, and a reviewer treats such a
+  near copy as a deviation.
 - `scripts/hooks/commit-msg` enforces Conventional Commits, at most 72
   characters and the same banned words.
 - Install the hooks once per clone: `git config core.hooksPath scripts/hooks`.
