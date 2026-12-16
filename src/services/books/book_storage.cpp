@@ -103,6 +103,28 @@ std::optional<std::string> import_cover(const novels::EpubBook& book,
     return "Books/" + std::string(folder_name) + "/" + file_name;
 }
 
+// Reads one file of a book folder; nullopt when the folder is outside the
+// library or the file is missing or damaged.
+std::optional<QJsonDocument> read_book_document(const BookStorage& library, std::string_view folder,
+                                                const char* file) {
+    const std::optional<std::filesystem::path> directory = library.book_directory(folder);
+    if (!directory.has_value()) {
+        return std::nullopt;
+    }
+    return read_document(*directory / file);
+}
+
+// Writes one file of a book folder; false when the folder is outside the
+// library or the write fails.
+bool write_book_document(const BookStorage& library, std::string_view folder, const char* file,
+                         const QJsonDocument& document) {
+    const std::optional<std::filesystem::path> directory = library.book_directory(folder);
+    if (!directory.has_value()) {
+        return false;
+    }
+    return storage::write_json_file(*directory / file, document);
+}
+
 }  // namespace
 
 std::string sanitize_file_name(std::string_view name) {
@@ -198,11 +220,7 @@ std::vector<BookMetadata> BookStorage::load_all_books() const {
 }
 
 std::optional<BookMetadata> BookStorage::load_metadata(std::string_view folder) const {
-    const std::optional<std::filesystem::path> directory = book_directory(folder);
-    if (!directory.has_value()) {
-        return std::nullopt;
-    }
-    const std::optional<QJsonDocument> document = read_document(*directory / kMetadataFile);
+    const std::optional<QJsonDocument> document = read_book_document(*this, folder, kMetadataFile);
     if (!document.has_value()) {
         return std::nullopt;
     }
@@ -210,19 +228,11 @@ std::optional<BookMetadata> BookStorage::load_metadata(std::string_view folder) 
 }
 
 bool BookStorage::save_metadata(const BookMetadata& book) const {
-    const std::optional<std::filesystem::path> directory = book_directory(book.folder);
-    if (!directory.has_value()) {
-        return false;
-    }
-    return storage::write_json_file(*directory / kMetadataFile, book_metadata_to_json(book));
+    return write_book_document(*this, book.folder, kMetadataFile, book_metadata_to_json(book));
 }
 
 std::optional<Bookmark> BookStorage::load_bookmark(std::string_view folder) const {
-    const std::optional<std::filesystem::path> directory = book_directory(folder);
-    if (!directory.has_value()) {
-        return std::nullopt;
-    }
-    const std::optional<QJsonDocument> document = read_document(*directory / kBookmarkFile);
+    const std::optional<QJsonDocument> document = read_book_document(*this, folder, kBookmarkFile);
     if (!document.has_value()) {
         return std::nullopt;
     }
@@ -230,11 +240,7 @@ std::optional<Bookmark> BookStorage::load_bookmark(std::string_view folder) cons
 }
 
 bool BookStorage::save_bookmark(std::string_view folder, const Bookmark& bookmark) const {
-    const std::optional<std::filesystem::path> directory = book_directory(folder);
-    if (!directory.has_value()) {
-        return false;
-    }
-    return storage::write_json_file(*directory / kBookmarkFile, bookmark_to_json(bookmark));
+    return write_book_document(*this, folder, kBookmarkFile, bookmark_to_json(bookmark));
 }
 
 bool BookStorage::has_book_directory(std::string_view folder) const {
@@ -260,11 +266,8 @@ bool BookStorage::delete_book(std::string_view folder) const {
 
 std::optional<sasayaki::SasayakiPlaybackData> BookStorage::load_sasayaki_playback(
     std::string_view folder) const {
-    const std::optional<std::filesystem::path> directory = book_directory(folder);
-    if (!directory.has_value()) {
-        return std::nullopt;
-    }
-    const std::optional<QJsonDocument> document = read_document(*directory / kSasayakiPlaybackFile);
+    const std::optional<QJsonDocument> document =
+        read_book_document(*this, folder, kSasayakiPlaybackFile);
     if (!document.has_value()) {
         return std::nullopt;
     }
@@ -273,21 +276,14 @@ std::optional<sasayaki::SasayakiPlaybackData> BookStorage::load_sasayaki_playbac
 
 bool BookStorage::save_sasayaki_playback(std::string_view folder,
                                          const sasayaki::SasayakiPlaybackData& playback) const {
-    const std::optional<std::filesystem::path> directory = book_directory(folder);
-    if (!directory.has_value()) {
-        return false;
-    }
-    return storage::write_json_file(*directory / kSasayakiPlaybackFile,
-                                    sasayaki::playback_data_to_json(playback));
+    return write_book_document(*this, folder, kSasayakiPlaybackFile,
+                               sasayaki::playback_data_to_json(playback));
 }
 
 std::optional<sasayaki::SasayakiMatchData> BookStorage::load_sasayaki_match(
     std::string_view folder) const {
-    const std::optional<std::filesystem::path> directory = book_directory(folder);
-    if (!directory.has_value()) {
-        return std::nullopt;
-    }
-    const std::optional<QJsonDocument> document = read_document(*directory / kSasayakiMatchFile);
+    const std::optional<QJsonDocument> document =
+        read_book_document(*this, folder, kSasayakiMatchFile);
     if (!document.has_value()) {
         return std::nullopt;
     }
@@ -328,11 +324,7 @@ bool BookStorage::save_highlights(std::string_view folder,
 }
 
 std::optional<BookInfo> BookStorage::load_book_info(std::string_view folder) const {
-    const std::optional<std::filesystem::path> directory = book_directory(folder);
-    if (!directory.has_value()) {
-        return std::nullopt;
-    }
-    const std::optional<QJsonDocument> document = read_document(*directory / kBookInfoFile);
+    const std::optional<QJsonDocument> document = read_book_document(*this, folder, kBookInfoFile);
     if (!document.has_value()) {
         return std::nullopt;
     }
@@ -340,11 +332,7 @@ std::optional<BookInfo> BookStorage::load_book_info(std::string_view folder) con
 }
 
 bool BookStorage::save_book_info(std::string_view folder, const BookInfo& info) const {
-    const std::optional<std::filesystem::path> directory = book_directory(folder);
-    if (!directory.has_value()) {
-        return false;
-    }
-    return storage::write_json_file(*directory / kBookInfoFile, book_info_to_json(info));
+    return write_book_document(*this, folder, kBookInfoFile, book_info_to_json(info));
 }
 
 std::optional<std::filesystem::path> BookStorage::epub_path(const BookMetadata& book) const {

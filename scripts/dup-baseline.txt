@@ -11,7 +11,6 @@ src/services/anki/field_mapping.cpp 28
 src/services/anki/mining.cpp 14
 src/services/anki/mining_card.cpp 14
 src/services/audiobook/audiobook_metadata.cpp 12
-src/services/books/book_storage.cpp 24
 src/services/novels/epub_book_toc.cpp 14
 src/services/player/audio_clip.cpp 13
 src/services/player/mining_history.cpp 17
