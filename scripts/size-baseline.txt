@@ -2,4 +2,3 @@
 # Format: <file> <line count>; the count may only go down.
 
 src/models/statistics/dashboard_models.cpp 838
-src/views/player/mpv_item.cpp 960

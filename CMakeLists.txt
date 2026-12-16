@@ -337,6 +337,8 @@ qt_add_library(niratan_app ${niratan_library_type}
     src/views/player/mpv_playback_history.cpp
     src/views/player/mpv_properties.cpp
     src/views/player/mpv_subtitles.cpp
+    src/views/player/mpv_tracks.cpp
+    src/views/player/mpv_video_settings.cpp
     src/views/player/mpv_secondary_appearance.cpp
     src/views/player/mpv_renderer.cpp
     src/views/player/mpv_renderer.h
