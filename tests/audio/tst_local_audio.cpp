@@ -2,6 +2,8 @@
 
 #include "services/audio/local_audio.h"
 
+#include "android_db_fixture.h"
+
 #include <sqlite3.h>
 
 #include <QTest>
@@ -52,52 +54,6 @@ class LocalAudioTest : public QObject {
 };
 
 namespace {
-
-// A temporary database with the entries table of an imported android.db.
-struct TestDatabase {
-    QTemporaryDir directory;
-    sqlite3* db = nullptr;
-
-    TestDatabase() {
-        if (!directory.isValid()) {
-            return;
-        }
-        const QByteArray path = directory.filePath(QStringLiteral("android.db")).toUtf8();
-        if (sqlite3_open(path.constData(), &db) != SQLITE_OK) {
-            sqlite3_close(db);
-            db = nullptr;
-            return;
-        }
-        execute("CREATE TABLE entries (expression TEXT, reading TEXT, source TEXT, file TEXT)");
-    }
-
-    ~TestDatabase() {
-        if (db != nullptr) {
-            sqlite3_close(db);
-        }
-    }
-
-    TestDatabase(const TestDatabase&) = delete;
-    TestDatabase& operator=(const TestDatabase&) = delete;
-
-    void execute(const char* sql) { sqlite3_exec(db, sql, nullptr, nullptr, nullptr); }
-
-    void insert(std::string_view expression, std::string_view reading, std::string_view source,
-                std::string_view file) {
-        sqlite3_stmt* statement = nullptr;
-        if (sqlite3_prepare_v2(db, "INSERT INTO entries VALUES (?, ?, ?, ?)", -1, &statement,
-                               nullptr) != SQLITE_OK) {
-            return;
-        }
-        const std::array<std::string_view, 4> values{expression, reading, source, file};
-        for (std::size_t index = 0; index < values.size(); ++index) {
-            sqlite3_bind_text(statement, static_cast<int>(index + 1), values[index].data(),
-                              static_cast<int>(values[index].size()), SQLITE_TRANSIENT);
-        }
-        sqlite3_step(statement);
-        sqlite3_finalize(statement);
-    }
-};
 
 void compare_entry(const std::optional<LocalAudioEntry>& entry, std::string_view source,
                    std::string_view file) {
@@ -190,103 +146,103 @@ void LocalAudioTest::supported_extensions_are_recognized() {
     QVERIFY(!is_supported_audio_file("clip."));
     QVERIFY(!is_supported_audio_file(".mp3"));
 
-    TestDatabase database;
+    niratan::test::AndroidDatabase database;
     QVERIFY(database.db != nullptr);
     for (const std::string_view extension : extensions) {
         database.execute("DELETE FROM entries");
-        database.insert("\u732B", "", "taas", "clip." + std::string(extension));
+        database.add_entry("\u732B", "", "taas", "clip." + std::string(extension));
         compare_entry(find_local_audio(database.db, "\u732B", ""), "taas",
                       "clip." + std::string(extension));
     }
 }
 
 void LocalAudioTest::empty_reading_matches_only_the_expression() {
-    TestDatabase database;
+    niratan::test::AndroidDatabase database;
     QVERIFY(database.db != nullptr);
-    database.insert("\u732B", "\u306D\u3053", "ozk5", "cat.mp3");
-    database.insert("\u72AC", "\u306D\u3053", "nhk16", "dog.mp3");
+    database.add_entry("\u732B", "\u306D\u3053", "ozk5", "cat.mp3");
+    database.add_entry("\u72AC", "\u306D\u3053", "nhk16", "dog.mp3");
 
     compare_entry(find_local_audio(database.db, "\u732B", ""), "ozk5", "cat.mp3");
 }
 
 void LocalAudioTest::empty_reading_prefers_the_default_source_order() {
-    TestDatabase database;
+    niratan::test::AndroidDatabase database;
     QVERIFY(database.db != nullptr);
-    database.insert("\u732B", "", "zzz", "unknown.mp3");
-    database.insert("\u732B", "", "forvo", "forvo.mp3");
-    database.insert("\u732B", "", "taas", "taas.mp3");
-    database.insert("\u732B", "", "jpod", "jpod.mp3");
+    database.add_entry("\u732B", "", "zzz", "unknown.mp3");
+    database.add_entry("\u732B", "", "forvo", "forvo.mp3");
+    database.add_entry("\u732B", "", "taas", "taas.mp3");
+    database.add_entry("\u732B", "", "jpod", "jpod.mp3");
 
     compare_entry(find_local_audio(database.db, "\u732B", ""), "jpod", "jpod.mp3");
 }
 
 void LocalAudioTest::empty_reading_returns_the_unknown_source_last() {
-    TestDatabase database;
+    niratan::test::AndroidDatabase database;
     QVERIFY(database.db != nullptr);
-    database.insert("\u732B", "", "zzz", "unknown.mp3");
-    database.insert("\u732B", "", "forvo_ext2", "last.mp3");
+    database.add_entry("\u732B", "", "zzz", "unknown.mp3");
+    database.add_entry("\u732B", "", "forvo_ext2", "last.mp3");
 
     compare_entry(find_local_audio(database.db, "\u732B", ""), "forvo_ext2", "last.mp3");
 }
 
 void LocalAudioTest::empty_reading_skips_unsupported_files() {
-    TestDatabase database;
+    niratan::test::AndroidDatabase database;
     QVERIFY(database.db != nullptr);
-    database.insert("\u732B", "", "nhk16", "cat.webm");
-    database.insert("\u732B", "", "forvo_ext2", "cat.MP3");
+    database.add_entry("\u732B", "", "nhk16", "cat.webm");
+    database.add_entry("\u732B", "", "forvo_ext2", "cat.MP3");
 
     compare_entry(find_local_audio(database.db, "\u732B", ""), "forvo_ext2", "cat.MP3");
 
     database.execute("DELETE FROM entries");
-    database.insert("\u732B", "", "nhk16", "cat.mp3.bak");
-    database.insert("\u732B", "", "jpod", "cat");
+    database.add_entry("\u732B", "", "nhk16", "cat.mp3.bak");
+    database.add_entry("\u732B", "", "jpod", "cat");
     QVERIFY(!find_local_audio(database.db, "\u732B", "").has_value());
 }
 
 void LocalAudioTest::non_empty_reading_prefers_the_exact_pair() {
-    TestDatabase database;
+    niratan::test::AndroidDatabase database;
     QVERIFY(database.db != nullptr);
-    database.insert("\u732B", "\u306D\u3053", "forvo_ext2", "pair.mp3");
-    database.insert("\u732B", "\u306C\u3053", "nhk16", "expression.mp3");
-    database.insert("\u732B2", "\u306D\u3053", "nhk16", "reading.mp3");
+    database.add_entry("\u732B", "\u306D\u3053", "forvo_ext2", "pair.mp3");
+    database.add_entry("\u732B", "\u306C\u3053", "nhk16", "expression.mp3");
+    database.add_entry("\u732B2", "\u306D\u3053", "nhk16", "reading.mp3");
 
     compare_entry(find_local_audio(database.db, "\u732B", "\u306D\u3053"), "forvo_ext2",
                   "pair.mp3");
 }
 
 void LocalAudioTest::non_empty_reading_ranks_reading_before_expression() {
-    TestDatabase database;
+    niratan::test::AndroidDatabase database;
     QVERIFY(database.db != nullptr);
-    database.insert("\u732B", "\u306C\u3053", "nhk16", "expression.mp3");
-    database.insert("\u5225", "\u306D\u3053", "forvo_ext2", "reading.mp3");
+    database.add_entry("\u732B", "\u306C\u3053", "nhk16", "expression.mp3");
+    database.add_entry("\u5225", "\u306D\u3053", "forvo_ext2", "reading.mp3");
 
     compare_entry(find_local_audio(database.db, "\u732B", "\u306D\u3053"), "forvo_ext2",
                   "reading.mp3");
 }
 
 void LocalAudioTest::non_empty_reading_breaks_ties_by_source_order() {
-    TestDatabase database;
+    niratan::test::AndroidDatabase database;
     QVERIFY(database.db != nullptr);
-    database.insert("\u732B", "\u306D\u3053", "taas", "taas.mp3");
-    database.insert("\u732B", "\u306D\u3053", "daijisen", "daijisen.mp3");
+    database.add_entry("\u732B", "\u306D\u3053", "taas", "taas.mp3");
+    database.add_entry("\u732B", "\u306D\u3053", "daijisen", "daijisen.mp3");
 
     compare_entry(find_local_audio(database.db, "\u732B", "\u306D\u3053"), "daijisen",
                   "daijisen.mp3");
 }
 
 void LocalAudioTest::katakana_reading_is_converted_before_the_lookup() {
-    TestDatabase database;
+    niratan::test::AndroidDatabase database;
     QVERIFY(database.db != nullptr);
-    database.insert("\u732B", "\u306D\u3053", "taas", "cat.mp3");
+    database.add_entry("\u732B", "\u306D\u3053", "taas", "cat.mp3");
 
     compare_entry(find_local_audio(database.db, "\u732B", "\u30CD\u30B3"), "taas", "cat.mp3");
 }
 
 void LocalAudioTest::only_one_row_is_returned() {
-    TestDatabase database;
+    niratan::test::AndroidDatabase database;
     QVERIFY(database.db != nullptr);
-    database.insert("\u732B", "", "taas", "first.mp3");
-    database.insert("\u732B", "", "taas", "second.mp3");
+    database.add_entry("\u732B", "", "taas", "first.mp3");
+    database.add_entry("\u732B", "", "taas", "second.mp3");
 
     const std::optional<LocalAudioEntry> entry = find_local_audio(database.db, "\u732B", "");
     QVERIFY(entry.has_value());
@@ -295,7 +251,7 @@ void LocalAudioTest::only_one_row_is_returned() {
 }
 
 void LocalAudioTest::a_missing_table_returns_nothing() {
-    TestDatabase database;
+    niratan::test::AndroidDatabase database;
     QVERIFY(database.db != nullptr);
     database.execute("DROP TABLE entries");
 

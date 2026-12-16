@@ -57,8 +57,7 @@ tests/anki/tst_anki_connect.cpp 126
 tests/anki/tst_duplicate_lookup.cpp 237
 tests/anki/tst_mining_gate.cpp 42
 tests/anki/tst_note_queue.cpp 20
-tests/audio/tst_local_audio.cpp 29
-tests/audio/tst_local_file_server.cpp 67
+tests/audio/tst_local_file_server.cpp 38
 tests/books/tst_book_storage.cpp 43
 tests/dictionary/tst_dictionary.cpp 167
 tests/dictionary/tst_dictionary_config.cpp 31

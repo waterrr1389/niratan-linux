@@ -2,6 +2,8 @@
 
 #include "services/audio/local_file_server.h"
 
+#include "android_db_fixture.h"
+
 #include <QElapsedTimer>
 #include <QHostAddress>
 #include <QString>
@@ -27,47 +29,11 @@ namespace {
 
 constexpr char kEmptySourceList[] = "{\"type\":\"audioSourceList\",\"audioSources\":[]}";
 
-struct TestDatabase {
-    QTemporaryDir directory;
-    std::string path;
-    sqlite3* db = nullptr;
-
+struct TestDatabase : niratan::test::AndroidDatabase {
     TestDatabase() {
-        path = directory.filePath(QStringLiteral("android.db")).toStdString();
-        if (sqlite3_open(path.c_str(), &db) != SQLITE_OK) {
-            sqlite3_close(db);
-            db = nullptr;
-            return;
-        }
-        execute("CREATE TABLE entries (expression TEXT, reading TEXT, source TEXT, file TEXT)");
-        execute("CREATE TABLE android (source TEXT, file TEXT, data BLOB)");
-    }
-
-    ~TestDatabase() {
         if (db != nullptr) {
-            sqlite3_close(db);
+            execute("CREATE TABLE android (source TEXT, file TEXT, data BLOB)");
         }
-    }
-
-    TestDatabase(const TestDatabase&) = delete;
-    TestDatabase& operator=(const TestDatabase&) = delete;
-
-    void execute(const char* sql) { sqlite3_exec(db, sql, nullptr, nullptr, nullptr); }
-
-    void add_entry(std::string_view expression, std::string_view reading, std::string_view source,
-                   std::string_view file) {
-        sqlite3_stmt* statement = nullptr;
-        if (sqlite3_prepare_v2(db, "INSERT INTO entries VALUES (?, ?, ?, ?)", -1, &statement,
-                               nullptr) != SQLITE_OK) {
-            return;
-        }
-        const std::array<std::string_view, 4> values{expression, reading, source, file};
-        for (std::size_t index = 0; index < values.size(); ++index) {
-            sqlite3_bind_text(statement, static_cast<int>(index + 1), values[index].data(),
-                              static_cast<int>(values[index].size()), SQLITE_TRANSIENT);
-        }
-        sqlite3_step(statement);
-        sqlite3_finalize(statement);
     }
 
     void add_audio(std::string_view source, std::string_view file, const QByteArray& data) {
