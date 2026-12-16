@@ -5,6 +5,27 @@ target_link_libraries(niratan_test_environment PRIVATE Qt6::Core)
 target_compile_options(niratan_test_environment PRIVATE -Wall -Wextra -Wpedantic -Werror)
 link_libraries(niratan_test_environment)
 
+# A long Qt Test executable as several ctest entries, one per group of its
+# test functions (each group a space-separated string), so the longest test
+# no longer sets the length of a parallel run. <name>_groups fails when the
+# groups do not list every test function exactly once.
+function(niratan_add_grouped_test name target environment)
+    set(index 0)
+    set(all)
+    foreach(group IN LISTS ARGN)
+        math(EXPR index "${index} + 1")
+        string(REPLACE " " ";" functions "${group}")
+        add_test(NAME ${name}_${index} COMMAND ${target} ${functions})
+        set_tests_properties(${name}_${index} PROPERTIES ENVIRONMENT "${environment}")
+        list(APPEND all ${functions})
+    endforeach()
+    list(JOIN all "," joined)
+    add_test(NAME ${name}_groups COMMAND ${CMAKE_COMMAND}
+        -DTEST=$<TARGET_FILE:${target}> -DFUNCTIONS=${joined}
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/support/check_test_groups.cmake)
+    set_tests_properties(${name}_groups PROPERTIES ENVIRONMENT "${environment}")
+endfunction()
+
 qt_add_executable(tst_test_environment
     support/tst_test_environment.cpp
 )
@@ -1258,9 +1279,11 @@ target_include_directories(tst_dictionary_nested_lookup PRIVATE
 target_link_libraries(tst_dictionary_nested_lookup PRIVATE niratan_qml Qt6::Test
     Qt6::Quick Qt6::QuickControls2 Qt6::WebEngineQuick)
 target_compile_options(tst_dictionary_nested_lookup PRIVATE -Wall -Wextra -Wpedantic -Werror)
-add_test(NAME dictionary_nested_lookup COMMAND tst_dictionary_nested_lookup)
-set_tests_properties(dictionary_nested_lookup PROPERTIES
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
+niratan_add_grouped_test(dictionary_nested_lookup tst_dictionary_nested_lookup
+    "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu"
+    "a_results_word_opens_the_card_and_a_card_word_looks_up_in_place steps_follow_the_chevrons_and_a_middle_selection_drops_forward selections_without_results"
+    "closing_returns_to_the_results_and_a_search_replaces_the_card a_results_tap_outside_closes_the_card a_late_note_button_returns_with_its_step"
+    "chevrons_follow_the_action_bar_or_history")
 
 qt_add_executable(tst_video_embedded_subtitles
     qml/tst_video_embedded_subtitles.cpp
@@ -1434,9 +1457,11 @@ target_include_directories(tst_reader_presentation PRIVATE
 target_link_libraries(tst_reader_presentation PRIVATE niratan_qml Qt6::Test
     Qt6::Quick Qt6::QuickControls2 Qt6::WebEngineQuick)
 target_compile_options(tst_reader_presentation PRIVATE -Wall -Wextra -Wpedantic -Werror)
-add_test(NAME reader_presentation COMMAND tst_reader_presentation)
-set_tests_properties(reader_presentation PROPERTIES
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
+niratan_add_grouped_test(reader_presentation tst_reader_presentation
+    "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu"
+    "web_view_fills_the_reader focus_mode_hides_the_chrome tap_outside_dismisses_a_lookup_first play_cue_from_its_own_start tracking_button_toggles_tracking right_click_beside_a_panel_stays_off_the_chapter closing_panel_keeps_content_and_passes_clicks inspector_header go_to_highlight_jumps_and_deletes go_to_jump_dialog statistics_panel_keeps_the_tracking_context sasayaki_settings_sliders_write_the_player disabled_tools_are_hidden a_stalled_restore_still_completes back_and_forward_restore_each_step chevrons_follow_the_popup_history a_tap_on_no_word_keeps_the_step_and_outside_closes_the_card"
+    "history_controls_follow_targets_and_focus_mode sasayaki_controls_replace_the_action_bar lookup_popup_fits_the_reader bottom_info_takes_progress_when_not_at_top go_to_chapter_row_jumps_and_closes go_to_search_result_jumps_and_closes appearance_panel_hosts_the_settings_form side_panel_contains_wheel_input side_panel_takes_keys_from_the_chapter stored_padding_reaches_the_reader_document padding_setters_use_swift_ranges gallery_covers_the_reader gallery_keeps_input_from_the_reader gallery_without_images backward_wheel_restores_last_page a_word_in_a_popup_looks_it_up_in_place chevrons_stay_whole_beside_the_sasayaki_controls a_nested_step_keeps_the_root_cue_controls"
+    "web_view_fills_the_minimum_window lookup_popup_is_a_card top_info_shows_title_and_progress top_info_hides_disabled_lines trailing_buttons_follow_settings one_tool_at_a_time outside_tap_closes_the_panel_only escape_closes_the_panel_with_web_focus open_panel_follows_resize_without_lag go_to_summary_and_tabs side_panel_covers_the_tool_buttons sasayaki_button_opens_its_inspector playback_toggle_follows_audio reading_progress_ignores_script_and_style an_unscripted_chapter_is_revealed_by_the_host the_back_button_keeps_the_chapter history_link_wiring a_selection_at_a_middle_step_drops_the_forward_steps a_nested_step_keeps_the_card_layout")
 
 qt_add_executable(tst_reader_auto_sync
     qml/tst_reader_auto_sync.cpp
