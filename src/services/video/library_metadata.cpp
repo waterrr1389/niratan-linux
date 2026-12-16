@@ -37,6 +37,42 @@ QString standardized_path(const QString& path) {
     return QDir::cleanPath(QFileInfo(path).absoluteFilePath());
 }
 
+// Keeps the paths that are library items, once each, in the given order.
+QStringList kept_item_paths(const QSet<QString>& existing, const QStringList& item_paths) {
+    QStringList paths;
+    QSet<QString> seen;
+    for (const auto& path : item_paths) {
+        if (!existing.contains(path) || seen.contains(path)) {
+            continue;
+        }
+        seen.insert(path);
+        paths.append(path);
+    }
+    return paths;
+}
+
+void sort_collections(QList<Collection>& collections) {
+    std::stable_sort(collections.begin(), collections.end(),
+                     [](const Collection& left, const Collection& right) {
+                         return localized_standard_compare(left.name, right.name) < 0;
+                     });
+}
+
+QList<SmartRule> trimmed_rules(const QList<SmartRule>& rules) {
+    QList<SmartRule> result;
+    for (const auto& rule : rules) {
+        SmartRule normalized = rule;
+        normalized.value = rule.value.trimmed();
+        result.append(normalized);
+    }
+    return result;
+}
+
+QList<Collection>::iterator find_collection(QList<Collection>& collections, const QUuid& id) {
+    return std::find_if(collections.begin(), collections.end(),
+                        [&id](const Collection& collection) { return collection.id == id; });
+}
+
 }  // namespace
 
 bool ItemMetadata::empty() const {
@@ -170,21 +206,10 @@ Collection LibraryStore::create_collection(const QString& name, const QStringLis
     collection.name = collection_name(name);
     collection.kind = CollectionKind::manual;
 
-    QStringList seen;
-    const QSet<QString> existing = existing_item_paths();
-    for (const auto& path : item_paths) {
-        if (!existing.contains(path) || seen.contains(path)) {
-            continue;
-        }
-        seen.append(path);
-        collection.item_paths.append(path);
-    }
+    collection.item_paths = kept_item_paths(existing_item_paths(), item_paths);
 
     catalog_.collections.append(collection);
-    std::stable_sort(catalog_.collections.begin(), catalog_.collections.end(),
-                     [](const Collection& left, const Collection& right) {
-                         return localized_standard_compare(left.name, right.name) < 0;
-                     });
+    sort_collections(catalog_.collections);
     for (const auto& path : collection.item_paths) {
         ItemMetadata metadata = metadata_for_path(path);
         if (!metadata.collection_ids.contains(collection.id)) {
@@ -202,38 +227,20 @@ Collection LibraryStore::create_smart_collection(const QString& name,
     collection.id = QUuid::createUuid();
     collection.name = collection_name(name);
     collection.kind = CollectionKind::smart;
-    for (const auto& rule : rules) {
-        SmartRule normalized = rule;
-        normalized.value = rule.value.trimmed();
-        collection.smart_rules.append(normalized);
-    }
+    collection.smart_rules = trimmed_rules(rules);
     catalog_.collections.append(collection);
-    std::stable_sort(catalog_.collections.begin(), catalog_.collections.end(),
-                     [](const Collection& left, const Collection& right) {
-                         return localized_standard_compare(left.name, right.name) < 0;
-                     });
+    sort_collections(catalog_.collections);
     save();
     return collection;
 }
 
 void LibraryStore::update_collection(const QUuid& id, const QString& name,
                                      const QStringList& item_paths) {
-    const auto entry =
-        std::find_if(catalog_.collections.begin(), catalog_.collections.end(),
-                     [&id](const Collection& collection) { return collection.id == id; });
+    const auto entry = find_collection(catalog_.collections, id);
     if (entry == catalog_.collections.end()) {
         return;
     }
-    QStringList paths;
-    QSet<QString> seen;
-    const QSet<QString> existing = existing_item_paths();
-    for (const auto& path : item_paths) {
-        if (!existing.contains(path) || seen.contains(path)) {
-            continue;
-        }
-        seen.insert(path);
-        paths.append(path);
-    }
+    const QStringList paths = kept_item_paths(existing_item_paths(), item_paths);
     entry->name = collection_name(name);
     entry->kind = CollectionKind::manual;
     entry->item_paths = paths;
@@ -244,21 +251,14 @@ void LibraryStore::update_collection(const QUuid& id, const QString& name,
 
 void LibraryStore::update_smart_collection(const QUuid& id, const QString& name,
                                            const QList<SmartRule>& rules) {
-    const auto entry =
-        std::find_if(catalog_.collections.begin(), catalog_.collections.end(),
-                     [&id](const Collection& collection) { return collection.id == id; });
+    const auto entry = find_collection(catalog_.collections, id);
     if (entry == catalog_.collections.end()) {
         return;
     }
     entry->name = collection_name(name);
     entry->kind = CollectionKind::smart;
     entry->item_paths.clear();
-    entry->smart_rules.clear();
-    for (const auto& rule : rules) {
-        SmartRule normalized = rule;
-        normalized.value = rule.value.trimmed();
-        entry->smart_rules.append(normalized);
-    }
+    entry->smart_rules = trimmed_rules(rules);
     normalize_collection_membership();
     save();
 }
