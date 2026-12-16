@@ -304,7 +304,10 @@ Unicode rules, do the same rather than assuming ASCII.
   `src/views/theme/` and `src/views/components/`. Today's counts are frozen in
   `scripts/design-baseline.txt` and may only shrink; a new file starts at
   zero. Take the value from the kit or the theme instead of rewriting the
-  line to dodge the count.
+  line to dodge the count. Only design values count: a 2 that multiplies
+  or divides (`height / 2`, `2 * inset`) is arithmetic and stays written
+  out; plain arithmetic is never wrapped in a theme function to lower a
+  count.
 - `scripts/check-style.sh` enforces the SPDX line, no TODO markers or debug
   output, no tool or progress words, theme-only colours in QML and the
   include direction (models, then services, then view models, then views).

@@ -3,7 +3,8 @@
 # Wiring gate: a service no view model reaches is not a delivered feature.
 #
 # A header under src/services is wired when a root includes it, or when the
-# header or source of a wired service includes it. Roots are src/main.cpp,
+# header or a source of a wired service includes it (<stem>.cpp, and
+# <stem>_<part>.cpp files that have no header of their own). Roots are src/main.cpp,
 # src/viewmodels, src/views and tests/flows. Unit tests under tests/<area> are
 # not roots: a service only they reach is still unwired.
 #
@@ -44,6 +45,11 @@ while :; do
     sed 's|^|src/|' "$work/wired" | while read -r header; do
         echo "$header"
         echo "${header%.h}.cpp"
+        # A header split over several sources (AGENTS.md, check-size):
+        # <stem>_<part>.cpp without a header of its own belongs to <stem>.h.
+        for part in "${header%.h}"_*.cpp; do
+            [ -f "$part" ] && [ ! -f "${part%.cpp}.h" ] && echo "$part"
+        done
     done | includes_of | sort -u | comm -13 "$work/wired" - >"$work/new"
     [ -s "$work/new" ] || break
     sort -u "$work/wired" "$work/new" -o "$work/wired"

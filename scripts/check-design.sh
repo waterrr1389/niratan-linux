@@ -21,7 +21,9 @@
 #   sizes    lines assigning width, height, implicitWidth, implicitHeight,
 #            radius, size, iconSize, diameter or a Layout preferred, minimum
 #            or maximum width or height, with the same literal rule:
-#            `width: 64`, `radius: 8` count; `width: parent.width` does not
+#            `width: 64`, `radius: 8` count; `width: parent.width` does not,
+#            and neither does a 2 that multiplies or divides:
+#            `radius: height / 2`, `width: label.width + 2 * Theme.spacingSm`
 #
 # An assignment, or a property declaration with a value, starts a line or
 # follows `{` or `;`, and its right-hand side ends at the next `;` or closing
@@ -93,11 +95,21 @@ function rhs(s,    i, c, depth) {
 }
 
 # True when s holds a numeric literal (10, 1.5, .5, 0x10); a bare 0 counts
-# only when zero_counts.
-function has_literal(s, zero_counts,    token) {
+# only when zero_counts. A 2 that multiplies or divides (2 * inset,
+# width / 2) is arithmetic, both sides or half, not a design value, and is
+# not counted: it stays plain arithmetic rather than a helper in the theme.
+function has_literal(s, zero_counts,    token, before, after) {
     s = " " s
     while (match(s, /[^A-Za-z0-9_.]\.?[0-9][0-9A-Za-z_.]*/)) {
         token = substr(s, RSTART + 1, RLENGTH - 1)
+        before = substr(s, 1, RSTART)
+        after = substr(s, RSTART + RLENGTH)
+        sub(/[ \t]+$/, "", before)
+        sub(/^[ \t]+/, "", after)
+        if (token == "2" && (before ~ /[*\/]$/ || after ~ /^\*/)) {
+            s = substr(s, RSTART + RLENGTH)
+            continue
+        }
         if (zero_counts || token != "0")
             return 1
         s = substr(s, RSTART + RLENGTH)
