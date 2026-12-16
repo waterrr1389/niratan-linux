@@ -42,7 +42,6 @@ src/views/style/TextField.qml 18
 src/views/video/VideoLibraryContent.qml 12
 src/web/reader/reader.js 16
 src/web/reader/scrollreader.js 16
-tests/anki/tst_anki_connect.cpp 126
 tests/anki/tst_duplicate_lookup.cpp 237
 tests/anki/tst_mining_gate.cpp 42
 tests/anki/tst_note_queue.cpp 20

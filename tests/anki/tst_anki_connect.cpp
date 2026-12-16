@@ -100,6 +100,23 @@ void respond(QTcpSocket* socket, const QByteArray& body, int status = 200) {
     socket->disconnectFromHost();
 }
 
+// A client for the stub that has sent one request, and that request as the
+// stub received it; result holds the answer once it arrives.
+struct StubExchange {
+    StubServer stub;
+    AnkiConnectClient client;
+    std::optional<AnkiConnectResult> result;
+    ReceivedRequest request;
+
+    explicit StubExchange(std::string action, std::optional<QJsonObject> params = std::nullopt,
+                          std::optional<std::string> key = std::nullopt, int timeout = 1000)
+        : client({url_for(stub), timeout, std::move(key)}) {
+        client.request(std::move(action), std::move(params),
+                       [this](AnkiConnectResult value) { result = std::move(value); });
+        request = receive_request(stub.server);
+    }
+};
+
 }  // namespace
 
 class AnkiConnectTest : public QObject {
@@ -150,15 +167,9 @@ void AnkiConnectTest::a_request_carries_the_action_and_version() {
 }
 
 void AnkiConnectTest::params_and_the_api_key_are_sent() {
-    StubServer stub;
-    AnkiConnectClient client({url_for(stub), 1000, std::string("secret")});
-
-    std::optional<AnkiConnectResult> result;
-    client.request("findNotes", QJsonObject{{"query", "nid:1"}}, [&](AnkiConnectResult value) {
-        result = std::move(value);
-    });
-
-    const ReceivedRequest request = receive_request(stub.server);
+    StubExchange exchange("findNotes", QJsonObject{{"query", "nid:1"}}, std::string("secret"));
+    const ReceivedRequest& request = exchange.request;
+    std::optional<AnkiConnectResult>& result = exchange.result;
     QVERIFY(request.complete);
     const QJsonObject body = QJsonDocument::fromJson(request.body).object();
     QCOMPARE(body.value("params").toObject().value("query").toString(), QString("nid:1"));
@@ -171,15 +182,9 @@ void AnkiConnectTest::params_and_the_api_key_are_sent() {
 }
 
 void AnkiConnectTest::an_empty_api_key_is_omitted() {
-    StubServer stub;
-    AnkiConnectClient client({url_for(stub), 1000, std::string()});
-
-    std::optional<AnkiConnectResult> result;
-    client.request("version", std::nullopt, [&](AnkiConnectResult value) {
-        result = std::move(value);
-    });
-
-    const ReceivedRequest request = receive_request(stub.server);
+    StubExchange exchange("version", std::nullopt, std::string());
+    const ReceivedRequest& request = exchange.request;
+    std::optional<AnkiConnectResult>& result = exchange.result;
     QVERIFY(request.complete);
     QVERIFY(!QJsonDocument::fromJson(request.body).object().contains("key"));
 
@@ -189,15 +194,9 @@ void AnkiConnectTest::an_empty_api_key_is_omitted() {
 }
 
 void AnkiConnectTest::an_error_string_fails_the_request() {
-    StubServer stub;
-    AnkiConnectClient client({url_for(stub), 1000, std::nullopt});
-
-    std::optional<AnkiConnectResult> result;
-    client.request("addNote", std::nullopt, [&](AnkiConnectResult value) {
-        result = std::move(value);
-    });
-
-    const ReceivedRequest request = receive_request(stub.server);
+    StubExchange exchange("addNote");
+    const ReceivedRequest& request = exchange.request;
+    std::optional<AnkiConnectResult>& result = exchange.result;
     QVERIFY(request.complete);
     respond(request.socket, R"({"result":null,"error":"cannot create note"})");
 
@@ -209,15 +208,9 @@ void AnkiConnectTest::an_error_string_fails_the_request() {
 }
 
 void AnkiConnectTest::a_null_error_succeeds() {
-    StubServer stub;
-    AnkiConnectClient client({url_for(stub), 1000, std::nullopt});
-
-    std::optional<AnkiConnectResult> result;
-    client.request("version", std::nullopt, [&](AnkiConnectResult value) {
-        result = std::move(value);
-    });
-
-    const ReceivedRequest request = receive_request(stub.server);
+    StubExchange exchange("version");
+    const ReceivedRequest& request = exchange.request;
+    std::optional<AnkiConnectResult>& result = exchange.result;
     QVERIFY(request.complete);
     respond(request.socket, R"({"result":"ok","error":null})");
 
@@ -227,15 +220,9 @@ void AnkiConnectTest::a_null_error_succeeds() {
 }
 
 void AnkiConnectTest::a_non_object_response_is_a_null_result() {
-    StubServer stub;
-    AnkiConnectClient client({url_for(stub), 1000, std::nullopt});
-
-    std::optional<AnkiConnectResult> result;
-    client.request("version", std::nullopt, [&](AnkiConnectResult value) {
-        result = std::move(value);
-    });
-
-    const ReceivedRequest request = receive_request(stub.server);
+    StubExchange exchange("version");
+    const ReceivedRequest& request = exchange.request;
+    std::optional<AnkiConnectResult>& result = exchange.result;
     QVERIFY(request.complete);
     respond(request.socket, "[1,2]");
 
@@ -245,15 +232,9 @@ void AnkiConnectTest::a_non_object_response_is_a_null_result() {
 }
 
 void AnkiConnectTest::a_missing_result_is_null() {
-    StubServer stub;
-    AnkiConnectClient client({url_for(stub), 1000, std::nullopt});
-
-    std::optional<AnkiConnectResult> result;
-    client.request("version", std::nullopt, [&](AnkiConnectResult value) {
-        result = std::move(value);
-    });
-
-    const ReceivedRequest request = receive_request(stub.server);
+    StubExchange exchange("version");
+    const ReceivedRequest& request = exchange.request;
+    std::optional<AnkiConnectResult>& result = exchange.result;
     QVERIFY(request.complete);
     respond(request.socket, "{}");
 
@@ -263,15 +244,9 @@ void AnkiConnectTest::a_missing_result_is_null() {
 }
 
 void AnkiConnectTest::a_non_json_body_fails() {
-    StubServer stub;
-    AnkiConnectClient client({url_for(stub), 1000, std::nullopt});
-
-    std::optional<AnkiConnectResult> result;
-    client.request("version", std::nullopt, [&](AnkiConnectResult value) {
-        result = std::move(value);
-    });
-
-    const ReceivedRequest request = receive_request(stub.server);
+    StubExchange exchange("version");
+    const ReceivedRequest& request = exchange.request;
+    std::optional<AnkiConnectResult>& result = exchange.result;
     QVERIFY(request.complete);
     respond(request.socket, "not json");
 
@@ -284,15 +259,9 @@ void AnkiConnectTest::a_non_json_body_fails() {
 }
 
 void AnkiConnectTest::an_http_error_status_still_parses_the_body() {
-    StubServer stub;
-    AnkiConnectClient client({url_for(stub), 1000, std::nullopt});
-
-    std::optional<AnkiConnectResult> result;
-    client.request("version", std::nullopt, [&](AnkiConnectResult value) {
-        result = std::move(value);
-    });
-
-    const ReceivedRequest request = receive_request(stub.server);
+    StubExchange exchange("version");
+    const ReceivedRequest& request = exchange.request;
+    std::optional<AnkiConnectResult>& result = exchange.result;
     QVERIFY(request.complete);
     respond(request.socket, R"({"result":7,"error":null})", 500);
 
@@ -337,15 +306,8 @@ void AnkiConnectTest::an_invalid_url_fails_without_a_request() {
 }
 
 void AnkiConnectTest::a_timeout_fails() {
-    StubServer stub;
-    AnkiConnectClient client({url_for(stub), 100, std::nullopt});
-
-    std::optional<AnkiConnectResult> result;
-    client.request("version", std::nullopt, [&](AnkiConnectResult value) {
-        result = std::move(value);
-    });
-
-    receive_request(stub.server);
+    StubExchange exchange("version", std::nullopt, std::nullopt, 100);
+    std::optional<AnkiConnectResult>& result = exchange.result;
     QTRY_VERIFY_WITH_TIMEOUT(result.has_value(), 3000);
     QVERIFY(!result->ok);
     QVERIFY(!result->error.empty());
