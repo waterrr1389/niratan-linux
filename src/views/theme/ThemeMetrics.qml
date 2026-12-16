@@ -366,14 +366,9 @@ QtObject {
     readonly property int shelfEmptyMinimumHeight: 280
     readonly property int checkBadgeKnob: 16
 
-    // The app shell (NativeMacSidebarView): the sidebar width, its brand
-    // row of the 58 px app icon and name, and the section list's trailing
-    // inset.
+    // The app shell (NativeMacSidebarView): the sidebar width and the
+    // section list's trailing inset.
     readonly property int shellSidebarWidth: 240
-    readonly property int shellBrandInset: 18
-    readonly property int shellBrandIconSize: 58
-    readonly property int shellBrandIconRadius: 13
-    readonly property real shellBrandIconStroke: 0.5
     readonly property int shellSectionTrailing: 10
 
     // nativeTopInfoOverlay: 96 clear of each side, 10 below the top.
