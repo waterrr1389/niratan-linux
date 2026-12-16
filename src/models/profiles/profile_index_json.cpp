@@ -98,8 +98,8 @@ std::optional<ProfileIndex> profile_index_from_json(const QJsonDocument& documen
         if (!entry.value().isString()) {
             return std::nullopt;
         }
-        index.primary_profile_ids_by_language.emplace(
-            entry.key().toStdString(), entry.value().toString().toStdString());
+        index.primary_profile_ids_by_language.emplace(entry.key().toStdString(),
+                                                      entry.value().toString().toStdString());
     }
 
     index.default_profile_id = std::move(*default_profile_id);
@@ -121,8 +121,7 @@ QJsonDocument profile_index_to_json(const ProfileIndex& index) {
     QJsonObject object;
     object.insert(QLatin1StringView("profiles"), profiles);
     object.insert(QLatin1StringView("defaultProfileId"), text(index.default_profile_id));
-    object.insert(QLatin1StringView("globalActiveProfileId"),
-                  text(index.global_active_profile_id));
+    object.insert(QLatin1StringView("globalActiveProfileId"), text(index.global_active_profile_id));
     object.insert(QLatin1StringView("primaryProfileIdsByLanguage"), primary_by_language);
     return QJsonDocument(object);
 }

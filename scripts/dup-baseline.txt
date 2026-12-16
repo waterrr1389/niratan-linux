@@ -39,7 +39,7 @@ tests/anki/tst_mining_gate.cpp 42
 tests/anki/tst_note_queue.cpp 12
 tests/audio/tst_local_file_server.cpp 38
 tests/dictionary/lookup_card_probe.h 39
-tests/dictionary/tst_dictionary.cpp 158
+tests/dictionary/tst_dictionary.cpp 170
 tests/dictionary/tst_lookup_configuration.cpp 26
 tests/dictionary/tst_term_dictionaries.cpp 42
 tests/flows/tst_flow_anki_queue.cpp 36
@@ -56,7 +56,7 @@ tests/player/tst_ass_subtitle.cpp 22
 tests/player/tst_mining_history.cpp 44
 tests/player/tst_subtitle_document.cpp 46
 tests/player/tst_transcript_extractor.cpp 12
-tests/player/tst_video_settings.cpp 26
+tests/player/tst_video_settings.cpp 38
 tests/profiles/tst_dictionary_settings.cpp 14
 tests/profiles/tst_profile_repository.cpp 82
 tests/qml/tst_control_input.cpp 7

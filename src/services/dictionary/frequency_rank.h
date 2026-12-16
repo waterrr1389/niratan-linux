@@ -69,8 +69,7 @@ struct RankedLookup {
 };
 
 std::vector<RankedLookup> rank_by_frequency(const std::vector<RankedLookup>& results,
-                                            FrequencySortOrder order,
-                                            std::string_view dictionary);
+                                            FrequencySortOrder order, std::string_view dictionary);
 
 // The permutation rank_by_frequency applies, as indices into results.
 std::vector<std::size_t> frequency_rank_order(const std::vector<RankedLookup>& results,

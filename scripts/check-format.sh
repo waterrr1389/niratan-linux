@@ -3,7 +3,7 @@
 # Format gate: C++ lines changed since HEAD must match .clang-format.
 #
 # Only changed lines are checked, so the existing tree need not be reformatted
-# at once; a new edit is. Compressing code onto one line to fit the 500-line
+# at once; a new edit is. Compressing code onto one line to fit the 800-line
 # limit changes lines and is therefore rejected. Staged, unstaged and untracked
 # files under src/ and tests/ are all covered; third_party/ is left alone.
 

@@ -145,8 +145,7 @@ class AnkiConfigStore {
 
     // ProfileRepository.ankiConfigURL(for:). nullopt when the ID is not a safe
     // profile ID (empty, ".", "..", or containing '/' or '\').
-    std::optional<std::filesystem::path> profile_config_path(
-        std::string_view profile_id) const;
+    std::optional<std::filesystem::path> profile_config_path(std::string_view profile_id) const;
     // BookStorage.getAppDirectory()/anki_config.json.
     std::filesystem::path global_config_path() const;
 

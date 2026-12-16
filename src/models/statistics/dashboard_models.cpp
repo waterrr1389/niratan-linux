@@ -25,35 +25,34 @@ namespace {
 double target_ratio_of(const StatisticsTargetSettings& settings, int characters,
                        double reading_time) {
     switch (settings.daily_target_type) {
-    case DailyTargetType::characters:
-        if (settings.daily_character_target <= 0) {
-            return 0.0;
+        case DailyTargetType::characters:
+            if (settings.daily_character_target <= 0) {
+                return 0.0;
+            }
+            return static_cast<double>(characters) /
+                static_cast<double>(settings.daily_character_target);
+        case DailyTargetType::duration: {
+            const double target_seconds =
+                static_cast<double>(settings.daily_duration_target_minutes) * 60.0;
+            if (target_seconds <= 0.0) {
+                return 0.0;
+            }
+            return reading_time / target_seconds;
         }
-        return static_cast<double>(characters) /
-               static_cast<double>(settings.daily_character_target);
-    case DailyTargetType::duration: {
-        const double target_seconds =
-            static_cast<double>(settings.daily_duration_target_minutes) * 60.0;
-        if (target_seconds <= 0.0) {
-            return 0.0;
-        }
-        return reading_time / target_seconds;
-    }
     }
     return 0.0;
 }
 
 std::optional<QDate> parse_day(std::string_view key) {
-    const QDate day = QDate::fromString(QString::fromStdString(std::string(key)),
-                                        QStringLiteral("yyyy-MM-dd"));
+    const QDate day =
+        QDate::fromString(QString::fromStdString(std::string(key)), QStringLiteral("yyyy-MM-dd"));
     if (!day.isValid()) {
         return std::nullopt;
     }
     return day;
 }
 
-std::vector<StatisticsBookDayRow> deduplicate_rows(
-    const std::vector<StatisticsBookDayRow>& rows) {
+std::vector<StatisticsBookDayRow> deduplicate_rows(const std::vector<StatisticsBookDayRow>& rows) {
     std::vector<StatisticsBookDayRow> unique;
     std::map<std::string, std::size_t, std::less<>> positions;
     for (const StatisticsBookDayRow& row : rows) {
@@ -80,15 +79,14 @@ namespace {
 void append_speed_samples(const StatisticsDayAggregate& day, std::vector<SpeedSample>& samples) {
     if (day.book_contributions.empty()) {
         if (is_speed_sample(day.characters, day.reading_time)) {
-            samples.push_back(
-                {static_cast<double>(day.characters), day.reading_time});
+            samples.push_back({static_cast<double>(day.characters), day.reading_time});
         }
         return;
     }
     for (const StatisticsBookContribution& contribution : day.book_contributions) {
         if (is_speed_sample(contribution.characters, contribution.reading_time)) {
-            samples.push_back({static_cast<double>(contribution.characters),
-                               contribution.reading_time});
+            samples.push_back(
+                {static_cast<double>(contribution.characters), contribution.reading_time});
         }
     }
 }
@@ -116,8 +114,8 @@ std::optional<int> weighted_speed(const std::vector<const StatisticsDayAggregate
     return speed_of_samples(samples);
 }
 
-std::map<QDate, const StatisticsDayAggregate*> index_days(
-    const std::vector<StatisticsDayAggregate>& days) {
+std::map<QDate, const StatisticsDayAggregate*>
+index_days(const std::vector<StatisticsDayAggregate>& days) {
     std::map<QDate, const StatisticsDayAggregate*> index;
     for (const StatisticsDayAggregate& day : days) {
         if (day.date.isValid()) {
@@ -196,24 +194,25 @@ StatisticsDashboardSnapshot build_snapshot(const std::vector<StatisticsBookSnaps
         }
     }
 
-    std::ranges::sort(snapshot.books, [](const StatisticsBookRecord& left,
-                                         const StatisticsBookRecord& right) {
-        if (left.title != right.title) {
-            return left.title < right.title;
-        }
-        return left.id < right.id;
-    });
+    std::ranges::sort(snapshot.books,
+                      [](const StatisticsBookRecord& left, const StatisticsBookRecord& right) {
+                          if (left.title != right.title) {
+                              return left.title < right.title;
+                          }
+                          return left.id < right.id;
+                      });
 
     for (auto& [date, contributions] : contributions_by_date) {
         StatisticsDayAggregate aggregate;
         aggregate.date = date;
-        std::ranges::sort(contributions, [](const StatisticsBookContribution& left,
-                                            const StatisticsBookContribution& right) {
-            if (left.title != right.title) {
-                return left.title < right.title;
-            }
-            return left.book_id < right.book_id;
-        });
+        std::ranges::sort(
+            contributions,
+            [](const StatisticsBookContribution& left, const StatisticsBookContribution& right) {
+                if (left.title != right.title) {
+                    return left.title < right.title;
+                }
+                return left.book_id < right.book_id;
+            });
         for (const StatisticsBookContribution& contribution : contributions) {
             aggregate.characters += contribution.characters;
             aggregate.reading_time += contribution.reading_time;
@@ -265,20 +264,20 @@ StatisticsDateRange selected_range(StatisticsRangeMode mode, QDate anchor,
     const QDate coerced = window.coerce(anchor);
     StatisticsDateRange unclipped;
     switch (mode) {
-    case StatisticsRangeMode::year:
-        unclipped = window;
-        break;
-    case StatisticsRangeMode::month: {
-        const QDate start = month_start(coerced);
-        unclipped = {start, start.addMonths(1).addDays(-1)};
-        break;
-    }
-    case StatisticsRangeMode::week:
-        unclipped = StatisticsDateRange::monday_week(coerced);
-        break;
-    case StatisticsRangeMode::day:
-        unclipped = {coerced, coerced};
-        break;
+        case StatisticsRangeMode::year:
+            unclipped = window;
+            break;
+        case StatisticsRangeMode::month: {
+            const QDate start = month_start(coerced);
+            unclipped = {start, start.addMonths(1).addDays(-1)};
+            break;
+        }
+        case StatisticsRangeMode::week:
+            unclipped = StatisticsDateRange::monday_week(coerced);
+            break;
+        case StatisticsRangeMode::day:
+            unclipped = {coerced, coerced};
+            break;
     }
     return {std::max(unclipped.start, window.start), std::min(unclipped.end, window.end)};
 }
@@ -301,11 +300,10 @@ int daily_goal_streak(const std::vector<StatisticsDayAggregate>& days, QDate tod
     const std::map<QDate, const StatisticsDayAggregate*> index = index_days(days);
     QDate cursor = today;
     const auto today_position = index.find(today);
-    const double today_ratio =
-        today_position == index.end()
-            ? 0.0
-            : target_ratio_of(settings, today_position->second->characters,
-                              today_position->second->reading_time);
+    const double today_ratio = today_position == index.end()
+        ? 0.0
+        : target_ratio_of(settings, today_position->second->characters,
+                          today_position->second->reading_time);
     if (today_ratio < 1.0) {
         cursor = cursor.addDays(-1);
     }
@@ -372,8 +370,7 @@ StatisticsWeekSummary week_summary(const std::vector<StatisticsDayAggregate>& da
     for (int offset = 0; offset < 7; ++offset) {
         const QDate date = summary.range.start.addDays(offset);
         const auto position = index.find(date);
-        const StatisticsDayAggregate* day =
-            position == index.end() ? nullptr : position->second;
+        const StatisticsDayAggregate* day = position == index.end() ? nullptr : position->second;
         const bool is_future = date > today;
         const double ratio =
             day == nullptr ? 0.0 : target_ratio_of(settings, day->characters, day->reading_time);

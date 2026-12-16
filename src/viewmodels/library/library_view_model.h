@@ -59,8 +59,8 @@ class LibraryViewModel : public QObject {
     QML_ELEMENT
     Q_PROPERTY(QVariantList books READ books NOTIFY booksChanged)
     Q_PROPERTY(QVariantList shelves READ shelves NOTIFY shelvesChanged)
-    Q_PROPERTY(QString selectedShelf READ selected_shelf WRITE setSelectedShelf NOTIFY
-                   selectionChanged)
+    Q_PROPERTY(
+        QString selectedShelf READ selected_shelf WRITE setSelectedShelf NOTIFY selectionChanged)
     Q_PROPERTY(int sortOption READ sort_option WRITE setSortOption NOTIFY sortChanged)
     Q_PROPERTY(int coverWidth READ cover_width WRITE setCoverWidth NOTIFY layoutChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)

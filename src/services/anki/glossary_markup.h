@@ -4,7 +4,7 @@
 // (stripGlossaryHeaders, stripDictionaryName).
 //
 // Glossary HTML is a list whose items start with a header:
-//   <li data-dictionary="NAME"><i>LABEL</i> 
+//   <li data-dictionary="NAME"><i>LABEL</i>
 // The header is the tag, the label in <i>, and one space after </i>. NAME is
 // any run of characters except '"', LABEL any run except '<'. Both may be
 // empty here. Matching is leftmost and non-overlapping, and text that is not

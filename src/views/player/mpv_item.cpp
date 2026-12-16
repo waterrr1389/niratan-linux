@@ -40,8 +40,9 @@ constexpr int kResumeSaveIntervalMs = 5000;
 
 }  // namespace
 
-MpvItem::MpvItem(QQuickItem* parent) : QQuickFramebufferObject(parent),
-    video_settings_(niratan::player::load_video_settings(niratan::storage::data_root())) {
+MpvItem::MpvItem(QQuickItem* parent)
+    : QQuickFramebufferObject(parent),
+      video_settings_(niratan::player::load_video_settings(niratan::storage::data_root())) {
     niratan::player::link_render_item(this);
 
     handle_ = mpv_create();
@@ -184,8 +185,12 @@ qreal MpvItem::speed() const {
     return speed_;
 }
 
-qreal MpvItem::loopStart() const { return ab_loop_.start().value_or(-1.0); }
-qreal MpvItem::loopEnd() const { return ab_loop_.end().value_or(-1.0); }
+qreal MpvItem::loopStart() const {
+    return ab_loop_.start().value_or(-1.0);
+}
+qreal MpvItem::loopEnd() const {
+    return ab_loop_.end().value_or(-1.0);
+}
 
 qreal MpvItem::subtitleDelay() const {
     return subtitle_delay_;
@@ -233,15 +238,33 @@ QString MpvItem::error() const {
     return error_;
 }
 
-QVariantList MpvItem::chapters() const { return chapters_; }
-QVariantList MpvItem::tracks() const { return tracks_; }
-bool MpvItem::resumeAvailable() const { return resume_position_ > 0.0; }
-qreal MpvItem::resumePosition() const { return resume_position_; }
-bool MpvItem::extractingTranscript() const { return transcript_extractor_.running(); }
-QString MpvItem::subtitleText() const { return subtitle_text_; }
-qreal MpvItem::subtitleStart() const { return subtitle_start_; }
-qreal MpvItem::subtitleEnd() const { return subtitle_end_; }
-bool MpvItem::subtitlesVisible() const { return subtitles_visible_; }
+QVariantList MpvItem::chapters() const {
+    return chapters_;
+}
+QVariantList MpvItem::tracks() const {
+    return tracks_;
+}
+bool MpvItem::resumeAvailable() const {
+    return resume_position_ > 0.0;
+}
+qreal MpvItem::resumePosition() const {
+    return resume_position_;
+}
+bool MpvItem::extractingTranscript() const {
+    return transcript_extractor_.running();
+}
+QString MpvItem::subtitleText() const {
+    return subtitle_text_;
+}
+qreal MpvItem::subtitleStart() const {
+    return subtitle_start_;
+}
+qreal MpvItem::subtitleEnd() const {
+    return subtitle_end_;
+}
+bool MpvItem::subtitlesVisible() const {
+    return subtitles_visible_;
+}
 
 void MpvItem::setSubtitlesVisible(bool visible) {
     set_property("sub-visibility", visible && native_subtitle_rendering_);
@@ -287,13 +310,15 @@ void MpvItem::unload() {
 
 void MpvItem::replace_file(const QUrl& file, bool from_beginning) {
     const QString next_path = file.isLocalFile() && !file.toLocalFile().isEmpty()
-        ? QFileInfo(file.toLocalFile()).absoluteFilePath() : QString{};
+        ? QFileInfo(file.toLocalFile()).absoluteFilePath()
+        : QString{};
     // Persist the outgoing file before the path changes.
     save_playback_position();
     restore_gap_speed();
     local_video_path_ = next_path;
-    pending_playback_ = playback_history_.prepare_open(local_video_path_,
-        video_settings_.value("videoRememberPlaybackPosition").toBool(), from_beginning);
+    pending_playback_ = playback_history_.prepare_open(
+        local_video_path_, video_settings_.value("videoRememberPlaybackPosition").toBool(),
+        from_beginning);
     set_resume_position(0.0);
     resume_save_timer_.invalidate();
     const quint64 generation = ++load_generation_;
@@ -640,8 +665,7 @@ void MpvItem::poll() {
 
     // A position that moves by a frame or more is worth a binding update; a
     // pause or load state change also refreshes the time shown next to it.
-    if (std::abs(time_pos - position_) >= kPositionEpsilon || loaded_changed ||
-        paused_changed) {
+    if (std::abs(time_pos - position_) >= kPositionEpsilon || loaded_changed || paused_changed) {
         position_ = time_pos;
         emit positionChanged();
     }
@@ -663,7 +687,7 @@ void MpvItem::poll() {
         const double start = text.isEmpty() ? -1.0 : get_double("sub-start", -1.0);
         const double end = text.isEmpty() ? -1.0 : get_double("sub-end", -1.0);
         set_subtitle_cue(text, std::isfinite(start) ? start : -1.0,
-                        std::isfinite(end) ? end : -1.0);
+                         std::isfinite(end) ? end : -1.0);
     }
     if (loaded_changed) {
         loaded_ = loaded;

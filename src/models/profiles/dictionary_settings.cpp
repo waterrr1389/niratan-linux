@@ -77,7 +77,8 @@ DictionaryProfileSettings resolved_dictionary_settings(const DictionaryProfileSe
     if (!resolved.two_column_layout) {
         resolved.two_column_layout = false;
     }
-    if (!resolved.frequency_sort_order || !is_frequency_sort_order(*resolved.frequency_sort_order)) {
+    if (!resolved.frequency_sort_order ||
+        !is_frequency_sort_order(*resolved.frequency_sort_order)) {
         resolved.frequency_sort_order = std::string("Auto");
     }
     if (!resolved.frequency_sort_dictionary) {
@@ -89,8 +90,8 @@ DictionaryProfileSettings resolved_dictionary_settings(const DictionaryProfileSe
     return resolved;
 }
 
-std::optional<DictionaryProfileSettings> dictionary_settings_from_json(
-    const QJsonDocument& document) {
+std::optional<DictionaryProfileSettings>
+dictionary_settings_from_json(const QJsonDocument& document) {
     if (!document.isObject()) {
         return std::nullopt;
     }
@@ -151,7 +152,8 @@ QJsonDocument dictionary_settings_to_json(const DictionaryProfileSettings& setti
     object.insert(QLatin1StringView("compactPitchAccents"), settings.compact_pitch_accents);
     object.insert(QLatin1StringView("customCSS"), text(settings.custom_css));
     if (settings.frequency_sort_order) {
-        object.insert(QLatin1StringView("frequencySortOrder"), text(*settings.frequency_sort_order));
+        object.insert(QLatin1StringView("frequencySortOrder"),
+                      text(*settings.frequency_sort_order));
     }
     if (settings.frequency_sort_dictionary) {
         object.insert(QLatin1StringView("frequencySortDictionary"),

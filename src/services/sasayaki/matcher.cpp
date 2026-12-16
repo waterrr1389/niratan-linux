@@ -49,16 +49,14 @@ struct Placement {
 };
 
 class Cancellation {
-public:
+   public:
     explicit Cancellation(const std::function<bool()>& callback) : callback_(callback) {}
 
-    bool poll() {
-        return stopped_ || (stopped_ = callback_ && callback_());
-    }
+    bool poll() { return stopped_ || (stopped_ = callback_ && callback_()); }
 
     bool stopped() const { return stopped_; }
 
-private:
+   private:
     const std::function<bool()>& callback_;
     bool stopped_ = false;
 };
@@ -75,7 +73,8 @@ void append_folded(std::u32string& result, char32_t scalar) {
     // Width decomposition must not normalize ideographs or other compatibility forms.
     const auto tag = QChar::decompositionTag(scalar);
     const auto width_folded = tag == QChar::Wide || tag == QChar::Narrow
-        ? QChar::decomposition(scalar) : QString::fromUcs4(&scalar, 1);
+        ? QChar::decomposition(scalar)
+        : QString::fromUcs4(&scalar, 1);
     for (char32_t c : width_folded.toCaseFolded().toStdU32String()) {
         result.push_back(c >= 0x30A1 && c <= 0x30F6 ? c - 0x60 : c);
     }
@@ -105,9 +104,8 @@ void append_pieces(std::vector<SasayakiCue>& pieces, const SasayakiCue& cue) {
         if (reader::readable_character_count(QString::fromUcs4(&c, 1).toStdString()) > 0) {
             ++readable;
         }
-        const bool sentence_end = c == 0x3002 || c == 0xFF01 || c == 0xFF1F
-            || c == U'!' || c == U'?' || c == U'\n'
-            || (c == U'.' && (i + 1 == size || QChar::isSpace(raw[i + 1])));
+        const bool sentence_end = c == 0x3002 || c == 0xFF01 || c == 0xFF1F || c == U'!' ||
+            c == U'?' || c == U'\n' || (c == U'.' && (i + 1 == size || QChar::isSpace(raw[i + 1])));
         if ((sentence_end && readable >= 20) || readable >= 100) {
             ranges.push_back({start, i + 1});
             start = i + 1;
@@ -122,21 +120,21 @@ void append_pieces(std::vector<SasayakiCue>& pieces, const SasayakiCue& cue) {
         }
     }
     const auto time_at = [&](Index position) {
-        return cue.start_time + (cue.end_time - cue.start_time)
-            * static_cast<double>(position) / static_cast<double>(size);
+        return cue.start_time +
+            (cue.end_time - cue.start_time) * static_cast<double>(position) /
+            static_cast<double>(size);
     };
     for (std::size_t i = 0; i < ranges.size(); ++i) {
         const auto range = ranges[i];
-        pieces.push_back({cue.id + "-part-" + std::to_string(i),
-                          time_at(range.begin), time_at(range.end),
-                          QString::fromUcs4(raw.data() + range.begin, range.size())
-                              .trimmed().toStdString()});
+        pieces.push_back(
+            {cue.id + "-part-" + std::to_string(i), time_at(range.begin), time_at(range.end),
+             QString::fromUcs4(raw.data() + range.begin, range.size()).trimmed().toStdString()});
     }
 }
 
 bool valid_timing(const SasayakiCue& cue) {
-    return std::isfinite(cue.start_time) && std::isfinite(cue.end_time)
-        && cue.start_time >= 0 && cue.end_time > cue.start_time;
+    return std::isfinite(cue.start_time) && std::isfinite(cue.end_time) && cue.start_time >= 0 &&
+        cue.end_time > cue.start_time;
 }
 
 bool has_marker(const SasayakiCue& cue) {
@@ -146,7 +144,7 @@ bool has_marker(const SasayakiCue& cue) {
 constexpr Index shingle_size = 5;
 
 class Source {
-public:
+   public:
     void build(const std::vector<MatchChapter>& input, Cancellation& cancellation) {
         for (const auto& chapter : input) {
             if (cancellation.poll()) {
@@ -178,8 +176,8 @@ public:
     Index size() const { return std::ssize(characters_); }
 
     auto first_chapter(Index position) const {
-        return std::ranges::upper_bound(chapters, position,
-                                        {}, [](const Chapter& chapter) { return chapter.range.end; });
+        return std::ranges::upper_bound(chapters, position, {},
+                                        [](const Chapter& chapter) { return chapter.range.end; });
     }
 
     const std::vector<Index>* anchors(Text seed) const {
@@ -236,7 +234,7 @@ public:
     std::vector<Chapter> chapters;
     std::vector<Index> reader_offsets;
 
-private:
+   private:
     std::u32string characters_;
     std::unordered_map<Text, std::vector<Index>> anchors_;
 };
@@ -265,8 +263,8 @@ std::optional<Alignment> align(Text needle, Text source, Range range, Index maxi
         }
         current[0] = {row, 0};
         for (Index column = 1; column <= width; ++column) {
-            const auto diagonal = previous[column - 1].edits
-                + (needle[row - 1] != passage[column - 1]);
+            const auto diagonal =
+                previous[column - 1].edits + (needle[row - 1] != passage[column - 1]);
             const auto deletion = previous[column].edits + 1;
             const auto insertion = current[column - 1].edits + 1;
             if (diagonal <= deletion && diagonal <= insertion) {
@@ -279,7 +277,8 @@ std::optional<Alignment> align(Text needle, Text source, Range range, Index maxi
         }
         current.swap(previous);
     }
-    const auto best = std::ranges::min_element(previous.begin() + 1, previous.end(), {}, &Cell::edits);
+    const auto best =
+        std::ranges::min_element(previous.begin() + 1, previous.end(), {}, &Cell::edits);
     const Index end = best - previous.begin();
     if (best == previous.end() || best->edits > maximum_edits || best->start >= end) {
         return std::nullopt;
@@ -288,7 +287,7 @@ std::optional<Alignment> align(Text needle, Text source, Range range, Index maxi
 }
 
 std::vector<Range> seeded_windows(Text needle, const Source& source, Range bounds,
-                                 Index maximum_edits, Cancellation& cancellation) {
+                                  Index maximum_edits, Cancellation& cancellation) {
     struct Votes {
         Index last_offset = -1;
         int count = 0;
@@ -306,7 +305,8 @@ std::vector<Range> seeded_windows(Text needle, const Source& source, Range bound
         }
         for (const auto pos : *positions) {
             const Index proposed = pos - offset;
-            if (pos < bounds.begin || pos >= bounds.end || proposed + maximum_edits < bounds.begin) {
+            if (pos < bounds.begin || pos >= bounds.end ||
+                proposed + maximum_edits < bounds.begin) {
                 continue;
             }
             auto& votes = buckets[std::max<Index>(0, proposed) / 8];
@@ -344,8 +344,9 @@ std::optional<Range> approximate(Text needle, const Source& source, Range bounds
     if (maximum_edits == 0 || bounds.size() < length - maximum_edits) {
         return std::nullopt;
     }
-    const auto windows = global ? seeded_windows(needle, source, bounds, maximum_edits, cancellation)
-                                : std::vector<Range>{bounds};
+    const auto windows = global
+        ? seeded_windows(needle, source, bounds, maximum_edits, cancellation)
+        : std::vector<Range>{bounds};
     std::vector<Alignment> results;
     for (const auto window : windows) {
         for (auto chapter = source.first_chapter(window.begin);
@@ -358,7 +359,8 @@ std::optional<Range> approximate(Text needle, const Source& source, Range bounds
             if (clip.size() < length - maximum_edits) {
                 continue;
             }
-            if (const auto result = align(needle, source.text(), clip, maximum_edits, cancellation)) {
+            if (const auto result =
+                    align(needle, source.text(), clip, maximum_edits, cancellation)) {
                 const auto duplicate = std::ranges::find(results, result->range, &Alignment::range);
                 if (duplicate == results.end()) {
                     results.push_back(*result);
@@ -422,7 +424,8 @@ bool confirms_jump(Range candidate, Index index, const std::vector<std::u32strin
 
 std::optional<Range> find_match(Text needle, const Source& source, Index cursor, bool anchored,
                                 int search_window, Index index,
-                                const std::vector<std::u32string>& texts, Cancellation& cancellation) {
+                                const std::vector<std::u32string>& texts,
+                                Cancellation& cancellation) {
     const Index length = std::ssize(needle);
     const Index window = length < 6 ? std::clamp(search_window, 0, 30) : std::max(0, search_window);
     const Range local{cursor, std::min(source.size(), cursor + length + window)};
@@ -491,17 +494,18 @@ void infer_gaps(std::vector<std::optional<Placement>>& proposed, Range region, I
             continuous &= pieces[i].start_time - pieces[i - 1].end_time <= 10;
         }
         const double ratio = static_cast<double>(span) / static_cast<double>(total);
-        if (ratio < 0.3 || ratio > 2.5 || !continuous
-            || japanese_cues != japanese(source.substr(lower, span))) {
+        if (ratio < 0.3 || ratio > 2.5 || !continuous ||
+            japanese_cues != japanese(source.substr(lower, span))) {
             continue;
         }
         Index position = lower;
         Index weight = 0;
         for (Index i = start; i < index; ++i) {
             weight += std::ssize(texts[first + i]);
-            const auto estimated = lower + static_cast<Index>(
-                std::round(static_cast<double>(span) * static_cast<double>(weight)
-                           / static_cast<double>(total)));
+            const auto estimated = lower +
+                static_cast<Index>(std::round(static_cast<double>(span) *
+                                              static_cast<double>(weight) /
+                                              static_cast<double>(total)));
             // Reserve at least one source character for every following piece.
             const Index end = std::min(upper - (index - i - 1), std::max(position + 1, estimated));
             proposed[i] = Placement{{position, end}, true};
@@ -535,9 +539,9 @@ void fill_gaps(std::vector<std::optional<Placement>>& placements,
         const Range after = placements[right]->range;
         const Range region{before.end, after.begin};
         const double time_gap = pieces[right].start_time - pieces[left].end_time;
-        if (region.size() <= 0 || region.size() > 2000 || time_gap < 0 || time_gap > 180
-            || source.first_chapter(before.begin) != source.first_chapter(after.begin)
-            || pieces[right].start_time < pieces[right - 1].start_time) {
+        if (region.size() <= 0 || region.size() > 2000 || time_gap < 0 || time_gap > 180 ||
+            source.first_chapter(before.begin) != source.first_chapter(after.begin) ||
+            pieces[right].start_time < pieces[right - 1].start_time) {
             continue;
         }
         Index previous_count = 0;
@@ -546,8 +550,8 @@ void fill_gaps(std::vector<std::optional<Placement>>& placements,
         for (Index i = first; i < right; ++i) {
             previous_count += placements[i].has_value();
             characters += std::ssize(texts[i]);
-            valid &= !texts[i].empty() && valid_timing(pieces[i]) && !has_marker(pieces[i])
-                && pieces[i].start_time >= pieces[i - 1].start_time;
+            valid &= !texts[i].empty() && valid_timing(pieces[i]) && !has_marker(pieces[i]) &&
+                pieces[i].start_time >= pieces[i - 1].start_time;
         }
         if (!valid || previous_count == count || characters > remaining_work / region.size()) {
             continue;
@@ -556,9 +560,8 @@ void fill_gaps(std::vector<std::optional<Placement>>& placements,
 
         std::vector<Index> order(count);
         std::iota(order.begin(), order.end(), Index{0});
-        std::ranges::stable_sort(order, std::ranges::greater{}, [&](Index offset) {
-            return texts[first + offset].size();
-        });
+        std::ranges::stable_sort(order, std::ranges::greater{},
+                                 [&](Index offset) { return texts[first + offset].size(); });
         std::vector<std::optional<Placement>> proposed(count);
         for (const auto offset : order) {
             if (cancellation.poll()) {
@@ -590,8 +593,8 @@ void fill_gaps(std::vector<std::optional<Placement>>& placements,
         }
         infer_gaps(proposed, region, first, pieces, texts, source.text());
         // A gap replaces existing placements only as a complete, improving proposal.
-        if (std::ranges::count_if(proposed, [](const auto& item) { return item.has_value(); })
-            > previous_count) {
+        if (std::ranges::count_if(proposed, [](const auto& item) { return item.has_value(); }) >
+            previous_count) {
             std::ranges::copy(proposed, placements.begin() + first);
         }
     }
@@ -600,9 +603,8 @@ void fill_gaps(std::vector<std::optional<Placement>>& placements,
 }  // namespace
 
 SasayakiMatchData match_cues(const std::vector<SasayakiCue>& cues,
-                            const std::vector<MatchChapter>& chapters,
-                            int search_window,
-                            const std::function<bool()>& cancelled) {
+                             const std::vector<MatchChapter>& chapters, int search_window,
+                             const std::function<bool()>& cancelled) {
     // Count every split piece even when cancellation prevents searching it.
     std::vector<SasayakiCue> pieces;
     for (const auto& cue : cues) {
@@ -638,8 +640,8 @@ SasayakiMatchData match_cues(const std::vector<SasayakiCue>& cues,
         if (needle.empty() || !valid_timing(cue) || (needle.size() < 5 && has_marker(cue))) {
             continue;
         }
-        if (const auto range = find_match(needle, source, cursor, cursor != 0, search_window,
-                                          index, texts, cancellation)) {
+        if (const auto range = find_match(needle, source, cursor, cursor != 0, search_window, index,
+                                          texts, cancellation)) {
             cursor = range->end;
             placements[index] = Placement{*range};
         }

@@ -107,26 +107,24 @@ class SettingsStore {
 
     // Arbitrary profile access. load_* returns nullopt when the profile has
     // no settings file or the file is damaged.
-    std::optional<profiles::ReaderProfileSettings> load_reader(
-        std::string_view profile_id) const;
-    std::optional<profiles::DictionaryProfileSettings> load_dictionary(
-        std::string_view profile_id) const;
+    std::optional<profiles::ReaderProfileSettings> load_reader(std::string_view profile_id) const;
+    std::optional<profiles::DictionaryProfileSettings>
+    load_dictionary(std::string_view profile_id) const;
 
     StoreError save_reader(std::string_view profile_id,
                            const profiles::ReaderProfileSettings& settings);
     StoreError save_dictionary(std::string_view profile_id,
-                                const profiles::DictionaryProfileSettings& settings);
+                               const profiles::DictionaryProfileSettings& settings);
 
     // ProfileSettingsStore.dictionarySettings(for:fallback:): the stored
     // dictionary settings of a profile that is not the applied one, or the
     // fallback. An unsafe or missing profile returns the fallback.
-    profiles::DictionaryProfileSettings dictionary_settings_for(
-        std::string_view profile_id,
-        const profiles::DictionaryProfileSettings& fallback) const;
+    profiles::DictionaryProfileSettings
+    dictionary_settings_for(std::string_view profile_id,
+                            const profiles::DictionaryProfileSettings& fallback) const;
 
    private:
-    std::optional<std::filesystem::path> profile_directory(
-        std::string_view profile_id) const;
+    std::optional<std::filesystem::path> profile_directory(std::string_view profile_id) const;
 
     std::filesystem::path data_root_;
     std::filesystem::path profiles_directory_;

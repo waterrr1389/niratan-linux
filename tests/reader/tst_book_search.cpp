@@ -14,12 +14,14 @@ class BookSearchTest : public QObject {
    private slots:
     void spine_order_and_offsets() {
         const std::vector<SearchChapter> chapters{
-            {0, 0, QStringLiteral("One"), QStringLiteral("<head>fox</head><body>A f-o-x Fox</body>")},
+            {0, 0, QStringLiteral("One"),
+             QStringLiteral("<head>fox</head><body>A f-o-x Fox</body>")},
             {1, 7, {}, QStringLiteral("<body>FOX</body>")},
         };
         const auto hits = search_book(chapters, QStringLiteral("fOX"));
         QCOMPARE(hits.size(), 3U);
-        QCOMPARE(hits.at(0), (SearchHit{0, 1, QStringLiteral("One"), QStringLiteral("A f-o-x Fox"), 2, 7}));
+        QCOMPARE(hits.at(0),
+                 (SearchHit{0, 1, QStringLiteral("One"), QStringLiteral("A f-o-x Fox"), 2, 7}));
         QCOMPARE(hits.at(1).character, 4);
         QCOMPARE(hits.at(2), (SearchHit{1, 7, QStringLiteral("One"), QStringLiteral("FOX"), 0, 3}));
         QCOMPARE(search_book(chapters, QStringLiteral("Foxfox"), 1).size(), 1U);
@@ -29,7 +31,11 @@ class BookSearchTest : public QObject {
 
     void filter_and_limit() {
         const std::vector<SearchChapter> chapters{
-            {0, 0, {}, QStringLiteral("<body><script>fox</script><ruby>狐<rt>fox</rt></ruby>　A&nbsp;A A</body>")},
+            {0,
+             0,
+             {},
+             QStringLiteral(
+                 "<body><script>fox</script><ruby>狐<rt>fox</rt></ruby>　A&nbsp;A A</body>")},
         };
         QVERIFY(!has_searchable_text(QStringLiteral("!?　")));
         QVERIFY(has_searchable_text(QStringLiteral("狐")));

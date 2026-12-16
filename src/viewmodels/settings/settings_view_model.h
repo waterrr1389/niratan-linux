@@ -96,9 +96,12 @@ class SettingsViewModel : public QObject {
 
     Q_PROPERTY(QString theme READ theme WRITE setTheme NOTIFY readerChanged)
     Q_PROPERTY(QString uiTheme READ uiTheme WRITE setUiTheme NOTIFY readerChanged)
-    Q_PROPERTY(bool sepiaInvertInDark READ sepiaInvertInDark WRITE setSepiaInvertInDark NOTIFY readerChanged)
-    Q_PROPERTY(bool systemLightSepia READ systemLightSepia WRITE setSystemLightSepia NOTIFY readerChanged)
-    Q_PROPERTY(bool verticalWriting READ verticalWriting WRITE setVerticalWriting NOTIFY readerChanged)
+    Q_PROPERTY(bool sepiaInvertInDark READ sepiaInvertInDark WRITE setSepiaInvertInDark NOTIFY
+                   readerChanged)
+    Q_PROPERTY(
+        bool systemLightSepia READ systemLightSepia WRITE setSystemLightSepia NOTIFY readerChanged)
+    Q_PROPERTY(
+        bool verticalWriting READ verticalWriting WRITE setVerticalWriting NOTIFY readerChanged)
     Q_PROPERTY(QString selectedFont READ selectedFont WRITE setSelectedFont NOTIFY readerChanged)
     Q_PROPERTY(QStringList importedFonts READ importedFonts NOTIFY importedFontsChanged)
     Q_PROPERTY(int fontSize READ fontSize WRITE setFontSize NOTIFY readerChanged)
@@ -107,22 +110,29 @@ class SettingsViewModel : public QObject {
     Q_PROPERTY(bool paragraphMode READ paragraphMode WRITE setParagraphMode NOTIFY readerChanged)
     Q_PROPERTY(bool textAnimation READ textAnimation WRITE setTextAnimation NOTIFY readerChanged)
     Q_PROPERTY(int textSpeed READ textSpeed WRITE setTextSpeed NOTIFY readerChanged)
-    Q_PROPERTY(bool twoColumnHorizontalPages READ twoColumnHorizontalPages WRITE setTwoColumnHorizontalPages NOTIFY readerChanged)
-    Q_PROPERTY(int horizontalPadding READ horizontalPadding WRITE setHorizontalPadding NOTIFY readerChanged)
-    Q_PROPERTY(int verticalPadding READ verticalPadding WRITE setVerticalPadding NOTIFY readerChanged)
+    Q_PROPERTY(bool twoColumnHorizontalPages READ twoColumnHorizontalPages WRITE
+                   setTwoColumnHorizontalPages NOTIFY readerChanged)
+    Q_PROPERTY(int horizontalPadding READ horizontalPadding WRITE setHorizontalPadding NOTIFY
+                   readerChanged)
+    Q_PROPERTY(
+        int verticalPadding READ verticalPadding WRITE setVerticalPadding NOTIFY readerChanged)
     Q_PROPERTY(bool avoidPageBreak READ avoidPageBreak WRITE setAvoidPageBreak NOTIFY readerChanged)
     Q_PROPERTY(bool justifyText READ justifyText WRITE setJustifyText NOTIFY readerChanged)
     Q_PROPERTY(bool blurImages READ blurImages WRITE setBlurImages NOTIFY readerChanged)
     Q_PROPERTY(bool layoutAdvanced READ layoutAdvanced WRITE setLayoutAdvanced NOTIFY readerChanged)
     Q_PROPERTY(double lineHeight READ lineHeight WRITE setLineHeight NOTIFY readerChanged)
-    Q_PROPERTY(double characterSpacing READ characterSpacing WRITE setCharacterSpacing NOTIFY readerChanged)
-    Q_PROPERTY(double paragraphSpacing READ paragraphSpacing WRITE setParagraphSpacing NOTIFY readerChanged)
+    Q_PROPERTY(double characterSpacing READ characterSpacing WRITE setCharacterSpacing NOTIFY
+                   readerChanged)
+    Q_PROPERTY(double paragraphSpacing READ paragraphSpacing WRITE setParagraphSpacing NOTIFY
+                   readerChanged)
     Q_PROPERTY(bool showTitle READ showTitle WRITE setShowTitle NOTIFY readerChanged)
     Q_PROPERTY(bool showProgress READ showProgress WRITE setShowProgress NOTIFY readerChanged)
-    Q_PROPERTY(bool showChapterProgress READ showChapterProgress WRITE setShowChapterProgress NOTIFY readerChanged)
+    Q_PROPERTY(bool showChapterProgress READ showChapterProgress WRITE setShowChapterProgress NOTIFY
+                   readerChanged)
     Q_PROPERTY(QString progressCount READ progressCount WRITE setProgressCount NOTIFY readerChanged)
     Q_PROPERTY(bool showPercentage READ showPercentage WRITE setShowPercentage NOTIFY readerChanged)
-    Q_PROPERTY(bool showProgressTop READ showProgressTop WRITE setShowProgressTop NOTIFY readerChanged)
+    Q_PROPERTY(
+        bool showProgressTop READ showProgressTop WRITE setShowProgressTop NOTIFY readerChanged)
     Q_PROPERTY(bool wheelPageTurnEnabled READ wheelPageTurnEnabled WRITE setWheelPageTurnEnabled
                    NOTIFY readerChanged)
     Q_PROPERTY(bool showStatisticsToggle READ showStatisticsToggle WRITE setShowStatisticsToggle
@@ -149,17 +159,22 @@ class SettingsViewModel : public QObject {
     Q_PROPERTY(int popupSwipeThreshold READ popupSwipeThreshold WRITE setPopupSwipeThreshold NOTIFY
                    readerChanged)
 
-    Q_PROPERTY(bool dictionaryTabDefault READ dictionaryTabDefault WRITE setDictionaryTabDefault NOTIFY dictionaryChanged)
-    Q_PROPERTY(bool scanNonJapaneseText READ scanNonJapaneseText WRITE setScanNonJapaneseText NOTIFY dictionaryChanged)
+    Q_PROPERTY(bool dictionaryTabDefault READ dictionaryTabDefault WRITE setDictionaryTabDefault
+                   NOTIFY dictionaryChanged)
+    Q_PROPERTY(bool scanNonJapaneseText READ scanNonJapaneseText WRITE setScanNonJapaneseText NOTIFY
+                   dictionaryChanged)
     Q_PROPERTY(int maxResults READ maxResults WRITE setMaxResults NOTIFY dictionaryChanged)
     Q_PROPERTY(int scanLength READ scanLength WRITE setScanLength NOTIFY dictionaryChanged)
-    Q_PROPERTY(QString collapseMode READ collapseMode WRITE setCollapseMode NOTIFY dictionaryChanged)
+    Q_PROPERTY(
+        QString collapseMode READ collapseMode WRITE setCollapseMode NOTIFY dictionaryChanged)
     Q_PROPERTY(bool expandFirstDictionary READ expandFirstDictionary WRITE setExpandFirstDictionary
                    NOTIFY dictionaryChanged)
     Q_PROPERTY(bool deduplicatePitchAccents READ deduplicatePitchAccents WRITE
                    setDeduplicatePitchAccents NOTIFY dictionaryChanged)
-    Q_PROPERTY(bool twoColumnLayout READ twoColumnLayout WRITE setTwoColumnLayout NOTIFY dictionaryChanged)
-    Q_PROPERTY(bool compactGlossaries READ compactGlossaries WRITE setCompactGlossaries NOTIFY dictionaryChanged)
+    Q_PROPERTY(
+        bool twoColumnLayout READ twoColumnLayout WRITE setTwoColumnLayout NOTIFY dictionaryChanged)
+    Q_PROPERTY(bool compactGlossaries READ compactGlossaries WRITE setCompactGlossaries NOTIFY
+                   dictionaryChanged)
     Q_PROPERTY(QString frequencySortOrder READ frequencySortOrder WRITE setFrequencySortOrder NOTIFY
                    dictionaryChanged)
     Q_PROPERTY(QString frequencySortDictionary READ frequencySortDictionary WRITE
@@ -168,9 +183,12 @@ class SettingsViewModel : public QObject {
         int searchTextSize READ searchTextSize WRITE setSearchTextSize NOTIFY dictionaryChanged)
     Q_PROPERTY(QString customCSS READ customCSS WRITE setCustomCSS NOTIFY dictionaryChanged)
 
-    Q_PROPERTY(bool enableStatistics READ enableStatistics WRITE setEnableStatistics NOTIFY statisticsChanged)
-    Q_PROPERTY(QString statisticsAutostartMode READ statisticsAutostartMode WRITE setStatisticsAutostartMode NOTIFY statisticsChanged)
-    Q_PROPERTY(int statisticsResetTime READ statisticsResetTime WRITE setStatisticsResetTime NOTIFY statisticsChanged)
+    Q_PROPERTY(bool enableStatistics READ enableStatistics WRITE setEnableStatistics NOTIFY
+                   statisticsChanged)
+    Q_PROPERTY(QString statisticsAutostartMode READ statisticsAutostartMode WRITE
+                   setStatisticsAutostartMode NOTIFY statisticsChanged)
+    Q_PROPERTY(int statisticsResetTime READ statisticsResetTime WRITE setStatisticsResetTime NOTIFY
+                   statisticsChanged)
 
    public:
     explicit SettingsViewModel(QObject* parent = nullptr);
@@ -334,10 +352,8 @@ class SettingsViewModel : public QObject {
     std::unique_ptr<State> state_;
     int section_ = 0;
 
-    template <typename Field, typename Value>
-    void update_reader(Field& field, Value value);
-    template <typename Field, typename Value>
-    void update_dictionary(Field& field, Value value);
+    template <typename Field, typename Value> void update_reader(Field& field, Value value);
+    template <typename Field, typename Value> void update_dictionary(Field& field, Value value);
     void apply_font_size_steps(int steps);
     void save_reader();
     void save_dictionary();

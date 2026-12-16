@@ -19,8 +19,8 @@ std::string deck_root(std::string_view deck) {
     return std::string(rest.substr(0, rest.find("::")));
 }
 
-DuplicateOptions duplicate_options(DuplicateScope scope, std::string_view deck, bool allow_duplicates,
-                                   bool check_all_models) {
+DuplicateOptions duplicate_options(DuplicateScope scope, std::string_view deck,
+                                   bool allow_duplicates, bool check_all_models) {
     DuplicateOptions options;
     options.allow_duplicate = allow_duplicates;
 
@@ -41,8 +41,8 @@ DuplicateOptions duplicate_options(DuplicateScope scope, std::string_view deck, 
 
     scope_options.check_all_models = check_all_models;
 
-    const bool has_scope_options = scope_options.deck_name.has_value() || scope_options.check_children ||
-                                   scope_options.check_all_models;
+    const bool has_scope_options = scope_options.deck_name.has_value() ||
+        scope_options.check_children || scope_options.check_all_models;
     if (has_scope_options) {
         options.scope_options = scope_options;
     }

@@ -43,15 +43,17 @@ std::string spell_enum(E value, std::initializer_list<std::pair<E, const char*>>
 }
 
 std::optional<DuplicateScope> parse_scope(const QJsonValue& value) {
-    return parse_enum<DuplicateScope>(value, {{"collection", DuplicateScope::collection},
-                                              {"deck", DuplicateScope::deck},
-                                              {"deckroot", DuplicateScope::deck_root}});
+    return parse_enum<DuplicateScope>(value,
+                                      {{"collection", DuplicateScope::collection},
+                                       {"deck", DuplicateScope::deck},
+                                       {"deckroot", DuplicateScope::deck_root}});
 }
 
 std::string spell(DuplicateScope value) {
-    return spell_enum(value, {{DuplicateScope::collection, "collection"},
-                              {DuplicateScope::deck, "deck"},
-                              {DuplicateScope::deck_root, "deckroot"}});
+    return spell_enum(value,
+                      {{DuplicateScope::collection, "collection"},
+                       {DuplicateScope::deck, "deck"},
+                       {DuplicateScope::deck_root, "deckroot"}});
 }
 
 std::optional<ImageCompressionFormat> parse_image_format(const QJsonValue& value) {
@@ -147,7 +149,8 @@ bool decode_note_types(const QJsonValue& value, std::vector<NoteType>& out) {
         if (!object.value("name").isString() || !decode_strings(object.value("fields"), fields)) {
             return false;
         }
-        result.push_back(NoteType{object.value("name").toString().toStdString(), std::move(fields)});
+        result.push_back(
+            NoteType{object.value("name").toString().toStdString(), std::move(fields)});
     }
     out = std::move(result);
     return true;
@@ -382,14 +385,14 @@ void apply_profile(const ProfileDocument& profile, AnkiSettings& settings) {
     settings.image_compression_quality = effective_quality(profile.compression);
     settings.image_compression_format =
         profile.compression.image_compression_format.value_or(ImageCompressionFormat::jpeg);
-    settings.animated_avif_maximum_height = clamp_int(
-        profile.compression.animated_avif_maximum_height.value_or(350), 100, 1080);
-    settings.animated_avif_frames_per_second = clamp_int(
-        profile.compression.animated_avif_frames_per_second.value_or(10), 1, 30);
+    settings.animated_avif_maximum_height =
+        clamp_int(profile.compression.animated_avif_maximum_height.value_or(350), 100, 1080);
+    settings.animated_avif_frames_per_second =
+        clamp_int(profile.compression.animated_avif_frames_per_second.value_or(10), 1, 30);
     settings.audio_compression_format =
         profile.compression.audio_compression_format.value_or(AudioCompressionFormat::aac);
-    settings.audio_compression_bitrate_kbps = clamp_int(
-        profile.compression.audio_compression_bitrate_kbps.value_or(64), 32, 192);
+    settings.audio_compression_bitrate_kbps =
+        clamp_int(profile.compression.audio_compression_bitrate_kbps.value_or(64), 32, 192);
     settings.field_mappings = profile.field_mappings;
     settings.tags = profile.tags.value_or("");
     settings.popup_selection_text_fallback = profile.popup_selection_text_fallback.value_or("");

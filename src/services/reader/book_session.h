@@ -101,9 +101,9 @@ class BookSession {
 
    private:
     BookSession(niratan::novels::EpubBook book, niratan::books::BookInfo info,
-                 std::vector<std::string> spine_paths,
-                 std::vector<std::optional<std::string>> spine_titles,
-                 std::vector<ContentsEntry> contents);
+                std::vector<std::string> spine_paths,
+                std::vector<std::optional<std::string>> spine_titles,
+                std::vector<ContentsEntry> contents);
 
     niratan::novels::EpubBook book_;
     niratan::books::BookInfo info_;

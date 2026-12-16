@@ -9,10 +9,10 @@
 #include <string>
 #include <vector>
 
-using niratan::dictionary::AudioSource;
 using niratan::dictionary::audio_source_id;
-using niratan::dictionary::destination_offset;
+using niratan::dictionary::AudioSource;
 using niratan::dictionary::default_audio_source;
+using niratan::dictionary::destination_offset;
 using niratan::dictionary::legacy_local_audio_urls;
 using niratan::dictionary::local_audio_source;
 using niratan::dictionary::payload;
@@ -111,7 +111,8 @@ void AudioSourceTest::dropping_on_the_same_row_has_no_offset() {
 void AudioSourceTest::a_local_source_keeps_its_position_and_enabled_state() {
     const std::vector<AudioSource> sources{source_a(), source_b(), legacy_local(false)};
 
-    const auto result = synchronizing_local_source(sources, true, canonical_source(), legacy_urls());
+    const auto result =
+        synchronizing_local_source(sources, true, canonical_source(), legacy_urls());
 
     const std::vector<AudioSource> expected{
         source_a(),
@@ -124,7 +125,8 @@ void AudioSourceTest::a_local_source_keeps_its_position_and_enabled_state() {
 void AudioSourceTest::a_newly_enabled_local_source_starts_at_the_top() {
     const std::vector<AudioSource> sources{source_a(), source_b()};
 
-    const auto result = synchronizing_local_source(sources, true, canonical_source(), legacy_urls());
+    const auto result =
+        synchronizing_local_source(sources, true, canonical_source(), legacy_urls());
 
     const std::vector<AudioSource> expected{canonical_source(), source_a(), source_b()};
     QCOMPARE(result, expected);
@@ -138,7 +140,8 @@ void AudioSourceTest::disabling_removes_canonical_and_legacy_sources() {
         source_b(),
     };
 
-    const auto result = synchronizing_local_source(sources, false, canonical_source(), legacy_urls());
+    const auto result =
+        synchronizing_local_source(sources, false, canonical_source(), legacy_urls());
 
     const std::vector<AudioSource> expected{source_a(), source_b()};
     QCOMPARE(result, expected);
@@ -159,7 +162,8 @@ void AudioSourceTest::no_sources_disabled_stays_empty() {
 void AudioSourceTest::a_canonical_source_already_first_is_kept_in_place() {
     const std::vector<AudioSource> sources{canonical_source(), source_a(), source_b()};
 
-    const auto result = synchronizing_local_source(sources, true, canonical_source(), legacy_urls());
+    const auto result =
+        synchronizing_local_source(sources, true, canonical_source(), legacy_urls());
 
     QCOMPARE(result, sources);
 }
@@ -181,7 +185,8 @@ void AudioSourceTest::the_first_local_source_decides_the_enabled_state() {
         canonical_source(),
     };
 
-    const auto result = synchronizing_local_source(sources, true, canonical_source(), legacy_urls());
+    const auto result =
+        synchronizing_local_source(sources, true, canonical_source(), legacy_urls());
 
     const std::vector<AudioSource> expected{
         source_a(),
@@ -193,7 +198,8 @@ void AudioSourceTest::the_first_local_source_decides_the_enabled_state() {
 void AudioSourceTest::a_local_source_at_the_last_index_stays_at_the_end() {
     const std::vector<AudioSource> sources{source_a(), source_b(), canonical_source()};
 
-    const auto result = synchronizing_local_source(sources, true, canonical_source(), legacy_urls());
+    const auto result =
+        synchronizing_local_source(sources, true, canonical_source(), legacy_urls());
 
     const std::vector<AudioSource> expected{source_a(), source_b(), canonical_source()};
     QCOMPARE(result, expected);
@@ -202,20 +208,22 @@ void AudioSourceTest::a_local_source_at_the_last_index_stays_at_the_end() {
 void AudioSourceTest::disabling_without_local_sources_keeps_the_order() {
     const std::vector<AudioSource> sources{source_a(), source_b()};
 
-    const auto result = synchronizing_local_source(sources, false, canonical_source(), legacy_urls());
+    const auto result =
+        synchronizing_local_source(sources, false, canonical_source(), legacy_urls());
 
     QCOMPARE(result, sources);
 }
 
 void AudioSourceTest::built_in_audio_sources_keep_their_defaults() {
-    QCOMPARE(default_audio_source(),
-             (AudioSource{"Default",
-                          "https://hoshi-reader.manhhaoo-do.workers.dev/?term={term}&reading={reading}",
-                          true, true}));
+    QCOMPARE(
+        default_audio_source(),
+        (AudioSource{"Default",
+                     "https://hoshi-reader.manhhaoo-do.workers.dev/?term={term}&reading={reading}",
+                     true, true}));
     QCOMPARE(local_audio_source(),
              (AudioSource{"Local",
-                          "http://localhost:18765/localaudio/get/?term={term}&reading={reading}", true,
-                          false}));
+                          "http://localhost:18765/localaudio/get/?term={term}&reading={reading}",
+                          true, false}));
     QCOMPARE(legacy_local_audio_urls(),
              std::vector<std::string>{
                  "http://localhost:8765/localaudio/get/?term={term}&reading={reading}"});

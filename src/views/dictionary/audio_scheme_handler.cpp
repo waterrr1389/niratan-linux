@@ -36,8 +36,7 @@ AudioSchemeHandler::AudioSchemeHandler(QObject* parent)
     : QWebEngineUrlSchemeHandler(parent), network_(this) {}
 
 void AudioSchemeHandler::requestStarted(QWebEngineUrlRequestJob* job) {
-    const auto request =
-        audio::parse_audio_request(job->requestUrl().toString().toStdString());
+    const auto request = audio::parse_audio_request(job->requestUrl().toString().toStdString());
     if (!request) {
         job->fail(QWebEngineUrlRequestJob::UrlInvalid);
         return;

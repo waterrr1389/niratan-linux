@@ -50,7 +50,8 @@ PageLayout page_layout(const LayoutInput& input) {
         layout.image_max_height = vh(100 - input.vertical_padding);
     }
 
-    if (input.continuous) return layout;
+    if (input.continuous)
+        return layout;
 
     const bool spread = input.two_column && !input.vertical_writing && !input.paragraph_mode;
     if (input.vertical_writing) {
@@ -58,16 +59,16 @@ PageLayout page_layout(const LayoutInput& input) {
         layout.column_gap = "calc(" + vh(input.vertical_padding) + " + " + px(overlap) + ")";
     } else if (spread) {
         layout.column_count = 2;
-        layout.column_width =
-            "max(1px, calc((var(--page-width, 100vw) - " + vw(input.horizontal_padding) + " - " +
-            px(kSpreadColumnGap) + ") / 2))";
+        layout.column_width = "max(1px, calc((var(--page-width, 100vw) - " +
+            vw(input.horizontal_padding) + " - " + px(kSpreadColumnGap) + ") / 2))";
         layout.column_gap = px(kSpreadColumnGap);
     } else {
         layout.column_width =
             "calc(var(--page-width, 100vw) - " + vw(input.horizontal_padding) + ")";
         layout.column_gap = vw(input.horizontal_padding);
     }
-    if (!input.vertical_writing) layout.image_max_width = layout.column_width;
+    if (!input.vertical_writing)
+        layout.image_max_width = layout.column_width;
     return layout;
 }
 

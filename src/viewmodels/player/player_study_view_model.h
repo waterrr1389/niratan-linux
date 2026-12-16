@@ -160,7 +160,7 @@ class PlayerStudyViewModel : public QObject {
     Q_INVOKABLE void refreshHistory();
     Q_INVOKABLE void reportSubtitleLoadFailure();
 
-signals:
+   signals:
     void transcriptChanged();
     // A new transcript document replaced the cues; following resets from it.
     void transcriptDocumentChanged();

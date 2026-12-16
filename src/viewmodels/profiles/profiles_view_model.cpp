@@ -20,13 +20,13 @@ namespace {
 
 using profiles::ContentLanguage;
 using profiles::CreateProfileResult;
+using profiles::default_japanese_profile;
 using profiles::HoshiProfile;
+using profiles::language_id;
+using profiles::normalize_language;
 using profiles::ProfileError;
 using profiles::ProfileIndex;
 using profiles::ProfileRepository;
-using profiles::default_japanese_profile;
-using profiles::language_id;
-using profiles::normalize_language;
 
 // ProfileRepositoryError.errorDescription, plus the storage failure the Qt
 // repository reports when the index cannot be written.
@@ -90,10 +90,8 @@ struct ProfilesViewModel::State {
             entry.insert(QStringLiteral("language"),
                          QString::fromStdString(std::string(language_id(profile.language()))));
             entry.insert(QStringLiteral("isDefault"), profile.is_default);
-            entry.insert(QStringLiteral("active"),
-                         profile.id == index.global_active_profile_id);
-            entry.insert(QStringLiteral("builtIn"),
-                         profile.id == default_japanese_profile().id);
+            entry.insert(QStringLiteral("active"), profile.id == index.global_active_profile_id);
+            entry.insert(QStringLiteral("builtIn"), profile.id == default_japanese_profile().id);
             profiles_view.append(entry);
         }
     }
@@ -106,11 +104,17 @@ ProfilesViewModel::ProfilesViewModel(QObject* parent)
 
 ProfilesViewModel::~ProfilesViewModel() = default;
 
-QVariantList ProfilesViewModel::profiles() const { return state_->profiles_view; }
+QVariantList ProfilesViewModel::profiles() const {
+    return state_->profiles_view;
+}
 
-QString ProfilesViewModel::error() const { return state_->error; }
+QString ProfilesViewModel::error() const {
+    return state_->error;
+}
 
-void ProfilesViewModel::clearError() { reset_error(); }
+void ProfilesViewModel::clearError() {
+    reset_error();
+}
 
 void ProfilesViewModel::reset_error() {
     if (state_->error.isEmpty()) {

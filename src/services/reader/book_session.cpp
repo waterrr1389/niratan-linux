@@ -88,10 +88,9 @@ std::optional<BookSession> BookSession::open(const std::filesystem::path& path,
         // Decode the fragment the same way ContentsEntry stores it, so the
         // fragment_offsets map keys match ContentsEntry.fragment in
         // chapter_characters_remaining.
-        const std::string decoded_fragment =
-            target.fragment
-                ? decoded_character_references(percent_decoded(*target.fragment))
-                : std::string();
+        const std::string decoded_fragment = target.fragment
+            ? decoded_character_references(percent_decoded(*target.fragment))
+            : std::string();
         if (target.fragment.has_value()) {
             fragments_by_path[target.path].insert(decoded_fragment);
         }
@@ -99,9 +98,8 @@ std::optional<BookSession> BookSession::open(const std::filesystem::path& path,
         if (spine_index == first_spine_index.end()) {
             continue;
         }
-        contents.push_back(ContentsEntry{
-            static_cast<int>(spine_index->second), entry.level, entry.title,
-            decoded_fragment});
+        contents.push_back(ContentsEntry{static_cast<int>(spine_index->second), entry.level,
+                                         entry.title, decoded_fragment});
         // The first entry naming the chapter supplies its label.
         if (!spine_titles[spine_index->second].has_value()) {
             spine_titles[spine_index->second] = entry.title;
@@ -144,16 +142,19 @@ BookSession::BookSession(niratan::novels::EpubBook book, niratan::books::BookInf
                          std::vector<std::string> spine_paths,
                          std::vector<std::optional<std::string>> spine_titles,
                          std::vector<ContentsEntry> contents)
-    : book_(std::move(book)),
-      info_(std::move(info)),
-      spine_paths_(std::move(spine_paths)),
-      spine_titles_(std::move(spine_titles)),
-      contents_(std::move(contents)) {}
+    : book_(std::move(book)), info_(std::move(info)), spine_paths_(std::move(spine_paths)),
+      spine_titles_(std::move(spine_titles)), contents_(std::move(contents)) {}
 
-const niratan::novels::EpubBook& BookSession::book() const { return book_; }
-const niratan::books::BookInfo& BookSession::info() const { return info_; }
+const niratan::novels::EpubBook& BookSession::book() const {
+    return book_;
+}
+const niratan::books::BookInfo& BookSession::info() const {
+    return info_;
+}
 
-int BookSession::spine_count() const { return static_cast<int>(spine_paths_.size()); }
+int BookSession::spine_count() const {
+    return static_cast<int>(spine_paths_.size());
+}
 
 std::string BookSession::spine_path(int spine_index) const {
     if (spine_index < 0 || static_cast<std::size_t>(spine_index) >= spine_paths_.size()) {
@@ -169,7 +170,9 @@ std::string BookSession::chapter_title(int spine_index) const {
     return spine_titles_[static_cast<std::size_t>(spine_index)].value_or(std::string{});
 }
 
-const std::vector<ContentsEntry>& BookSession::contents() const { return contents_; }
+const std::vector<ContentsEntry>& BookSession::contents() const {
+    return contents_;
+}
 
 std::string BookSession::chapter_document(int spine_index, const ShellInput& input,
                                           const ReaderScripts& scripts) const {
@@ -218,15 +221,14 @@ int BookSession::character_offset(int spine_index, double progress) const {
     }
     const double clamped = std::min(std::max(progress, 0.0), 1.0);
     return chapter->second.current_total +
-           static_cast<int>(clamped * static_cast<double>(chapter->second.chapter_count));
+        static_cast<int>(clamped * static_cast<double>(chapter->second.chapter_count));
 }
 
 std::optional<std::pair<int, double>> BookSession::position_for_character(int characters) const {
     return info_.resolve_character_position(characters);
 }
 
-ReaderSettingsWatch::ReaderSettingsWatch(std::filesystem::path root,
-                                         std::function<void()> changed)
+ReaderSettingsWatch::ReaderSettingsWatch(std::filesystem::path root, std::function<void()> changed)
     : root_(std::move(root)) {
     if (!root_.empty()) {
         const profiles::ProfileRepository repository(root_);
@@ -255,8 +257,8 @@ std::optional<profiles::ReaderProfileSettings> ReaderSettingsWatch::read() {
     const auto index_path = profiles_dir / "profiles.json";
     const auto index_read = storage::read_json_file(index_path);
     auto index = index_read.status == storage::JsonReadStatus::missing
-                     ? std::optional(profiles::ProfileIndex::initial())
-                     : profiles::profile_index_from_json(index_read.document);
+        ? std::optional(profiles::ProfileIndex::initial())
+        : profiles::profile_index_from_json(index_read.document);
     auto path = settings_path_;
     if (index) {
         const auto profile = profiles::resolve_profile(profiles::normalize_profile_index(*index));

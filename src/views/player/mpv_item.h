@@ -108,8 +108,8 @@ class MpvItem : public QQuickFramebufferObject {
     Q_PROPERTY(qreal speed READ speed WRITE setSpeed NOTIFY speedChanged)
     Q_PROPERTY(qreal loopStart READ loopStart NOTIFY abLoopChanged)
     Q_PROPERTY(qreal loopEnd READ loopEnd NOTIFY abLoopChanged)
-    Q_PROPERTY(qreal subtitleDelay READ subtitleDelay WRITE setSubtitleDelay NOTIFY
-                   subtitleDelayChanged)
+    Q_PROPERTY(
+        qreal subtitleDelay READ subtitleDelay WRITE setSubtitleDelay NOTIFY subtitleDelayChanged)
     Q_PROPERTY(qreal audioDelay READ audioDelay WRITE setAudioDelay NOTIFY audioDelayChanged)
     Q_PROPERTY(bool looping READ looping WRITE setLooping NOTIFY loopingChanged)
     // VideoAspectRatio.rawValue: "-1" automatic, otherwise "16:9", "4:3",
@@ -122,7 +122,8 @@ class MpvItem : public QQuickFramebufferObject {
     Q_PROPERTY(QVariantMap videoSettings READ videoSettings NOTIFY videoSettingsChanged)
     Q_PROPERTY(bool resumeAvailable READ resumeAvailable NOTIFY resumeChanged)
     Q_PROPERTY(qreal resumePosition READ resumePosition NOTIFY resumeChanged)
-    Q_PROPERTY(bool extractingTranscript READ extractingTranscript NOTIFY extractingTranscriptChanged)
+    Q_PROPERTY(
+        bool extractingTranscript READ extractingTranscript NOTIFY extractingTranscriptChanged)
     Q_PROPERTY(QString subtitleText READ subtitleText NOTIFY subtitleCueChanged)
     Q_PROPERTY(qreal subtitleStart READ subtitleStart NOTIFY subtitleCueChanged)
     Q_PROPERTY(qreal subtitleEnd READ subtitleEnd NOTIFY subtitleCueChanged)
@@ -351,7 +352,8 @@ class MpvItem : public QQuickFramebufferObject {
     QElapsedTimer resume_save_timer_;
     double resume_position_ = 0.0;
     niratan::player::PlaybackOpenState pending_playback_;
-    niratan::player::PlaybackHistory playback_history_ = niratan::player::PlaybackHistory::at_data_root();
+    niratan::player::PlaybackHistory playback_history_ =
+        niratan::player::PlaybackHistory::at_data_root();
     niratan::player::SubtitleGapPlayback gap_playback_;
     std::optional<niratan::player::SubtitleCueStore> primary_store_;
     int selected_subtitle_id_ = -1;

@@ -64,7 +64,7 @@ ResumeOptions capture_resume_options(double speed, double subtitle_delay, double
 // Clamp present values only. Decoding itself preserves stored values.
 ResumeOptions normalize_resume_options(ResumeOptions options);
 std::optional<qint64> matching_audio_track_id(const AudioTrackIdentity& identity,
-                                             const QList<ResumeAudioTrack>& tracks);
+                                              const QList<ResumeAudioTrack>& tracks);
 
 // Swift Codable uses camel-case keys and encodes the enum as {"off": {}}
 // or {"embedded": {"_0": { ...identity }}}. Absent optionals are omitted.

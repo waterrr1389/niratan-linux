@@ -143,8 +143,8 @@ std::vector<BookShelf> normalized_shelves(const std::vector<BookShelf>& shelves,
 // order lacks, then move source_id after a later target or before an earlier
 // one (BookReorder.destinationOffset). A drop on the same
 // book, or an ID that is in neither list, only leaves the appended order.
-std::vector<std::string> reorder_ids(std::vector<std::string> order,
-                                     std::string_view source_id, std::string_view target_id,
+std::vector<std::string> reorder_ids(std::vector<std::string> order, std::string_view source_id,
+                                     std::string_view target_id,
                                      const std::vector<std::string>& fallback_ids);
 
 // moveBook(_:to:): take the ID out of every shelf, then append it to the first
@@ -163,8 +163,7 @@ std::vector<LibraryBook> unshelved_books(const Library& library);
 // the whole library, as Swift does when a shelf disappears. A user shelf sorts
 // manual order by its own stored list; the other cases use library.manual_order.
 std::vector<LibraryBook> section_books(const Library& library,
-                                       const LibraryShelfSelection& selection,
-                                       SortOption option);
+                                       const LibraryShelfSelection& selection, SortOption option);
 
 // shelfSections(sortedBy:showReading:), without the Google Drive section:
 // reading first when show_reading is set and it has books, then each shelf in

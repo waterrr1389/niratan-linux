@@ -11,8 +11,8 @@ namespace {
 // line and paragraph breaks. Japanese input commonly produces U+3000.
 bool is_whitespace(char32_t c) {
     return (c >= 0x09 && c <= 0x0D) || c == 0x20 || c == 0x85 || c == 0xA0 || c == 0x1680 ||
-           (c >= 0x2000 && c <= 0x200A) || c == 0x2028 || c == 0x2029 || c == 0x202F ||
-           c == 0x205F || c == 0x3000;
+        (c >= 0x2000 && c <= 0x200A) || c == 0x2028 || c == 0x2029 || c == 0x202F || c == 0x205F ||
+        c == 0x3000;
 }
 
 // Mappings come from settings this app wrote, so the text is valid UTF-8. A
@@ -21,7 +21,11 @@ bool is_blank(std::string_view value) {
     std::size_t i = 0;
     while (i < value.size()) {
         const auto lead = static_cast<unsigned char>(value[i]);
-        const std::size_t length = lead < 0x80 ? 1 : lead >= 0xF0 ? 4 : lead >= 0xE0 ? 3 : lead >= 0xC0 ? 2 : 0;
+        const std::size_t length = lead < 0x80 ? 1
+            : lead >= 0xF0                     ? 4
+            : lead >= 0xE0                     ? 3
+            : lead >= 0xC0                     ? 2
+                                               : 0;
         if (length == 0 || i + length > value.size()) {
             return false;
         }
@@ -140,7 +144,9 @@ FieldMappings available_only(const FieldMappings& existing,
 
 }  // namespace
 
-bool has_field_defaults(std::string_view note_type) { return template_for(note_type) != nullptr; }
+bool has_field_defaults(std::string_view note_type) {
+    return template_for(note_type) != nullptr;
+}
 
 bool clears_mapping(std::string_view note_type, std::string_view field) {
     return note_type == "Lapis" && field == "DefinitionPicture";

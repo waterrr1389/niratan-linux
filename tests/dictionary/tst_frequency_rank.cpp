@@ -48,9 +48,8 @@ void FrequencyRankTest::leaves_order_untouched_without_a_dictionary() {
 }
 
 void FrequencyRankTest::longer_match_wins_over_frequency() {
-    const auto ranked =
-        rank_by_frequency({result("a", "a", 1), result("abc", "abc", 100)},
-                          FrequencySortOrder::ascending, "freq");
+    const auto ranked = rank_by_frequency({result("a", "a", 1), result("abc", "abc", 100)},
+                                          FrequencySortOrder::ascending, "freq");
     QVERIFY(!ranked.empty());
     QCOMPARE(ranked.front().matched, std::string("abc"));
 }
@@ -71,8 +70,7 @@ void FrequencyRankTest::best_candidate_decides_the_trace() {
     lookup.traces = {TraceCandidate{2, 1, "ab"}, TraceCandidate{0, 3, "ab"}};
     auto other = result("ab", "ab", 9);
     other.traces = {TraceCandidate{1, 0, "ab"}};
-    const auto ranked =
-        rank_by_frequency({lookup, other}, FrequencySortOrder::ascending, "freq");
+    const auto ranked = rank_by_frequency({lookup, other}, FrequencySortOrder::ascending, "freq");
     QVERIFY(!ranked.empty());
     QCOMPARE(ranked.front().frequencies.front().samples.front().value, 1);
 }
@@ -80,8 +78,8 @@ void FrequencyRankTest::best_candidate_decides_the_trace() {
 void FrequencyRankTest::no_trace_sorts_last() {
     auto traced = result("ab", "ab", 9);
     traced.traces.push_back(TraceCandidate{5, 5, "ab"});
-    const auto ranked = rank_by_frequency({result("ab", "ab", 1), traced},
-                                          FrequencySortOrder::ascending, "freq");
+    const auto ranked =
+        rank_by_frequency({result("ab", "ab", 1), traced}, FrequencySortOrder::ascending, "freq");
     QVERIFY(!ranked.empty());
     QCOMPARE(ranked.front().frequencies.front().samples.front().value, 9);
 }
@@ -91,8 +89,7 @@ void FrequencyRankTest::ascending_keeps_the_smallest_value() {
     lookup.frequencies.front().samples.push_back(FrequencySample{4});
     lookup.frequencies.front().samples.push_back(FrequencySample{-1});
     auto other = result("ab", "ab", 3);
-    const auto ranked =
-        rank_by_frequency({other, lookup}, FrequencySortOrder::ascending, "freq");
+    const auto ranked = rank_by_frequency({other, lookup}, FrequencySortOrder::ascending, "freq");
     QVERIFY(!ranked.empty());
     QCOMPARE(ranked.front().frequencies.front().samples.front().value, 0);
 }
@@ -101,8 +98,7 @@ void FrequencyRankTest::descending_keeps_the_largest_value() {
     auto lookup = result("ab", "ab", 2);
     lookup.frequencies.front().samples.push_back(FrequencySample{6});
     auto other = result("ab", "ab", 5);
-    const auto ranked =
-        rank_by_frequency({other, lookup}, FrequencySortOrder::descending, "freq");
+    const auto ranked = rank_by_frequency({other, lookup}, FrequencySortOrder::descending, "freq");
     QVERIFY(!ranked.empty());
     QCOMPARE(ranked.front().frequencies.front().samples.front().value, 2);
 }
@@ -110,8 +106,8 @@ void FrequencyRankTest::descending_keeps_the_largest_value() {
 void FrequencyRankTest::a_value_ranks_ahead_of_none() {
     auto missing = result("ab", "ab", 1);
     missing.frequencies.clear();
-    const auto ranked = rank_by_frequency({missing, result("ab", "ab", 9)},
-                                          FrequencySortOrder::descending, "freq");
+    const auto ranked =
+        rank_by_frequency({missing, result("ab", "ab", 9)}, FrequencySortOrder::descending, "freq");
     QVERIFY(!ranked.empty());
     QCOMPARE(ranked.front().frequencies.size(), 1u);
 }
@@ -119,8 +115,7 @@ void FrequencyRankTest::a_value_ranks_ahead_of_none() {
 void FrequencyRankTest::equal_values_keep_input_order() {
     const auto first = result("ab", "first", 3);
     const auto second = result("ab", "second", 3);
-    const auto ranked =
-        rank_by_frequency({first, second}, FrequencySortOrder::ascending, "freq");
+    const auto ranked = rank_by_frequency({first, second}, FrequencySortOrder::ascending, "freq");
     QCOMPARE(ranked.size(), 2u);
     QCOMPARE(ranked.front().expression, std::string("first"));
     QCOMPARE(ranked.back().expression, std::string("second"));
@@ -130,8 +125,7 @@ void FrequencyRankTest::ignores_other_dictionaries_and_negative_values() {
     auto lookup = result("ab", "ab", -3);
     lookup.frequencies.push_back(FrequencyReading{"other", {FrequencySample{1}}});
     auto other = result("ab", "other", 8);
-    const auto ranked =
-        rank_by_frequency({lookup, other}, FrequencySortOrder::ascending, "freq");
+    const auto ranked = rank_by_frequency({lookup, other}, FrequencySortOrder::ascending, "freq");
     QVERIFY(!ranked.empty());
     QCOMPARE(ranked.front().expression, std::string("other"));
 }

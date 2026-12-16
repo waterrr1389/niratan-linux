@@ -88,8 +88,8 @@ struct Highlight {
 bool is_highlight_color(std::string_view color);
 QJsonDocument highlights_to_json(const std::vector<Highlight>& highlights);
 std::optional<std::vector<Highlight>> highlights_from_json(const QJsonDocument& document);
-std::vector<Highlight> highlights_in_range(const std::vector<Highlight>& highlights,
-                                           int start, int end);
+std::vector<Highlight> highlights_in_range(const std::vector<Highlight>& highlights, int start,
+                                           int end);
 
 struct BookShelf {
     std::string name;

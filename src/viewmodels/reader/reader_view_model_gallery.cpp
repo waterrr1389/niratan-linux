@@ -14,9 +14,13 @@
 
 namespace niratan::viewmodels {
 
-QVariantList ReaderViewModel::gallery_images() const { return state_->gallery_images; }
+QVariantList ReaderViewModel::gallery_images() const {
+    return state_->gallery_images;
+}
 
-bool ReaderViewModel::gallery_loading() const { return state_->gallery_loading; }
+bool ReaderViewModel::gallery_loading() const {
+    return state_->gallery_loading;
+}
 
 void ReaderViewModel::clear_gallery() {
     ++state_->gallery_revision;
@@ -32,30 +36,34 @@ void ReaderViewModel::loadGallery() {
         return;
     }
     const std::size_t revision = ++state_->gallery_revision;
-    const QString route = QStringLiteral("/book-images/%1/").arg(QUuid::createUuid().toString(QUuid::WithoutBraces));
-    state_->gallery_server.set_book_images(route.toStdString(), [this](std::string_view path)
-        -> std::optional<audio::LocalFileServer::BookImage> {
-        if (!state_->session || !state_->gallery_paths.contains(path)) {
-            return std::nullopt;
-        }
-        const auto image = state_->session->resource(path);
-        if (!image) {
-            return std::nullopt;
-        }
-        return std::pair{image->mime_type, QByteArray::fromStdString(image->bytes)};
-    });
+    const QString route =
+        QStringLiteral("/book-images/%1/").arg(QUuid::createUuid().toString(QUuid::WithoutBraces));
+    state_->gallery_server.set_book_images(
+        route.toStdString(),
+        [this](std::string_view path) -> std::optional<audio::LocalFileServer::BookImage> {
+            if (!state_->session || !state_->gallery_paths.contains(path)) {
+                return std::nullopt;
+            }
+            const auto image = state_->session->resource(path);
+            if (!image) {
+                return std::nullopt;
+            }
+            return std::pair{image->mime_type, QByteArray::fromStdString(image->bytes)};
+        });
     state_->gallery_images.clear();
     state_->gallery_paths.clear();
     state_->gallery_loading = true;
     emit galleryChanged();
-    QTimer::singleShot(0, this, [this, revision, route] { scan_gallery_chapter(0, revision, route); });
+    QTimer::singleShot(0, this,
+                       [this, revision, route] { scan_gallery_chapter(0, revision, route); });
 }
 
 void ReaderViewModel::scan_gallery_chapter(int index, std::size_t revision, const QString& route) {
     if (revision != state_->gallery_revision) {
         return;
     }
-    if (!state_->session || index >= state_->session->spine_count() || !state_->gallery_server.port()) {
+    if (!state_->session || index >= state_->session->spine_count() ||
+        !state_->gallery_server.port()) {
         state_->gallery_loading = false;
         emit galleryChanged();
         return;
@@ -63,12 +71,14 @@ void ReaderViewModel::scan_gallery_chapter(int index, std::size_t revision, cons
 
     // Match quoted attributes in spine order, as ReaderImageGalleryIndex.imageEntries does.
     static const QRegularExpression tag_expression(
-        QStringLiteral(R"re(<!--.*?-->|<script\b[^>]*>.*?</script\s*>|<img(?=\s|/?>)(?:[^'">]|"[^"]*"|'[^']*')*>)re"),
+        QStringLiteral(
+            R"re(<!--.*?-->|<script\b[^>]*>.*?</script\s*>|<img(?=\s|/?>)(?:[^'">]|"[^"]*"|'[^']*')*>)re"),
         QRegularExpression::CaseInsensitiveOption | QRegularExpression::DotMatchesEverythingOption);
     static const QRegularExpression attribute_expression(
         QStringLiteral(R"re(\s([A-Za-z_:][A-Za-z0-9_.:-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'))re"));
     const auto& session = *state_->session;
-    QStringList directory = QString::fromStdString(session.spine_path(index)).split(QLatin1Char('/'));
+    QStringList directory =
+        QString::fromStdString(session.spine_path(index)).split(QLatin1Char('/'));
     directory.removeLast();
     const QString document = QString::fromStdString(session.chapter_document(index, {}, {}));
     const auto chapter_info = session.info().chapter_info.find(session.spine_path(index));
@@ -104,10 +114,14 @@ void ReaderViewModel::scan_gallery_chapter(int index, std::size_t revision, cons
                 classes = value;
             }
         }
-        if (classes.simplified().split(QLatin1Char(' ')).contains(QStringLiteral("gaiji"), Qt::CaseInsensitive)) {
+        if (classes.simplified()
+                .split(QLatin1Char(' '))
+                .contains(QStringLiteral("gaiji"), Qt::CaseInsensitive)) {
             continue;
         }
-        const QUrl reference(QString::fromStdString(reader::decoded_character_references(source.toStdString())).trimmed());
+        const QUrl reference(
+            QString::fromStdString(reader::decoded_character_references(source.toStdString()))
+                .trimmed());
         const QString path = reference.path(QUrl::FullyDecoded);
         if (!reference.isValid() || !reference.isRelative() || !reference.authority().isEmpty() ||
             path.isEmpty() || path.startsWith(QLatin1Char('/'))) {
@@ -133,8 +147,8 @@ void ReaderViewModel::scan_gallery_chapter(int index, std::size_t revision, cons
         const auto extension = image_path.section(QLatin1Char('.'), -1).toLower();
         const std::string resource_path = image_path.toStdString();
         if ((extension != QStringLiteral("jpg") && extension != QStringLiteral("jpeg") &&
-             extension != QStringLiteral("png")) || !seen.insert(resource_path).second ||
-            !session.resource(resource_path)) {
+             extension != QStringLiteral("png")) ||
+            !seen.insert(resource_path).second || !session.resource(resource_path)) {
             continue;
         }
         QUrl url(QStringLiteral("http://127.0.0.1"));

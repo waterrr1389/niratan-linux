@@ -23,14 +23,14 @@ QString speed_label(double speed);
 std::optional<double> parse_speed(QStringView text);
 
 class ABLoop {
-public:
+   public:
     std::optional<double> start() const;
     std::optional<double> end() const;
     bool set_start(double time, double duration);
     bool set_end(double time, double duration);
     void clear();
 
-private:
+   private:
     std::optional<double> start_;
     std::optional<double> end_;
 };

@@ -20,9 +20,8 @@ MiningHistoryStore::Snapshot MiningHistoryStore::load_snapshot() const {
     if (app_directory_.empty()) {
         return {};
     }
-    const int limit = player::load_video_settings(app_directory_)
-                          .value("videoMiningHistoryLimit")
-                          .toInt();
+    const int limit =
+        player::load_video_settings(app_directory_).value("videoMiningHistoryLimit").toInt();
     auto items = player::load(app_directory_);
     if (limit == 0) {
         if (!items.empty()) {

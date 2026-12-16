@@ -111,9 +111,8 @@ void JsonFileTest::an_empty_file_is_invalid() {
 void JsonFileTest::writing_creates_the_parent_directories() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
-    const std::filesystem::path path =
-        std::filesystem::path(directory.path().toStdString()) / "book" / "sidecar" /
-        "metadata.json";
+    const std::filesystem::path path = std::filesystem::path(directory.path().toStdString()) /
+        "book" / "sidecar" / "metadata.json";
 
     QVERIFY(write_json_file(path, object_document("title", "Book")));
     QCOMPARE(read_json_file(path).status, JsonReadStatus::success);

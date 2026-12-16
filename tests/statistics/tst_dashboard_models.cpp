@@ -17,7 +17,18 @@
 #include <vector>
 
 using niratan::books::BookShelf;
+using niratan::statistics::book_ranking_rows;
+using niratan::statistics::build_snapshot;
+using niratan::statistics::calendar_heat_factor;
+using niratan::statistics::calendar_heat_max_characters;
+using niratan::statistics::daily_goal_streak;
 using niratan::statistics::DailyTargetType;
+using niratan::statistics::local_day;
+using niratan::statistics::monday_start_of_week;
+using niratan::statistics::range_summary;
+using niratan::statistics::selected_range;
+using niratan::statistics::shelf_comparison_rows;
+using niratan::statistics::speed_summary;
 using niratan::statistics::StatisticsBookContribution;
 using niratan::statistics::StatisticsBookDayRow;
 using niratan::statistics::StatisticsBookRankingMetric;
@@ -38,17 +49,6 @@ using niratan::statistics::StatisticsTrendGrain;
 using niratan::statistics::StatisticsTrendMetric;
 using niratan::statistics::StatisticsTrendPoint;
 using niratan::statistics::StatisticsWeekSummary;
-using niratan::statistics::book_ranking_rows;
-using niratan::statistics::build_snapshot;
-using niratan::statistics::calendar_heat_factor;
-using niratan::statistics::calendar_heat_max_characters;
-using niratan::statistics::daily_goal_streak;
-using niratan::statistics::local_day;
-using niratan::statistics::monday_start_of_week;
-using niratan::statistics::range_summary;
-using niratan::statistics::selected_range;
-using niratan::statistics::shelf_comparison_rows;
-using niratan::statistics::speed_summary;
 using niratan::statistics::today_summary;
 using niratan::statistics::trend_points;
 using niratan::statistics::week_summary;
@@ -67,8 +67,7 @@ QDate on(int year, int month, int day_of_month) {
     return QDate(year, month, day_of_month);
 }
 
-StatisticsBookDayRow row(std::string key, int characters, double time,
-                         std::int64_t modified = 0) {
+StatisticsBookDayRow row(std::string key, int characters, double time, std::int64_t modified = 0) {
     StatisticsBookDayRow value;
     value.date_key = std::move(key);
     value.characters = characters;
@@ -167,7 +166,7 @@ std::vector<std::string> shelf_ids(const std::vector<StatisticsShelfComparisonRo
 class DashboardModelsTest : public QObject {
     Q_OBJECT
 
-private slots:
+   private slots:
     void snapshot_builds_days_and_books();
     void ranges_window_and_selection();
     void day_aggregate_targets_and_streak();
@@ -247,8 +246,7 @@ void DashboardModelsTest::snapshot_builds_days_and_books() {
     QCOMPARE(snapshot.days[1].reading_time, 120.0);
     QCOMPARE(snapshot.days[1].book_contributions.size(), 1u);
     QVERIFY(snapshot.days[1].book_contributions[0].cover_path.has_value());
-    QCOMPARE(snapshot.days[1].book_contributions[0].cover_path.value(),
-             std::string("beta.jpg"));
+    QCOMPARE(snapshot.days[1].book_contributions[0].cover_path.value(), std::string("beta.jpg"));
 
     const StatisticsDashboardSnapshot empty = build_snapshot({});
     QVERIFY(empty.days.empty());
@@ -332,8 +330,7 @@ void DashboardModelsTest::day_aggregate_targets_and_streak() {
     QCOMPARE(today_summary(today_days, on(2026, 11, 20), duration).target_percent, 5);
 
     // The percent rounds half away from zero.
-    const std::vector<StatisticsDayAggregate> one_character = {
-        plain_day(on(2026, 11, 20), 1, 0.0)};
+    const std::vector<StatisticsDayAggregate> one_character = {plain_day(on(2026, 11, 20), 1, 0.0)};
     const std::vector<StatisticsDayAggregate> two_characters = {
         plain_day(on(2026, 11, 20), 2, 0.0)};
     QCOMPARE(today_summary(one_character, on(2026, 11, 20), character_target(3)).target_percent,
@@ -406,8 +403,7 @@ void DashboardModelsTest::week_summary_days_and_streaks() {
     days.push_back(plain_day(on(2026, 11, 18), 500, 300.0));
     days.push_back(plain_day(on(2026, 11, 19), 1000, 600.0));
 
-    const StatisticsWeekSummary week =
-        week_summary(days, on(2026, 11, 18), settings);
+    const StatisticsWeekSummary week = week_summary(days, on(2026, 11, 18), settings);
 
     QCOMPARE(week.range.start, on(2026, 11, 16));
     QCOMPARE(week.range.end, on(2026, 11, 22));
@@ -715,7 +711,7 @@ void DashboardModelsTest::book_ranking_metric_and_order() {
     const std::vector<StatisticsBookRankingRow> by_duration =
         book_ranking_rows(days, range, StatisticsBookRankingMetric::duration);
     QCOMPARE(by_duration.size(), 6u);
-    const std::vector<std::string> duration_titles = {"Gamma", "Beta",  "Delta",
+    const std::vector<std::string> duration_titles = {"Gamma", "Beta",      "Delta",
                                                       "Alpha", "Alpha Two", "Epsilon"};
     QCOMPARE(ranking_titles(by_duration), duration_titles);
 

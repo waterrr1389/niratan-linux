@@ -104,9 +104,8 @@ inline QByteArray minimal_term_bank() {
 
 // glz::meta<Index> requires every field; omitted keys fail the parse.
 inline QByteArray minimal_index(const QString& title) {
-    return QString(
-               "{\"title\":\"%1\",\"revision\":\"1\",\"format\":3,"
-               "\"isUpdatable\":false,\"indexUrl\":\"\",\"downloadUrl\":\"\"}")
+    return QString("{\"title\":\"%1\",\"revision\":\"1\",\"format\":3,"
+                   "\"isUpdatable\":false,\"indexUrl\":\"\",\"downloadUrl\":\"\"}")
         .arg(title)
         .toUtf8();
 }

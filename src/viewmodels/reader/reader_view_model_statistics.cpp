@@ -23,22 +23,31 @@ int ReaderViewModel::statistics_today_characters() const {
     return state_->statistics_today_characters;
 }
 
-int ReaderViewModel::statistics_today_seconds() const { return state_->statistics_today_seconds; }
+int ReaderViewModel::statistics_today_seconds() const {
+    return state_->statistics_today_seconds;
+}
 
-int ReaderViewModel::statistics_session_speed() const { return state_->statistics_session_speed; }
+int ReaderViewModel::statistics_session_speed() const {
+    return state_->statistics_session_speed;
+}
 
 int ReaderViewModel::statistics_session_minutes() const {
     return state_->statistics_session_minutes;
 }
 
-bool ReaderViewModel::statistics_enabled() const { return state_->statistics_enabled; }
+bool ReaderViewModel::statistics_enabled() const {
+    return state_->statistics_enabled;
+}
 
-bool ReaderViewModel::tracking() const { return state_->tracking; }
+bool ReaderViewModel::tracking() const {
+    return state_->tracking;
+}
 
 QVariantMap ReaderViewModel::statistics_inspector() const {
-    if (!state_->tracker || !state_->session) return {};
+    if (!state_->tracker || !state_->session)
+        return {};
     const auto language = english_content() ? profiles::ContentLanguage::english
-                                           : profiles::ContentLanguage::japanese;
+                                            : profiles::ContentLanguage::japanese;
     return statistics::reader_statistics_map(
         statistics::present_reader_statistics(
             state_->tracker->session_total(), state_->tracker->today_total(now_milliseconds()),

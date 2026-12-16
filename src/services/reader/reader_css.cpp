@@ -33,16 +33,14 @@ std::string highlight_colors() {
         int blue;
     };
     constexpr Entry kEntries[] = {
-        {"yellow", 239, 209, 56},
-        {"green", 152, 220, 129},
-        {"blue", 149, 185, 255},
-        {"pink", 255, 155, 180},
-        {"purple", 197, 175, 251},
+        {"yellow", 239, 209, 56}, {"green", 152, 220, 129},  {"blue", 149, 185, 255},
+        {"pink", 255, 155, 180},  {"purple", 197, 175, 251},
     };
 
     std::string css;
     for (const Entry& entry : kEntries) {
-        if (!css.empty()) css += "\n";
+        if (!css.empty())
+            css += "\n";
         css += ".hoshi-highlight-";
         css += entry.name;
         css += " { background-color: rgba(";
@@ -168,7 +166,7 @@ std::string reader_css(const Appearance& appearance, const PageSize& page, const
     if (appearance.layout_advanced) {
         css += "    line-height: " + number(appearance.line_height) + " !important;\n";
         css += "    letter-spacing: " + number(appearance.character_spacing / 100.0) +
-               "em !important;\n";
+            "em !important;\n";
     }
     // gridCss. injectReader applies the start alignment in both writing
     // directions; vertical writing keeps the publisher's alignment here, which
@@ -322,7 +320,8 @@ std::string reader_css(const Appearance& appearance, const PageSize& page, const
         } else {
             css += "p {\n";
             css += "    margin-top: " + number(appearance.paragraph_spacing) + "em !important;\n";
-            css += "    margin-bottom: " + number(appearance.paragraph_spacing) + "em !important;\n";
+            css +=
+                "    margin-bottom: " + number(appearance.paragraph_spacing) + "em !important;\n";
             css += "}\n";
         }
     }
@@ -350,14 +349,16 @@ std::string reader_spacer_script(const Appearance& appearance) {
     const int overlap = appearance.vertical_writing ? appearance.font_size : 0;
     std::string script;
     if (appearance.vertical_writing) {
-        if (appearance.vertical_padding <= 0 && overlap <= 0) return {};
+        if (appearance.vertical_padding <= 0 && overlap <= 0)
+            return {};
         script += "var spacer = document.createElement('div');\n";
         script += "spacer.style.height = 'calc(" + vh(appearance.vertical_padding / 2.0) + " + " +
-                  px(overlap) + ")';";
+            px(overlap) + ")';";
         script += "\n";
         script += "spacer.style.width = '100%';\n";
     } else {
-        if (appearance.horizontal_padding <= 0) return {};
+        if (appearance.horizontal_padding <= 0)
+            return {};
         script += "var spacer = document.createElement('div');\n";
         script += "spacer.style.height = '100%';\n";
         script += "spacer.style.width = '" + vw(appearance.horizontal_padding / 2.0) + "';\n";

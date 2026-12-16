@@ -42,10 +42,12 @@ GlobalDocument make_legacy_config(const ProfileDocument& profile, const AnkiSett
     global.available_note_types = settings.available_note_types;
     global.use_anki_connect = true;
     if (settings.transport.has_value()) {
-        global.anki_connect_config = TransportDocument{
-            settings.transport->url, settings.transport->timeout,
-            settings.transport->duplicate_scope, settings.transport->check_all_models,
-            settings.transport->force_sync, settings.transport->api_key};
+        global.anki_connect_config = TransportDocument{settings.transport->url,
+                                                       settings.transport->timeout,
+                                                       settings.transport->duplicate_scope,
+                                                       settings.transport->check_all_models,
+                                                       settings.transport->force_sync,
+                                                       settings.transport->api_key};
     }
     global.compression = detail::effective_compression(profile.compression);
     return global;
@@ -62,10 +64,12 @@ GlobalDocument updating_shared_state(GlobalDocument existing, const AnkiSettings
     }
     const bool stored = existing.anki_connect_config.has_value();
     existing.anki_connect_config = TransportDocument{
-        settings.transport->url, settings.transport->timeout,
+        settings.transport->url,
+        settings.transport->timeout,
         stored ? existing.anki_connect_config->duplicate_scope : DuplicateScope::collection,
         stored && existing.anki_connect_config->check_all_models,
-        settings.transport->force_sync, settings.transport->api_key};
+        settings.transport->force_sync,
+        settings.transport->api_key};
     return existing;
 }
 
@@ -84,8 +88,10 @@ ProfileDocument profile_document_from(const AnkiSettings& settings) {
                                                              : DuplicateScope::collection;
     profile.check_all_models =
         settings.transport.has_value() ? settings.transport->check_all_models : false;
-    profile.compression = {std::nullopt, settings.compress_images,
-                           settings.image_compression_quality, settings.image_compression_format,
+    profile.compression = {std::nullopt,
+                           settings.compress_images,
+                           settings.image_compression_quality,
+                           settings.image_compression_format,
                            settings.animated_avif_maximum_height,
                            settings.animated_avif_frames_per_second,
                            settings.audio_compression_format,
@@ -102,8 +108,8 @@ std::string trim_whitespace(std::string_view text) {
 void ensure_transport_url(AnkiSettings& settings) {
     const std::optional<std::string> trimmed =
         settings.transport.has_value() && settings.transport->url.has_value()
-            ? std::optional<std::string>(trim_whitespace(*settings.transport->url))
-            : std::nullopt;
+        ? std::optional<std::string>(trim_whitespace(*settings.transport->url))
+        : std::nullopt;
     if (trimmed.has_value() && !trimmed->empty()) {
         return;
     }
@@ -136,8 +142,7 @@ std::optional<ProfileDocument> read_profile(const std::filesystem::path& path) {
 
 AnkiConfigStore::AnkiConfigStore(std::filesystem::path data_root,
                                  const profiles::ProfileRepository& profile_repository)
-    : data_root_(std::move(data_root)),
-      profile_repository_(&profile_repository),
+    : data_root_(std::move(data_root)), profile_repository_(&profile_repository),
       active_profile_id_(profile_repository.active_profile().id) {}
 
 const AnkiSettings& AnkiConfigStore::settings() const {
@@ -152,8 +157,8 @@ std::string_view AnkiConfigStore::active_profile_id() const {
     return active_profile_id_;
 }
 
-std::optional<std::filesystem::path> AnkiConfigStore::profile_config_path(
-    std::string_view profile_id) const {
+std::optional<std::filesystem::path>
+AnkiConfigStore::profile_config_path(std::string_view profile_id) const {
     const std::optional<std::filesystem::path> directory =
         profile_repository_->profile_directory(profile_id);
     if (!directory.has_value()) {
@@ -215,8 +220,7 @@ AnkiSaveResult AnkiConfigStore::save() {
 
     std::string profile_error = "unsafe profile id";
     bool profile_written = false;
-    if (const std::optional<std::filesystem::path> path =
-            profile_config_path(active_profile_id_)) {
+    if (const std::optional<std::filesystem::path> path = profile_config_path(active_profile_id_)) {
         profile_written = storage::write_json_file(
             *path, QJsonDocument(detail::encode_profile(profile)), &profile_error);
     }
@@ -233,14 +237,13 @@ AnkiSaveResult AnkiConfigStore::save() {
                 profile_config_path(default_profile_id)) {
             default_profile = read_profile(*path);
         }
-        global = make_legacy_config(
-            default_profile.has_value() ? *default_profile : profile, settings_);
+        global =
+            make_legacy_config(default_profile.has_value() ? *default_profile : profile, settings_);
     }
 
     std::string global_error;
-    const bool global_written =
-        storage::write_json_file(global_config_path(),
-                                 QJsonDocument(detail::encode_global(global)), &global_error);
+    const bool global_written = storage::write_json_file(
+        global_config_path(), QJsonDocument(detail::encode_global(global)), &global_error);
 
     AnkiSaveResult result;
     result.ok = profile_written && global_written;
@@ -253,8 +256,7 @@ AnkiSaveResult AnkiConfigStore::save() {
 }
 
 void AnkiConfigStore::activate_profile(std::string_view profile_id) {
-    if (!profile_repository_->profile(profile_id).has_value() ||
-        active_profile_id_ == profile_id) {
+    if (!profile_repository_->profile(profile_id).has_value() || active_profile_id_ == profile_id) {
         return;
     }
     if (profile_repository_->profile(active_profile_id_).has_value()) {
@@ -312,8 +314,7 @@ AnkiSaveResult AnkiConfigStore::set_tags(std::string tags) {
 }
 
 std::optional<std::filesystem::path> AnkiConfigStore::active_profile_directory() const {
-    const std::optional<std::filesystem::path> path =
-        profile_config_path(active_profile_id_);
+    const std::optional<std::filesystem::path> path = profile_config_path(active_profile_id_);
     if (!path.has_value()) {
         return std::nullopt;
     }

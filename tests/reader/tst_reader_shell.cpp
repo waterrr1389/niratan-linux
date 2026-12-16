@@ -85,9 +85,8 @@ void ReaderShellTest::empty_xhtml_text_elements_keep_the_following_markup() {
 }
 
 void ReaderShellTest::the_document_keeps_the_chapter_and_inserts_both_blocks() {
-    const std::string document =
-        reader_document("<html><head><title>T</title></head><body><p>Text</p></body></html>",
-                        input(), scripts());
+    const std::string document = reader_document(
+        "<html><head><title>T</title></head><body><p>Text</p></body></html>", input(), scripts());
 
     QVERIFY(has(document, "<p>Text</p>"));
     const std::size_t style = document.find("writing-mode: vertical-rl");
@@ -123,13 +122,13 @@ void ReaderShellTest::the_spread_size_applies_only_to_two_columns() {
     shell.appearance.vertical_writing = false;
     shell.appearance.two_column = true;
     QVERIFY(has(reader_script_block(shell, scripts()), "hoshiReader.horizontalPageColumns = 2;"));
-    QVERIFY(has(reader_script_block(shell, scripts()),
-                "hoshiReader.horizontalSpreadPageSize = 792;"));
+    QVERIFY(
+        has(reader_script_block(shell, scripts()), "hoshiReader.horizontalSpreadPageSize = 792;"));
 
     shell.appearance.paragraph_mode = true;
     QVERIFY(has(reader_script_block(shell, scripts()), "hoshiReader.horizontalPageColumns = 1;"));
-    QVERIFY(has(reader_script_block(shell, scripts()),
-                "hoshiReader.horizontalSpreadPageSize = 800;"));
+    QVERIFY(
+        has(reader_script_block(shell, scripts()), "hoshiReader.horizontalSpreadPageSize = 800;"));
 }
 
 void ReaderShellTest::the_reader_selection_follows_the_mode() {

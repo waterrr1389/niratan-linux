@@ -27,7 +27,9 @@ using niratan::reader::PageSize;
 using niratan::reader::ShellInput;
 using niratan::statistics::StatisticsAutostartMode;
 
-double clamp_progress(double progress) { return std::min(std::max(progress, 0.0), 1.0); }
+double clamp_progress(double progress) {
+    return std::min(std::max(progress, 0.0), 1.0);
+}
 
 // Compact JSON for an inline <script>; "<" is escaped so the data cannot close it.
 QByteArray script_json(const QJsonDocument& document) {
@@ -90,12 +92,13 @@ QString ReaderViewModel::chapter_title() const {
         return {};
     }
     return QString::fromStdString(state_->session->chapter_title(state_->chapter_index)).isEmpty()
-               ? QString::fromStdString(state_->session->spine_path(state_->chapter_index))
-               : QString::fromStdString(
-                     state_->session->chapter_title(state_->chapter_index));
+        ? QString::fromStdString(state_->session->spine_path(state_->chapter_index))
+        : QString::fromStdString(state_->session->chapter_title(state_->chapter_index));
 }
 
-int ReaderViewModel::chapter_index() const { return state_->chapter_index; }
+int ReaderViewModel::chapter_index() const {
+    return state_->chapter_index;
+}
 
 int ReaderViewModel::chapter_count() const {
     return state_->session.has_value() ? state_->session->spine_count() : 0;
@@ -109,25 +112,30 @@ double ReaderViewModel::progress() const {
     if (!state_->session.has_value() || state_->session->info().character_count <= 0) {
         return 0.0;
     }
-    return clamp_progress(static_cast<double>(character_offset()) / state_->session->info().character_count);
+    return clamp_progress(static_cast<double>(character_offset()) /
+                          state_->session->info().character_count);
 }
 
-double ReaderViewModel::chapter_progress() const { return state_->chapter_progress; }
+double ReaderViewModel::chapter_progress() const {
+    return state_->chapter_progress;
+}
 
 double ReaderViewModel::logical_chapter_progress() const {
     return state_->session
-               ? state_->session->logical_chapter_progress(state_->chapter_index, chapter_progress())
-               : 0.0;
+        ? state_->session->logical_chapter_progress(state_->chapter_index, chapter_progress())
+        : 0.0;
 }
 
 int ReaderViewModel::character_offset() const {
-    return state_->session ? state_->session->character_offset(state_->chapter_index, chapter_progress()) : 0;
+    return state_->session
+        ? state_->session->character_offset(state_->chapter_index, chapter_progress())
+        : 0;
 }
 
 int ReaderViewModel::chapter_characters_remaining() const {
     return state_->session
-               ? state_->session->chapter_characters_remaining(state_->chapter_index, chapter_progress())
-               : 0;
+        ? state_->session->chapter_characters_remaining(state_->chapter_index, chapter_progress())
+        : 0;
 }
 
 bool ReaderViewModel::shows_page_count() const {
@@ -143,15 +151,25 @@ QString ReaderViewModel::progress_count_mode() const {
     return settings.show_characters ? QStringLiteral("Characters") : QStringLiteral("Off");
 }
 
-QString ReaderViewModel::chapter_url() const { return state_->chapter_url; }
+QString ReaderViewModel::chapter_url() const {
+    return state_->chapter_url;
+}
 
-bool ReaderViewModel::english_content() const { return state_->content_language == "en"; }
+bool ReaderViewModel::english_content() const {
+    return state_->content_language == "en";
+}
 
-QString ReaderViewModel::error() const { return state_->error; }
+QString ReaderViewModel::error() const {
+    return state_->error;
+}
 
-bool ReaderViewModel::has_book() const { return state_->has_book; }
+bool ReaderViewModel::has_book() const {
+    return state_->has_book;
+}
 
-bool ReaderViewModel::restoring() const { return state_->restoring; }
+bool ReaderViewModel::restoring() const {
+    return state_->restoring;
+}
 
 void ReaderViewModel::revealAfterLoadFailure(const QString& url) {
     // QUrl equality compares normalized components, so the page's decoded and
@@ -196,13 +214,12 @@ void ReaderViewModel::finish_restore(const QJsonObject* completion) {
 }
 
 bool ReaderViewModel::importAndOpen(const QUrl& file) {
-    const books::ImportResult imported = state_->storage.import_book(
-        file.toLocalFile().toStdString());
+    const books::ImportResult imported =
+        state_->storage.import_book(file.toLocalFile().toStdString());
     if (!imported.book.has_value()) {
-        state_->error =
-            imported.already_exists
-                ? tr("A book with this title is already in the library.")
-                : QString::fromStdString(imported.error);
+        state_->error = imported.already_exists
+            ? tr("A book with this title is already in the library.")
+            : QString::fromStdString(imported.error);
         emit errorChanged();
         return false;
     }
@@ -270,13 +287,11 @@ bool ReaderViewModel::openBook(const QString& folder) {
     // store; the tracker goes first.
     state_->tracker.reset();
     state_->statistics_store.reset();
-    if (const auto book_root = state_->storage.book_directory(folder_id);
-        book_root.has_value()) {
+    if (const auto book_root = state_->storage.book_directory(folder_id); book_root.has_value()) {
         state_->statistics_store = std::make_unique<BookStatisticsStore>(*book_root);
-        state_->tracker = std::make_unique<reader::ReadingTracker>(
-            *state_->statistics_store, QTimeZone(QTimeZone::LocalTime));
-        state_->tracker->configure(statistics_settings.enabled,
-                                   statistics_settings.autostart_mode,
+        state_->tracker = std::make_unique<reader::ReadingTracker>(*state_->statistics_store,
+                                                                   QTimeZone(QTimeZone::LocalTime));
+        state_->tracker->configure(statistics_settings.enabled, statistics_settings.autostart_mode,
                                    statistics_settings.reset_minutes);
         if (statistics_settings.autostart_mode == StatisticsAutostartMode::on) {
             state_->tracker->start(now_milliseconds());
@@ -376,15 +391,19 @@ QString ReaderViewModel::pageTurnScript(bool forward) const {
     QString reveal;
     if (forward && !settings.continuous_mode && settings.paragraph_mode.value_or(false) &&
         settings.text_animation.value_or(false)) {
-        reveal = QStringLiteral("if (result === 'scrolled') window.hoshiParagraph?.animateText(%1);")
-                     .arg(settings.text_speed.value_or(35));
+        reveal =
+            QStringLiteral("if (result === 'scrolled') window.hoshiParagraph?.animateText(%1);")
+                .arg(settings.text_speed.value_or(35));
     }
-    return QStringLiteral("(function() { window.hoshiParagraph?.finishTextAnimation(); "
-                          "const result = window.hoshiReader?.paginate?.('%1'); %2 return result; })()")
+    return QStringLiteral(
+               "(function() { window.hoshiParagraph?.finishTextAnimation(); "
+               "const result = window.hoshiReader?.paginate?.('%1'); %2 return result; })()")
         .arg(forward ? QStringLiteral("forward") : QStringLiteral("backward"), reveal);
 }
 
-void ReaderViewModel::saveBookmark() { persist_bookmark(); }
+void ReaderViewModel::saveBookmark() {
+    persist_bookmark();
+}
 
 void ReaderViewModel::message(const QString& name, const QString& payload) {
     if (!state_->session) {
@@ -454,15 +473,16 @@ void ReaderViewModel::message(const QString& name, const QString& payload) {
     }
 }
 
-std::optional<niratan::reader::SessionResource> ReaderViewModel::resource(
-    const std::string& path) {
+std::optional<niratan::reader::SessionResource> ReaderViewModel::resource(const std::string& path) {
     if (!state_->session.has_value()) {
         return std::nullopt;
     }
     return state_->session->resource(path);
 }
 
-bool ReaderViewModel::is_open() const { return state_->has_book; }
+bool ReaderViewModel::is_open() const {
+    return state_->has_book;
+}
 
 std::string ReaderViewModel::document_for(const std::string& path) {
     if (!state_->session.has_value()) {
@@ -538,7 +558,8 @@ void ReaderViewModel::persist_bookmark() {
     bookmark.character_count = character_offset();
     const auto previous = state_->storage.load_bookmark(state_->book.folder);
     bookmark.last_modified = previous && previous->character_count == bookmark.character_count
-                                 ? previous->last_modified : std::optional{books::reference_now()};
+        ? previous->last_modified
+        : std::optional{books::reference_now()};
     if (!state_->storage.save_bookmark(state_->book.folder, bookmark)) {
         state_->error = tr("Could not save the reading position.");
         emit errorChanged();

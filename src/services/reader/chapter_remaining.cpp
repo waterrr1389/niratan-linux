@@ -60,18 +60,16 @@ std::pair<int, int> BookSession::logical_chapter_position(int spine_index, doubl
 
     const auto spine_chapter = info_.chapter_info.find(spine_path(spine_index));
     const int spine_end = spine_chapter == info_.chapter_info.end()
-                              ? 0
-                              : spine_chapter->second.current_total +
-                                    spine_chapter->second.chapter_count;
+        ? 0
+        : spine_chapter->second.current_total + spine_chapter->second.chapter_count;
     const int lookup = spine_end > 0 ? std::min(character, spine_end - 1) : character;
 
-    const std::size_t next_index = static_cast<std::size_t>(std::distance(
-        normalized.begin(),
-        std::upper_bound(normalized.begin(), normalized.end(),
-                         std::min(std::max(lookup, 0), info_.character_count - 1))));
+    const std::size_t next_index = static_cast<std::size_t>(
+        std::distance(normalized.begin(),
+                      std::upper_bound(normalized.begin(), normalized.end(),
+                                       std::min(std::max(lookup, 0), info_.character_count - 1))));
     const int start = normalized[next_index > 0 ? next_index - 1 : 0];
-    const int end =
-        next_index < normalized.size() ? normalized[next_index] : info_.character_count;
+    const int end = next_index < normalized.size() ? normalized[next_index] : info_.character_count;
     const int count = std::max(end - start, 0);
     const int local = std::min(std::max(character - start, 0), count);
     return {local, count};

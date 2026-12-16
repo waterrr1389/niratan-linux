@@ -61,7 +61,8 @@ struct Response {
 };
 
 QByteArray encoded(std::string_view text) {
-    return QUrl::toPercentEncoding(QString::fromUtf8(text.data(), static_cast<qsizetype>(text.size())));
+    return QUrl::toPercentEncoding(
+        QString::fromUtf8(text.data(), static_cast<qsizetype>(text.size())));
 }
 
 Response parse_response(const QByteArray& raw) {
@@ -151,21 +152,23 @@ class LocalFileServerTest : public QObject {
 
 void LocalFileServerTest::book_images_use_the_active_route() {
     LocalFileServer server({}, 0);
-    server.set_book_images("/book-images/current/", [](std::string_view path)
-        -> std::optional<LocalFileServer::BookImage> {
-        if (path == "OEBPS/images/cover #1.png") {
-            return LocalFileServer::BookImage{"image/png", "image bytes"};
-        }
-        return std::nullopt;
-    });
+    server.set_book_images("/book-images/current/",
+                           [](std::string_view path) -> std::optional<LocalFileServer::BookImage> {
+                               if (path == "OEBPS/images/cover #1.png") {
+                                   return LocalFileServer::BookImage{"image/png", "image bytes"};
+                               }
+                               return std::nullopt;
+                           });
     QVERIFY(server.is_listening());
 
-    const auto image = exchange(server.port(), "/book-images/current/OEBPS/images/cover%20%231.png");
+    const auto image =
+        exchange(server.port(), "/book-images/current/OEBPS/images/cover%20%231.png");
     QVERIFY(image.complete);
     QCOMPARE(image.status, 200);
     QCOMPARE(image.content_type, QByteArray("image/png"));
     QCOMPARE(image.body, QByteArray("image bytes"));
-    QCOMPARE(exchange(server.port(), "/book-images/previous/OEBPS/images/cover%20%231.png").status, 404);
+    QCOMPARE(exchange(server.port(), "/book-images/previous/OEBPS/images/cover%20%231.png").status,
+             404);
     QCOMPARE(exchange(server.port(), "/book-images/current/OEBPS/content.opf").status, 404);
 
     server.set_book_images({}, {});
@@ -272,9 +275,9 @@ void LocalFileServerTest::the_source_list_converts_the_reading_to_hiragana() {
     server.set_audio_enabled(true);
     QTRY_VERIFY(server.is_listening());
 
-    const Response response =
-        exchange(server.port(), "/localaudio/get/?term=" + encoded("\u732B") +
-                                    "&reading=" + encoded("\u30CD\u30B3"));
+    const Response response = exchange(server.port(),
+                                       "/localaudio/get/?term=" + encoded("\u732B") +
+                                           "&reading=" + encoded("\u30CD\u30B3"));
 
     QVERIFY(response.complete);
     QVERIFY(!response.body.contains("\"nhk16\""));

@@ -46,7 +46,7 @@ constexpr double kReferenceDateOffset = 978307200.0;
 bool is_forbidden_character(QChar character) {
     static const QString forbidden = QStringLiteral("\\/:*?\"<>|");
     return forbidden.contains(character) || character.category() == QChar::Other_Control ||
-           character == QChar(0x2028) || character == QChar(0x2029);
+        character == QChar(0x2028) || character == QChar(0x2029);
 }
 
 // A missing or damaged sidecar is indistinguishable to the library: both mean
@@ -75,8 +75,7 @@ std::optional<std::string> import_cover(const novels::EpubBook& book,
         return std::nullopt;
     }
 
-    const std::string file_name =
-        std::filesystem::path(*metadata.cover_href).filename().string();
+    const std::string file_name = std::filesystem::path(*metadata.cover_href).filename().string();
     if (file_name.empty() || file_name == "." || file_name == "..") {
         return std::nullopt;
     }
@@ -162,17 +161,20 @@ std::string export_base_name(std::string_view title) {
 }
 
 double reference_now() {
-    const double seconds = std::chrono::duration<double>(
-                               std::chrono::system_clock::now().time_since_epoch())
-                               .count();
+    const double seconds =
+        std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
     return seconds - kReferenceDateOffset;
 }
 
 BookStorage::BookStorage(std::filesystem::path app_directory)
     : app_directory_(std::move(app_directory)), books_directory_(app_directory_ / "Books") {}
 
-std::filesystem::path BookStorage::app_directory() const { return app_directory_; }
-std::filesystem::path BookStorage::books_directory() const { return books_directory_; }
+std::filesystem::path BookStorage::app_directory() const {
+    return app_directory_;
+}
+std::filesystem::path BookStorage::books_directory() const {
+    return books_directory_;
+}
 
 std::optional<std::filesystem::path> BookStorage::book_directory(std::string_view folder) const {
     if (folder.empty()) {
@@ -262,8 +264,8 @@ bool BookStorage::delete_book(std::string_view folder) const {
     return !error;
 }
 
-std::optional<sasayaki::SasayakiPlaybackData> BookStorage::load_sasayaki_playback(
-    std::string_view folder) const {
+std::optional<sasayaki::SasayakiPlaybackData>
+BookStorage::load_sasayaki_playback(std::string_view folder) const {
     const std::optional<QJsonDocument> document =
         read_book_document(*this, folder, kSasayakiPlaybackFile);
     if (!document.has_value()) {
@@ -278,8 +280,8 @@ bool BookStorage::save_sasayaki_playback(std::string_view folder,
                                sasayaki::playback_data_to_json(playback));
 }
 
-std::optional<sasayaki::SasayakiMatchData> BookStorage::load_sasayaki_match(
-    std::string_view folder) const {
+std::optional<sasayaki::SasayakiMatchData>
+BookStorage::load_sasayaki_match(std::string_view folder) const {
     const std::optional<QJsonDocument> document =
         read_book_document(*this, folder, kSasayakiMatchFile);
     if (!document.has_value()) {
@@ -315,10 +317,10 @@ std::optional<std::vector<Highlight>> BookStorage::load_highlights(std::string_v
 }
 
 bool BookStorage::save_highlights(std::string_view folder,
-                                   const std::vector<Highlight>& highlights) const {
+                                  const std::vector<Highlight>& highlights) const {
     const auto directory = book_directory(folder);
     return directory && load_highlights(folder) &&
-           storage::write_json_file(*directory / "highlights.json", highlights_to_json(highlights));
+        storage::write_json_file(*directory / "highlights.json", highlights_to_json(highlights));
 }
 
 std::optional<BookInfo> BookStorage::load_book_info(std::string_view folder) const {
@@ -357,8 +359,7 @@ std::optional<std::filesystem::path> BookStorage::cover_path(const BookMetadata&
 }
 
 std::vector<std::string> BookStorage::load_book_order() const {
-    const std::optional<QJsonDocument> document =
-        read_document(books_directory_ / kBookOrderFile);
+    const std::optional<QJsonDocument> document = read_document(books_directory_ / kBookOrderFile);
     if (!document.has_value()) {
         return {};
     }
@@ -366,8 +367,7 @@ std::vector<std::string> BookStorage::load_book_order() const {
 }
 
 bool BookStorage::save_book_order(const std::vector<std::string>& order) const {
-    return storage::write_json_file(books_directory_ / kBookOrderFile,
-                                    book_order_to_json(order));
+    return storage::write_json_file(books_directory_ / kBookOrderFile, book_order_to_json(order));
 }
 
 std::vector<BookShelf> BookStorage::load_shelves() const {
@@ -389,7 +389,8 @@ LibraryPrefs BookStorage::load_library_prefs() const {
         const auto object = document->object();
         const int option = object.value(kBookshelfSortOption).toInt();
         prefs.sort_option = option >= 0 && option <= 2 ? option : 0;
-        prefs.cover_width = std::clamp(object.value(kCoverWidth).toInt(prefs.cover_width), 110, 240);
+        prefs.cover_width =
+            std::clamp(object.value(kCoverWidth).toInt(prefs.cover_width), 110, 240);
     }
     return prefs;
 }
@@ -410,8 +411,7 @@ ImportResult BookStorage::import_book(std::string_view source_path) const {
     }
 
     const novels::EpubMetadata& metadata = document->metadata();
-    const std::string title =
-        metadata.title.empty() ? source.stem().string() : metadata.title;
+    const std::string title = metadata.title.empty() ? source.stem().string() : metadata.title;
 
     std::string folder_name = sanitize_file_name(title);
     if (folder_name.empty()) {

@@ -63,12 +63,15 @@ std::filesystem::path make_book(const QTemporaryDir& directory, bool nested = fa
             "<html xmlns=\"http://www.w3.org/1999/xhtml\" "
             "xmlns:epub=\"http://www.idpf.org/2007/ops\"><body><nav epub:type=\"toc\"><ol>"
             "<li><a href=\"text/one.xhtml\">Chapter One</a>" +
-            std::string(nested ? "<ol><li><a href=\"text/one.xhtml#middle\">Part Two</a></li></ol>" : "") +
-            "</li>"
-            "<li><a href=\"text/two.xhtml#mark\">Chapter Two</a></li>"
-            "</ol></nav></body></html>");
-    zip.add("OEBPS/text/one.xhtml", nested ? "<html><body><p>abc</p><p id=\"middle\">defg</p></body></html>"
-                                         : chapter_one());
+                std::string(nested
+                                ? "<ol><li><a href=\"text/one.xhtml#middle\">Part Two</a></li></ol>"
+                                : "") +
+                "</li>"
+                "<li><a href=\"text/two.xhtml#mark\">Chapter Two</a></li>"
+                "</ol></nav></body></html>");
+    zip.add("OEBPS/text/one.xhtml",
+            nested ? "<html><body><p>abc</p><p id=\"middle\">defg</p></body></html>"
+                   : chapter_one());
     zip.add("OEBPS/text/two.xhtml", chapter_two());
     zip.add("OEBPS/styles/book.css", "p { color: #000; }");
     zip.add("OEBPS/images/pic.png", "PNG");

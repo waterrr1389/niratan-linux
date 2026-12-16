@@ -13,6 +13,8 @@
 #include <utility>
 #include <vector>
 
+using niratan::books::book_count;
+using niratan::books::book_progress;
 using niratan::books::BookInfo;
 using niratan::books::Bookmark;
 using niratan::books::BookMetadata;
@@ -23,9 +25,6 @@ using niratan::books::LibraryBook;
 using niratan::books::LibrarySection;
 using niratan::books::LibraryShelf;
 using niratan::books::LibraryShelfSelection;
-using niratan::books::SortOption;
-using niratan::books::book_count;
-using niratan::books::book_progress;
 using niratan::books::move_book_before;
 using niratan::books::move_book_to_shelf;
 using niratan::books::normalized_order;
@@ -39,6 +38,7 @@ using niratan::books::section_books;
 using niratan::books::shelf_name_available;
 using niratan::books::shelf_sections;
 using niratan::books::sort_books;
+using niratan::books::SortOption;
 using niratan::books::unique_shelf_name;
 using niratan::books::unshelved_books;
 
@@ -170,12 +170,8 @@ void LibraryModelTest::recent_sort_keeps_the_newest_first_and_breaks_ties_by_tit
 
 void LibraryModelTest::title_sort_uses_localized_numeric_display_titles() {
     std::vector<LibraryBook> input{
-        library_book("b", "Banana"),
-        library_book("a", "Zebra"),
-        library_book("v10", "Vol 10"),
-        library_book("v2", "Vol 2"),
-        library_book("zz", "Same"),
-        library_book("bb", "Same"),
+        library_book("b", "Banana"), library_book("a", "Zebra"), library_book("v10", "Vol 10"),
+        library_book("v2", "Vol 2"), library_book("zz", "Same"), library_book("bb", "Same"),
     };
     input[1].metadata.renamed_title = "Äpple";
     const QLocale original;
@@ -306,12 +302,8 @@ void LibraryModelTest::unique_shelf_name_counts_from_two() {
 
 void LibraryModelTest::reading_books_are_between_zero_and_the_done_threshold() {
     std::vector<LibraryBook> input{
-        library_book("zero", "Zero"),
-        library_book("low", "Low"),
-        library_book("half", "Half"),
-        library_book("near", "Near"),
-        library_book("edge", "Edge"),
-        library_book("done", "Done"),
+        library_book("zero", "Zero"), library_book("low", "Low"),   library_book("half", "Half"),
+        library_book("near", "Near"), library_book("edge", "Edge"), library_book("done", "Done"),
     };
     set_progress(input[0], 0, 1000);
     set_progress(input[1], 1, 1000);
@@ -518,8 +510,7 @@ void LibraryModelTest::duplicate_shelf_names_use_the_first_match() {
 
 void LibraryModelTest::shelf_sections_put_reading_first_and_unshelved_last() {
     const Library library = progress_library();
-    const std::vector<LibrarySection> sections =
-        shelf_sections(library, SortOption::title, true);
+    const std::vector<LibrarySection> sections = shelf_sections(library, SortOption::title, true);
 
     const std::size_t expected_count = 4;
     QCOMPARE(sections.size(), expected_count);
@@ -544,8 +535,7 @@ void LibraryModelTest::shelf_sections_put_reading_first_and_unshelved_last() {
     const std::vector<std::string> expected_unshelved{"b", "d"};
     QCOMPARE(ids_of(sections[3].books), expected_unshelved);
 
-    const std::vector<LibrarySection> without_reading =
-        shelf_sections(library, SortOption::title);
+    const std::vector<LibrarySection> without_reading = shelf_sections(library, SortOption::title);
     const std::size_t expected_without_reading = 3;
     QCOMPARE(without_reading.size(), expected_without_reading);
     QCOMPARE(without_reading[0].name, first_name);

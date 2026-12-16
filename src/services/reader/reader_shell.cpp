@@ -54,7 +54,7 @@ std::string js_string(const std::string& value) {
 
 bool is_horizontal_spread(const Appearance& appearance) {
     return appearance.two_column && !appearance.vertical_writing && !appearance.continuous &&
-           !appearance.paragraph_mode;
+        !appearance.paragraph_mode;
 }
 
 char ascii_lower(char ch) {
@@ -287,12 +287,13 @@ std::string reader_script_block(const ShellInput& input, const ReaderScripts& sc
     const bool paragraph_mode = appearance.paragraph_mode && !appearance.continuous;
     const bool spread = is_horizontal_spread(appearance);
     const int columns = spread ? 2 : 1;
-    const double spread_page_size =
-        spread ? std::max(1.0, static_cast<double>(input.page.width) -
-                                   static_cast<double>(input.page.width) *
-                                       static_cast<double>(appearance.horizontal_padding) / 100.0 +
-                                   static_cast<double>(kSpreadColumnGap))
-               : static_cast<double>(input.page.width);
+    const double spread_page_size = spread
+        ? std::max(1.0,
+                   static_cast<double>(input.page.width) -
+                       static_cast<double>(input.page.width) *
+                           static_cast<double>(appearance.horizontal_padding) / 100.0 +
+                       static_cast<double>(kSpreadColumnGap))
+        : static_cast<double>(input.page.width);
 
     std::string script;
     script += "<script>\n";
@@ -329,9 +330,9 @@ std::string reader_script_block(const ShellInput& input, const ReaderScripts& sc
 )js";
 
     script += "    document.documentElement.style.setProperty('--page-height', '" +
-              std::to_string(input.page.height) + "px');\n";
+        std::to_string(input.page.height) + "px');\n";
     script += "    document.documentElement.style.setProperty('--page-width', '" +
-              std::to_string(input.page.width) + "px');\n";
+        std::to_string(input.page.width) + "px');\n";
 
     // The stylesheet is already in the document; only its colour variables are
     // resolved here, so a theme change does not need a new stylesheet.
@@ -339,13 +340,14 @@ std::string reader_script_block(const ShellInput& input, const ReaderScripts& sc
         script += "    document.documentElement.style.removeProperty('--hoshi-text-color');\n";
     } else {
         script += "    document.documentElement.style.setProperty('--hoshi-text-color', '" +
-                  input.colors.text + "');\n";
+            input.colors.text + "');\n";
     }
     script += "    document.documentElement.style.setProperty('--hoshi-reader-background-color', ";
     script += "'" + input.colors.background + "');\n";
     script += "    document.documentElement.style.setProperty('--hoshi-sasayaki-text-color', ";
     script += "'" + input.colors.sasayaki_text + "');\n";
-    script += "    document.documentElement.style.setProperty('--hoshi-sasayaki-background-color', ";
+    script +=
+        "    document.documentElement.style.setProperty('--hoshi-sasayaki-background-color', ";
     script += "'" + input.colors.sasayaki_background + "');\n";
 
     script += "    window.scanNonJapaneseText = ";
@@ -472,13 +474,12 @@ std::string reader_script_block(const ShellInput& input, const ReaderScripts& sc
 )js";
     script += "    window.hoshiSelection.registerModifierTracking();\n";
     script += "    window.hoshiSelection.registerShiftHoverLookup(" +
-              std::to_string(input.scan_length) + ", " + std::to_string(input.hover_delay_ms) +
-              ");\n";
+        std::to_string(input.scan_length) + ", " + std::to_string(input.hover_delay_ms) + ");\n";
     script += "    window.hoshiReader.pageHeight = " + std::to_string(input.page.height) + ";\n";
     script += "    window.hoshiReader.pageWidth = " + std::to_string(input.page.width) + ";\n";
     script += "    window.hoshiReader.horizontalPageColumns = " + std::to_string(columns) + ";\n";
-    script += "    window.hoshiReader.horizontalSpreadPageSize = " + number(spread_page_size) +
-              ";\n";
+    script +=
+        "    window.hoshiReader.horizontalSpreadPageSize = " + number(spread_page_size) + ";\n";
     script += "    window.hoshiReader.registerCopyText?.();\n";
     script += "    window.hoshiReader.registerWheelNavigation?.(";
     script += input.wheel_page_turn && !appearance.continuous ? "true" : "false";
@@ -500,8 +501,8 @@ std::string reader_script_block(const ShellInput& input, const ReaderScripts& sc
             script += "        window.hoshiParagraph.layoutParagraphs();\n";
         }
         if (!input.highlights_json.empty()) {
-            script += "        window.hoshiHighlights.applyHighlights(" + input.highlights_json +
-                      ");\n";
+            script +=
+                "        window.hoshiHighlights.applyHighlights(" + input.highlights_json + ");\n";
         }
         script += "        return " + input.initial_restore_expression + ";\n";
         script += "    }).catch(revealFallback);\n";

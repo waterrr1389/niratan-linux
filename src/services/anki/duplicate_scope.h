@@ -43,7 +43,7 @@ struct DuplicateOptions {
 // between "::" separators. A name with no such piece is returned whole.
 std::string deck_root(std::string_view deck);
 
-DuplicateOptions duplicate_options(DuplicateScope scope, std::string_view deck, bool allow_duplicates,
-                                   bool check_all_models);
+DuplicateOptions duplicate_options(DuplicateScope scope, std::string_view deck,
+                                   bool allow_duplicates, bool check_all_models);
 
 }  // namespace niratan::anki

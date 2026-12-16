@@ -58,8 +58,8 @@ QString standardized_path(const QString& path) {
 // format this port does not know is not silently dropped.
 bool is_subtitle_format(const QString& value) {
     return value == QLatin1StringView("srt") || value == QLatin1StringView("webVTT") ||
-           value == QLatin1StringView("ass") || value == QLatin1StringView("ssa") ||
-           value == QLatin1StringView("embedded");
+        value == QLatin1StringView("ass") || value == QLatin1StringView("ssa") ||
+        value == QLatin1StringView("embedded");
 }
 
 bool optional_subtitle_format(const QJsonObject& object, QLatin1StringView key,
@@ -221,8 +221,8 @@ std::optional<MiningHistoryItem> item_from_json(const QJsonValue& value) {
     return item;
 }
 
-std::optional<QJsonObject> identity_to_json(
-    const MiningHistoryItem::RemoteVideoIdentity& identity) {
+std::optional<QJsonObject>
+identity_to_json(const MiningHistoryItem::RemoteVideoIdentity& identity) {
     if (identity.duration.has_value() && !std::isfinite(*identity.duration)) {
         return std::nullopt;
     }
@@ -312,11 +312,13 @@ QString mining_history_date_label(double created_at, const QDateTime& now) {
         return QCoreApplication::translate("PlayerStudyViewModel", "Just now");
     }
     if (elapsed < 3600) {
-        return QCoreApplication::translate("PlayerStudyViewModel", "%n min ago", nullptr, int(elapsed / 60));
+        return QCoreApplication::translate("PlayerStudyViewModel", "%n min ago", nullptr,
+                                           int(elapsed / 60));
     }
     if (elapsed < 86400) {
         const int hours = int(elapsed / 3600);
-        return hours == 1 ? QCoreApplication::translate("PlayerStudyViewModel", "1 hour ago")
+        return hours == 1
+            ? QCoreApplication::translate("PlayerStudyViewModel", "1 hour ago")
             : QCoreApplication::translate("PlayerStudyViewModel", "%n hours ago", nullptr, hours);
     }
     const double unix_ms = std::floor((created_at + foundation_epoch) * 1000);
@@ -331,7 +333,8 @@ QString mining_history_date_label(double created_at, const QDateTime& now) {
 }
 
 std::vector<MiningHistoryItem> load(const std::filesystem::path& app_directory) {
-    const storage::JsonReadResult read = storage::read_json_file(mining_history_path(app_directory));
+    const storage::JsonReadResult read =
+        storage::read_json_file(mining_history_path(app_directory));
     if (read.status != storage::JsonReadStatus::success) {
         return {};
     }
@@ -364,8 +367,7 @@ std::vector<MiningHistoryItem> load(const std::filesystem::path& app_directory) 
     return items;
 }
 
-bool save(const std::filesystem::path& app_directory,
-          const std::vector<MiningHistoryItem>& items) {
+bool save(const std::filesystem::path& app_directory, const std::vector<MiningHistoryItem>& items) {
     QJsonArray records;
     for (const MiningHistoryItem& item : items) {
         const std::optional<QJsonObject> record = item_to_json(item);
@@ -397,10 +399,10 @@ bool add(const std::filesystem::path& app_directory, const MiningHistoryItem& it
 
 bool remove(const std::filesystem::path& app_directory, std::string_view id) {
     std::vector<MiningHistoryItem> items = load(app_directory);
-    const auto kept_end = std::remove_if(items.begin(), items.end(),
-                                         [id](const MiningHistoryItem& item) {
-                                             return std::string_view(item.id) == id;
-                                         });
+    const auto kept_end =
+        std::remove_if(items.begin(), items.end(), [id](const MiningHistoryItem& item) {
+            return std::string_view(item.id) == id;
+        });
     if (kept_end == items.end()) {
         return false;
     }

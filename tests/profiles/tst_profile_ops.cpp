@@ -11,14 +11,14 @@
 #include <vector>
 
 using niratan::profiles::ContentLanguage;
-using niratan::profiles::HoshiProfile;
-using niratan::profiles::ProfileError;
-using niratan::profiles::ProfileIndex;
 using niratan::profiles::create_profile;
 using niratan::profiles::default_japanese_profile;
 using niratan::profiles::delete_profile;
+using niratan::profiles::HoshiProfile;
 using niratan::profiles::is_safe_profile_id;
 using niratan::profiles::normalize_profile_index;
+using niratan::profiles::ProfileError;
+using niratan::profiles::ProfileIndex;
 using niratan::profiles::rename_profile;
 using niratan::profiles::set_active_profile;
 using niratan::profiles::set_primary_profile;
@@ -178,8 +178,7 @@ void ProfileOpsTest::create_rejects_blank_names_and_unknown_sources() {
     QCOMPARE(blank, std::optional<ProfileError>{ProfileError::blank_name});
     QCOMPARE(index, before);
 
-    const auto unknown =
-        create_profile(index, profile("b", "B", "ja"), std::string("missing"));
+    const auto unknown = create_profile(index, profile("b", "B", "ja"), std::string("missing"));
     QCOMPARE(unknown, std::optional<ProfileError>{ProfileError::unknown_profile});
     QCOMPARE(index, before);
 }
@@ -195,8 +194,7 @@ void ProfileOpsTest::rename_trims_and_rejects_blank_or_unknown() {
     QCOMPARE(rename_profile(index, "missing", "Name"),
              std::optional<ProfileError>{ProfileError::unknown_profile});
 
-    QCOMPARE(rename_profile(index, "default-ja", "Japanese EPUB"),
-             std::optional<ProfileError>{});
+    QCOMPARE(rename_profile(index, "default-ja", "Japanese EPUB"), std::optional<ProfileError>{});
     QCOMPARE(index.profiles.front().name, std::string("Japanese"));
 }
 

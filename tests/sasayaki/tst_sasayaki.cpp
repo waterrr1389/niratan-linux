@@ -106,15 +106,14 @@ class SasayakiTest : public QObject {
 };
 
 void SasayakiTest::parses_a_multi_cue_file() {
-    const std::vector<SasayakiCue> cues = parse_cues(
-        "1\n"
-        "00:00:19,124 --> 00:00:22,016\n"
-        "First line\n"
-        "second line\n"
-        "\n"
-        "2\n"
-        "00:00:24,148 --> 00:00:28,468\n"
-        "＊シックスイーザー号、\n");
+    const std::vector<SasayakiCue> cues = parse_cues("1\n"
+                                                     "00:00:19,124 --> 00:00:22,016\n"
+                                                     "First line\n"
+                                                     "second line\n"
+                                                     "\n"
+                                                     "2\n"
+                                                     "00:00:24,148 --> 00:00:28,468\n"
+                                                     "＊シックスイーザー号、\n");
 
     QVERIFY(cues.size() == std::size_t(2));
     QCOMPARE(cues[0].id, std::string("0"));
@@ -128,10 +127,8 @@ void SasayakiTest::parses_a_multi_cue_file() {
 }
 
 void SasayakiTest::reads_comma_and_dot_milliseconds() {
-    const std::vector<SasayakiCue> comma =
-        parse_cues("00:01:02,500 --> 00:01:03,750\nComma\n");
-    const std::vector<SasayakiCue> dot =
-        parse_cues("00:01:02.500 --> 00:01:03.750\nDot\n");
+    const std::vector<SasayakiCue> comma = parse_cues("00:01:02,500 --> 00:01:03,750\nComma\n");
+    const std::vector<SasayakiCue> dot = parse_cues("00:01:02.500 --> 00:01:03.750\nDot\n");
 
     QVERIFY(comma.size() == std::size_t(1));
     QVERIFY(dot.size() == std::size_t(1));
@@ -142,19 +139,19 @@ void SasayakiTest::reads_comma_and_dot_milliseconds() {
 }
 
 void SasayakiTest::strips_the_bom_and_normalizes_line_endings() {
-    const std::vector<SasayakiCue> windows = parse_cues(
-        "\xEF\xBB\xBF"
-        "1\r\n00:00:01,000 --> 00:00:02,000\r\nLine one\r\n\r\n"
-        "2\r\n00:00:03,000 --> 00:00:04,000\r\nLine two\r\n");
+    const std::vector<SasayakiCue> windows =
+        parse_cues("\xEF\xBB\xBF"
+                   "1\r\n00:00:01,000 --> 00:00:02,000\r\nLine one\r\n\r\n"
+                   "2\r\n00:00:03,000 --> 00:00:04,000\r\nLine two\r\n");
 
     QVERIFY(windows.size() == std::size_t(2));
     QCOMPARE(windows[0].id, std::string("0"));
     QCOMPARE(windows[0].text, std::string("Line one"));
     QCOMPARE(windows[1].text, std::string("Line two"));
 
-    const std::vector<SasayakiCue> classic = parse_cues(
-        "1\r00:00:05,000 --> 00:00:06,000\rClassic\r\r"
-        "2\r00:00:07,000 --> 00:00:08,000\rMac\r");
+    const std::vector<SasayakiCue> classic =
+        parse_cues("1\r00:00:05,000 --> 00:00:06,000\rClassic\r\r"
+                   "2\r00:00:07,000 --> 00:00:08,000\rMac\r");
 
     QVERIFY(classic.size() == std::size_t(2));
     QCOMPARE(classic[0].text, std::string("Classic"));
@@ -162,45 +159,41 @@ void SasayakiTest::strips_the_bom_and_normalizes_line_endings() {
 }
 
 void SasayakiTest::joins_text_lines_and_trims_them() {
-    const std::vector<SasayakiCue> cues = parse_cues(
-        "00:00:01,000 --> 00:00:02,000\n"
-        "  Indented line  \n"
-        "\tSecond line\t\n"
-        "   \n"
-        "00:00:03,000 --> 00:00:04,000\n"
-        "After a blank line\n");
+    const std::vector<SasayakiCue> cues = parse_cues("00:00:01,000 --> 00:00:02,000\n"
+                                                     "  Indented line  \n"
+                                                     "\tSecond line\t\n"
+                                                     "   \n"
+                                                     "00:00:03,000 --> 00:00:04,000\n"
+                                                     "After a blank line\n");
 
     QVERIFY(cues.size() == std::size_t(2));
     QCOMPARE(cues[0].text, std::string("Indented line Second line"));
     QCOMPARE(cues[1].text, std::string("After a blank line"));
 
     // U+3000 is in category Zs, so it is trimmed at a line's ends.
-    const std::vector<SasayakiCue> spaced =
-        parse_cues("00:00:01,000 --> 00:00:02,000\n　全角　\n");
+    const std::vector<SasayakiCue> spaced = parse_cues("00:00:01,000 --> 00:00:02,000\n　全角　\n");
     QVERIFY(spaced.size() == std::size_t(1));
     QCOMPARE(spaced[0].text, std::string("全角"));
 }
 
 void SasayakiTest::numbers_cues_by_block_position() {
     // The rejected block still consumes index 0.
-    const std::vector<SasayakiCue> rejected = parse_cues(
-        "1\n"
-        "00:00:05,000 --> 00:00:04,000\n"
-        "Reversed\n"
-        "\n"
-        "2\n"
-        "00:00:06,000 --> 00:00:07,000\n"
-        "Kept\n");
+    const std::vector<SasayakiCue> rejected = parse_cues("1\n"
+                                                         "00:00:05,000 --> 00:00:04,000\n"
+                                                         "Reversed\n"
+                                                         "\n"
+                                                         "2\n"
+                                                         "00:00:06,000 --> 00:00:07,000\n"
+                                                         "Kept\n");
     QVERIFY(rejected.size() == std::size_t(1));
     QCOMPARE(rejected[0].id, std::string("1"));
 
     // A timing line with no following line makes the first block empty.
-    const std::vector<SasayakiCue> empty = parse_cues(
-        "00:00:01,000 --> 00:00:02,000\n"
-        "\n"
-        "2\n"
-        "00:00:03,000 --> 00:00:04,000\n"
-        "Kept\n");
+    const std::vector<SasayakiCue> empty = parse_cues("00:00:01,000 --> 00:00:02,000\n"
+                                                      "\n"
+                                                      "2\n"
+                                                      "00:00:03,000 --> 00:00:04,000\n"
+                                                      "Kept\n");
     QVERIFY(empty.size() == std::size_t(1));
     QCOMPARE(empty[0].id, std::string("1"));
 
@@ -214,18 +207,18 @@ void SasayakiTest::numbers_cues_by_block_position() {
 
 void SasayakiTest::rejects_invalid_timing_lines() {
     const char* const documents[] = {
-        "00:00:01,000 --> 00:00:60,000\nText\n",              // seconds 60
-        "00:01:60,000 --> 00:02:00,000\nText\n",              // minutes 60
-        "00:00:05,000 --> 00:00:05,000\nText\n",              // equal
-        "00:00:06,000 --> 00:00:05,000\nText\n",              // reversed
-        "00:01,000 --> 00:02,000\nText\n",                    // two components
-        "00:00:00:01,000 --> 00:00:02,000\nText\n",           // four components
-        "00:00:aa,000 --> 00:00:02,000\nText\n",              // not a number
-        "00:-01:00,000 --> 00:00:02,000\nText\n",             // negative minutes
-        "-1:00:00,000 --> 00:00:02,000\nText\n",              // negative hours
+        "00:00:01,000 --> 00:00:60,000\nText\n",     // seconds 60
+        "00:01:60,000 --> 00:02:00,000\nText\n",     // minutes 60
+        "00:00:05,000 --> 00:00:05,000\nText\n",     // equal
+        "00:00:06,000 --> 00:00:05,000\nText\n",     // reversed
+        "00:01,000 --> 00:02,000\nText\n",           // two components
+        "00:00:00:01,000 --> 00:00:02,000\nText\n",  // four components
+        "00:00:aa,000 --> 00:00:02,000\nText\n",     // not a number
+        "00:-01:00,000 --> 00:00:02,000\nText\n",    // negative minutes
+        "-1:00:00,000 --> 00:00:02,000\nText\n",     // negative hours
         "00:00:01,000 --> 00:00:02,000 --> 00:00:03,000\nText\n",
-        "00:00:01,00000:00:02,000\nText\n",                   // no arrow
-        "00:00:01,000 -->\nText\n",                           // empty end
+        "00:00:01,00000:00:02,000\nText\n",  // no arrow
+        "00:00:01,000 -->\nText\n",          // empty end
     };
 
     for (const char* document : documents) {
@@ -235,7 +228,7 @@ void SasayakiTest::rejects_invalid_timing_lines() {
 
 void SasayakiTest::drops_blocks_without_text() {
     const char* const documents[] = {
-        "00:00:01,000 --> 00:00:02,000\n",      // timing line is last
+        "00:00:01,000 --> 00:00:02,000\n",       // timing line is last
         "00:00:01,000 --> 00:00:02,000\n   \n",  // spaces only
         "00:00:01,000 --> 00:00:02,000\n\t\n",   // tab only
     };
@@ -246,11 +239,10 @@ void SasayakiTest::drops_blocks_without_text() {
 }
 
 void SasayakiTest::ignores_lines_before_the_timing_line() {
-    const std::vector<SasayakiCue> cues = parse_cues(
-        "1\n"
-        "A note before the timing line\n"
-        "00:00:01,000 --> 00:00:02,000\n"
-        "Text\n");
+    const std::vector<SasayakiCue> cues = parse_cues("1\n"
+                                                     "A note before the timing line\n"
+                                                     "00:00:01,000 --> 00:00:02,000\n"
+                                                     "Text\n");
 
     QVERIFY(cues.size() == std::size_t(1));
     QCOMPARE(cues[0].text, std::string("Text"));
@@ -268,26 +260,26 @@ void SasayakiTest::encodes_cues_as_srt() {
 
     const std::string srt = encode_cues(cues);
 
-    QCOMPARE(srt, std::string(
-        "1\n"
-        "00:00:00,500 --> 00:00:00,900\n"
-        "first\n"
-        "\n"
-        "2\n"
-        "00:00:01,063 --> 00:00:02,000\n"
-        "line one line two\n"
-        "\n"
-        "3\n"
-        "00:00:04,000 --> 00:00:04,001\n"
-        "tiny\n"
-        "\n"
-        "4\n"
-        "00:00:10,000 --> 00:00:11,000\n"
-        "later\n"
-        "\n"
-        "5\n"
-        "99999:59:59,000 --> 99999:59:59,000\n"
-        "capped\n"));
+    QCOMPARE(srt,
+             std::string("1\n"
+                         "00:00:00,500 --> 00:00:00,900\n"
+                         "first\n"
+                         "\n"
+                         "2\n"
+                         "00:00:01,063 --> 00:00:02,000\n"
+                         "line one line two\n"
+                         "\n"
+                         "3\n"
+                         "00:00:04,000 --> 00:00:04,001\n"
+                         "tiny\n"
+                         "\n"
+                         "4\n"
+                         "00:00:10,000 --> 00:00:11,000\n"
+                         "later\n"
+                         "\n"
+                         "5\n"
+                         "99999:59:59,000 --> 99999:59:59,000\n"
+                         "capped\n"));
 }
 
 void SasayakiTest::encodes_nothing_for_no_valid_cue() {
@@ -297,10 +289,8 @@ void SasayakiTest::encodes_nothing_for_no_valid_cue() {
     std::vector<SasayakiCue> invalid;
     invalid.push_back(cue("0", -1.0, 1.0, "negative start"));
     invalid.push_back(cue("1", 2.0, 2.0, "empty duration"));
-    invalid.push_back(
-        cue("2", std::numeric_limits<double>::quiet_NaN(), 1.0, "not a number"));
-    invalid.push_back(
-        cue("3", std::numeric_limits<double>::infinity(), 2.0, "infinite"));
+    invalid.push_back(cue("2", std::numeric_limits<double>::quiet_NaN(), 1.0, "not a number"));
+    invalid.push_back(cue("3", std::numeric_limits<double>::infinity(), 2.0, "infinite"));
     QCOMPARE(encode_cues(invalid), std::string(""));
 }
 
@@ -388,14 +378,10 @@ void SasayakiTest::match_data_rejects_missing_or_mistyped_keys() {
                      QByteArrayLiteral("\"contextInferred\":\"yes\",\"length\":12"));
     QVERIFY(!accepts_match_document(match_document(document)));
 
-    QVERIFY(!accepts_match_document(
-        QByteArrayLiteral("{\"matches\":[]}")));
-    QVERIFY(!accepts_match_document(
-        QByteArrayLiteral("{\"matches\":[],\"unmatched\":\"0\"}")));
-    QVERIFY(!accepts_match_document(
-        QByteArrayLiteral("{\"matches\":{},\"unmatched\":0}")));
-    QVERIFY(!accepts_match_document(
-        QByteArrayLiteral("{\"matches\":[\"cue\"],\"unmatched\":0}")));
+    QVERIFY(!accepts_match_document(QByteArrayLiteral("{\"matches\":[]}")));
+    QVERIFY(!accepts_match_document(QByteArrayLiteral("{\"matches\":[],\"unmatched\":\"0\"}")));
+    QVERIFY(!accepts_match_document(QByteArrayLiteral("{\"matches\":{},\"unmatched\":0}")));
+    QVERIFY(!accepts_match_document(QByteArrayLiteral("{\"matches\":[\"cue\"],\"unmatched\":0}")));
     QVERIFY(!accepts_match_document(QByteArrayLiteral("[]")));
 }
 
@@ -477,21 +463,21 @@ void SasayakiTest::playback_data_defaults_and_omits_the_bookmark() {
 
 void SasayakiTest::playback_data_rejects_missing_or_mistyped_keys() {
     const char* const documents[] = {
-        "{\"delay\":0}",                              // lastPosition missing
-        "{\"lastPosition\":\"2.5\"}",                 // wrong type
-        "{\"lastPosition\":null}",                    // null is not a number
-        "{\"lastPosition\":1,\"delay\":\"0\"}",       // wrong type
-        "{\"lastPosition\":1,\"rate\":true}",         // wrong type
-        "{\"lastPosition\":1,\"audioBookmark\":1}",   // wrong type
-        "[]",                                         // not an object
+        "{\"delay\":0}",                             // lastPosition missing
+        "{\"lastPosition\":\"2.5\"}",                // wrong type
+        "{\"lastPosition\":null}",                   // null is not a number
+        "{\"lastPosition\":1,\"delay\":\"0\"}",      // wrong type
+        "{\"lastPosition\":1,\"rate\":true}",        // wrong type
+        "{\"lastPosition\":1,\"audioBookmark\":1}",  // wrong type
+        "[]",                                        // not an object
     };
 
     for (const char* document : documents) {
         QVERIFY2(!accepts_playback_document(document), document);
     }
 
-    const auto narrowed = playback_data_from_json(QJsonDocument::fromJson(
-        QByteArrayLiteral("{\"lastPosition\":1,\"rate\":0.1}")));
+    const auto narrowed = playback_data_from_json(
+        QJsonDocument::fromJson(QByteArrayLiteral("{\"lastPosition\":1,\"rate\":0.1}")));
     QVERIFY(narrowed.has_value());
     QCOMPARE(narrowed->rate, 0.1F);
 }

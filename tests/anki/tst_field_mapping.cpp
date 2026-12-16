@@ -4,10 +4,10 @@
 
 #include <QTest>
 
-using niratan::anki::FieldMappings;
 using niratan::anki::apply_default_mappings;
 using niratan::anki::autofill_mappings;
 using niratan::anki::clears_mapping;
+using niratan::anki::FieldMappings;
 using niratan::anki::has_field_defaults;
 
 // Cases follow script/test_anki_field_templates.swift, which specifies
@@ -27,8 +27,8 @@ class FieldMappingTest : public QObject {
 };
 
 void FieldMappingTest::lapis_fills_its_known_fields() {
-    const auto fields = std::vector<std::string>{"Expression", "MainDefinition", "Sentence",
-                                                  "SentenceAudio", "Picture", "UnknownField"};
+    const auto fields = std::vector<std::string>{"Expression",    "MainDefinition", "Sentence",
+                                                 "SentenceAudio", "Picture",        "UnknownField"};
     const auto mapped = autofill_mappings("Lapis", fields, {});
     QCOMPARE(mapped.at("Expression"), std::string("{expression}"));
     QCOMPARE(mapped.at("MainDefinition"), std::string("{glossary-first}"));
@@ -40,9 +40,10 @@ void FieldMappingTest::lapis_fills_its_known_fields() {
 
 void FieldMappingTest::an_existing_mapping_wins_unless_it_is_blank() {
     const auto fields = std::vector<std::string>{"Expression", "MainDefinition"};
-    const auto mapped = autofill_mappings(
-        "Lapis", fields,
-        {{"Expression", "{custom-expression}"}, {"MainDefinition", "   "}, {"RemovedField", "{sentence}"}});
+    const auto mapped = autofill_mappings("Lapis", fields,
+                                          {{"Expression", "{custom-expression}"},
+                                           {"MainDefinition", "   "},
+                                           {"RemovedField", "{sentence}"}});
     QCOMPARE(mapped.at("Expression"), std::string("{custom-expression}"));
     QCOMPARE(mapped.at("MainDefinition"), std::string("{glossary-first}"));
     QVERIFY(!mapped.contains("RemovedField"));
@@ -68,14 +69,14 @@ void FieldMappingTest::unicode_whitespace_counts_as_blank() {
 }
 
 void FieldMappingTest::shared_fields_apply_to_every_known_note_type() {
-    const auto kiku = autofill_mappings(
-        "Kiku", {"ExpressionAudio", "SentenceAudio", "Picture"}, {});
+    const auto kiku =
+        autofill_mappings("Kiku", {"ExpressionAudio", "SentenceAudio", "Picture"}, {});
     QCOMPARE(kiku.at("ExpressionAudio"), std::string("{audio}"));
     QCOMPARE(kiku.at("SentenceAudio"), std::string("{sasayaki-audio}"));
     QCOMPARE(kiku.at("Picture"), std::string("{book-cover}"));
 
-    const auto senren =
-        autofill_mappings("Senren", {"word", "definition", "wordAudio", "sentenceAudio", "picture"}, {});
+    const auto senren = autofill_mappings(
+        "Senren", {"word", "definition", "wordAudio", "sentenceAudio", "picture"}, {});
     QCOMPARE(senren.at("word"), std::string("{expression}"));
     QCOMPARE(senren.at("definition"), std::string("{glossary-first}"));
     QCOMPARE(senren.at("wordAudio"), std::string("{audio}"));
@@ -92,15 +93,14 @@ void FieldMappingTest::an_unknown_note_type_keeps_its_mappings() {
 }
 
 void FieldMappingTest::applying_defaults_overwrites_and_drops_removed_fields() {
-    const auto fields = std::vector<std::string>{"Expression", "Sentence", "SentenceAudio", "Picture",
-                                                  "ExtraField"};
-    const auto mapped = apply_default_mappings(
-        "Lapis", fields,
-        {{"Expression", "{custom-expression}"},
-         {"Sentence", "{video-subtitle}"},
-         {"Picture", "{video-screenshot}"},
-         {"ExtraField", "{custom-extra}"},
-         {"RemovedField", "{removed}"}});
+    const auto fields = std::vector<std::string>{"Expression", "Sentence", "SentenceAudio",
+                                                 "Picture", "ExtraField"};
+    const auto mapped = apply_default_mappings("Lapis", fields,
+                                               {{"Expression", "{custom-expression}"},
+                                                {"Sentence", "{video-subtitle}"},
+                                                {"Picture", "{video-screenshot}"},
+                                                {"ExtraField", "{custom-extra}"},
+                                                {"RemovedField", "{removed}"}});
     QCOMPARE(mapped.at("Expression"), std::string("{expression}"));
     QCOMPARE(mapped.at("Sentence"), std::string("{sentence}"));
     QCOMPARE(mapped.at("SentenceAudio"), std::string("{sasayaki-audio}"));

@@ -367,9 +367,9 @@ struct StatisticsBookRankingRow {
 // One row per book with activity in `range`, keeping only rows whose chosen
 // metric is positive and sorting by that metric descending, then title, then
 // book id. The caller applies any limit and lookahead.
-std::vector<StatisticsBookRankingRow> book_ranking_rows(
-    const std::vector<StatisticsDayAggregate>& days, const StatisticsDateRange& range,
-    StatisticsBookRankingMetric metric);
+std::vector<StatisticsBookRankingRow>
+book_ranking_rows(const std::vector<StatisticsDayAggregate>& days, const StatisticsDateRange& range,
+                  StatisticsBookRankingMetric metric);
 
 struct StatisticsShelfComparisonRow {
     std::string id;
@@ -387,11 +387,11 @@ struct StatisticsShelfComparisonRow {
 // "shelf:<name>", the unshelved row is "unshelved". Only known books count;
 // rows without a book are dropped, and the rest sort by recorded characters
 // descending, then name, then id.
-std::vector<StatisticsShelfComparisonRow> shelf_comparison_rows(
-    const std::vector<StatisticsBookRecord>& books,
-    const std::vector<niratan::books::BookShelf>& shelves,
-    const std::vector<StatisticsDayAggregate>& days, const StatisticsDateRange& range,
-    std::string_view unshelved_name);
+std::vector<StatisticsShelfComparisonRow>
+shelf_comparison_rows(const std::vector<StatisticsBookRecord>& books,
+                      const std::vector<niratan::books::BookShelf>& shelves,
+                      const std::vector<StatisticsDayAggregate>& days,
+                      const StatisticsDateRange& range, std::string_view unshelved_name);
 
 // The largest daily character count in the snapshot, at least 1 so the
 // heatmap scale is defined.

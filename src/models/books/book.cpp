@@ -254,7 +254,7 @@ std::string BookMetadata::display_title() const {
 
 bool is_highlight_color(std::string_view color) {
     return color == "yellow" || color == "green" || color == "blue" || color == "pink" ||
-           color == "purple";
+        color == "purple";
 }
 
 QJsonDocument highlights_to_json(const std::vector<Highlight>& highlights) {
@@ -343,10 +343,9 @@ std::optional<std::pair<int, double>> BookInfo::resolve_character_position(int c
         return std::nullopt;
     }
 
-    return std::make_pair(
-        *match->spine_index,
-        static_cast<double>(clamped - match->current_total) /
-            static_cast<double>(match->chapter_count));
+    return std::make_pair(*match->spine_index,
+                          static_cast<double>(clamped - match->current_total) /
+                              static_cast<double>(match->chapter_count));
 }
 
 std::optional<BookMetadata> book_metadata_from_json(const QJsonDocument& document) {
@@ -365,8 +364,7 @@ std::optional<BookMetadata> book_metadata_from_json(const QJsonDocument& documen
         !optional_string(object, QLatin1StringView("renamedTitle"), &book.renamed_title) ||
         !optional_string(object, QLatin1StringView("profileId"), &book.profile_id) ||
         !optional_string(object, QLatin1StringView("bookLanguage"), &book.book_language) ||
-        !optional_string(object, QLatin1StringView("externalSourceID"),
-                         &book.external_source_id) ||
+        !optional_string(object, QLatin1StringView("externalSourceID"), &book.external_source_id) ||
         !optional_string(object, QLatin1StringView("externalISBN"), &book.external_isbn) ||
         !optional_string(object, QLatin1StringView("author"), &book.author) ||
         !optional_integer(object, QLatin1StringView("characterCount"), &book.character_count) ||
@@ -387,8 +385,7 @@ QJsonDocument book_metadata_to_json(const BookMetadata& book) {
     insert_optional_string(object, QLatin1StringView("renamedTitle"), book.renamed_title);
     insert_optional_string(object, QLatin1StringView("profileId"), book.profile_id);
     insert_optional_string(object, QLatin1StringView("bookLanguage"), book.book_language);
-    insert_optional_string(object, QLatin1StringView("externalSourceID"),
-                           book.external_source_id);
+    insert_optional_string(object, QLatin1StringView("externalSourceID"), book.external_source_id);
     insert_optional_string(object, QLatin1StringView("externalISBN"), book.external_isbn);
     insert_optional_string(object, QLatin1StringView("author"), book.author);
     insert_optional_integer(object, QLatin1StringView("characterCount"), book.character_count);
@@ -405,8 +402,7 @@ std::optional<Bookmark> bookmark_from_json(const QJsonDocument& document) {
     Bookmark bookmark;
     if (!required_integer(object, QLatin1StringView("chapterIndex"), &bookmark.chapter_index) ||
         !required_number(object, QLatin1StringView("progress"), &bookmark.progress) ||
-        !required_integer(object, QLatin1StringView("characterCount"),
-                          &bookmark.character_count) ||
+        !required_integer(object, QLatin1StringView("characterCount"), &bookmark.character_count) ||
         !optional_number(object, QLatin1StringView("lastModified"), &bookmark.last_modified)) {
         return std::nullopt;
     }

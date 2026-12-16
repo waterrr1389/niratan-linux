@@ -125,8 +125,8 @@ class BookStorage {
 
     // loadSasayakiPlayback / loadSasayakiMatch and BookStorage.save for the
     // Sasayaki sidecars. A missing or undecodable file loads as none.
-    std::optional<sasayaki::SasayakiPlaybackData> load_sasayaki_playback(
-        std::string_view folder) const;
+    std::optional<sasayaki::SasayakiPlaybackData>
+    load_sasayaki_playback(std::string_view folder) const;
     bool save_sasayaki_playback(std::string_view folder,
                                 const sasayaki::SasayakiPlaybackData& playback) const;
     std::optional<sasayaki::SasayakiMatchData> load_sasayaki_match(std::string_view folder) const;

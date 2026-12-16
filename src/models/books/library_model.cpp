@@ -154,7 +154,7 @@ std::string unique_shelf_name(std::string_view base, const std::vector<std::stri
 }
 
 std::vector<LibraryBook> sort_books(const std::vector<LibraryBook>& books, SortOption option,
-                                     const std::vector<std::string>& manual_order) {
+                                    const std::vector<std::string>& manual_order) {
     const QLocale locale = QLocale().collation();
     // Qt disables numeric collation in the C locale.
     QCollator collator(locale == QLocale::c() ? QLocale(QLocale::English) : locale);
@@ -163,14 +163,16 @@ std::vector<LibraryBook> sort_books(const std::vector<LibraryBook>& books, SortO
     std::vector<LibraryBook> sorted = books;
     switch (option) {
         case SortOption::recent:
-            std::stable_sort(sorted.begin(), sorted.end(), [&collator](const auto& left, const auto& right) {
-                return recent_before(left, right, collator);
-            });
+            std::stable_sort(sorted.begin(), sorted.end(),
+                             [&collator](const auto& left, const auto& right) {
+                                 return recent_before(left, right, collator);
+                             });
             break;
         case SortOption::title:
-            std::stable_sort(sorted.begin(), sorted.end(), [&collator](const auto& left, const auto& right) {
-                return title_before(left, right, collator);
-            });
+            std::stable_sort(sorted.begin(), sorted.end(),
+                             [&collator](const auto& left, const auto& right) {
+                                 return title_before(left, right, collator);
+                             });
             break;
         case SortOption::manual: {
             // The first occurrence of an identifier fixes its position, as
@@ -231,8 +233,8 @@ std::vector<BookShelf> normalized_shelves(const std::vector<BookShelf>& shelves,
     for (const BookShelf& shelf : shelves) {
         // The shelf's own list is its fallback, so normalization can only drop
         // entries and never shelve a book that is unshelved.
-        normalized.push_back(BookShelf{
-            shelf.name, normalized_order(shelf.book_ids, valid_ids, shelf.book_ids)});
+        normalized.push_back(
+            BookShelf{shelf.name, normalized_order(shelf.book_ids, valid_ids, shelf.book_ids)});
     }
     return normalized;
 }
@@ -247,14 +249,12 @@ std::vector<std::string> reorder_ids(std::vector<std::string> order, std::string
         }
     }
 
-    const auto source = std::find_if(order.begin(), order.end(),
-                                     [source_id](const std::string& id) {
-                                         return same_id(id, source_id);
-                                     });
-    const auto target = std::find_if(order.begin(), order.end(),
-                                     [target_id](const std::string& id) {
-                                         return same_id(id, target_id);
-                                     });
+    const auto source =
+        std::find_if(order.begin(), order.end(),
+                     [source_id](const std::string& id) { return same_id(id, source_id); });
+    const auto target =
+        std::find_if(order.begin(), order.end(),
+                     [target_id](const std::string& id) { return same_id(id, target_id); });
     if (source == order.end() || target == order.end()) {
         return order;
     }
@@ -271,10 +271,9 @@ std::vector<std::string> reorder_ids(std::vector<std::string> order, std::string
     order.erase(order.begin() + static_cast<std::ptrdiff_t>(source_index));
     // destinationOffset counts positions before the removal, so a downward move
     // lands one place earlier once the element is gone.
-    const std::size_t insert_index = static_cast<std::size_t>(*destination) >
-                                             source_index
-                                         ? static_cast<std::size_t>(*destination) - 1
-                                         : static_cast<std::size_t>(*destination);
+    const std::size_t insert_index = static_cast<std::size_t>(*destination) > source_index
+        ? static_cast<std::size_t>(*destination) - 1
+        : static_cast<std::size_t>(*destination);
     order.insert(order.begin() + static_cast<std::ptrdiff_t>(insert_index), moved);
     return order;
 }
@@ -285,18 +284,16 @@ void move_book_to_shelf(std::vector<BookShelf>& shelves, std::string_view book_i
     // modifies.
     const std::string id(book_id);
     for (BookShelf& shelf : shelves) {
-        std::erase_if(shelf.book_ids, [&id](const std::string& candidate) {
-            return same_id(candidate, id);
-        });
+        std::erase_if(shelf.book_ids,
+                      [&id](const std::string& candidate) { return same_id(candidate, id); });
     }
     if (!shelf_name) {
         return;
     }
 
-    const auto destination = std::find_if(shelves.begin(), shelves.end(),
-                                          [&shelf_name](const BookShelf& shelf) {
-                                              return shelf.name == *shelf_name;
-                                          });
+    const auto destination =
+        std::find_if(shelves.begin(), shelves.end(),
+                     [&shelf_name](const BookShelf& shelf) { return shelf.name == *shelf_name; });
     if (destination != shelves.end()) {
         destination->book_ids.push_back(id);
     }
@@ -324,8 +321,7 @@ std::vector<LibraryBook> unshelved_books(const Library& library) {
 }
 
 std::vector<LibraryBook> section_books(const Library& library,
-                                       const LibraryShelfSelection& selection,
-                                       SortOption option) {
+                                       const LibraryShelfSelection& selection, SortOption option) {
     switch (selection.shelf) {
         case LibraryShelf::all:
             return sort_books(library.books, option, library.manual_order);
@@ -446,9 +442,8 @@ void move_book_before(Library& library, const LibraryShelfSelection& selection, 
     }
     section_order = reorder_ids(std::move(section_order), source_id, target_id, section_ids);
 
-    std::erase_if(library.manual_order, [&section_id_set](const std::string& id) {
-        return section_id_set.contains(id);
-    });
+    std::erase_if(library.manual_order,
+                  [&section_id_set](const std::string& id) { return section_id_set.contains(id); });
     library.manual_order.insert(library.manual_order.end(), section_order.begin(),
                                 section_order.end());
 }

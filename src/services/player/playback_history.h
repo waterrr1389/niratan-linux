@@ -89,7 +89,7 @@ struct SubtitleTrackIdentity {
 using SubtitleSelection = std::variant<std::monostate, SubtitleTrackIdentity, QString>;
 
 std::optional<int> matching_subtitle_track_id(const SubtitleTrackIdentity& identity,
-                                             const QList<SubtitleTrackIdentity>& tracks);
+                                              const QList<SubtitleTrackIdentity>& tracks);
 
 class PlaybackHistory {
    public:

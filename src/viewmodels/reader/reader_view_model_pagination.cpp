@@ -11,9 +11,13 @@ int ReaderViewModel::page_count() const {
     return std::accumulate(counts.begin(), counts.end(), 0);
 }
 
-int ReaderViewModel::page_index() const { return state_->spine_page_offset + state_->page_index; }
+int ReaderViewModel::page_index() const {
+    return state_->spine_page_offset + state_->page_index;
+}
 
-int ReaderViewModel::chapter_page_count() const { return state_->page_count; }
+int ReaderViewModel::chapter_page_count() const {
+    return state_->page_count;
+}
 
 void ReaderViewModel::set_pagination(int index, int count) {
     auto& counts = state_->spine_page_counts;

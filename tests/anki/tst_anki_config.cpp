@@ -92,8 +92,7 @@ using niratan::test::read_bytes;
 
 std::optional<QJsonObject> read_json_object(const std::filesystem::path& path) {
     const niratan::storage::JsonReadResult read = niratan::storage::read_json_file(path);
-    if (read.status != niratan::storage::JsonReadStatus::success ||
-        !read.document.isObject()) {
+    if (read.status != niratan::storage::JsonReadStatus::success || !read.document.isObject()) {
         return std::nullopt;
     }
     return read.document.object();
@@ -156,8 +155,7 @@ void expect_default_transport(const AnkiSettings& settings) {
 }
 
 std::string create_profile(ProfileRepository& profiles, const std::string& name) {
-    const auto created = profiles.create_profile(
-        name, ContentLanguage::english, std::nullopt);
+    const auto created = profiles.create_profile(name, ContentLanguage::english, std::nullopt);
     if (!created.profile.has_value()) {
         return {};
     }
@@ -228,8 +226,7 @@ void AnkiConfigTest::profile_and_global_paths_follow_the_data_root() {
     const std::optional<std::filesystem::path> path =
         store.profile_config_path(std::string(kDefaultProfileId));
     QVERIFY(path.has_value());
-    QVERIFY(*path ==
-            env.root() / "Profiles" / std::string(kDefaultProfileId) / "anki_config.json");
+    QVERIFY(*path == env.root() / "Profiles" / std::string(kDefaultProfileId) / "anki_config.json");
     QVERIFY(store.global_config_path() == env.root() / "anki_config.json");
     QVERIFY(store.global_config_path().parent_path() != env.root() / "Profiles");
 }
@@ -242,9 +239,9 @@ void AnkiConfigTest::unsafe_profile_ids_have_no_config_path() {
     ProfileRepository profiles(env.root());
     AnkiConfigStore store(env.root(), profiles);
 
-    for (const std::string_view id : {std::string_view(""), std::string_view("."),
-                                      std::string_view(".."), std::string_view("a/b"),
-                                      std::string_view("a\\b")}) {
+    for (const std::string_view id :
+         {std::string_view(""), std::string_view("."), std::string_view(".."),
+          std::string_view("a/b"), std::string_view("a\\b")}) {
         QVERIFY2(!store.profile_config_path(id).has_value(), id.data());
     }
     QVERIFY(store.profile_config_path("default-ja").has_value());
@@ -295,9 +292,8 @@ void AnkiConfigTest::an_undecodable_profile_file_loads_defaults_and_writes_nothi
 // required member missing makes the whole file undecodable.
 void AnkiConfigTest::a_profile_file_missing_a_required_member_loads_defaults_data() {
     QTest::addColumn<QString>("member");
-    for (const char* member : {"allowDupes", "compactGlossaries", "embedMedia",
-                               "fieldMappings", "tags", "duplicateScope",
-                               "checkAllModels"}) {
+    for (const char* member : {"allowDupes", "compactGlossaries", "embedMedia", "fieldMappings",
+                               "tags", "duplicateScope", "checkAllModels"}) {
         QTest::newRow(member) << QString::fromLatin1(member);
     }
 }
@@ -722,8 +718,7 @@ void AnkiConfigTest::files_are_pretty_printed_with_sorted_keys_and_utf8() {
 
     const std::optional<QJsonObject> object = read_json_object(path);
     QVERIFY(object.has_value());
-    QCOMPARE((*object)["fieldMappings"].toObject()["表層形"].toString(),
-             QString("{expression}"));
+    QCOMPARE((*object)["fieldMappings"].toObject()["表層形"].toString(), QString("{expression}"));
     QCOMPARE((*object)["tags"].toString(), QString("日本語"));
 }
 
@@ -759,8 +754,7 @@ void AnkiConfigTest::the_transport_load_replaces_deck_lists_and_forces_transport
 
     const AnkiSettings& settings = store.settings();
     QCOMPARE(settings.available_decks, std::vector<std::string>{"Deck A"});
-    QVERIFY((settings.available_note_types ==
-             std::vector<NoteType>{NoteType{"Basic", {"Front"}}}));
+    QVERIFY((settings.available_note_types == std::vector<NoteType>{NoteType{"Basic", {"Front"}}}));
     QVERIFY(settings.transport.has_value());
     QCOMPARE(*settings.transport->url, std::string("http://remote:9999"));
     QCOMPARE(settings.transport->timeout, 30);
@@ -1000,8 +994,7 @@ void AnkiConfigTest::the_default_profile_save_writes_the_full_state() {
     QCOMPARE((*global)["selectedDeck"].toString(), QString("Deck"));
     QCOMPARE((*global)["selectedNoteType"].toString(), QString("Basic"));
     QVERIFY((*global)["allowDupes"].toBool());
-    QCOMPARE((*global)["fieldMappings"].toObject()["Front"].toString(),
-             QString("{expression}"));
+    QCOMPARE((*global)["fieldMappings"].toObject()["Front"].toString(), QString("{expression}"));
     QCOMPARE((*global)["tags"].toString(), QString("tags"));
     QVERIFY((*global)["useAnkiConnect"].isBool());
     QVERIFY((*global)["useAnkiConnect"].toBool());
@@ -1152,7 +1145,8 @@ void AnkiConfigTest::a_non_default_save_falls_back_to_the_default_profile_file()
 
 // B24: AnkiManager.save (active-profile fallback when the default file is
 // unreadable).
-void AnkiConfigTest::a_non_default_save_uses_the_active_state_when_the_default_file_is_unreadable() {
+void AnkiConfigTest::
+    a_non_default_save_uses_the_active_state_when_the_default_file_is_unreadable() {
     TempDataRoot env;
     QVERIFY(env.valid());
     ProfileRepository profiles(env.root());
@@ -1207,10 +1201,8 @@ void AnkiConfigTest::field_mappings_pass_through_unvalidated() {
     ProfileRepository profiles(env.root());
     AnkiConfigStore store(env.root(), profiles);
 
-    const QJsonObject mappings{{"NotAField", ""},
-                               {"表層形", "{expression}"},
-                               {"", "value"},
-                               {"Key", "値"}};
+    const QJsonObject mappings{
+        {"NotAField", ""}, {"表層形", "{expression}"}, {"", "value"}, {"Key", "値"}};
     QJsonObject profile = profile_json();
     profile["fieldMappings"] = mappings;
     write_json(profile_file(env.root(), kDefaultProfileId), profile);
@@ -1313,8 +1305,7 @@ void AnkiConfigTest::a_non_finite_compression_value_is_not_encoded() {
     ProfileRepository profiles(env.root());
     AnkiConfigStore store(env.root(), profiles);
     store.load();
-    store.settings().image_compression_quality =
-        std::numeric_limits<double>::infinity();
+    store.settings().image_compression_quality = std::numeric_limits<double>::infinity();
 
     const AnkiSaveResult result = store.save();
 

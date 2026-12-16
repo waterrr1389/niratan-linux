@@ -168,8 +168,7 @@ std::vector<Statistics> deleting_statistics(std::string_view date_key, std::stri
 // StatisticsEditor.deletingAll: writes a zero-valued tombstone for every
 // deduplicated date key, keeping each row's own title unless it is empty, and
 // sorts by ascending date key.
-std::vector<Statistics> deleting_all_statistics(std::string_view title,
-                                                std::int64_t modified_at,
+std::vector<Statistics> deleting_all_statistics(std::string_view title, std::int64_t modified_at,
                                                 std::vector<Statistics> statistics);
 
 struct ReadingSession;
@@ -260,14 +259,14 @@ std::string session_date_key(const ReadingSession& session, int reset_minutes,
 // ReadingSessionLog.days: groups the live sessions by the reporting day of
 // their start instant, keeps each day's entries in entries() order, and sorts
 // the days by ascending date key.
-std::vector<ReadingSessionDay> session_days(const ReadingSessionRecords& records,
-                                            int reset_minutes, const QTimeZone& zone);
+std::vector<ReadingSessionDay> session_days(const ReadingSessionRecords& records, int reset_minutes,
+                                            const QTimeZone& zone);
 
 // StatisticsBookDetailPanel and ReadingSessionLog.editing/deleting. Empty
 // days are hidden. Editing only the count preserves fractional seconds;
 // deleting retains tombstones and never restamps an existing tombstone.
-std::vector<ReadingSessionDay> detail_days(const ReadingSessionRecords& records,
-                                          int reset_minutes, const QTimeZone& zone);
+std::vector<ReadingSessionDay> detail_days(const ReadingSessionRecords& records, int reset_minutes,
+                                           const QTimeZone& zone);
 bool edit_detail_session(ReadingSessionRecords& records, std::string_view id, int characters,
                          int hours, int minutes, std::int64_t modified);
 bool delete_detail_sessions(ReadingSessionRecords& records, const std::vector<std::string>& ids,
@@ -347,8 +346,7 @@ struct StatisticsTargetSettings {
 // characters divided by the character target, or reading time divided by the
 // duration target in seconds; 0 when the chosen target is not positive, then
 // rounded to a whole percent half away from zero. The ratio is not clamped.
-int target_percent(const StatisticsTargetSettings& settings, int characters,
-                   double reading_time);
+int target_percent(const StatisticsTargetSettings& settings, int characters, double reading_time);
 
 // ReaderStatisticsBookmarkSnapshot: the persisted bookmark a reader model is
 // compared against.
@@ -363,7 +361,8 @@ struct ReaderStatisticsBookmarkSnapshot {
 // bookmark always writes; otherwise the model's chapter index and character
 // count must equal the bookmark's, so a stale model cannot overwrite newer
 // statistics.
-bool should_persist_statistics(int model_chapter_index, int model_character,
-                               const std::optional<ReaderStatisticsBookmarkSnapshot>& persisted_bookmark);
+bool should_persist_statistics(
+    int model_chapter_index, int model_character,
+    const std::optional<ReaderStatisticsBookmarkSnapshot>& persisted_bookmark);
 
 }  // namespace niratan::statistics

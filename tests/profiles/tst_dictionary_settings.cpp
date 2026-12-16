@@ -8,10 +8,10 @@
 #include <optional>
 #include <string>
 
-using niratan::profiles::DictionaryProfileSettings;
 using niratan::profiles::default_dictionary_settings;
 using niratan::profiles::dictionary_settings_from_json;
 using niratan::profiles::dictionary_settings_to_json;
+using niratan::profiles::DictionaryProfileSettings;
 using niratan::profiles::resolved_dictionary_settings;
 
 // Models/Profile.swift (DictionaryProfileSettings, defaults) defines the values;

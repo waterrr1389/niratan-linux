@@ -28,8 +28,7 @@ double normalized_speed(double speed) {
     if (speed <= kMinimumSpeed) {
         return kMinimumSpeed;
     }
-    return std::clamp(std::round(speed / kSpeedStep) * kSpeedStep, kCustomMinimum,
-                      kMaximumSpeed);
+    return std::clamp(std::round(speed / kSpeedStep) * kSpeedStep, kCustomMinimum, kMaximumSpeed);
 }
 
 QString speed_label(double speed) {
@@ -53,8 +52,12 @@ std::optional<double> parse_speed(QStringView text) {
     return std::nullopt;
 }
 
-std::optional<double> ABLoop::start() const { return start_; }
-std::optional<double> ABLoop::end() const { return end_; }
+std::optional<double> ABLoop::start() const {
+    return start_;
+}
+std::optional<double> ABLoop::end() const {
+    return end_;
+}
 
 bool ABLoop::set_start(double time, double duration) {
     if (!std::isfinite(time)) {

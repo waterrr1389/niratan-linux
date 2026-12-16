@@ -33,8 +33,8 @@ std::optional<QByteArray> read_subtitle_document(const QString& path, qint64 lim
 QString transcript_cache_file(const QString& cache_directory, const QString& video_path,
                               int track_id) {
     const auto hash = QCryptographicHash::hash(video_path.toUtf8(), QCryptographicHash::Sha256);
-    return QDir(cache_directory).filePath(
-        QStringLiteral("%1-%2.srt").arg(QString::fromLatin1(hash.toHex())).arg(track_id));
+    return QDir(cache_directory)
+        .filePath(QStringLiteral("%1-%2.srt").arg(QString::fromLatin1(hash.toHex())).arg(track_id));
 }
 
 QString TranscriptExtractor::default_cache_directory() {
@@ -89,25 +89,25 @@ void TranscriptExtractor::start(const QString& video_path, int track_id, int str
             fail(tr("Could not start ffmpeg to extract the transcript."));
         }
     });
-    connect(process, &QProcess::finished, this,
-            [this, fail, staging, cache, video_path, modified](int code,
-                                                               QProcess::ExitStatus status) {
-        const QString staged = staging->fileName();
-        stop();
-        if (status != QProcess::NormalExit || code != 0) {
-            fail(tr("ffmpeg could not extract this subtitle track as text."));
-            return;
-        }
-        complete(staged, cache, video_path, modified);
-    });
+    connect(
+        process, &QProcess::finished, this,
+        [this, fail, staging, cache, video_path, modified](int code, QProcess::ExitStatus status) {
+            const QString staged = staging->fileName();
+            stop();
+            if (status != QProcess::NormalExit || code != 0) {
+                fail(tr("ffmpeg could not extract this subtitle track as text."));
+                return;
+            }
+            complete(staged, cache, video_path, modified);
+        });
     process_ = process;
     emit runningChanged();
     process->setStandardOutputFile(QProcess::nullDevice());
     process->setStandardErrorFile(QProcess::nullDevice());
-    process->start(ffmpeg, {QStringLiteral("-nostdin"), QStringLiteral("-y"), QStringLiteral("-i"),
-                            video_path, QStringLiteral("-map"),
-                            QStringLiteral("0:%1").arg(stream_index), QStringLiteral("-c:s"),
-                            QStringLiteral("srt"), staging->fileName()});
+    process->start(ffmpeg,
+                   {QStringLiteral("-nostdin"), QStringLiteral("-y"), QStringLiteral("-i"),
+                    video_path, QStringLiteral("-map"), QStringLiteral("0:%1").arg(stream_index),
+                    QStringLiteral("-c:s"), QStringLiteral("srt"), staging->fileName()});
 }
 
 void TranscriptExtractor::cancel() {
@@ -129,7 +129,8 @@ void TranscriptExtractor::stop() {
 void TranscriptExtractor::complete(const QString& staging, const QString& cache,
                                    const QString& video_path, const QDateTime& modified) {
     if (QFileInfo(video_path).lastModified() != modified) {
-        emit finished({}, tr("The video changed while extracting its transcript. Please try again."));
+        emit finished({},
+                      tr("The video changed while extracting its transcript. Please try again."));
         return;
     }
     QFile output(staging);

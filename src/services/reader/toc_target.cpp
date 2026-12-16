@@ -88,8 +88,7 @@ TocTarget split_target(const std::string& href) {
     }
     const std::string fragment = href.substr(fragment_at + 1);
     // Swift's target(from:) drops an empty fragment, so "#" alone is no target.
-    return TocTarget{path, fragment.empty() ? std::nullopt
-                                            : std::optional<std::string>(fragment)};
+    return TocTarget{path, fragment.empty() ? std::nullopt : std::optional<std::string>(fragment)};
 }
 
 std::map<std::string, int> fragment_offsets(std::string_view markup,
@@ -148,9 +147,10 @@ std::map<std::string, int> fragment_offsets(std::string_view markup,
             ignored.emplace_back(match.capturedStart(), match.capturedEnd());
         }
     }
-    std::sort(ignored.begin(), ignored.end(),
-              [](const std::pair<qsizetype, qsizetype>& left,
-                 const std::pair<qsizetype, qsizetype>& right) { return left.first < right.first; });
+    std::sort(
+        ignored.begin(), ignored.end(),
+        [](const std::pair<qsizetype, qsizetype>& left,
+           const std::pair<qsizetype, qsizetype>& right) { return left.first < right.first; });
 
     std::size_t ignored_index = 0;
     QRegularExpressionMatchIterator tags = opening_tag_regex.globalMatch(content);

@@ -6,11 +6,11 @@
 
 using niratan::anki::DictionaryCategory;
 using niratan::anki::MiningContext;
+using niratan::anki::render_field;
 using niratan::anki::Strings;
 using niratan::anki::TermDictionary;
-using niratan::anki::VideoMiningContext;
-using niratan::anki::render_field;
 using niratan::anki::video_timestamp;
+using niratan::anki::VideoMiningContext;
 
 namespace {
 
@@ -82,11 +82,16 @@ void FieldContentTest::text_without_handlebars_is_unchanged() {
 }
 
 void FieldContentTest::simple_values_come_from_content() {
-    const Strings content = {{"expression", "決定"},       {"reading", "けってい"},
-                             {"furiganaPlain", "決定[けってい]"}, {"frequenciesHtml", "f"},
-                             {"freqHarmonicRank", "7"},    {"pitchPositions", "p"},
-                             {"pitchCategories", "c"},     {"phoneticTranscriptions", "t"},
-                             {"popupSelectionText", "s"},  {"audio", "u"}};
+    const Strings content = {{"expression", "決定"},
+                             {"reading", "けってい"},
+                             {"furiganaPlain", "決定[けってい]"},
+                             {"frequenciesHtml", "f"},
+                             {"freqHarmonicRank", "7"},
+                             {"pitchPositions", "p"},
+                             {"pitchCategories", "c"},
+                             {"phoneticTranscriptions", "t"},
+                             {"popupSelectionText", "s"},
+                             {"audio", "u"}};
     QCOMPARE(render("{expression}・{reading}", {}, content), std::string("決定・けってい"));
     QCOMPARE(render("{furigana-plain}", {}, content), std::string("決定[けってい]"));
     QCOMPARE(render("{frequencies}{frequency-harmonic-rank}", {}, content), std::string("f7"));
@@ -179,14 +184,15 @@ void FieldContentTest::selected_glossary_variants_use_the_swift_names() {
 }
 
 void FieldContentTest::category_glossary_skips_empty_and_follows_order() {
-    const std::vector<TermDictionary> dictionaries = {
-        {"M1", DictionaryCategory::monolingual},
-        {"X", DictionaryCategory::exclude},
-        {"B1", DictionaryCategory::bilingual},
-        {"M2", DictionaryCategory::monolingual},
-        {"M3", DictionaryCategory::monolingual}};
-    const Strings singles = {{"M1", ""}, {"X", "x"}, {"B1", "bil"}, {"M2", "mono2"}, {"M3", "mono3"}};
-    QCOMPARE(render("{monolingual-definition}", {}, {}, singles, dictionaries), std::string("mono2"));
+    const std::vector<TermDictionary> dictionaries = {{"M1", DictionaryCategory::monolingual},
+                                                      {"X", DictionaryCategory::exclude},
+                                                      {"B1", DictionaryCategory::bilingual},
+                                                      {"M2", DictionaryCategory::monolingual},
+                                                      {"M3", DictionaryCategory::monolingual}};
+    const Strings singles = {
+        {"M1", ""}, {"X", "x"}, {"B1", "bil"}, {"M2", "mono2"}, {"M3", "mono3"}};
+    QCOMPARE(render("{monolingual-definition}", {}, {}, singles, dictionaries),
+             std::string("mono2"));
     QCOMPARE(render("{bilingual-definition}", {}, {}, singles, dictionaries), std::string("bil"));
     QCOMPARE(render("[{monolingual-definition-brief}]", {}, {}, singles, dictionaries),
              std::string("[mono2]"));
@@ -198,13 +204,15 @@ void FieldContentTest::category_fallback_tries_the_other_category_once() {
     const std::vector<TermDictionary> dictionaries = {{"M1", DictionaryCategory::monolingual},
                                                       {"B1", DictionaryCategory::bilingual}};
     const Strings only_bilingual = {{"B1", "bil"}};
-    QCOMPARE(render("{monolingual-definition}", {}, {}, only_bilingual, dictionaries), std::string());
+    QCOMPARE(render("{monolingual-definition}", {}, {}, only_bilingual, dictionaries),
+             std::string());
     QCOMPARE(render("{monolingual-definition-fallback}", {}, {}, only_bilingual, dictionaries),
              std::string("bil"));
     const Strings only_monolingual = {{"M1", "mono"}};
     QCOMPARE(render("{bilingual-definition-fallback}", {}, {}, only_monolingual, dictionaries),
              std::string("mono"));
-    QCOMPARE(render("{bilingual-definition-fallback-brief}", {}, {}, {}, dictionaries), std::string());
+    QCOMPARE(render("{bilingual-definition-fallback-brief}", {}, {}, {}, dictionaries),
+             std::string());
 }
 
 void FieldContentTest::sentence_marks_every_matched_occurrence() {

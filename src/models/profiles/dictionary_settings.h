@@ -92,7 +92,8 @@ DictionaryProfileSettings resolved_dictionary_settings(const DictionaryProfileSe
 
 // nullopt when a required key is missing or wrongly typed, or when the document
 // is not an object. Missing or null optional keys stay empty.
-std::optional<DictionaryProfileSettings> dictionary_settings_from_json(const QJsonDocument& document);
+std::optional<DictionaryProfileSettings>
+dictionary_settings_from_json(const QJsonDocument& document);
 
 QJsonDocument dictionary_settings_to_json(const DictionaryProfileSettings& settings);
 

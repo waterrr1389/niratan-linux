@@ -33,8 +33,9 @@ void write_file(const QString& path, const QByteArray& bytes) {
 
 QString fake_ffmpeg(const QTemporaryDir& dir) {
     const QString path = dir.filePath(QStringLiteral("ffmpeg"));
-    write_file(path, "#!/bin/sh\nfor last; do :; done\n"
-                     "printf '%s' \"$FAKE_OUTPUT\" > \"$last\"\nexit ${FAKE_EXIT:-0}\n");
+    write_file(path,
+               "#!/bin/sh\nfor last; do :; done\n"
+               "printf '%s' \"$FAKE_OUTPUT\" > \"$last\"\nexit ${FAKE_EXIT:-0}\n");
     QFile::setPermissions(path, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
     return path;
 }
@@ -59,8 +60,8 @@ class TranscriptExtractorTest : public QObject {
     }
 
     void cacheFile_isHashOfPathAndTrack() {
-        const auto hash = QCryptographicHash::hash(QByteArray("/v/a.mkv"), QCryptographicHash::Sha256)
-                              .toHex();
+        const auto hash =
+            QCryptographicHash::hash(QByteArray("/v/a.mkv"), QCryptographicHash::Sha256).toHex();
         QCOMPARE(transcript_cache_file(QStringLiteral("/c"), QStringLiteral("/v/a.mkv"), 3),
                  QStringLiteral("/c/%1-3.srt").arg(QString::fromLatin1(hash)));
     }

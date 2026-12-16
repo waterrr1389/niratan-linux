@@ -46,7 +46,9 @@ namespace {
 // Foundation's reference date, 2001-01-01T00:00:00Z, in Unix seconds.
 constexpr double kReferenceDateOffset = 978307200.0;
 
-double reference_seconds(double unix_seconds) { return unix_seconds - kReferenceDateOffset; }
+double reference_seconds(double unix_seconds) {
+    return unix_seconds - kReferenceDateOffset;
+}
 
 std::filesystem::path test_directory(const QTemporaryDir& directory) {
     return std::filesystem::path(directory.path().toStdString()) / "app";
@@ -368,12 +370,8 @@ void MiningHistoryTest::stored_json_uses_the_swift_member_names() {
     QCOMPARE(record.value(QStringLiteral("embeddedSubtitleTrackID")).toInt(), 7);
 
     const QStringList identity_keys = {
-        QStringLiteral("canonicalURL"),
-        QStringLiteral("duration"),
-        QStringLiteral("originalURL"),
-        QStringLiteral("providerID"),
-        QStringLiteral("remoteID"),
-        QStringLiteral("thumbnailURL"),
+        QStringLiteral("canonicalURL"), QStringLiteral("duration"), QStringLiteral("originalURL"),
+        QStringLiteral("providerID"),   QStringLiteral("remoteID"), QStringLiteral("thumbnailURL"),
         QStringLiteral("title"),
     };
     const QJsonObject identity = record.value(QStringLiteral("remoteVideoIdentity")).toObject();
@@ -470,23 +468,26 @@ void MiningHistoryTest::a_ytdlp_provider_on_a_youtube_url_becomes_youtube() {
                                  QStringLiteral("https://www.youtube.com/watch?v=dQw4w9WgXcQ")));
     records.append(watch);
 
-    QJsonObject short_link = record_object(QStringLiteral("bbbbbbbb-0000-4000-8000-000000000000"), 1.0);
+    QJsonObject short_link =
+        record_object(QStringLiteral("bbbbbbbb-0000-4000-8000-000000000000"), 1.0);
     short_link.insert(QStringLiteral("remoteVideoIdentity"),
                       identity_object(QStringLiteral("providerID"), QStringLiteral("ytdlp"),
                                       QStringLiteral("https://youtu.be/dQw4w9WgXcQ")));
     records.append(short_link);
 
-    QJsonObject other_host = record_object(QStringLiteral("cccccccc-0000-4000-8000-000000000000"), 2.0);
+    QJsonObject other_host =
+        record_object(QStringLiteral("cccccccc-0000-4000-8000-000000000000"), 2.0);
     other_host.insert(QStringLiteral("remoteVideoIdentity"),
                       identity_object(QStringLiteral("providerID"), QStringLiteral("ytdlp"),
                                       QStringLiteral("https://example.com/watch?v=dQw4w9WgXcQ")));
     records.append(other_host);
 
     // The canonical URL is preferred over the original one.
-    QJsonObject canonical = record_object(QStringLiteral("dddddddd-0000-4000-8000-000000000000"), 3.0);
-    QJsonObject canonical_identity = identity_object(
-        QStringLiteral("providerID"), QStringLiteral("ytdlp"),
-        QStringLiteral("https://example.com/watch?v=dQw4w9WgXcQ"));
+    QJsonObject canonical =
+        record_object(QStringLiteral("dddddddd-0000-4000-8000-000000000000"), 3.0);
+    QJsonObject canonical_identity =
+        identity_object(QStringLiteral("providerID"), QStringLiteral("ytdlp"),
+                        QStringLiteral("https://example.com/watch?v=dQw4w9WgXcQ"));
     canonical_identity.insert(QStringLiteral("canonicalURL"),
                               QStringLiteral("https://www.youtube.com/watch?v=dQw4w9WgXcQ"));
     canonical.insert(QStringLiteral("remoteVideoIdentity"), canonical_identity);

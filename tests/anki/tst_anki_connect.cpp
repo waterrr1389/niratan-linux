@@ -143,9 +143,8 @@ void AnkiConnectTest::a_request_carries_the_action_and_version() {
     AnkiConnectClient client({url_for(stub), 1000, std::nullopt});
 
     std::optional<AnkiConnectResult> result;
-    client.request("version", std::nullopt, [&](AnkiConnectResult value) {
-        result = std::move(value);
-    });
+    client.request("version", std::nullopt,
+                   [&](AnkiConnectResult value) { result = std::move(value); });
 
     const ReceivedRequest request = receive_request(stub.server);
     QVERIFY(request.complete);
@@ -281,9 +280,8 @@ void AnkiConnectTest::a_refused_connection_fails() {
 
     AnkiConnectClient client({"http://127.0.0.1:" + std::to_string(port), 1000, std::nullopt});
     std::optional<AnkiConnectResult> result;
-    client.request("version", std::nullopt, [&](AnkiConnectResult value) {
-        result = std::move(value);
-    });
+    client.request("version", std::nullopt,
+                   [&](AnkiConnectResult value) { result = std::move(value); });
 
     QTRY_VERIFY_WITH_TIMEOUT(result.has_value(), 3000);
     QVERIFY(!result->ok);
@@ -294,9 +292,8 @@ void AnkiConnectTest::a_refused_connection_fails() {
 void AnkiConnectTest::an_invalid_url_fails_without_a_request() {
     AnkiConnectClient client({"http://[bad", 1000, std::nullopt});
     std::optional<AnkiConnectResult> result;
-    client.request("version", std::nullopt, [&](AnkiConnectResult value) {
-        result = std::move(value);
-    });
+    client.request("version", std::nullopt,
+                   [&](AnkiConnectResult value) { result = std::move(value); });
 
     QVERIFY(result.has_value());
     QVERIFY(!result->ok);

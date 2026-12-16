@@ -9,8 +9,8 @@
 namespace niratan::player {
 namespace {
 
-const AudioTrackIdentity kJapanese{2, 8, QStringLiteral("Japanese Audio"),
-                                  QStringLiteral("jpn"), QStringLiteral("aac")};
+const AudioTrackIdentity kJapanese{2, 8, QStringLiteral("Japanese Audio"), QStringLiteral("jpn"),
+                                   QStringLiteral("aac")};
 
 class ResumeOptionsTest : public QObject {
     Q_OBJECT
@@ -25,8 +25,7 @@ class ResumeOptionsTest : public QObject {
     }
 
     void restore_normalizesDecodedValuesWithoutOmittingDefaults() {
-        QCOMPARE(normalize_resume_options({0.24, 0, 42, {}}),
-                 (ResumeOptions{0.25, 0, 30, {}}));
+        QCOMPARE(normalize_resume_options({0.24, 0, 42, {}}), (ResumeOptions{0.25, 0, 30, {}}));
     }
 
     void match_prefersStreamIndexOrTrackIdAndThenUniqueMetadata() {
@@ -50,11 +49,16 @@ class ResumeOptionsTest : public QObject {
 
     void codable_matchesSwiftEnumAndOptionalKeys() {
         const ResumeOptions selected{1.6, 0.45, -0.35, kJapanese};
-        const QJsonObject identity{{"trackID", 2}, {"ffIndex", 8}, {"title", "Japanese Audio"},
-                                   {"language", "jpn"}, {"codec", "aac"}};
+        const QJsonObject identity{{"trackID", 2},
+                                   {"ffIndex", 8},
+                                   {"title", "Japanese Audio"},
+                                   {"language", "jpn"},
+                                   {"codec", "aac"}};
         const QJsonObject embedded{{"embedded", QJsonObject{{"_0", identity}}}};
         QCOMPARE(encode_resume_options(selected),
-                 (QJsonObject{{"speed", 1.6}, {"subtitleDelay", 0.45}, {"audioDelay", -0.35},
+                 (QJsonObject{{"speed", 1.6},
+                              {"subtitleDelay", 0.45},
+                              {"audioDelay", -0.35},
                               {"audioSelection", embedded}}));
         QCOMPARE(decode_resume_options(encode_resume_options(selected)), std::optional(selected));
         const QJsonObject off{{"audioSelection", QJsonObject{{"off", QJsonObject{}}}}};

@@ -59,7 +59,6 @@ QString search_label_at(const std::vector<std::optional<QString>>& labels, int s
 // Per hit: the size of the group it starts, or 0 when it continues the group
 // before it. A group is a run of consecutive hits with the same label.
 std::vector<int> search_group_counts(const std::vector<SearchHit>& hits);
-std::optional<std::vector<SearchHit>> search_epub(std::string_view path,
-                                                const QString& query);
+std::optional<std::vector<SearchHit>> search_epub(std::string_view path, const QString& query);
 
 }  // namespace niratan::reader

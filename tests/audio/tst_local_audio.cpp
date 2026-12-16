@@ -12,16 +12,16 @@
 #include <string>
 #include <string_view>
 
-using niratan::audio::LocalAudioEntry;
 using niratan::audio::audio_mime_type;
 using niratan::audio::default_sources;
 using niratan::audio::find_local_audio;
 using niratan::audio::is_supported_audio_file;
+using niratan::audio::katakana_to_hiragana;
 using niratan::audio::kLocalAudioPath;
 using niratan::audio::kLocalAudioPort;
 using niratan::audio::kLocalAudioUrlTemplate;
-using niratan::audio::katakana_to_hiragana;
 using niratan::audio::local_audio_url;
+using niratan::audio::LocalAudioEntry;
 using niratan::audio::percent_encode_path;
 
 // Core/LocalFileServer.swift (getAudioSources, getAudio,
@@ -70,9 +70,9 @@ void LocalAudioTest::constants_match_the_endpoint_and_sources() {
     QCOMPARE(std::string(kLocalAudioUrlTemplate),
              std::string("http://localhost:18765/localaudio/get/?term={term}&reading={reading}"));
 
-    const std::array<std::string, 10> expected{"nhk16",  "daijisen", "shinmeikai8", "jpod",
-                                               "jpod_alternate", "taas", "ozk5", "forvo",
-                                               "forvo_ext", "forvo_ext2"};
+    const std::array<std::string, 10> expected{
+        "nhk16", "daijisen", "shinmeikai8", "jpod",      "jpod_alternate",
+        "taas",  "ozk5",     "forvo",       "forvo_ext", "forvo_ext2"};
     QCOMPARE(default_sources().size(), expected.size());
     for (std::size_t index = 0; index < expected.size(); ++index) {
         QCOMPARE(std::string(default_sources()[index]), expected[index]);
@@ -91,8 +91,12 @@ void LocalAudioTest::katakana_conversion_leaves_other_scalars_alone() {
     QCOMPARE(katakana_to_hiragana("abc XYZ 123"), std::string("abc XYZ 123"));
     QCOMPARE(katakana_to_hiragana("\u30CD\u3000\u30B3"), std::string("\u306D\u3000\u3053"));
     QCOMPARE(katakana_to_hiragana(std::string("\xFF\xFE", 2)), std::string("\xFF\xFE", 2));
-    QCOMPARE(katakana_to_hiragana(std::string("\xE3\x30" "CD", 4)),
-             std::string("\xE3\x30" "CD", 4));
+    QCOMPARE(katakana_to_hiragana(std::string("\xE3\x30"
+                                              "CD",
+                                              4)),
+             std::string("\xE3\x30"
+                         "CD",
+                         4));
 }
 
 void LocalAudioTest::path_bytes_are_percent_encoded_except_the_allowed_set() {
@@ -102,8 +106,7 @@ void LocalAudioTest::path_bytes_are_percent_encoded_except_the_allowed_set() {
     QCOMPARE(percent_encode_path("100%"), std::string("100%25"));
     QCOMPARE(percent_encode_path("#1"), std::string("%231"));
     QCOMPARE(percent_encode_path("a?b"), std::string("a%3Fb"));
-    QCOMPARE(percent_encode_path("-._~!$&'()*+,;=:@/"),
-             std::string("-._~!$&'()*+,;=:@/"));
+    QCOMPARE(percent_encode_path("-._~!$&'()*+,;=:@/"), std::string("-._~!$&'()*+,;=:@/"));
     QCOMPARE(percent_encode_path(""), std::string(""));
 }
 

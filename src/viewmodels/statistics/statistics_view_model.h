@@ -104,10 +104,10 @@ class StatisticsViewModel : public QObject {
     Q_PROPERTY(QDate anchorDate READ anchor_date WRITE setAnchorDate NOTIFY viewChanged)
     Q_PROPERTY(QDate selectedDate READ selected_date WRITE setSelectedDate NOTIFY viewChanged)
     Q_PROPERTY(int targetType READ target_type WRITE setTargetType NOTIFY settingsChanged)
-    Q_PROPERTY(int characterTarget READ character_target WRITE setCharacterTarget NOTIFY
-                   settingsChanged)
-    Q_PROPERTY(int durationTargetMinutes READ duration_target_minutes WRITE
-                   setDurationTargetMinutes NOTIFY settingsChanged)
+    Q_PROPERTY(
+        int characterTarget READ character_target WRITE setCharacterTarget NOTIFY settingsChanged)
+    Q_PROPERTY(int durationTargetMinutes READ duration_target_minutes WRITE setDurationTargetMinutes
+                   NOTIFY settingsChanged)
     Q_PROPERTY(int weeklyTargetDays READ weekly_target_days WRITE setWeeklyTargetDays NOTIFY
                    settingsChanged)
     Q_PROPERTY(QVariantMap targetLimits READ target_limits CONSTANT)
@@ -196,8 +196,8 @@ class StatisticsViewModel : public QObject {
     void persist_settings();
     void project_details(const statistics::ReadingSessionRecords& records, int reset_minutes,
                          const QTimeZone& zone);
-    bool change_book_sessions(const QString& id, const QString& day,
-                              std::optional<int> characters, int hours, int minutes);
+    bool change_book_sessions(const QString& id, const QString& day, std::optional<int> characters,
+                              int hours, int minutes);
 };
 
 }  // namespace niratan::viewmodels

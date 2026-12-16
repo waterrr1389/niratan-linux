@@ -19,7 +19,7 @@ constexpr std::string_view kDefaultMediaName = "hoshi_media";
 // above 0x80 is disallowed and consumes its whole UTF-8 sequence.
 bool is_allowed_ascii(char byte) {
     return (byte >= 'a' && byte <= 'z') || (byte >= 'A' && byte <= 'Z') ||
-           (byte >= '0' && byte <= '9') || byte == '-' || byte == '_' || byte == '.';
+        (byte >= '0' && byte <= '9') || byte == '-' || byte == '_' || byte == '.';
 }
 
 // Length of the UTF-8 sequence a lead byte starts. The input is valid UTF-8,
@@ -69,7 +69,9 @@ std::string replace_disallowed_scalars(std::string_view name) {
     return sanitized;
 }
 
-bool is_trimmed_byte(char byte) { return byte == '.' || byte == '_'; }
+bool is_trimmed_byte(char byte) {
+    return byte == '.' || byte == '_';
+}
 
 // Only decides emptiness; the separators stay in the returned name.
 bool is_empty_after_trimming(std::string_view name) {
@@ -100,8 +102,8 @@ std::string safe_media_extension(std::string_view extension, std::string_view fa
     }
     // Swift lowers the extension before sanitizing it, so non-ASCII letters
     // fold to their own characters first and are then replaced one by one.
-    const QString lowered = QString::fromUtf8(extension.data(), static_cast<qsizetype>(extension.size()))
-                                .toLower();
+    const QString lowered =
+        QString::fromUtf8(extension.data(), static_cast<qsizetype>(extension.size())).toLower();
     const QByteArray lowered_utf8 = lowered.toUtf8();
     const std::string sanitized = safe_media_filename(
         std::string_view(lowered_utf8.constData(), static_cast<std::size_t>(lowered_utf8.size())));

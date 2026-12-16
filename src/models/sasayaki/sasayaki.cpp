@@ -53,8 +53,7 @@ bool match_from_json(const QJsonValue& value, SasayakiMatch* out) {
         !required_integer(object, QLatin1StringView("chapterIndex"), &match.chapter_index) ||
         !required_integer(object, QLatin1StringView("start"), &match.start) ||
         !required_integer(object, QLatin1StringView("length"), &match.length) ||
-        !optional_boolean(object, QLatin1StringView("contextInferred"),
-                          &match.context_inferred)) {
+        !optional_boolean(object, QLatin1StringView("contextInferred"), &match.context_inferred)) {
         return false;
     }
     *out = std::move(match);

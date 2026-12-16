@@ -47,7 +47,9 @@ bool ThemeState::isSystemDark() const {
     return QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark;
 }
 
-QString ThemeState::ui_theme() const { return ui_theme_; }
+QString ThemeState::ui_theme() const {
+    return ui_theme_;
+}
 
 void ThemeState::setUiTheme(const QString& theme) {
     if (ui_theme_ != theme) {

@@ -29,11 +29,11 @@ QList<ResumeAudioTrack> audio_tracks(const QVariantList& tracks) {
         if (title.isEmpty()) {
             title = QStringLiteral("Audio %1").arg(id);
         }
-        audio.append(ResumeAudioTrack{
-            {id, index >= 0 ? std::optional(index) : std::nullopt, std::move(title),
-             track_string(fields, QStringLiteral("lang")),
-             track_string(fields, QStringLiteral("codec"))},
-            fields.value(QStringLiteral("selected")).toBool()});
+        audio.append(
+            ResumeAudioTrack{{id, index >= 0 ? std::optional(index) : std::nullopt,
+                              std::move(title), track_string(fields, QStringLiteral("lang")),
+                              track_string(fields, QStringLiteral("codec"))},
+                             fields.value(QStringLiteral("selected")).toBool()});
     }
     return audio;
 }
@@ -42,8 +42,8 @@ QList<ResumeAudioTrack> audio_tracks(const QVariantList& tracks) {
 }  // namespace niratan::player
 
 void MpvItem::save_playback_position() {
-    if (!video_settings_.value("videoRememberPlaybackPosition").toBool()
-        || !file_ready_ || !loaded_ || ended_ || local_video_path_.isEmpty()) {
+    if (!video_settings_.value("videoRememberPlaybackPosition").toBool() || !file_ready_ ||
+        !loaded_ || ended_ || local_video_path_.isEmpty()) {
         return;
     }
     if (get_bool("eof-reached", false)) {
@@ -63,8 +63,8 @@ void MpvItem::save_playback_position() {
 }
 
 void MpvItem::record_finished_playback() {
-    if (video_settings_.value("videoRememberPlaybackPosition").toBool()
-        && !local_video_path_.isEmpty() && std::isfinite(duration_)) {
+    if (video_settings_.value("videoRememberPlaybackPosition").toBool() &&
+        !local_video_path_.isEmpty() && std::isfinite(duration_)) {
         playback_history_.save(local_video_path_, duration_, duration_);
     }
 }
@@ -91,8 +91,8 @@ void MpvItem::restore_playback_position() {
         setSecondarySubtitleDelay(*options.secondary_subtitle_delay);
     }
     if (options.audio_selection) {
-        if (const auto* identity = std::get_if<niratan::player::AudioTrackIdentity>(
-                &*options.audio_selection)) {
+        if (const auto* identity =
+                std::get_if<niratan::player::AudioTrackIdentity>(&*options.audio_selection)) {
             const auto track = niratan::player::matching_audio_track_id(
                 *identity, niratan::player::audio_tracks(current_track_fields()));
             if (track) {

@@ -139,7 +139,9 @@ PlayerStudyViewModel::PlayerStudyViewModel(QObject* parent)
 
 PlayerStudyViewModel::~PlayerStudyViewModel() = default;
 
-QVariantList PlayerStudyViewModel::transcript() const { return state_->transcript; }
+QVariantList PlayerStudyViewModel::transcript() const {
+    return state_->transcript;
+}
 QVariantList PlayerStudyViewModel::primary_cues() const {
     QVariantList rows;
     rows.reserve(state_->cues.size());
@@ -149,25 +151,39 @@ QVariantList PlayerStudyViewModel::primary_cues() const {
     }
     return rows;
 }
-QString PlayerStudyViewModel::transcript_error() const { return state_->transcript_error; }
-double PlayerStudyViewModel::adjusted_time() const { return state_->position - state_->delay; }
-int PlayerStudyViewModel::current_row() const { return state_->current; }
+QString PlayerStudyViewModel::transcript_error() const {
+    return state_->transcript_error;
+}
+double PlayerStudyViewModel::adjusted_time() const {
+    return state_->position - state_->delay;
+}
+int PlayerStudyViewModel::current_row() const {
+    return state_->current;
+}
 int PlayerStudyViewModel::current_visible_row() const {
     const auto begin = state_->filtered.cbegin() + state_->first;
     const auto end = state_->filtered.cbegin() + state_->last;
     const auto match = std::lower_bound(begin, end, state_->focus);
     return match != end && *match == state_->focus ? int(match - begin) : -1;
 }
-QString PlayerStudyViewModel::search() const { return state_->search; }
+QString PlayerStudyViewModel::search() const {
+    return state_->search;
+}
 bool PlayerStudyViewModel::search_active() const {
     return !player::normalized_study_query(state_->search).isEmpty();
 }
 int PlayerStudyViewModel::search_match_count() const {
     return search_active() ? int(state_->filtered.size()) : 0;
 }
-bool PlayerStudyViewModel::can_show_earlier() const { return state_->first > 0; }
-bool PlayerStudyViewModel::can_show_later() const { return state_->last < state_->filtered.size(); }
-QVariantList PlayerStudyViewModel::history() const { return state_->history; }
+bool PlayerStudyViewModel::can_show_earlier() const {
+    return state_->first > 0;
+}
+bool PlayerStudyViewModel::can_show_later() const {
+    return state_->last < state_->filtered.size();
+}
+QVariantList PlayerStudyViewModel::history() const {
+    return state_->history;
+}
 QString PlayerStudyViewModel::history_search() const {
     return state_->history_search;
 }
@@ -189,8 +205,12 @@ void PlayerStudyViewModel::set_history_search(const QString& query) {
         emit historySectionsChanged();
     }
 }
-QVariantList PlayerStudyViewModel::chapters() const { return state_->chapters; }
-int PlayerStudyViewModel::current_chapter() const { return state_->current_chapter; }
+QVariantList PlayerStudyViewModel::chapters() const {
+    return state_->chapters;
+}
+int PlayerStudyViewModel::current_chapter() const {
+    return state_->current_chapter;
+}
 double PlayerStudyViewModel::current_chapter_progress() const {
     const int index = state_->current_chapter;
     if (index < 0 || index >= state_->chapters.size()) {
@@ -216,9 +236,15 @@ double PlayerStudyViewModel::current_chapter_progress() const {
     }
     return std::clamp((state_->position - start) / (end - start), 0.0, 1.0);
 }
-QString PlayerStudyViewModel::last_mining_notice() const { return state_->notice; }
-int PlayerStudyViewModel::history_limit() const { return state_->snapshot.limit; }
-bool PlayerStudyViewModel::can_mine() const { return state_->can_mine; }
+QString PlayerStudyViewModel::last_mining_notice() const {
+    return state_->notice;
+}
+int PlayerStudyViewModel::history_limit() const {
+    return state_->snapshot.limit;
+}
+bool PlayerStudyViewModel::can_mine() const {
+    return state_->can_mine;
+}
 
 void PlayerStudyViewModel::set_search(const QString& query) {
     if (state_->search == query) {
@@ -260,8 +286,7 @@ void PlayerStudyViewModel::setSubtitlesVisible(bool visible) {
 
 void PlayerStudyViewModel::setVideo(const QUrl& video) {
     state_->ready = false;
-    state_->video = video.isLocalFile()
-        ? local_url(video.toLocalFile().toStdString()) : video;
+    state_->video = video.isLocalFile() ? local_url(video.toLocalFile().toStdString()) : video;
     if (state_->pending_jump &&
         standardized_video_path(state_->pending_jump->media.path) !=
             standardized_video_path(state_->video.isLocalFile() ? state_->video.toLocalFile()
@@ -306,7 +331,7 @@ void PlayerStudyViewModel::updateNativeCue(const QString& text, double start, do
 }
 
 void PlayerStudyViewModel::setSubtitleDocument(const QUrl& file, const QByteArray& bytes,
-                                              bool readable) {
+                                               bool readable) {
     state_->subtitle_file = file;
     if (!file.isEmpty()) {
         set_notice({});
@@ -528,7 +553,8 @@ void PlayerStudyViewModel::update_can_mine() {
 void PlayerStudyViewModel::mineCurrentSubtitle() {
     refreshHistory();
     if (!state_->can_mine) {
-        set_notice(state_->snapshot.limit == 0 ? tr("Mining history is disabled.") : tr("No current subtitle."));
+        set_notice(state_->snapshot.limit == 0 ? tr("Mining history is disabled.")
+                                               : tr("No current subtitle."));
         return;
     }
     QList<Cue> active;
@@ -690,7 +716,8 @@ void PlayerStudyViewModel::refreshHistory() {
             {QStringLiteral("text"), QString::fromStdString(item->subtitle_text)},
             {QStringLiteral("videoTitle"), QString::fromStdString(item->video_title)},
             {QStringLiteral("start"), item->cue_start},
-            {QStringLiteral("relativeDate"), player::mining_history_date_label(item->created_at, now)},
+            {QStringLiteral("relativeDate"),
+             player::mining_history_date_label(item->created_at, now)},
         });
     }
     const bool changed = state_->snapshot.limit != snapshot.limit || state_->history != history;

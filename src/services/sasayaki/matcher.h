@@ -85,8 +85,7 @@ struct MatchChapter {
 // order; discard an in-progress gap proposal. Unmatched includes every piece
 // without a returned match, including unprocessed pieces.
 SasayakiMatchData match_cues(const std::vector<SasayakiCue>& cues,
-                            const std::vector<MatchChapter>& chapters,
-                            int search_window,
-                            const std::function<bool()>& cancelled = {});
+                             const std::vector<MatchChapter>& chapters, int search_window,
+                             const std::function<bool()>& cancelled = {});
 
 }  // namespace niratan::sasayaki

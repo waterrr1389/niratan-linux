@@ -15,7 +15,7 @@ using namespace niratan::player;
 class PlaybackControlsTest : public QObject {
     Q_OBJECT
 
-private slots:
+   private slots:
     void speedNormalization() {
         QCOMPARE(normalized_speed(-1), 0.25);
         QCOMPARE(normalized_speed(0.25), 0.25);

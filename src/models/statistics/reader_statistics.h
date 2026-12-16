@@ -91,10 +91,11 @@ struct ReaderStatisticsInspectorText {
 // `chapter_characters_remaining` the characters left in the TOC chapter that
 // holds the position. Locale decides grouping, decimal separator and the
 // percent sign.
-ReaderStatisticsInspectorText present_reader_statistics(
-    const ReadingTotal& session, const ReadingTotal& today, const ReadingTotal& all_time,
-    profiles::ContentLanguage language, int book_characters, int current_character,
-    int chapter_characters_remaining, const QLocale& locale);
+ReaderStatisticsInspectorText
+present_reader_statistics(const ReadingTotal& session, const ReadingTotal& today,
+                          const ReadingTotal& all_time, profiles::ContentLanguage language,
+                          int book_characters, int current_character,
+                          int chapter_characters_remaining, const QLocale& locale);
 
 // The map the reader page binds to. Keys are "english" (whether the profile
 // counts words), "session", "today" and "allTime" (each with "characters",

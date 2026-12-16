@@ -141,9 +141,9 @@ StatisticsReadResult load_statistics(const std::filesystem::path& book_root, int
 // daily row is merged and legacy rows are converted, and never writes. When
 // the sessions file is absent or rejected and statistics.json is undecodable,
 // the result is empty.
-std::vector<Statistics> read_daily_statistics(
-    const std::filesystem::path& book_root, int reset_minutes,
-    const QTimeZone& zone = QTimeZone(QTimeZone::LocalTime));
+std::vector<Statistics>
+read_daily_statistics(const std::filesystem::path& book_root, int reset_minutes,
+                      const QTimeZone& zone = QTimeZone(QTimeZone::LocalTime));
 
 // Dashboard read: a book without either file is an empty vector so a caller
 // that reads every book, as this port's dashboard does, does not mark it
@@ -151,8 +151,9 @@ std::vector<Statistics> read_daily_statistics(
 // before the read, where dailyStatistics is nil. A book whose reconciled
 // records are empty and whose statistics.json did not decode returns nullopt,
 // as Swift's nil does.
-std::optional<std::vector<Statistics>> read_dashboard_statistics(
-    const std::filesystem::path& book_root, int reset_minutes, const QTimeZone& zone);
+std::optional<std::vector<Statistics>>
+read_dashboard_statistics(const std::filesystem::path& book_root, int reset_minutes,
+                          const QTimeZone& zone);
 
 // Writes both files from `records`: the sessions with exportedDaily set to
 // each derived row's lastStatisticModified (the greater one on a duplicate
@@ -160,9 +161,9 @@ std::optional<std::vector<Statistics>> read_dashboard_statistics(
 // resolved title. `title` is ignored. Returns false, with a reason in `error`
 // when given, if a write fails; the sessions file is written first, so a daily
 // failure leaves the new sessions on disk.
-bool save_statistics(const std::filesystem::path& book_root,
-                     const ReadingSessionRecords& records, std::string_view title,
-                     int reset_minutes, const QTimeZone& zone = QTimeZone(QTimeZone::LocalTime),
+bool save_statistics(const std::filesystem::path& book_root, const ReadingSessionRecords& records,
+                     std::string_view title, int reset_minutes,
+                     const QTimeZone& zone = QTimeZone(QTimeZone::LocalTime),
                      std::string* error = nullptr);
 
 // Applies daily rows to the records load_statistics would return and saves the

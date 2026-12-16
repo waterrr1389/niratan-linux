@@ -24,8 +24,7 @@ void register_reader_url_schemes() {
     QWebEngineUrlScheme::registerScheme(scheme);
 }
 
-ReaderSchemeHandler::ReaderSchemeHandler(QObject* parent)
-    : QWebEngineUrlSchemeHandler(parent) {}
+ReaderSchemeHandler::ReaderSchemeHandler(QObject* parent) : QWebEngineUrlSchemeHandler(parent) {}
 
 void ReaderSchemeHandler::set_view_model(niratan::viewmodels::ReaderViewModel* view_model) {
     view_model_ = view_model;
@@ -68,8 +67,7 @@ void ReaderSchemeHandler::requestStarted(QWebEngineUrlRequestJob* job) {
     // document decodes as Latin-1 and the script fails to parse.
     const QByteArray mime =
         document.empty() ? QByteArray() : QByteArrayLiteral("text/html; charset=utf-8");
-    const QByteArray body =
-        document.empty() ? QByteArray() : QByteArray::fromStdString(document);
+    const QByteArray body = document.empty() ? QByteArray() : QByteArray::fromStdString(document);
 
     if (!document.empty()) {
         auto* buffer = new QBuffer(job);

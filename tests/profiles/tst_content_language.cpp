@@ -38,15 +38,18 @@ void ContentLanguageTest::language_ids_are_the_swift_raw_values() {
 
 void ContentLanguageTest::normalize_trims_and_lowercases() {
     QCOMPARE(normalize_language(" JA "), std::optional<ContentLanguage>{ContentLanguage::japanese});
-    QCOMPARE(normalize_language("\tEN\n"), std::optional<ContentLanguage>{ContentLanguage::english});
+    QCOMPARE(normalize_language("\tEN\n"),
+             std::optional<ContentLanguage>{ContentLanguage::english});
     QCOMPARE(normalize_language("\u3000Ja\u3000"),
              std::optional<ContentLanguage>{ContentLanguage::japanese});
 }
 
 void ContentLanguageTest::normalize_keeps_the_primary_tag() {
-    QCOMPARE(normalize_language("ja-JP"), std::optional<ContentLanguage>{ContentLanguage::japanese});
+    QCOMPARE(normalize_language("ja-JP"),
+             std::optional<ContentLanguage>{ContentLanguage::japanese});
     QCOMPARE(normalize_language("en_US"), std::optional<ContentLanguage>{ContentLanguage::english});
-    QCOMPARE(normalize_language("ja--JP"), std::optional<ContentLanguage>{ContentLanguage::japanese});
+    QCOMPARE(normalize_language("ja--JP"),
+             std::optional<ContentLanguage>{ContentLanguage::japanese});
     QCOMPARE(normalize_language("EN-us"), std::optional<ContentLanguage>{ContentLanguage::english});
 }
 

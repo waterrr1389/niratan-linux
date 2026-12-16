@@ -12,10 +12,10 @@
 using niratan::dictionary::FrequencyGroup;
 using niratan::dictionary::FrequencyValue;
 using niratan::dictionary::GlossaryEntry;
+using niratan::dictionary::lookup_entries_json;
 using niratan::dictionary::LookupEntry;
 using niratan::dictionary::PitchGroup;
 using niratan::dictionary::TraceStep;
-using niratan::dictionary::lookup_entries_json;
 
 // Features/Popup/PopupView.swift (buildLookupEntries) and popup.js define the
 // entry shape; there is no Swift test script, so the cases follow that
@@ -118,8 +118,7 @@ void PopupEntriesTest::an_entry_without_details_has_empty_arrays() {
 
 void PopupEntriesTest::traces_are_reversed_and_the_first_is_repeated() {
     LookupEntry entry;
-    entry.traces = {{step("a", "1"), step("b", "2"), step("c", "3")},
-                    {step("d", "4")}};
+    entry.traces = {{step("a", "1"), step("b", "2"), step("c", "3")}, {step("d", "4")}};
 
     const QJsonArray result = lookup_entries_json({entry});
     const QJsonArray first = result.first().toObject().value("deinflectionTrace").toArray();
@@ -135,8 +134,13 @@ void PopupEntriesTest::pitches_keep_the_first_of_each_duplicate() {
     LookupEntry entry;
     entry.pitches = {{"p", {0, 1, 1, 2, 0}, {"x", "y", "x", "y"}}};
 
-    const QJsonObject pitch =
-        lookup_entries_json({entry}).first().toObject().value("pitches").toArray().first().toObject();
+    const QJsonObject pitch = lookup_entries_json({entry})
+                                  .first()
+                                  .toObject()
+                                  .value("pitches")
+                                  .toArray()
+                                  .first()
+                                  .toObject();
     const QJsonArray positions = pitch.value("pitchPositions").toArray();
     const QJsonArray transcriptions = pitch.value("transcriptions").toArray();
 

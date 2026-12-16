@@ -33,7 +33,6 @@ using niratan::sasayaki::CueTimeline;
 using niratan::sasayaki::SasayakiCue;
 using niratan::sasayaki::SasayakiPlaybackData;
 
-
 niratan::books::BookStorage book_storage() {
     return niratan::books::BookStorage(niratan::storage::data_root());
 }
@@ -162,31 +161,57 @@ SasayakiViewModel::~SasayakiViewModel() {
     }
 }
 
-bool SasayakiViewModel::has_audio() const { return state_->has_audio; }
+bool SasayakiViewModel::has_audio() const {
+    return state_->has_audio;
+}
 
-bool SasayakiViewModel::has_match() const { return state_->has_match; }
+bool SasayakiViewModel::has_match() const {
+    return state_->has_match;
+}
 
-bool SasayakiViewModel::playing() const { return state_->playing; }
+bool SasayakiViewModel::playing() const {
+    return state_->playing;
+}
 
-double SasayakiViewModel::position() const { return state_->position; }
+double SasayakiViewModel::position() const {
+    return state_->position;
+}
 
-double SasayakiViewModel::duration() const { return state_->duration; }
+double SasayakiViewModel::duration() const {
+    return state_->duration;
+}
 
-double SasayakiViewModel::rate() const { return state_->rate; }
+double SasayakiViewModel::rate() const {
+    return state_->rate;
+}
 
-double SasayakiViewModel::delay() const { return state_->delay; }
+double SasayakiViewModel::delay() const {
+    return state_->delay;
+}
 
-QString SasayakiViewModel::current_cue_id() const { return state_->current_cue_id; }
+QString SasayakiViewModel::current_cue_id() const {
+    return state_->current_cue_id;
+}
 
-QString SasayakiViewModel::current_cue_text() const { return state_->current_cue_text; }
+QString SasayakiViewModel::current_cue_text() const {
+    return state_->current_cue_text;
+}
 
-QVariantList SasayakiViewModel::cues() const { return state_->cue_list; }
+QVariantList SasayakiViewModel::cues() const {
+    return state_->cue_list;
+}
 
-QString SasayakiViewModel::error() const { return state_->error; }
+QString SasayakiViewModel::error() const {
+    return state_->error;
+}
 
-QString SasayakiViewModel::audio_name() const { return state_->audio_name; }
+QString SasayakiViewModel::audio_name() const {
+    return state_->audio_name;
+}
 
-QString SasayakiViewModel::subtitle_name() const { return state_->subtitle_name; }
+QString SasayakiViewModel::subtitle_name() const {
+    return state_->subtitle_name;
+}
 
 bool SasayakiViewModel::openAudio(const QUrl& file) {
     QString path;

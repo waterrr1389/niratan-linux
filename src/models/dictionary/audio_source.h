@@ -64,11 +64,10 @@ std::optional<std::string> audio_source_id(std::string_view payload);
 
 std::optional<int> destination_offset(int source_index, int target_index);
 
-std::vector<AudioSource> synchronizing_local_source(
-    const std::vector<AudioSource>& sources,
-    bool enabled,
-    const AudioSource& canonical_source,
-    const std::set<std::string>& legacy_urls);
+std::vector<AudioSource> synchronizing_local_source(const std::vector<AudioSource>& sources,
+                                                    bool enabled,
+                                                    const AudioSource& canonical_source,
+                                                    const std::set<std::string>& legacy_urls);
 
 // Core/UserConfig.swift's static let defaultAudioSource and
 // static let localAudioSource, and its private static let

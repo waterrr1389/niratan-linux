@@ -11,10 +11,10 @@
 #include "models/profiles/profile_index.h"
 #include "services/storage/json_file.h"
 
-using niratan::profiles::ReaderProfileSettings;
 using niratan::profiles::default_reader_settings;
 using niratan::profiles::reader_settings_from_json;
 using niratan::profiles::reader_settings_to_json;
+using niratan::profiles::ReaderProfileSettings;
 
 // Models/Profile.swift (ReaderProfileSettings, defaults) and
 // script/test_reader_profile_settings_persistence.swift define the values;
@@ -187,18 +187,18 @@ void ReaderSettingsTest::the_document_uses_the_swift_keys() {
 }
 
 void ReaderSettingsTest::missing_optional_keys_stay_empty() {
-    const auto settings = from_text(
-        "{\"theme\":\"Light\",\"uiTheme\":\"Light\",\"systemLightSepia\":false,"
-        "\"sepiaInvertInDark\":false,\"customBackgroundColor\":\"#FFFFFFFF\","
-        "\"customTextColor\":\"#000000FF\",\"customInfoColor\":\"#999999FF\","
-        "\"verticalWriting\":false,\"selectedFont\":\"Font\",\"fontSize\":18,"
-        "\"hideFurigana\":false,\"continuousMode\":false,\"horizontalPadding\":5,"
-        "\"verticalPadding\":0,\"avoidPageBreak\":false,\"justifyText\":false,"
-        "\"blurImages\":false,\"layoutAdvanced\":false,\"lineHeight\":1.5,"
-        "\"characterSpacing\":0,\"paragraphSpacing\":0,\"showTitle\":true,"
-        "\"showCharacters\":true,\"showPercentage\":true,\"showProgressTop\":true,"
-        "\"showStatisticsToggle\":false,\"showReadingSpeed\":false,"
-        "\"showReadingTime\":false,\"showSasayakiToggle\":false}");
+    const auto settings =
+        from_text("{\"theme\":\"Light\",\"uiTheme\":\"Light\",\"systemLightSepia\":false,"
+                  "\"sepiaInvertInDark\":false,\"customBackgroundColor\":\"#FFFFFFFF\","
+                  "\"customTextColor\":\"#000000FF\",\"customInfoColor\":\"#999999FF\","
+                  "\"verticalWriting\":false,\"selectedFont\":\"Font\",\"fontSize\":18,"
+                  "\"hideFurigana\":false,\"continuousMode\":false,\"horizontalPadding\":5,"
+                  "\"verticalPadding\":0,\"avoidPageBreak\":false,\"justifyText\":false,"
+                  "\"blurImages\":false,\"layoutAdvanced\":false,\"lineHeight\":1.5,"
+                  "\"characterSpacing\":0,\"paragraphSpacing\":0,\"showTitle\":true,"
+                  "\"showCharacters\":true,\"showPercentage\":true,\"showProgressTop\":true,"
+                  "\"showStatisticsToggle\":false,\"showReadingSpeed\":false,"
+                  "\"showReadingTime\":false,\"showSasayakiToggle\":false}");
 
     QVERIFY(settings.has_value());
     QVERIFY(settings->wheel_page_turn);
@@ -262,8 +262,8 @@ void ReaderSettingsTest::hover_delay_defaults_and_clamps() {
 // Core/UserConfig.swift popup defaults and Features/Settings/AppearanceView.swift slider bounds.
 void ReaderSettingsTest::popup_defaults_and_bounds() {
     auto object = reader_settings_to_json(default_reader_settings()).object();
-    for (const char* key : {"popupActionBar", "popupDisableTransparency", "popupFullWidth",
-                            "popupSwipeToDismiss"}) {
+    for (const char* key :
+         {"popupActionBar", "popupDisableTransparency", "popupFullWidth", "popupSwipeToDismiss"}) {
         QCOMPARE(object.take(QString::fromLatin1(key)), QJsonValue(false));
     }
     QCOMPARE(object.take("popupWidth"), QJsonValue(320));

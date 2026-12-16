@@ -38,11 +38,10 @@ std::optional<int> destination_offset(int source_index, int target_index) {
     return target_index > source_index ? target_index + 1 : target_index;
 }
 
-std::vector<AudioSource> synchronizing_local_source(
-    const std::vector<AudioSource>& sources,
-    bool enabled,
-    const AudioSource& canonical_source,
-    const std::set<std::string>& legacy_urls) {
+std::vector<AudioSource> synchronizing_local_source(const std::vector<AudioSource>& sources,
+                                                    bool enabled,
+                                                    const AudioSource& canonical_source,
+                                                    const std::set<std::string>& legacy_urls) {
     std::set<std::string> local_urls = legacy_urls;
     local_urls.insert(canonical_source.url);
 
@@ -70,14 +69,14 @@ std::vector<AudioSource> synchronizing_local_source(
     const std::size_t position =
         std::min(existing_index.value_or(std::size_t{0}), synchronized.size());
     synchronized.insert(synchronized.begin() + static_cast<std::ptrdiff_t>(position),
-                       std::move(local_source));
+                        std::move(local_source));
     return synchronized;
 }
 
 AudioSource default_audio_source() {
-    return AudioSource{"Default",
-                       "https://hoshi-reader.manhhaoo-do.workers.dev/?term={term}&reading={reading}",
-                       true, true};
+    return AudioSource{
+        "Default", "https://hoshi-reader.manhhaoo-do.workers.dev/?term={term}&reading={reading}",
+        true, true};
 }
 
 AudioSource local_audio_source() {

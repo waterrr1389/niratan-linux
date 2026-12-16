@@ -7,12 +7,12 @@
 #include <optional>
 #include <string>
 
-using niratan::reader::ResolvedTheme;
-using niratan::reader::Theme;
-using niratan::reader::ThemeInput;
 using niratan::reader::profile_color;
 using niratan::reader::resolve_theme;
+using niratan::reader::ResolvedTheme;
+using niratan::reader::Theme;
 using niratan::reader::theme_from_id;
+using niratan::reader::ThemeInput;
 
 // Cases follow NativeReaderView.readerBackgroundColor, readerTextColor and
 // effectiveReaderColorScheme, with the forced appearance from
@@ -50,9 +50,13 @@ ThemeInput base(Theme theme, bool system_dark) {
     return input;
 }
 
-ResolvedTheme window(bool dark) { return {dark, dark ? kDark : kLight, std::nullopt}; }
+ResolvedTheme window(bool dark) {
+    return {dark, dark ? kDark : kLight, std::nullopt};
+}
 
-ResolvedTheme custom(bool dark) { return {dark, kCustomBackground, kCustomText}; }
+ResolvedTheme custom(bool dark) {
+    return {dark, kCustomBackground, kCustomText};
+}
 
 const ResolvedTheme kSepiaLight{false, "#F2E2C9", "#332A1B"};
 const ResolvedTheme kSepiaDark{true, "#18150C", "#F2E2C9"};

@@ -75,8 +75,8 @@ void DictionaryTest::imports_and_looks_up() {
     QTemporaryDir root;
     QVERIFY(root.isValid());
     const auto zip = std::filesystem::path(root.path().toStdString()) / "dict.zip";
-    write_stored_zip(zip, {{"index.json", minimal_index("Probe")},
-                           {"term_bank_1.json", minimal_term_bank()}});
+    write_stored_zip(
+        zip, {{"index.json", minimal_index("Probe")}, {"term_bank_1.json", minimal_term_bank()}});
 
     DictionaryStore store(std::filesystem::path(root.path().toStdString()) / "installed");
     const auto imported = store.import_zip(zip);
@@ -110,8 +110,8 @@ void DictionaryTest::deinflects_inside_the_library() {
     QTemporaryDir root;
     QVERIFY(root.isValid());
     const auto zip = std::filesystem::path(root.path().toStdString()) / "dict.zip";
-    write_stored_zip(zip, {{"index.json", minimal_index("Probe")},
-                           {"term_bank_1.json", minimal_term_bank()}});
+    write_stored_zip(
+        zip, {{"index.json", minimal_index("Probe")}, {"term_bank_1.json", minimal_term_bank()}});
 
     DictionaryStore store(std::filesystem::path(root.path().toStdString()) / "installed");
     const auto imported = store.import_zip(zip);
@@ -155,10 +155,11 @@ void DictionaryTest::media_and_styles_are_available() {
     QTemporaryDir root;
     QVERIFY(root.isValid());
     const auto zip = std::filesystem::path(root.path().toStdString()) / "dict.zip";
-    write_stored_zip(zip, {{"index.json", minimal_index("Probe")},
-                           {"term_bank_1.json", minimal_term_bank()},
-                           {"media.png", QByteArray("PNG")},
-                           {"styles.css", QByteArray(".probe { color: red; }")}});
+    write_stored_zip(zip,
+                     {{"index.json", minimal_index("Probe")},
+                      {"term_bank_1.json", minimal_term_bank()},
+                      {"media.png", QByteArray("PNG")},
+                      {"styles.css", QByteArray(".probe { color: red; }")}});
 
     DictionaryStore store(std::filesystem::path(root.path().toStdString()) / "installed");
     const auto imported = store.import_zip(zip);
@@ -185,10 +186,11 @@ void DictionaryTest::resolves_popup_media_by_dictionary_and_decoded_path() {
     const auto directory = std::filesystem::path(root.path().toStdString());
     const auto zip = directory / "dict.zip";
     const QByteArray audio("WAV\0bytes", 9);
-    write_stored_zip(zip, {{"index.json", minimal_index("Probe + 名")},
-                           {"term_bank_1.json", minimal_term_bank()},
-                           {"assets/picture.png", QByteArray("PNG")},
-                           {"assets/voice %20.WAV", audio}});
+    write_stored_zip(zip,
+                     {{"index.json", minimal_index("Probe + 名")},
+                      {"term_bank_1.json", minimal_term_bank()},
+                      {"assets/picture.png", QByteArray("PNG")},
+                      {"assets/voice %20.WAV", audio}});
     const auto installed = directory / "installed";
     DictionaryMediaService media(installed);
     const QUrl image("dict://?dictionary=Probe%20%2B%20%E5%90%8D&path=assets%2Fpicture.png");

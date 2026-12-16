@@ -50,11 +50,12 @@ using niratan::statistics::TimestampedSession;
 // stamp, so nothing here reads the clock.
 namespace {
 
-QTimeZone utc_zone() { return QTimeZone(QTimeZone::UTC); }
+QTimeZone utc_zone() {
+    return QTimeZone(QTimeZone::UTC);
+}
 
 std::int64_t ms_at(int year, int month, int day, int hour, int minute) {
-    return QDateTime(QDate(year, month, day), QTime(hour, minute), utc_zone())
-        .toMSecsSinceEpoch();
+    return QDateTime(QDate(year, month, day), QTime(hour, minute), utc_zone()).toMSecsSinceEpoch();
 }
 
 std::filesystem::path make_root(const QTemporaryDir& directory) {
@@ -76,23 +77,21 @@ std::filesystem::path daily_path(const std::filesystem::path& root) {
 ReadingSession make_session(std::int64_t started_at, int characters, double reading_time) {
     ReadingSession session;
     session.started_at = started_at;
-    session.ended_at =
-        started_at + static_cast<std::int64_t>(reading_time * 1000.0);
+    session.ended_at = started_at + static_cast<std::int64_t>(reading_time * 1000.0);
     session.characters_read = characters;
     session.reading_time = reading_time;
     return session;
 }
 
-TimestampedSession make_record(std::int64_t modified,
-                               std::optional<ReadingSession> value) {
+TimestampedSession make_record(std::int64_t modified, std::optional<ReadingSession> value) {
     TimestampedSession record;
     record.modified = modified;
     record.value = std::move(value);
     return record;
 }
 
-Statistics day_row(std::string date_key, int characters, double reading_time,
-                   std::int64_t modified, std::string title = "Book") {
+Statistics day_row(std::string date_key, int characters, double reading_time, std::int64_t modified,
+                   std::string title = "Book") {
     Statistics row;
     row.title = std::move(title);
     row.date_key = std::move(date_key);
@@ -104,8 +103,7 @@ Statistics day_row(std::string date_key, int characters, double reading_time,
 
 QJsonObject session_json(const ReadingSession& session) {
     QJsonObject object;
-    object.insert(QLatin1StringView("startedAt"),
-                  static_cast<qint64>(session.started_at));
+    object.insert(QLatin1StringView("startedAt"), static_cast<qint64>(session.started_at));
     object.insert(QLatin1StringView("endedAt"), static_cast<qint64>(session.ended_at));
     object.insert(QLatin1StringView("charactersRead"), session.characters_read);
     object.insert(QLatin1StringView("readingTime"), session.reading_time);
@@ -138,8 +136,7 @@ QJsonObject day_json(const Statistics& row) {
     return object;
 }
 
-bool write_document(const std::filesystem::path& path,
-                    const QJsonDocument& document) {
+bool write_document(const std::filesystem::path& path, const QJsonDocument& document) {
     QFile file(QString::fromStdString(path.string()));
     if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
         return false;
@@ -154,11 +151,10 @@ bool write_text(const std::filesystem::path& path, std::string_view text) {
         return false;
     }
     return file.write(text.data(), static_cast<qint64>(text.size())) ==
-           static_cast<qint64>(text.size());
+        static_cast<qint64>(text.size());
 }
 
-bool write_sessions_file(const std::filesystem::path& root,
-                         const ReadingSessionRecords& records,
+bool write_sessions_file(const std::filesystem::path& root, const ReadingSessionRecords& records,
                          const std::map<std::string, std::int64_t>& exported) {
     QJsonObject sessions;
     for (const auto& entry : records) {
@@ -175,8 +171,7 @@ bool write_sessions_file(const std::filesystem::path& root,
     return write_document(sessions_path(root), QJsonDocument(file));
 }
 
-bool write_daily_file(const std::filesystem::path& root,
-                      const std::vector<Statistics>& rows) {
+bool write_daily_file(const std::filesystem::path& root, const std::vector<Statistics>& rows) {
     QJsonArray array;
     for (const Statistics& row : rows) {
         array.append(day_json(row));
@@ -194,8 +189,7 @@ std::optional<QJsonDocument> read_document(const std::filesystem::path& path) {
 
 using niratan::test::read_bytes;
 
-const Statistics* find_row(const std::vector<Statistics>& rows,
-                           const std::string& date_key) {
+const Statistics* find_row(const std::vector<Statistics>& rows, const std::string& date_key) {
     for (const Statistics& row : rows) {
         if (row.date_key == date_key) {
             return &row;
@@ -270,8 +264,7 @@ void StatisticsStorageTest::first_load_converts_legacy_daily_rows() {
     QCOMPARE(loaded.records.at(first_id).value->reading_time, 300.0);
     QVERIFY(!loaded.records.contains(legacy_session_id("Book", "2026-01-07")));
 
-    const std::vector<Statistics> expected_daily =
-        daily_statistics(converted, "My Book", 0, zone);
+    const std::vector<Statistics> expected_daily = daily_statistics(converted, "My Book", 0, zone);
     QVERIFY(loaded.daily == expected_daily);
     QCOMPARE(loaded.daily.size(), std::size_t(2));
     QCOMPARE(loaded.daily.front().date_key, std::string("2026-01-05"));
@@ -319,8 +312,7 @@ void StatisticsStorageTest::sessions_round_trip_and_tombstones_stay_hidden() {
     const QTimeZone zone = utc_zone();
 
     ReadingSessionRecords records;
-    records["session-a"] =
-        make_record(1000, make_session(ms_at(2026, 1, 5, 19, 55), 900, 300.0));
+    records["session-a"] = make_record(1000, make_session(ms_at(2026, 1, 5, 19, 55), 900, 300.0));
     records["session-b"] = make_record(2000, std::nullopt);
 
     QVERIFY(save_statistics(root, records, "My Book", 0, zone));
@@ -330,7 +322,8 @@ void StatisticsStorageTest::sessions_round_trip_and_tombstones_stay_hidden() {
     const QJsonObject file = document->object();
     const QJsonObject stored = file.value(QLatin1StringView("sessions")).toObject();
     QCOMPARE(stored.size(), qsizetype(2));
-    QVERIFY(stored.value(QLatin1StringView("session-b")).toObject()
+    QVERIFY(stored.value(QLatin1StringView("session-b"))
+                .toObject()
                 .value(QLatin1StringView("value"))
                 .isNull());
     QCOMPARE(stored.value(QLatin1StringView("session-b"))
@@ -343,8 +336,7 @@ void StatisticsStorageTest::sessions_round_trip_and_tombstones_stay_hidden() {
                 .value(QLatin1StringView("value"))
                 .isObject());
 
-    const QJsonObject exported =
-        file.value(QLatin1StringView("exportedDaily")).toObject();
+    const QJsonObject exported = file.value(QLatin1StringView("exportedDaily")).toObject();
     QCOMPARE(exported.size(), qsizetype(1));
     QCOMPARE(exported.value(QLatin1StringView("2026-01-05")).toInteger(), qint64(1000));
 
@@ -369,8 +361,8 @@ void StatisticsStorageTest::exported_daily_controls_reimport() {
     const std::int64_t modified = ms_at(2026, 1, 5, 20, 0);
 
     ReadingSessionRecords records;
-    records["session-a"] = make_record(
-        modified, make_session(ms_at(2026, 1, 5, 19, 55), 1000, 300.0));
+    records["session-a"] =
+        make_record(modified, make_session(ms_at(2026, 1, 5, 19, 55), 1000, 300.0));
     QVERIFY(save_statistics(root, records, "My Book", 0, zone));
 
     // The exported stamp matches, so different totals in the daily file are
@@ -407,8 +399,7 @@ void StatisticsStorageTest::merge_import_skips_newer_days_and_tombstones_cleared
         QVERIFY(directory.isValid());
         const std::filesystem::path root = make_root(directory);
         ReadingSessionRecords records;
-        records["local"] =
-            make_record(5000, make_session(ms_at(2026, 1, 5, 19, 0), 1000, 300.0));
+        records["local"] = make_record(5000, make_session(ms_at(2026, 1, 5, 19, 0), 1000, 300.0));
         QVERIFY(write_sessions_file(root, records, {}));
 
         std::vector<Statistics> older;
@@ -430,8 +421,7 @@ void StatisticsStorageTest::merge_import_skips_newer_days_and_tombstones_cleared
         QVERIFY(directory.isValid());
         const std::filesystem::path root = make_root(directory);
         ReadingSessionRecords records;
-        records["local"] =
-            make_record(100, make_session(ms_at(2026, 1, 5, 12, 0), 800, 200.0));
+        records["local"] = make_record(100, make_session(ms_at(2026, 1, 5, 12, 0), 800, 200.0));
         QVERIFY(write_sessions_file(root, records, {}));
 
         std::vector<Statistics> cleared;
@@ -472,17 +462,14 @@ void StatisticsStorageTest::replace_import_hides_local_only_days() {
     const std::int64_t now = std::int64_t(987654321);
 
     ReadingSessionRecords records;
-    records["local-first"] =
-        make_record(100, make_session(ms_at(2026, 1, 5, 19, 0), 1000, 300.0));
-    records["local-second"] =
-        make_record(200, make_session(ms_at(2026, 1, 6, 19, 0), 2000, 600.0));
+    records["local-first"] = make_record(100, make_session(ms_at(2026, 1, 5, 19, 0), 1000, 300.0));
+    records["local-second"] = make_record(200, make_session(ms_at(2026, 1, 6, 19, 0), 2000, 600.0));
     QVERIFY(write_sessions_file(root, records, {}));
 
     std::vector<Statistics> imported;
     imported.push_back(day_row("2026-01-05", 1500, 250.0, 300));
     imported.push_back(day_row("2026-01-07", 700, 200.0, 500));
-    QVERIFY(import_daily_statistics(root, imported, StatisticsSyncMode::replace, 0, zone,
-                                    now));
+    QVERIFY(import_daily_statistics(root, imported, StatisticsSyncMode::replace, 0, zone, now));
 
     const StatisticsReadResult loaded = load_statistics(root, 0, zone);
     QCOMPARE(loaded.records.size(), std::size_t(3));
@@ -539,8 +526,7 @@ void StatisticsStorageTest::save_writes_one_row_per_active_day() {
     const QJsonArray array = daily_document->array();
     QCOMPARE(array.size(), qsizetype(2));
 
-    const std::vector<Statistics> expected =
-        daily_statistics(records, "My Book", 0, zone);
+    const std::vector<Statistics> expected = daily_statistics(records, "My Book", 0, zone);
     QCOMPARE(expected.size(), std::size_t(2));
     QCOMPARE(expected.front().date_key, std::string("2026-01-05"));
     QCOMPARE(expected.front().characters_read, 300);
@@ -551,12 +537,10 @@ void StatisticsStorageTest::save_writes_one_row_per_active_day() {
     QCOMPARE(expected.back().last_reading_speed, 12600);
     QCOMPARE(expected.back().last_statistic_modified, std::int64_t(20));
 
-    const std::optional<QJsonDocument> sessions_document =
-        read_document(sessions_path(root));
+    const std::optional<QJsonDocument> sessions_document = read_document(sessions_path(root));
     QVERIFY(sessions_document.has_value());
-    const QJsonObject exported = sessions_document->object()
-                                     .value(QLatin1StringView("exportedDaily"))
-                                     .toObject();
+    const QJsonObject exported =
+        sessions_document->object().value(QLatin1StringView("exportedDaily")).toObject();
     QCOMPARE(exported.size(), qsizetype(2));
     QCOMPARE(exported.value(QLatin1StringView("2026-01-05")).toInteger(), qint64(25));
     QCOMPARE(exported.value(QLatin1StringView("2026-01-06")).toInteger(), qint64(20));
@@ -595,8 +579,7 @@ void StatisticsStorageTest::damaged_files_are_treated_as_missing() {
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
         const std::filesystem::path root = make_root(directory);
-        QVERIFY(write_text(sessions_path(root),
-                           "{\"sessions\":[],\"exportedDaily\":[]}"));
+        QVERIFY(write_text(sessions_path(root), "{\"sessions\":[],\"exportedDaily\":[]}"));
         QVERIFY(write_text(daily_path(root), "{\"rows\":[]}"));
 
         QVERIFY(has_statistics(root));
@@ -611,13 +594,11 @@ void StatisticsStorageTest::damaged_files_are_treated_as_missing() {
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
         const std::filesystem::path root = make_root(directory);
-        QVERIFY(write_text(
-            sessions_path(root),
-            "{\"sessions\":{\"id\":{\"modified\":1,\"value\":{\"startedAt\":0,"
-            "\"endedAt\":0,\"charactersRead\":5}}},\"exportedDaily\":{}}"));
+        QVERIFY(write_text(sessions_path(root),
+                           "{\"sessions\":{\"id\":{\"modified\":1,\"value\":{\"startedAt\":0,"
+                           "\"endedAt\":0,\"charactersRead\":5}}},\"exportedDaily\":{}}"));
         std::vector<Statistics> rows;
-        rows.push_back(day_row("2026-01-05", 1000, 300.0, ms_at(2026, 1, 5, 20, 0),
-                               "My Book"));
+        rows.push_back(day_row("2026-01-05", 1000, 300.0, ms_at(2026, 1, 5, 20, 0), "My Book"));
         QVERIFY(write_daily_file(root, rows));
 
         const StatisticsReadResult loaded = load_statistics(root, 0, zone);
@@ -658,8 +639,7 @@ void StatisticsStorageTest::daily_view_reads_sessions_without_writing() {
         QVERIFY(directory.isValid());
         const std::filesystem::path root = make_root(directory);
         ReadingSessionRecords records;
-        records["live"] =
-            make_record(1000, make_session(ms_at(2026, 1, 5, 12, 0), 800, 200.0));
+        records["live"] = make_record(1000, make_session(ms_at(2026, 1, 5, 12, 0), 800, 200.0));
         QVERIFY(write_sessions_file(root, records, {}));
         std::vector<Statistics> external;
         external.push_back(day_row("2026-01-06", 999, 50.0, 4000, "My Book"));

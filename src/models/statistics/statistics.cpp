@@ -118,32 +118,32 @@ int snap_to_step(int value, int lower, int upper, int step) {
 
 std::string_view autostart_mode_id(StatisticsAutostartMode mode) {
     switch (mode) {
-    case StatisticsAutostartMode::off:
-        return "Off";
-    case StatisticsAutostartMode::page_turn:
-        return "Page Turn";
-    case StatisticsAutostartMode::on:
-        return "On";
+        case StatisticsAutostartMode::off:
+            return "Off";
+        case StatisticsAutostartMode::page_turn:
+            return "Page Turn";
+        case StatisticsAutostartMode::on:
+            return "On";
     }
     return {};
 }
 
 std::string_view sync_mode_id(StatisticsSyncMode mode) {
     switch (mode) {
-    case StatisticsSyncMode::merge:
-        return "Merge";
-    case StatisticsSyncMode::replace:
-        return "Replace";
+        case StatisticsSyncMode::merge:
+            return "Merge";
+        case StatisticsSyncMode::replace:
+            return "Replace";
     }
     return {};
 }
 
 std::string_view daily_target_type_id(DailyTargetType type) {
     switch (type) {
-    case DailyTargetType::characters:
-        return "characters";
-    case DailyTargetType::duration:
-        return "duration";
+        case DailyTargetType::characters:
+            return "characters";
+        case DailyTargetType::duration:
+            return "duration";
     }
     return {};
 }
@@ -245,10 +245,9 @@ std::vector<Statistics> updating_statistics(std::string_view date_key, std::stri
     record.max_reading_speed = speed;
     record.last_statistic_modified = modified_at;
 
-    const auto existing = std::find_if(records.begin(), records.end(),
-                                       [date_key](const Statistics& row) {
-                                           return row.date_key == date_key;
-                                       });
+    const auto existing =
+        std::find_if(records.begin(), records.end(),
+                     [date_key](const Statistics& row) { return row.date_key == date_key; });
     if (existing != records.end()) {
         record.title = existing->title;
         *existing = std::move(record);
@@ -267,8 +266,7 @@ std::vector<Statistics> deleting_statistics(std::string_view date_key, std::stri
     return updating_statistics(date_key, title, 0, 0.0, modified_at, std::move(statistics));
 }
 
-std::vector<Statistics> deleting_all_statistics(std::string_view title,
-                                                std::int64_t modified_at,
+std::vector<Statistics> deleting_all_statistics(std::string_view title, std::int64_t modified_at,
                                                 std::vector<Statistics> statistics) {
     std::vector<Statistics> rows = deduplicated_statistics(std::move(statistics));
     for (Statistics& row : rows) {
@@ -382,8 +380,8 @@ std::string session_date_key(const ReadingSession& session, int reset_minutes,
     return date_key(session.start_date(zone), reset_minutes);
 }
 
-std::vector<ReadingSessionDay> session_days(const ReadingSessionRecords& records,
-                                            int reset_minutes, const QTimeZone& zone) {
+std::vector<ReadingSessionDay> session_days(const ReadingSessionRecords& records, int reset_minutes,
+                                            const QTimeZone& zone) {
     // Entries are already ordered by start instant, so appending in entry order
     // keeps each day's sessions sorted; the map orders the days by date key.
     std::map<std::string, ReadingSessionDay, std::less<>> days;
@@ -400,8 +398,8 @@ std::vector<ReadingSessionDay> session_days(const ReadingSessionRecords& records
     return result;
 }
 
-std::vector<ReadingSessionDay> detail_days(const ReadingSessionRecords& records,
-                                          int reset_minutes, const QTimeZone& zone) {
+std::vector<ReadingSessionDay> detail_days(const ReadingSessionRecords& records, int reset_minutes,
+                                           const QTimeZone& zone) {
     auto days = session_days(records, reset_minutes, zone);
     std::erase_if(days, [](const auto& day) { return !day.total().has_activity(); });
     return days;
@@ -414,8 +412,8 @@ bool edit_detail_session(ReadingSessionRecords& records, std::string_view id, in
         return false;
     }
     auto session = *entry->second.value;
-    const auto duration_minutes = static_cast<std::int64_t>(std::max(0, hours)) * 60 +
-                                  std::clamp(minutes, 0, 59);
+    const auto duration_minutes =
+        static_cast<std::int64_t>(std::max(0, hours)) * 60 + std::clamp(minutes, 0, 59);
     if (static_cast<double>(duration_minutes) != std::round(session.reading_time / 60.0)) {
         session.reading_time = static_cast<double>(duration_minutes) * 60.0;
     }
@@ -466,9 +464,8 @@ std::vector<Statistics> daily_statistics(const ReadingSessionRecords& records,
 }
 
 std::string legacy_session_id(std::string_view key, std::string_view date_key) {
-    const QString normalized =
-        QString::fromUtf8(key.data(), static_cast<qsizetype>(key.size()))
-            .normalized(QString::NormalizationForm_C);
+    const QString normalized = QString::fromUtf8(key.data(), static_cast<qsizetype>(key.size()))
+                                   .normalized(QString::NormalizationForm_C);
     QByteArray bytes = normalized.toUtf8();
     bytes.append('\n');
     bytes.append(QByteArray(date_key.data(), static_cast<qsizetype>(date_key.size())));
@@ -476,8 +473,7 @@ std::string legacy_session_id(std::string_view key, std::string_view date_key) {
 
     // UUID(uuid:) reads the digest in byte order and formats it as 8-4-4-4-12
     // uppercase hexadecimal; the version and variant bits stay as hashed.
-    const QByteArray digest =
-        QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).left(16);
+    const QByteArray digest = QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).left(16);
     QString text = QString::fromLatin1(digest.toHex().toUpper());
     text.insert(8, QLatin1Char('-'));
     text.insert(13, QLatin1Char('-'));
@@ -560,24 +556,23 @@ int StatisticsTargetSettings::snap_duration_target(int value) {
                         duration_target_minutes_step);
 }
 
-int target_percent(const StatisticsTargetSettings& settings, int characters,
-                   double reading_time) {
+int target_percent(const StatisticsTargetSettings& settings, int characters, double reading_time) {
     double ratio = 0.0;
     switch (settings.daily_target_type) {
-    case DailyTargetType::characters:
-        if (settings.daily_character_target > 0) {
-            ratio = static_cast<double>(characters) /
+        case DailyTargetType::characters:
+            if (settings.daily_character_target > 0) {
+                ratio = static_cast<double>(characters) /
                     static_cast<double>(settings.daily_character_target);
+            }
+            break;
+        case DailyTargetType::duration: {
+            const double target_seconds =
+                static_cast<double>(settings.daily_duration_target_minutes) * 60.0;
+            if (target_seconds > 0.0) {
+                ratio = reading_time / target_seconds;
+            }
+            break;
         }
-        break;
-    case DailyTargetType::duration: {
-        const double target_seconds =
-            static_cast<double>(settings.daily_duration_target_minutes) * 60.0;
-        if (target_seconds > 0.0) {
-            ratio = reading_time / target_seconds;
-        }
-        break;
-    }
     }
     // StatisticsDashboard's percent rounds half away from zero.
     return static_cast<int>(std::round(ratio * 100.0));
@@ -590,7 +585,7 @@ bool should_persist_statistics(
         return true;
     }
     return persisted_bookmark->chapter_index == model_chapter_index &&
-           persisted_bookmark->character_count == model_character;
+        persisted_bookmark->character_count == model_character;
 }
 
 }  // namespace niratan::statistics

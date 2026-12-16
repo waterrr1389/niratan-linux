@@ -79,16 +79,15 @@ std::string category_glossary(DictionaryCategory category, const Strings& single
     return {};
 }
 
-std::string definition_glossary(DictionaryCategory category, bool fallback,
-                                const Strings& singles,
+std::string definition_glossary(DictionaryCategory category, bool fallback, const Strings& singles,
                                 const std::vector<TermDictionary>& dictionaries) {
     std::string glossary = category_glossary(category, singles, dictionaries);
     if (!glossary.empty() || !fallback) {
         return glossary;
     }
-    const DictionaryCategory other =
-        category == DictionaryCategory::monolingual ? DictionaryCategory::bilingual
-                                                    : DictionaryCategory::monolingual;
+    const DictionaryCategory other = category == DictionaryCategory::monolingual
+        ? DictionaryCategory::bilingual
+        : DictionaryCategory::monolingual;
     return category_glossary(other, singles, dictionaries);
 }
 
@@ -213,8 +212,7 @@ std::string handlebar_value(std::string_view handlebar, const MiningContext& con
     }
     if (name == "bilingual-definition-fallback") {
         return apply_strip(
-            definition_glossary(DictionaryCategory::bilingual, true, singles, dictionaries),
-            strip);
+            definition_glossary(DictionaryCategory::bilingual, true, singles, dictionaries), strip);
     }
 
     if (strip != Strip::none) {

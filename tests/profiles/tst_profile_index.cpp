@@ -10,9 +10,9 @@
 #include <vector>
 
 using niratan::profiles::ContentLanguage;
+using niratan::profiles::default_japanese_profile;
 using niratan::profiles::HoshiProfile;
 using niratan::profiles::ProfileIndex;
-using niratan::profiles::default_japanese_profile;
 using niratan::profiles::resolve_profile;
 
 // Models/Profile.swift (HoshiProfile, ProfileIndex.initial, ProfileResolver)
@@ -62,12 +62,10 @@ void ProfileIndexTest::language_is_english_only_for_the_exact_id() {
 }
 
 void ProfileIndexTest::display_name_replaces_legacy_default_names() {
-    QCOMPARE(profile("default-ja", "Japanese", "ja", true).display_name(),
-             std::string("Japanese"));
+    QCOMPARE(profile("default-ja", "Japanese", "ja", true).display_name(), std::string("Japanese"));
     QCOMPARE(profile("default-ja", "Japanese EPUB", "ja", true).display_name(),
              std::string("Japanese"));
-    QCOMPARE(profile("default-ja", "Custom", "ja", true).display_name(),
-             std::string("Custom"));
+    QCOMPARE(profile("default-ja", "Custom", "ja", true).display_name(), std::string("Custom"));
     QCOMPARE(profile("profile-1", "Japanese EPUB", "ja").display_name(),
              std::string("Japanese EPUB"));
 }

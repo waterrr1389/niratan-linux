@@ -208,8 +208,7 @@ std::optional<double> parse_timestamp(const QString& field) {
     if (!hours || !minutes || !seconds) {
         return std::nullopt;
     }
-    if (*hours < 0.0 || *minutes < 0.0 || *minutes >= 60.0 || *seconds < 0.0 ||
-        *seconds >= 60.0) {
+    if (*hours < 0.0 || *minutes < 0.0 || *minutes >= 60.0 || *seconds < 0.0 || *seconds >= 60.0) {
         return std::nullopt;
     }
 

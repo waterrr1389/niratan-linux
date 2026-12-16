@@ -50,10 +50,10 @@ bool valid_state(const QJsonValue& value) {
         return field.isUndefined() || field.isNull() || (field.*test)();
     };
     return state.value("position").isDouble() && state.value("updatedAt").isDouble() &&
-           optional_is("duration", &QJsonValue::isDouble) &&
-           optional_is("isFinished", &QJsonValue::isBool) &&
-           optional_is("resumeOptions", &QJsonValue::isObject) &&
-           decode_resume_options(state.value("resumeOptions").toObject()).has_value();
+        optional_is("duration", &QJsonValue::isDouble) &&
+        optional_is("isFinished", &QJsonValue::isBool) &&
+        optional_is("resumeOptions", &QJsonValue::isObject) &&
+        decode_resume_options(state.value("resumeOptions").toObject()).has_value();
 }
 
 // Whether the document decodes as a Swift Snapshot; one bad member fails the
@@ -284,7 +284,8 @@ bool PlaybackHistory::save(const QString& key, double position, double duration,
         put_state(document, key, {duration, duration, now, true, {}});
         remove_member_entry(document, kPositions, key);
     } else {
-        put_state(document, key, {position, duration, now, false, normalize_resume_options(options)});
+        put_state(document, key,
+                  {position, duration, now, false, normalize_resume_options(options)});
         auto positions = document.value(kPositions).toObject();
         positions.insert(key, position);
         document.insert(kPositions, positions);
@@ -310,7 +311,7 @@ bool PlaybackHistory::clear(const QString& key) {
 }
 
 std::optional<int> matching_subtitle_track_id(const SubtitleTrackIdentity& identity,
-                                             const QList<SubtitleTrackIdentity>& tracks) {
+                                              const QList<SubtitleTrackIdentity>& tracks) {
     const auto exact = std::ranges::find_if(tracks, [&identity](const auto& track) {
         return identity.stream_index ? track.stream_index == identity.stream_index
                                      : track.id == identity.id;
@@ -338,7 +339,8 @@ std::optional<SubtitleSelection> PlaybackHistory::subtitle_selection(const QStri
     return decode_selection(read().value(kSelections).toObject().value(key).toObject());
 }
 
-bool PlaybackHistory::save_subtitle_selection(const QString& key, const SubtitleSelection& selection) {
+bool PlaybackHistory::save_subtitle_selection(const QString& key,
+                                              const SubtitleSelection& selection) {
     if (key.isEmpty()) {
         return false;
     }

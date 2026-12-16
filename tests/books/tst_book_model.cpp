@@ -12,23 +12,23 @@
 
 #include "services/storage/json_file.h"
 
-using niratan::books::BookInfo;
-using niratan::books::BookMetadata;
-using niratan::books::BookShelf;
-using niratan::books::Bookmark;
-using niratan::books::ChapterInfo;
-using niratan::books::Highlight;
-using niratan::books::highlights_from_json;
-using niratan::books::highlights_in_range;
-using niratan::books::highlights_to_json;
 using niratan::books::book_info_from_json;
 using niratan::books::book_info_to_json;
 using niratan::books::book_metadata_from_json;
 using niratan::books::book_metadata_to_json;
 using niratan::books::book_order_from_json;
 using niratan::books::book_order_to_json;
+using niratan::books::BookInfo;
+using niratan::books::Bookmark;
 using niratan::books::bookmark_from_json;
 using niratan::books::bookmark_to_json;
+using niratan::books::BookMetadata;
+using niratan::books::BookShelf;
+using niratan::books::ChapterInfo;
+using niratan::books::Highlight;
+using niratan::books::highlights_from_json;
+using niratan::books::highlights_in_range;
+using niratan::books::highlights_to_json;
 using niratan::books::is_in_progress;
 using niratan::books::reorder_book_id;
 using niratan::books::reorder_destination;
@@ -124,11 +124,12 @@ void BookModelTest::metadata_missing_optional_keys_stay_empty() {
 
 void BookModelTest::metadata_requires_id_title_folder_and_last_access() {
     QVERIFY(!book_metadata_from_json(QJsonDocument::fromJson("{}")).has_value());
-    QVERIFY(!book_metadata_from_json(QJsonDocument::fromJson(
-                 "{\"id\":1,\"title\":\"T\",\"folder\":\"F\",\"lastAccess\":0}"))
+    QVERIFY(!book_metadata_from_json(
+                 QJsonDocument::fromJson(
+                     "{\"id\":1,\"title\":\"T\",\"folder\":\"F\",\"lastAccess\":0}"))
                  .has_value());
-    QVERIFY(!book_metadata_from_json(QJsonDocument::fromJson(
-                 "{\"id\":\"A\",\"title\":\"T\",\"folder\":\"F\"}"))
+    QVERIFY(!book_metadata_from_json(
+                 QJsonDocument::fromJson("{\"id\":\"A\",\"title\":\"T\",\"folder\":\"F\"}"))
                  .has_value());
 }
 
@@ -154,12 +155,11 @@ void BookModelTest::bookmark_round_trips() {
 
 void BookModelTest::bookmark_requires_its_keys() {
     QVERIFY(!bookmark_from_json(QJsonDocument::fromJson("{}")).has_value());
-    QVERIFY(!bookmark_from_json(QJsonDocument::fromJson(
-                 "{\"chapterIndex\":0,\"progress\":0.5}"))
+    QVERIFY(!bookmark_from_json(QJsonDocument::fromJson("{\"chapterIndex\":0,\"progress\":0.5}"))
                  .has_value());
 
-    const auto bookmark = bookmark_from_json(QJsonDocument::fromJson(
-        "{\"chapterIndex\":0,\"progress\":0.5,\"characterCount\":10}"));
+    const auto bookmark = bookmark_from_json(
+        QJsonDocument::fromJson("{\"chapterIndex\":0,\"progress\":0.5,\"characterCount\":10}"));
     QVERIFY(bookmark.has_value());
     QVERIFY(!bookmark->last_modified.has_value());
 }
@@ -207,8 +207,7 @@ void BookModelTest::chapter_info_round_trips_the_optional_fields() {
     info.chapter_info["ch.xhtml"] = ChapterInfo{std::nullopt, 0, 10, std::nullopt};
 
     const QJsonObject object = book_info_to_json(info).object();
-    const QJsonObject chapter =
-        object.value("chapterInfo").toObject().value("ch.xhtml").toObject();
+    const QJsonObject chapter = object.value("chapterInfo").toObject().value("ch.xhtml").toObject();
     QVERIFY(!chapter.contains("spineIndex"));
     QVERIFY(!chapter.contains("fragmentOffsets"));
     QCOMPARE(chapter.value("currentTotal").toInt(), 0);
@@ -249,8 +248,7 @@ void BookModelTest::resolving_a_character_position_uses_chapter_ranges() {
 void BookModelTest::shelves_and_order_round_trip() {
     const std::vector<BookShelf> shelves{
         BookShelf{"Favourites",
-                  {"0F0F0F0F-1111-2222-3333-444444444444",
-                   "1F1F1F1F-1111-2222-3333-444444444444"}},
+                  {"0F0F0F0F-1111-2222-3333-444444444444", "1F1F1F1F-1111-2222-3333-444444444444"}},
         BookShelf{"Later", {}},
     };
     const auto decoded = shelves_from_json(shelves_to_json(shelves));

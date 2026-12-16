@@ -59,8 +59,7 @@ std::shared_ptr<SettingsStore> SettingsStore::shared() {
 }
 
 SettingsStore::SettingsStore(std::filesystem::path data_root)
-    : data_root_(std::move(data_root)),
-      profiles_directory_(data_root_ / kProfilesDir) {
+    : data_root_(std::move(data_root)), profiles_directory_(data_root_ / kProfilesDir) {
     profiles::ProfileRepository repository(data_root_);
     active_profile_id_ = repository.active_profile().id;
 }
@@ -83,16 +82,15 @@ std::string SettingsStore::active_profile_id() const {
 // Private helpers
 // ---------------------------------------------------------------------------
 
-std::optional<std::filesystem::path> SettingsStore::profile_directory(
-    std::string_view profile_id) const {
+std::optional<std::filesystem::path>
+SettingsStore::profile_directory(std::string_view profile_id) const {
     if (!profiles::is_safe_profile_id(profile_id)) {
         return std::nullopt;
     }
     return profiles_directory_ / std::string(profile_id);
 }
 
-static std::optional<ReaderProfileSettings> load_reader_from(
-    const std::filesystem::path& dir) {
+static std::optional<ReaderProfileSettings> load_reader_from(const std::filesystem::path& dir) {
     const auto read = storage::read_json_file(dir / kReaderFile);
     if (read.status != storage::JsonReadStatus::success) {
         return std::nullopt;
@@ -100,8 +98,8 @@ static std::optional<ReaderProfileSettings> load_reader_from(
     return profiles::reader_settings_from_json(read.document);
 }
 
-static std::optional<DictionaryProfileSettings> load_dictionary_from(
-    const std::filesystem::path& dir) {
+static std::optional<DictionaryProfileSettings>
+load_dictionary_from(const std::filesystem::path& dir) {
     const auto read = storage::read_json_file(dir / kDictionaryFile);
     if (read.status != storage::JsonReadStatus::success) {
         return std::nullopt;
@@ -214,8 +212,7 @@ void SettingsStore::refresh() {
 // Arbitrary profile access
 // ---------------------------------------------------------------------------
 
-std::optional<ReaderProfileSettings> SettingsStore::load_reader(
-    std::string_view profile_id) const {
+std::optional<ReaderProfileSettings> SettingsStore::load_reader(std::string_view profile_id) const {
     const auto dir = profile_directory(profile_id);
     if (!dir) {
         return std::nullopt;
@@ -223,8 +220,8 @@ std::optional<ReaderProfileSettings> SettingsStore::load_reader(
     return load_reader_from(*dir);
 }
 
-std::optional<DictionaryProfileSettings> SettingsStore::load_dictionary(
-    std::string_view profile_id) const {
+std::optional<DictionaryProfileSettings>
+SettingsStore::load_dictionary(std::string_view profile_id) const {
     const auto dir = profile_directory(profile_id);
     if (!dir) {
         return std::nullopt;
@@ -233,29 +230,30 @@ std::optional<DictionaryProfileSettings> SettingsStore::load_dictionary(
 }
 
 StoreError SettingsStore::save_reader(std::string_view profile_id,
-                                       const ReaderProfileSettings& settings) {
+                                      const ReaderProfileSettings& settings) {
     const auto dir = profile_directory(profile_id);
     if (!dir) {
         return StoreError::unsafe_profile_id;
     }
-    const bool ok = storage::write_json_file(*dir / kReaderFile,
-                                              profiles::reader_settings_to_json(settings));
+    const bool ok =
+        storage::write_json_file(*dir / kReaderFile, profiles::reader_settings_to_json(settings));
     return ok ? StoreError::none : StoreError::io_error;
 }
 
 StoreError SettingsStore::save_dictionary(std::string_view profile_id,
-                                           const DictionaryProfileSettings& settings) {
+                                          const DictionaryProfileSettings& settings) {
     const auto dir = profile_directory(profile_id);
     if (!dir) {
         return StoreError::unsafe_profile_id;
     }
-    const bool ok = storage::write_json_file(
-        *dir / kDictionaryFile, profiles::dictionary_settings_to_json(settings));
+    const bool ok = storage::write_json_file(*dir / kDictionaryFile,
+                                             profiles::dictionary_settings_to_json(settings));
     return ok ? StoreError::none : StoreError::io_error;
 }
 
-DictionaryProfileSettings SettingsStore::dictionary_settings_for(
-    std::string_view profile_id, const DictionaryProfileSettings& fallback) const {
+DictionaryProfileSettings
+SettingsStore::dictionary_settings_for(std::string_view profile_id,
+                                       const DictionaryProfileSettings& fallback) const {
     const auto dir = profile_directory(profile_id);
     if (!dir) {
         return fallback;

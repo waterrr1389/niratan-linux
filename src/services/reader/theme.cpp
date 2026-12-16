@@ -66,17 +66,20 @@ ResolvedTheme resolve_theme(const ThemeInput& input) {
 }
 
 Theme theme_from_id(std::string_view id) {
-    if (id == "Light") return Theme::light;
-    if (id == "Dark") return Theme::dark;
-    if (id == "Sepia") return Theme::sepia;
-    if (id == "Custom") return Theme::custom;
+    if (id == "Light")
+        return Theme::light;
+    if (id == "Dark")
+        return Theme::dark;
+    if (id == "Sepia")
+        return Theme::sepia;
+    if (id == "Custom")
+        return Theme::custom;
     return Theme::system;
 }
 
 std::string profile_color(std::string_view color) {
     const auto hex = [](char ch) {
-        return (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f') ||
-               (ch >= 'A' && ch <= 'F');
+        return (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F');
     };
     if ((color.size() == 7 || color.size() == 9) && color.front() == '#' &&
         std::ranges::all_of(color.substr(1), hex)) {

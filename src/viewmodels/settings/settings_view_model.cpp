@@ -36,8 +36,8 @@ constexpr int kMaxFontSize = 40;
 constexpr int kWheelNotch = 120;
 
 bool is_theme(std::string_view value) {
-    return value == "System" || value == "Light" || value == "Dark" || value == "Sepia"
-           || value == "Custom";
+    return value == "System" || value == "Light" || value == "Dark" || value == "Sepia" ||
+        value == "Custom";
 }
 
 bool is_interface_theme(std::string_view value) {
@@ -62,15 +62,17 @@ QString autostart_text(statistics::StatisticsAutostartMode mode) {
 }
 
 double snap(double value, double minimum, double maximum, int increments_per_unit) {
-    return std::round(std::clamp(value, minimum, maximum) * increments_per_unit)
-           / increments_per_unit;
+    return std::round(std::clamp(value, minimum, maximum) * increments_per_unit) /
+        increments_per_unit;
 }
 
 }  // namespace
 
 SettingsViewModel::~SettingsViewModel() = default;
 
-int SettingsViewModel::section() const { return section_; }
+int SettingsViewModel::section() const {
+    return section_;
+}
 
 void SettingsViewModel::setSection(int value) {
     if (value >= 0 && value <= 3 && section_ != value) {
@@ -115,19 +117,25 @@ void SettingsViewModel::setUiTheme(const QString& value) {
     }
 }
 
-bool SettingsViewModel::sepiaInvertInDark() const { return state_->reader.sepia_invert_in_dark; }
+bool SettingsViewModel::sepiaInvertInDark() const {
+    return state_->reader.sepia_invert_in_dark;
+}
 
 void SettingsViewModel::setSepiaInvertInDark(bool value) {
     update_reader(state_->reader.sepia_invert_in_dark, value);
 }
 
-bool SettingsViewModel::systemLightSepia() const { return state_->reader.system_light_sepia; }
+bool SettingsViewModel::systemLightSepia() const {
+    return state_->reader.system_light_sepia;
+}
 
 void SettingsViewModel::setSystemLightSepia(bool value) {
     update_reader(state_->reader.system_light_sepia, value);
 }
 
-bool SettingsViewModel::verticalWriting() const { return state_->reader.vertical_writing; }
+bool SettingsViewModel::verticalWriting() const {
+    return state_->reader.vertical_writing;
+}
 
 void SettingsViewModel::setVerticalWriting(bool value) {
     update_reader(state_->reader.vertical_writing, value);
@@ -141,7 +149,9 @@ void SettingsViewModel::setSelectedFont(const QString& value) {
     update_reader(state_->reader.selected_font, value.toStdString());
 }
 
-int SettingsViewModel::fontSize() const { return state_->reader.font_size; }
+int SettingsViewModel::fontSize() const {
+    return state_->reader.font_size;
+}
 
 void SettingsViewModel::setFontSize(int value) {
     update_reader(state_->reader.font_size, std::clamp(value, kMinFontSize, kMaxFontSize));
@@ -180,7 +190,9 @@ void SettingsViewModel::setFuriganaMode(const QString& value) {
     }
 }
 
-bool SettingsViewModel::continuousMode() const { return state_->reader.continuous_mode; }
+bool SettingsViewModel::continuousMode() const {
+    return state_->reader.continuous_mode;
+}
 
 void SettingsViewModel::setContinuousMode(bool value) {
     update_reader(state_->reader.continuous_mode, value);
@@ -194,13 +206,17 @@ void SettingsViewModel::setParagraphMode(bool value) {
     update_reader(state_->reader.paragraph_mode, value);
 }
 
-bool SettingsViewModel::textAnimation() const { return state_->reader.text_animation.value_or(false); }
+bool SettingsViewModel::textAnimation() const {
+    return state_->reader.text_animation.value_or(false);
+}
 
 void SettingsViewModel::setTextAnimation(bool value) {
     update_reader(state_->reader.text_animation, value);
 }
 
-int SettingsViewModel::textSpeed() const { return state_->reader.text_speed.value_or(35); }
+int SettingsViewModel::textSpeed() const {
+    return state_->reader.text_speed.value_or(35);
+}
 
 void SettingsViewModel::setTextSpeed(int value) {
     update_reader(state_->reader.text_speed, std::lround(std::clamp(value, 25, 100) / 5.0) * 5);
@@ -214,61 +230,81 @@ void SettingsViewModel::setTwoColumnHorizontalPages(bool value) {
     update_reader(state_->reader.two_column_horizontal_pages, value);
 }
 
-int SettingsViewModel::horizontalPadding() const { return state_->reader.horizontal_padding; }
+int SettingsViewModel::horizontalPadding() const {
+    return state_->reader.horizontal_padding;
+}
 
 void SettingsViewModel::setHorizontalPadding(int value) {
     update_reader(state_->reader.horizontal_padding, std::clamp(value, 0, 80));
 }
 
-int SettingsViewModel::verticalPadding() const { return state_->reader.vertical_padding; }
+int SettingsViewModel::verticalPadding() const {
+    return state_->reader.vertical_padding;
+}
 
 void SettingsViewModel::setVerticalPadding(int value) {
     update_reader(state_->reader.vertical_padding, std::clamp(value, 0, 50));
 }
 
-bool SettingsViewModel::avoidPageBreak() const { return state_->reader.avoid_page_break; }
+bool SettingsViewModel::avoidPageBreak() const {
+    return state_->reader.avoid_page_break;
+}
 
 void SettingsViewModel::setAvoidPageBreak(bool value) {
     update_reader(state_->reader.avoid_page_break, value);
 }
 
-bool SettingsViewModel::justifyText() const { return state_->reader.justify_text; }
+bool SettingsViewModel::justifyText() const {
+    return state_->reader.justify_text;
+}
 
 void SettingsViewModel::setJustifyText(bool value) {
     update_reader(state_->reader.justify_text, value);
 }
 
-bool SettingsViewModel::blurImages() const { return state_->reader.blur_images; }
+bool SettingsViewModel::blurImages() const {
+    return state_->reader.blur_images;
+}
 
 void SettingsViewModel::setBlurImages(bool value) {
     update_reader(state_->reader.blur_images, value);
 }
 
-bool SettingsViewModel::layoutAdvanced() const { return state_->reader.layout_advanced; }
+bool SettingsViewModel::layoutAdvanced() const {
+    return state_->reader.layout_advanced;
+}
 
 void SettingsViewModel::setLayoutAdvanced(bool value) {
     update_reader(state_->reader.layout_advanced, value);
 }
 
-double SettingsViewModel::lineHeight() const { return state_->reader.line_height; }
+double SettingsViewModel::lineHeight() const {
+    return state_->reader.line_height;
+}
 
 void SettingsViewModel::setLineHeight(double value) {
     update_reader(state_->reader.line_height, snap(value, 1.0, 2.5, 20));
 }
 
-double SettingsViewModel::characterSpacing() const { return state_->reader.character_spacing; }
+double SettingsViewModel::characterSpacing() const {
+    return state_->reader.character_spacing;
+}
 
 void SettingsViewModel::setCharacterSpacing(double value) {
     update_reader(state_->reader.character_spacing, snap(value, -10.0, 10.0, 1));
 }
 
-double SettingsViewModel::paragraphSpacing() const { return state_->reader.paragraph_spacing; }
+double SettingsViewModel::paragraphSpacing() const {
+    return state_->reader.paragraph_spacing;
+}
 
 void SettingsViewModel::setParagraphSpacing(double value) {
     update_reader(state_->reader.paragraph_spacing, snap(value, 0.0, 3.0, 10));
 }
 
-bool SettingsViewModel::showTitle() const { return state_->reader.show_title; }
+bool SettingsViewModel::showTitle() const {
+    return state_->reader.show_title;
+}
 
 void SettingsViewModel::setShowTitle(bool value) {
     update_reader(state_->reader.show_title, value);
@@ -304,13 +340,17 @@ void SettingsViewModel::setProgressCount(const QString& value) {
     }
 }
 
-bool SettingsViewModel::showPercentage() const { return state_->reader.show_percentage; }
+bool SettingsViewModel::showPercentage() const {
+    return state_->reader.show_percentage;
+}
 
 void SettingsViewModel::setShowPercentage(bool value) {
     update_reader(state_->reader.show_percentage, value);
 }
 
-bool SettingsViewModel::showProgressTop() const { return state_->reader.show_progress_top; }
+bool SettingsViewModel::showProgressTop() const {
+    return state_->reader.show_progress_top;
+}
 
 void SettingsViewModel::setShowProgressTop(bool value) {
     update_reader(state_->reader.show_progress_top, value);
@@ -332,13 +372,17 @@ void SettingsViewModel::setScanNonJapaneseText(bool value) {
     update_dictionary(state_->dictionary.scan_non_japanese_text, value);
 }
 
-int SettingsViewModel::maxResults() const { return state_->dictionary.max_results; }
+int SettingsViewModel::maxResults() const {
+    return state_->dictionary.max_results;
+}
 
 void SettingsViewModel::setMaxResults(int value) {
     update_dictionary(state_->dictionary.max_results, std::clamp(value, 1, 64));
 }
 
-int SettingsViewModel::scanLength() const { return state_->dictionary.scan_length; }
+int SettingsViewModel::scanLength() const {
+    return state_->dictionary.scan_length;
+}
 
 void SettingsViewModel::setScanLength(int value) {
     update_dictionary(state_->dictionary.scan_length, std::clamp(value, 1, 64));
@@ -346,8 +390,7 @@ void SettingsViewModel::setScanLength(int value) {
 
 QString SettingsViewModel::collapseMode() const {
     const auto& value = state_->dictionary.collapse_mode;
-    return is_collapse_mode(value) ? QString::fromStdString(value)
-                                   : QStringLiteral("Expand All");
+    return is_collapse_mode(value) ? QString::fromStdString(value) : QStringLiteral("Expand All");
 }
 
 void SettingsViewModel::setCollapseMode(const QString& value) {
@@ -397,7 +440,9 @@ void SettingsViewModel::setCustomCSS(const QString& value) {
     update_dictionary(state_->dictionary.custom_css, value.toStdString());
 }
 
-bool SettingsViewModel::enableStatistics() const { return state_->statistics.enabled; }
+bool SettingsViewModel::enableStatistics() const {
+    return state_->statistics.enabled;
+}
 
 void SettingsViewModel::setEnableStatistics(bool value) {
     if (state_->statistics.enabled != value) {
@@ -424,7 +469,9 @@ void SettingsViewModel::setStatisticsAutostartMode(const QString& value) {
     }
 }
 
-int SettingsViewModel::statisticsResetTime() const { return state_->statistics.reset_minutes; }
+int SettingsViewModel::statisticsResetTime() const {
+    return state_->statistics.reset_minutes;
+}
 
 void SettingsViewModel::setStatisticsResetTime(int value) {
     const int clamped = statistics::normalized_reset_minutes(value);

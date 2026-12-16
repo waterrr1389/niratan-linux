@@ -32,7 +32,8 @@ std::optional<ResumeAudioSelection> decode_audio_selection(const QJsonObject& ob
     const auto embedded = object.value("embedded");
     if (!off.isUndefined()) {
         return off.isObject() && embedded.isUndefined()
-            ? std::optional<ResumeAudioSelection>(AudioOff{}) : std::nullopt;
+            ? std::optional<ResumeAudioSelection>(AudioOff{})
+            : std::nullopt;
     }
     const auto payload = embedded.toObject().value("_0");
     const auto fields = payload.toObject();
@@ -45,11 +46,10 @@ std::optional<ResumeAudioSelection> decode_audio_selection(const QJsonObject& ob
         (!absent(language) && !language.isString()) || (!absent(codec) && !codec.isString())) {
         return std::nullopt;
     }
-    return AudioTrackIdentity{id.toInteger(),
-                              absent(index) ? std::nullopt : std::optional(index.toInteger()),
-                              title.toString(),
-                              absent(language) ? std::nullopt : std::optional(language.toString()),
-                              absent(codec) ? std::nullopt : std::optional(codec.toString())};
+    return AudioTrackIdentity{
+        id.toInteger(), absent(index) ? std::nullopt : std::optional(index.toInteger()),
+        title.toString(), absent(language) ? std::nullopt : std::optional(language.toString()),
+        absent(codec) ? std::nullopt : std::optional(codec.toString())};
 }
 
 QJsonObject encode_audio_selection(const ResumeAudioSelection& selection) {
@@ -97,26 +97,25 @@ ResumeOptions capture_resume_options(double speed, double subtitle_delay, double
     if (!tracks.isEmpty()) {
         const auto selected = std::ranges::find_if(tracks, &ResumeAudioTrack::selected);
         options.audio_selection = selected == tracks.end()
-            ? ResumeAudioSelection(AudioOff{}) : ResumeAudioSelection(selected->identity);
+            ? ResumeAudioSelection(AudioOff{})
+            : ResumeAudioSelection(selected->identity);
     }
     return options;
 }
 
 ResumeOptions normalize_resume_options(ResumeOptions options) {
     options.speed = options.speed.transform(resume_speed);
-    options.subtitle_delay = options.subtitle_delay.transform([](double delay) {
-        return std::clamp(delay, -60.0, 60.0);
-    });
-    options.audio_delay = options.audio_delay.transform([](double delay) {
-        return std::clamp(delay, -30.0, 30.0);
-    });
+    options.subtitle_delay = options.subtitle_delay.transform(
+        [](double delay) { return std::clamp(delay, -60.0, 60.0); });
+    options.audio_delay =
+        options.audio_delay.transform([](double delay) { return std::clamp(delay, -30.0, 30.0); });
     options.secondary_subtitle_delay = options.secondary_subtitle_delay.transform(
         [](double delay) { return std::clamp(delay, -60.0, 60.0); });
     return options;
 }
 
 std::optional<qint64> matching_audio_track_id(const AudioTrackIdentity& identity,
-                                             const QList<ResumeAudioTrack>& tracks) {
+                                              const QList<ResumeAudioTrack>& tracks) {
     const auto match = std::ranges::find_if(tracks, [&identity](const ResumeAudioTrack& track) {
         return identity.ff_index ? track.identity.ff_index == identity.ff_index
                                  : track.identity.track_id == identity.track_id;
@@ -139,9 +138,9 @@ std::optional<qint64> matching_audio_track_id(const AudioTrackIdentity& identity
 
 QJsonObject encode_resume_options(const ResumeOptions& options) {
     QJsonObject object;
-    for (const auto& [key, value] : {std::pair{"speed", options.speed},
-                                     std::pair{"subtitleDelay", options.subtitle_delay},
-                                     std::pair{"audioDelay", options.audio_delay}}) {
+    for (const auto& [key, value] :
+         {std::pair{"speed", options.speed}, std::pair{"subtitleDelay", options.subtitle_delay},
+          std::pair{"audioDelay", options.audio_delay}}) {
         if (value) {
             object.insert(QLatin1String(key), *value);
         }

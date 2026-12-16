@@ -46,33 +46,56 @@ StatisticsViewModel::StatisticsViewModel(QObject* parent)
                                           QTimeZone::systemTimeZone());
     reset_selection();
     project();
-    connect(&state_->library_watch, &LibraryWatch::changed, this,
-            [this] { refresh(); });
+    connect(&state_->library_watch, &LibraryWatch::changed, this, [this] { refresh(); });
 }
 
 StatisticsViewModel::~StatisticsViewModel() = default;
 
-bool StatisticsViewModel::has_books() const { return !state_->snapshot.books.empty(); }
+bool StatisticsViewModel::has_books() const {
+    return !state_->snapshot.books.empty();
+}
 
-bool StatisticsViewModel::has_statistics() const { return !state_->snapshot.days.empty(); }
+bool StatisticsViewModel::has_statistics() const {
+    return !state_->snapshot.days.empty();
+}
 
-bool StatisticsViewModel::loading() const { return state_->loading; }
-bool StatisticsViewModel::has_loaded() const { return state_->has_loaded; }
-bool StatisticsViewModel::has_corrupt_statistics() const { return state_->has_corrupt_statistics; }
+bool StatisticsViewModel::loading() const {
+    return state_->loading;
+}
+bool StatisticsViewModel::has_loaded() const {
+    return state_->has_loaded;
+}
+bool StatisticsViewModel::has_corrupt_statistics() const {
+    return state_->has_corrupt_statistics;
+}
 
-QVariantMap StatisticsViewModel::today() const { return state_->today_view; }
+QVariantMap StatisticsViewModel::today() const {
+    return state_->today_view;
+}
 
-QVariantMap StatisticsViewModel::week() const { return state_->week_view; }
+QVariantMap StatisticsViewModel::week() const {
+    return state_->week_view;
+}
 
-QVariantMap StatisticsViewModel::selected_range() const { return state_->range_view; }
+QVariantMap StatisticsViewModel::selected_range() const {
+    return state_->range_view;
+}
 
-QVariantMap StatisticsViewModel::speed() const { return state_->speed_view; }
+QVariantMap StatisticsViewModel::speed() const {
+    return state_->speed_view;
+}
 
-QVariantList StatisticsViewModel::calendar_days() const { return state_->calendar_view; }
+QVariantList StatisticsViewModel::calendar_days() const {
+    return state_->calendar_view;
+}
 
-QVariantList StatisticsViewModel::book_days() const { return state_->detail_days; }
+QVariantList StatisticsViewModel::book_days() const {
+    return state_->detail_days;
+}
 
-QString StatisticsViewModel::detail_error() const { return state_->detail_error; }
+QString StatisticsViewModel::detail_error() const {
+    return state_->detail_error;
+}
 
 bool StatisticsViewModel::openBookDetails(const QString& bookId) {
     auto books = state_->storage.load_all_books();
@@ -95,14 +118,15 @@ bool StatisticsViewModel::openBookDetails(const QString& bookId) {
 }
 
 void StatisticsViewModel::project_details(const statistics::ReadingSessionRecords& records,
-                                           int reset_minutes, const QTimeZone& zone) {
+                                          int reset_minutes, const QTimeZone& zone) {
     QVariantList days;
     for (const auto& day : statistics::detail_days(records, reset_minutes, zone)) {
         QVariantList sessions;
         for (const auto& entry : day.sessions) {
             const auto& session = entry.session;
-            const int minutes = static_cast<int>(std::clamp(std::round(session.reading_time / 60.0),
-                0.0, static_cast<double>(std::numeric_limits<int>::max())));
+            const int minutes =
+                static_cast<int>(std::clamp(std::round(session.reading_time / 60.0), 0.0,
+                                            static_cast<double>(std::numeric_limits<int>::max())));
             sessions.append(QVariantMap{
                 {QStringLiteral("id"), QString::fromStdString(entry.id)},
                 {QStringLiteral("start"), session.start_date(zone)},
@@ -127,7 +151,7 @@ void StatisticsViewModel::project_details(const statistics::ReadingSessionRecord
 }
 
 bool StatisticsViewModel::saveBookSession(const QString& id, int characters, int hours,
-                                           int minutes) {
+                                          int minutes) {
     return change_book_sessions(id, {}, characters, hours, minutes);
 }
 
@@ -140,7 +164,8 @@ bool StatisticsViewModel::change_book_sessions(const QString& id, const QString&
                                                int minutes) {
     state_->detail_error.clear();
     const auto root = state_->detail_book
-        ? state_->storage.book_directory(state_->detail_book->folder) : std::nullopt;
+        ? state_->storage.book_directory(state_->detail_book->folder)
+        : std::nullopt;
     if (!root || !state_->storage.load_metadata(state_->detail_book->folder)) {
         state_->detail_error = tr("The selected book is no longer available.");
         emit detailChanged();
@@ -153,7 +178,7 @@ bool StatisticsViewModel::change_book_sessions(const QString& id, const QString&
     bool changed = false;
     if (characters.has_value()) {
         changed = statistics::edit_detail_session(records, id.toStdString(), *characters, hours,
-                                                   minutes, stamp);
+                                                  minutes, stamp);
     } else {
         std::vector<std::string> ids;
         if (!id.isEmpty()) {
@@ -161,7 +186,8 @@ bool StatisticsViewModel::change_book_sessions(const QString& id, const QString&
         } else {
             const auto key = day.toStdString();
             for (const auto& entry : statistics::session_entries(records)) {
-                if (key.empty() || statistics::session_date_key(entry.session, reset, zone) == key) {
+                if (key.empty() ||
+                    statistics::session_date_key(entry.session, reset, zone) == key) {
                     ids.push_back(entry.id);
                 }
             }
@@ -170,9 +196,11 @@ bool StatisticsViewModel::change_book_sessions(const QString& id, const QString&
     }
 
     std::string error;
-    if (changed && !statistics::save_statistics(*root, records, state_->detail_book->display_title(),
-                                                 reset, zone, &error)) {
-        state_->detail_error = tr("Unable to save statistics: %1").arg(QString::fromStdString(error));
+    if (changed &&
+        !statistics::save_statistics(*root, records, state_->detail_book->display_title(), reset,
+                                     zone, &error)) {
+        state_->detail_error =
+            tr("Unable to save statistics: %1").arg(QString::fromStdString(error));
         project_details(statistics::load_statistics(*root, reset, zone).records, reset, zone);
         refresh();
         return false;
@@ -193,7 +221,9 @@ QVariantMap StatisticsViewModel::selected_calendar_day() const {
     };
 }
 
-int StatisticsViewModel::ranking_metric() const { return state_->ranking_metric; }
+int StatisticsViewModel::ranking_metric() const {
+    return state_->ranking_metric;
+}
 
 void StatisticsViewModel::setRankingMetric(int metric) {
     const int value = std::clamp(metric, 0, 2);
@@ -205,19 +235,33 @@ void StatisticsViewModel::setRankingMetric(int metric) {
     }
 }
 
-QVariantList StatisticsViewModel::trend() const { return state_->trend_view; }
+QVariantList StatisticsViewModel::trend() const {
+    return state_->trend_view;
+}
 
-QVariantList StatisticsViewModel::ranking() const { return state_->ranking_view; }
+QVariantList StatisticsViewModel::ranking() const {
+    return state_->ranking_view;
+}
 
-bool StatisticsViewModel::has_more_books() const { return state_->ranking_has_more; }
+bool StatisticsViewModel::has_more_books() const {
+    return state_->ranking_has_more;
+}
 
-QVariantList StatisticsViewModel::shelf_comparison() const { return state_->shelf_view; }
+QVariantList StatisticsViewModel::shelf_comparison() const {
+    return state_->shelf_view;
+}
 
-QDate StatisticsViewModel::range_start() const { return state_->range_start; }
+QDate StatisticsViewModel::range_start() const {
+    return state_->range_start;
+}
 
-QDate StatisticsViewModel::range_end() const { return state_->range_end; }
+QDate StatisticsViewModel::range_end() const {
+    return state_->range_end;
+}
 
-int StatisticsViewModel::range_mode() const { return state_->range_mode; }
+int StatisticsViewModel::range_mode() const {
+    return state_->range_mode;
+}
 
 void StatisticsViewModel::setRangeMode(int mode) {
     const int clamped = std::clamp(mode, 0, 3);
@@ -230,7 +274,9 @@ void StatisticsViewModel::setRangeMode(int mode) {
     emit viewChanged();
 }
 
-int StatisticsViewModel::trend_grain() const { return state_->grain; }
+int StatisticsViewModel::trend_grain() const {
+    return state_->grain;
+}
 
 void StatisticsViewModel::setTrendGrain(int grain) {
     const int clamped = std::clamp(grain, 0, 2);
@@ -242,7 +288,9 @@ void StatisticsViewModel::setTrendGrain(int grain) {
     emit viewChanged();
 }
 
-int StatisticsViewModel::trend_metric() const { return state_->metric; }
+int StatisticsViewModel::trend_metric() const {
+    return state_->metric;
+}
 
 void StatisticsViewModel::setTrendMetric(int metric) {
     const int clamped = std::clamp(metric, 0, 2);
@@ -255,7 +303,9 @@ void StatisticsViewModel::setTrendMetric(int metric) {
     emit viewChanged();
 }
 
-QDate StatisticsViewModel::anchor_date() const { return state_->anchor; }
+QDate StatisticsViewModel::anchor_date() const {
+    return state_->anchor;
+}
 
 void StatisticsViewModel::setAnchorDate(QDate date) {
     if (!date.isValid() || !state_->today.isValid()) {
@@ -273,7 +323,9 @@ void StatisticsViewModel::setAnchorDate(QDate date) {
     emit viewChanged();
 }
 
-QDate StatisticsViewModel::selected_date() const { return state_->selected; }
+QDate StatisticsViewModel::selected_date() const {
+    return state_->selected;
+}
 
 void StatisticsViewModel::setSelectedDate(QDate date) {
     if (!date.isValid() || !state_->today.isValid()) {
@@ -294,8 +346,8 @@ int StatisticsViewModel::target_type() const {
 }
 
 void StatisticsViewModel::setTargetType(int type) {
-    const DailyTargetType target = type == 1 ? DailyTargetType::duration
-                                             : DailyTargetType::characters;
+    const DailyTargetType target =
+        type == 1 ? DailyTargetType::duration : DailyTargetType::characters;
     if (state_->settings.daily_target_type == target) {
         return;
     }
@@ -335,7 +387,9 @@ void StatisticsViewModel::setDurationTargetMinutes(int minutes) {
     project();
 }
 
-int StatisticsViewModel::weekly_target_days() const { return state_->settings.weekly_target_days; }
+int StatisticsViewModel::weekly_target_days() const {
+    return state_->settings.weekly_target_days;
+}
 
 void StatisticsViewModel::setWeeklyTargetDays(int days) {
     const int clamped = std::clamp(days, StatisticsTargetSettings::weekly_target_days_min,
@@ -457,10 +511,9 @@ void StatisticsViewModel::reset_selection() {
         return;
     }
     const StatisticsDateRange window = StatisticsDateRange::recent_year(state_->today);
-    const QDate latest =
-        state_->snapshot.days.empty()
-            ? window.coerce(state_->today)
-            : window.coerce(state_->snapshot.days.back().date);
+    const QDate latest = state_->snapshot.days.empty()
+        ? window.coerce(state_->today)
+        : window.coerce(state_->snapshot.days.back().date);
 
     state_->anchor = state_->anchor_explicit ? window.coerce(state_->anchor) : latest;
     state_->selected = state_->selected_explicit ? window.coerce(state_->selected) : latest;

@@ -92,14 +92,13 @@ void AnkiConnectClient::request(std::string action, std::optional<QJsonObject> p
 
     QNetworkReply* reply =
         network_.post(request, QJsonDocument(body).toJson(QJsonDocument::Compact));
-    connect(reply, &QNetworkReply::finished, this,
-            [reply, callback = std::move(callback)] {
-                const AnkiConnectResult result = parse_reply(reply);
-                reply->deleteLater();
-                if (callback) {
-                    callback(result);
-                }
-            });
+    connect(reply, &QNetworkReply::finished, this, [reply, callback = std::move(callback)] {
+        const AnkiConnectResult result = parse_reply(reply);
+        reply->deleteLater();
+        if (callback) {
+            callback(result);
+        }
+    });
 }
 
 }  // namespace niratan::anki

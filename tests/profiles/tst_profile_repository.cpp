@@ -112,8 +112,8 @@ void ProfileRepositoryTest::a_persisted_index_is_reloaded() {
     QVERIFY(directory.isValid());
     {
         ProfileRepository repository(app_dir(directory));
-        const auto result = repository.create_profile("English", ContentLanguage::english,
-                                                      std::nullopt);
+        const auto result =
+            repository.create_profile("English", ContentLanguage::english, std::nullopt);
         QVERIFY(result.profile.has_value());
         QVERIFY(!repository.set_active_profile(result.profile->id).has_value());
     }
@@ -181,8 +181,8 @@ void ProfileRepositoryTest::create_generates_a_safe_id_and_directory() {
     QVERIFY(directory.isValid());
     ProfileRepository repository(app_dir(directory));
 
-    const auto result = repository.create_profile("  English  ", ContentLanguage::english,
-                                                  std::nullopt);
+    const auto result =
+        repository.create_profile("  English  ", ContentLanguage::english, std::nullopt);
 
     QVERIFY(result.profile.has_value());
     QVERIFY(!result.error.has_value());
@@ -202,8 +202,7 @@ void ProfileRepositoryTest::create_copies_the_profile_owned_files() {
     QVERIFY(directory.isValid());
     ProfileRepository repository(app_dir(directory));
 
-    const std::filesystem::path source =
-        app_dir(directory) / "Profiles" / "default-ja";
+    const std::filesystem::path source = app_dir(directory) / "Profiles" / "default-ja";
     const std::vector<std::string> owned{"dictionary_config.json", "collapsed.json",
                                          "dictionary_settings.json", "anki_config.json",
                                          "reader_settings.json"};
@@ -212,12 +211,11 @@ void ProfileRepositoryTest::create_copies_the_profile_owned_files() {
     }
     write_text(source / "not_owned.json", "{}");
 
-    const auto result = repository.create_profile("Copy", ContentLanguage::japanese,
-                                                  std::string("default-ja"));
+    const auto result =
+        repository.create_profile("Copy", ContentLanguage::japanese, std::string("default-ja"));
 
     QVERIFY(result.profile.has_value());
-    const std::filesystem::path destination =
-        app_dir(directory) / "Profiles" / result.profile->id;
+    const std::filesystem::path destination = app_dir(directory) / "Profiles" / result.profile->id;
     for (const std::string& name : owned) {
         QVERIFY2(std::filesystem::exists(destination / name), name.c_str());
     }
@@ -230,8 +228,8 @@ void ProfileRepositoryTest::create_rejects_a_blank_name_without_a_directory() {
     ProfileRepository repository(app_dir(directory));
     const std::size_t before = repository.index().profiles.size();
 
-    const auto result = repository.create_profile("\u3000 \n", ContentLanguage::japanese,
-                                                  std::nullopt);
+    const auto result =
+        repository.create_profile("\u3000 \n", ContentLanguage::japanese, std::nullopt);
 
     QCOMPARE(result.error, std::optional<ProfileError>{ProfileError::blank_name});
     QCOMPARE(repository.index().profiles.size(), before);
@@ -247,8 +245,8 @@ void ProfileRepositoryTest::rename_and_delete_persist() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
     ProfileRepository repository(app_dir(directory));
-    const auto created = repository.create_profile("English", ContentLanguage::english,
-                                                   std::nullopt);
+    const auto created =
+        repository.create_profile("English", ContentLanguage::english, std::nullopt);
     QVERIFY(created.profile.has_value());
     const std::string id = created.profile->id;
 
@@ -290,8 +288,8 @@ void ProfileRepositoryTest::primary_selection_requires_a_matching_language() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
     ProfileRepository repository(app_dir(directory));
-    const auto created = repository.create_profile("English", ContentLanguage::english,
-                                                   std::nullopt);
+    const auto created =
+        repository.create_profile("English", ContentLanguage::english, std::nullopt);
     QVERIFY(created.profile.has_value());
 
     QCOMPARE(repository.set_primary_profile(created.profile->id, ContentLanguage::japanese),
@@ -305,8 +303,8 @@ void ProfileRepositoryTest::active_profile_uses_the_resolver() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
     ProfileRepository repository(app_dir(directory));
-    const auto created = repository.create_profile("English", ContentLanguage::english,
-                                                   std::nullopt);
+    const auto created =
+        repository.create_profile("English", ContentLanguage::english, std::nullopt);
     QVERIFY(created.profile.has_value());
     QVERIFY(!repository.set_active_profile(created.profile->id).has_value());
 

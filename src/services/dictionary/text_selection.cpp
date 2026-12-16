@@ -12,8 +12,7 @@ namespace niratan::dictionary {
 namespace {
 
 // Mirrors Core/SelectionLookup/TextSelectionResolver.swift.
-constexpr std::u16string_view kEnglishScanDelimiters =
-    u"\"“”„‟'‘’‚‛«»‹›!?—–-‐‑‒/\\|@#$%^&*_+=~`<>";
+constexpr std::u16string_view kEnglishScanDelimiters = u"\"“”„‟'‘’‚‛«»‹›!?—–-‐‑‒/\\|@#$%^&*_+=~`<>";
 constexpr std::u16string_view kEnglishWordInternalDelimiters = u"'’`-‐‑";
 constexpr std::u16string_view kSharedScanDelimiters =
     u"。、！？…‥「」『』（）()【】〈〉《》〔〕｛｝{}［］[]・：；:;，,.─\n\r";
@@ -21,14 +20,13 @@ constexpr std::u16string_view kSharedScanDelimiters =
 bool is_whitespace_or_newline(char16_t unit) {
     // CharacterSet.whitespacesAndNewlines: tab, newlines, and Unicode Zs.
     return (unit >= 0x0009 && unit <= 0x000D) || unit == 0x0020 || unit == 0x0085 ||
-           unit == 0x00A0 || unit == 0x1680 || (unit >= 0x2000 && unit <= 0x200A) ||
-           unit == 0x2028 || unit == 0x2029 || unit == 0x202F || unit == 0x205F ||
-           unit == 0x3000;
+        unit == 0x00A0 || unit == 0x1680 || (unit >= 0x2000 && unit <= 0x200A) || unit == 0x2028 ||
+        unit == 0x2029 || unit == 0x202F || unit == 0x205F || unit == 0x3000;
 }
 
 bool is_ascii_alphanumeric(char16_t unit) {
     return (unit >= u'0' && unit <= u'9') || (unit >= u'A' && unit <= u'Z') ||
-           (unit >= u'a' && unit <= u'z');
+        (unit >= u'a' && unit <= u'z');
 }
 
 bool is_internal_word_delimiter(const std::u16string& units, int offset) {
@@ -36,22 +34,27 @@ bool is_internal_word_delimiter(const std::u16string& units, int offset) {
         std::u16string_view::npos) {
         return false;
     }
-    if (offset <= 0 || offset + 1 >= static_cast<int>(units.size())) return false;
+    if (offset <= 0 || offset + 1 >= static_cast<int>(units.size()))
+        return false;
     return is_ascii_alphanumeric(units[static_cast<std::size_t>(offset - 1)]) &&
-           is_ascii_alphanumeric(units[static_cast<std::size_t>(offset + 1)]);
+        is_ascii_alphanumeric(units[static_cast<std::size_t>(offset + 1)]);
 }
 
 bool is_english_hit_boundary(const std::u16string& units, int offset) {
     const char16_t unit = units[static_cast<std::size_t>(offset)];
-    if (is_whitespace_or_newline(unit)) return true;
-    if (kSharedScanDelimiters.find(unit) != std::u16string_view::npos) return true;
-    if (kEnglishScanDelimiters.find(unit) == std::u16string_view::npos) return false;
+    if (is_whitespace_or_newline(unit))
+        return true;
+    if (kSharedScanDelimiters.find(unit) != std::u16string_view::npos)
+        return true;
+    if (kEnglishScanDelimiters.find(unit) == std::u16string_view::npos)
+        return false;
     return !is_internal_word_delimiter(units, offset);
 }
 
 int english_word_start(const std::u16string& units, int utf16_offset) {
     int offset = utf16_offset;
-    while (offset > 0 && !is_english_hit_boundary(units, offset - 1)) --offset;
+    while (offset > 0 && !is_english_hit_boundary(units, offset - 1))
+        --offset;
     return offset;
 }
 
@@ -176,14 +179,16 @@ std::optional<TextLookupCandidate> lookup_candidate(std::string_view sentence, i
     const bool english = language_id == "en";
     const int candidate_start = english ? english_word_start(units, utf16_offset) : utf16_offset;
     const int length = std::min(scan_length, unit_count - candidate_start);
-    const std::u16string_view raw(units.data() + candidate_start,
-                                  static_cast<std::size_t>(length));
+    const std::u16string_view raw(units.data() + candidate_start, static_cast<std::size_t>(length));
 
     std::size_t first = 0;
     std::size_t last = raw.size();
-    while (first < last && is_whitespace_or_newline(raw[first])) ++first;
-    while (last > first && is_whitespace_or_newline(raw[last - 1])) --last;
-    if (first == last) return std::nullopt;
+    while (first < last && is_whitespace_or_newline(raw[first]))
+        ++first;
+    while (last > first && is_whitespace_or_newline(raw[last - 1]))
+        --last;
+    if (first == last)
+        return std::nullopt;
 
     TextLookupCandidate candidate;
     candidate.text = utf16_to_utf8(raw.substr(first, last - first));
@@ -196,7 +201,8 @@ std::optional<HighlightRange> highlight_range(const TextLookupCandidate& candida
     const int candidate_length = static_cast<int>(utf8_to_utf16(candidate.text).size());
     const int matched_length = static_cast<int>(utf8_to_utf16(matched_text).size());
     const int length = std::min(candidate_length, matched_length);
-    if (length <= 0) return std::nullopt;
+    if (length <= 0)
+        return std::nullopt;
     return HighlightRange{candidate.utf16_start, length};
 }
 

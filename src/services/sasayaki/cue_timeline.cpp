@@ -21,9 +21,13 @@ CueTimeline::CueTimeline(std::vector<SasayakiCue> cues) : cues_(std::move(cues))
                      });
 }
 
-const std::vector<SasayakiCue>& CueTimeline::cues() const { return cues_; }
+const std::vector<SasayakiCue>& CueTimeline::cues() const {
+    return cues_;
+}
 
-bool CueTimeline::empty() const { return cues_.empty(); }
+bool CueTimeline::empty() const {
+    return cues_.empty();
+}
 
 std::size_t CueTimeline::find(double time) const {
     std::size_t low = 0;
@@ -67,6 +71,8 @@ const SasayakiCue* CueTimeline::previous_cue_before(double time) const {
     return index > 0 ? &cues_[index - 1] : nullptr;
 }
 
-double seek_target(const SasayakiCue& cue, double delay) { return cue.start_time + delay; }
+double seek_target(const SasayakiCue& cue, double delay) {
+    return cue.start_time + delay;
+}
 
 }  // namespace niratan::sasayaki

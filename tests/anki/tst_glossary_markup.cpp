@@ -31,8 +31,10 @@ class GlossaryMarkupTest : public QObject {
 void GlossaryMarkupTest::headers_are_dropped_from_every_item() {
     const std::string html =
         R"q(<ul><li data-dictionary="Jitendex"><i>(noun, Jitendex)</i> meaning</li><li data-dictionary="大辞林"><i>(大辞林)</i> x</li></ul>)q";
-    QCOMPARE(strip_glossary_headers(html),
-             std::string(R"q(<ul><li data-dictionary="Jitendex">meaning</li><li data-dictionary="大辞林">x</li></ul>)q"));
+    QCOMPARE(
+        strip_glossary_headers(html),
+        std::string(
+            R"q(<ul><li data-dictionary="Jitendex">meaning</li><li data-dictionary="大辞林">x</li></ul>)q"));
 }
 
 void GlossaryMarkupTest::headers_may_have_an_empty_dictionary_or_label() {
@@ -61,9 +63,11 @@ void GlossaryMarkupTest::text_without_headers_is_unchanged() {
 }
 
 void GlossaryMarkupTest::dictionary_name_is_dropped_from_the_label() {
-    QCOMPARE(strip_dictionary_name(R"q(<li data-dictionary="Jitendex"><i>(noun, Jitendex)</i> meaning)q"),
+    QCOMPARE(strip_dictionary_name(
+                 R"q(<li data-dictionary="Jitendex"><i>(noun, Jitendex)</i> meaning)q"),
              std::string(R"q(<li data-dictionary="Jitendex"><i>(noun)</i> meaning)q"));
-    QCOMPARE(strip_dictionary_name(R"q(<li data-dictionary="Jitendex"><i>(noun, verb, Jitendex)</i> meaning)q"),
+    QCOMPARE(strip_dictionary_name(
+                 R"q(<li data-dictionary="Jitendex"><i>(noun, verb, Jitendex)</i> meaning)q"),
              std::string(R"q(<li data-dictionary="Jitendex"><i>(noun, verb)</i> meaning)q"));
 }
 
@@ -99,8 +103,10 @@ void GlossaryMarkupTest::an_empty_dictionary_name_is_not_a_header() {
 void GlossaryMarkupTest::each_item_is_handled_on_its_own() {
     const std::string html =
         R"q(<li data-dictionary="A"><i>(n, A)</i> a</li><li data-dictionary="B"><i>(B)</i> b</li><li data-dictionary="C"><i>(v, A)</i> c</li>)q";
-    QCOMPARE(strip_dictionary_name(html),
-             std::string(R"q(<li data-dictionary="A"><i>(n)</i> a</li><li data-dictionary="B">b</li><li data-dictionary="C"><i>(v, A)</i> c</li>)q"));
+    QCOMPARE(
+        strip_dictionary_name(html),
+        std::string(
+            R"q(<li data-dictionary="A"><i>(n)</i> a</li><li data-dictionary="B">b</li><li data-dictionary="C"><i>(v, A)</i> c</li>)q"));
 }
 
 QTEST_APPLESS_MAIN(GlossaryMarkupTest)

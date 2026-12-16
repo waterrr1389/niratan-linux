@@ -24,9 +24,13 @@ using niratan::statistics::ReadingTotal;
 
 namespace {
 
-QLocale en_us() { return QLocale(QLocale::English, QLocale::UnitedStates); }
+QLocale en_us() {
+    return QLocale(QLocale::English, QLocale::UnitedStates);
+}
 
-QLocale c_locale() { return QLocale::c(); }
+QLocale c_locale() {
+    return QLocale::c();
+}
 
 ReaderStatisticsInspectorText present(const ReadingTotal& session, const ReadingTotal& today,
                                       const ReadingTotal& all_time,
@@ -80,8 +84,7 @@ void ReaderStatisticsTest::english_counts_five_characters_per_word() {
     QCOMPARE(text.today.characters, QStringLiteral("2,469"));
 
     const ReaderStatisticsInspectorText one_word =
-        present(ReadingTotal{6, 3600.0}, ReadingTotal{}, ReadingTotal{},
-                ContentLanguage::english);
+        present(ReadingTotal{6, 3600.0}, ReadingTotal{}, ReadingTotal{}, ContentLanguage::english);
     QCOMPARE(one_word.session.characters, QStringLiteral("2"));
 
     const ReaderStatisticsInspectorText zero =
@@ -99,9 +102,8 @@ void ReaderStatisticsTest::speed_is_truncated_before_the_display_unit() {
 
 void ReaderStatisticsTest::grouping_follows_the_locale() {
     const ReadingTotal session{12345, 3600.0};
-    const ReaderStatisticsInspectorText plain =
-        present(session, ReadingTotal{}, ReadingTotal{}, ContentLanguage::japanese, 0, 0, 0,
-                c_locale());
+    const ReaderStatisticsInspectorText plain = present(
+        session, ReadingTotal{}, ReadingTotal{}, ContentLanguage::japanese, 0, 0, 0, c_locale());
     QCOMPARE(plain.session.characters, QStringLiteral("12345"));
     QCOMPARE(plain.session.speed, QStringLiteral("12345/h"));
 }
@@ -119,21 +121,18 @@ void ReaderStatisticsTest::durations_have_unpadded_hours_and_whole_seconds() {
 }
 
 void ReaderStatisticsTest::book_progress_is_clamped_and_has_one_fraction_digit() {
-    const ReaderStatisticsInspectorText inside =
-        present(ReadingTotal{}, ReadingTotal{}, ReadingTotal{}, ContentLanguage::japanese, 1000,
-                423);
+    const ReaderStatisticsInspectorText inside = present(
+        ReadingTotal{}, ReadingTotal{}, ReadingTotal{}, ContentLanguage::japanese, 1000, 423);
     QCOMPARE(inside.book_percent, QStringLiteral("42.3%"));
     QCOMPARE(inside.book_fraction, 0.423);
 
-    const ReaderStatisticsInspectorText past =
-        present(ReadingTotal{}, ReadingTotal{}, ReadingTotal{}, ContentLanguage::japanese, 1000,
-                1500);
+    const ReaderStatisticsInspectorText past = present(
+        ReadingTotal{}, ReadingTotal{}, ReadingTotal{}, ContentLanguage::japanese, 1000, 1500);
     QCOMPARE(past.book_percent, QStringLiteral("100.0%"));
     QCOMPARE(past.book_fraction, 1.0);
 
-    const ReaderStatisticsInspectorText negative =
-        present(ReadingTotal{}, ReadingTotal{}, ReadingTotal{}, ContentLanguage::japanese, 1000,
-                -100);
+    const ReaderStatisticsInspectorText negative = present(
+        ReadingTotal{}, ReadingTotal{}, ReadingTotal{}, ContentLanguage::japanese, 1000, -100);
     QCOMPARE(negative.book_percent, QStringLiteral("0.0%"));
     QCOMPARE(negative.book_fraction, 0.0);
 
@@ -156,8 +155,8 @@ void ReaderStatisticsTest::remaining_times_use_the_session_speed() {
 
 void ReaderStatisticsTest::remaining_times_are_dashes_without_a_pace_or_characters() {
     const ReaderStatisticsInspectorText no_pace =
-        present(ReadingTotal{1000, 0.0}, ReadingTotal{}, ReadingTotal{},
-                ContentLanguage::japanese, 10000, 1000, 500);
+        present(ReadingTotal{1000, 0.0}, ReadingTotal{}, ReadingTotal{}, ContentLanguage::japanese,
+                10000, 1000, 500);
     QCOMPARE(no_pace.book_remaining, QStringLiteral("—"));
     QCOMPARE(no_pace.chapter_remaining, QStringLiteral("—"));
 
@@ -181,17 +180,16 @@ void ReaderStatisticsTest::map_exposes_the_text_the_view_binds() {
     const QVariantMap map = reader_statistics_map(text, ContentLanguage::english);
 
     QCOMPARE(map.value(QStringLiteral("english")).toBool(), true);
-    QCOMPARE(map.value(QStringLiteral("session")).toMap().value(QStringLiteral("characters"))
-                 .toString(),
-             QStringLiteral("2,469"));
-    QCOMPARE(map.value(QStringLiteral("allTime")).toMap().value(QStringLiteral("duration"))
-                 .toString(),
-             QStringLiteral("1:00:00"));
+    QCOMPARE(
+        map.value(QStringLiteral("session")).toMap().value(QStringLiteral("characters")).toString(),
+        QStringLiteral("2,469"));
+    QCOMPARE(
+        map.value(QStringLiteral("allTime")).toMap().value(QStringLiteral("duration")).toString(),
+        QStringLiteral("1:00:00"));
     QCOMPARE(map.value(QStringLiteral("bookPercent")).toString(), QStringLiteral("61.7%"));
     QCOMPARE(map.value(QStringLiteral("bookFraction")).toDouble(), 0.61725);
     QCOMPARE(map.value(QStringLiteral("bookRemaining")).toString(), QStringLiteral("0:37:12"));
-    QCOMPARE(map.value(QStringLiteral("chapterRemaining")).toString(),
-             QStringLiteral("0:02:25"));
+    QCOMPARE(map.value(QStringLiteral("chapterRemaining")).toString(), QStringLiteral("0:02:25"));
 }
 
 QTEST_APPLESS_MAIN(ReaderStatisticsTest)

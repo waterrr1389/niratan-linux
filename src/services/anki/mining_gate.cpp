@@ -62,8 +62,7 @@ std::optional<MiningResult> gate_anki_mining(const MiningSettings& settings, con
 
         // The lookup runs at most once, after the deck and note type check.
         if (!settings.allow_dupes) {
-            const DuplicateLookupResult duplicate =
-                duplicate_lookup(duplicate_expression(content));
+            const DuplicateLookupResult duplicate = duplicate_lookup(duplicate_expression(content));
             if (duplicate.is_duplicate) {
                 std::optional<std::int64_t> note_id;
                 if (!duplicate.note_ids.empty()) {
@@ -85,12 +84,11 @@ std::optional<MiningResult> gate_anki_mining(const MiningSettings& settings, con
     if (settings.needs_video_audio_clip && context.video.has_value()) {
         const VideoMiningContext& video = *context.video;
         if (!video.audio_clip_filename.has_value() && !video.audio_clip_path.has_value()) {
-            const std::string message =
-                video.audio_clip_error_message.has_value()
-                    ? *video.audio_clip_error_message
-                    : QCoreApplication::translate("AnkiMining",
-                                                  "Unable to capture the subtitle audio clip.")
-                          .toStdString();
+            const std::string message = video.audio_clip_error_message.has_value()
+                ? *video.audio_clip_error_message
+                : QCoreApplication::translate("AnkiMining",
+                                              "Unable to capture the subtitle audio clip.")
+                      .toStdString();
             return MiningResult{MiningStatus::failed, message, std::nullopt};
         }
     }
@@ -98,12 +96,11 @@ std::optional<MiningResult> gate_anki_mining(const MiningSettings& settings, con
     if (settings.needs_video_screenshot && context.video.has_value()) {
         const VideoMiningContext& video = *context.video;
         if (!video.screenshot_filename.has_value() && !video.screenshot_path.has_value()) {
-            const std::string message =
-                video.screenshot_error_message.has_value()
-                    ? *video.screenshot_error_message
-                    : QCoreApplication::translate("AnkiMining",
-                                                  "Unable to capture the video screenshot.")
-                          .toStdString();
+            const std::string message = video.screenshot_error_message.has_value()
+                ? *video.screenshot_error_message
+                : QCoreApplication::translate("AnkiMining",
+                                              "Unable to capture the video screenshot.")
+                      .toStdString();
             return MiningResult{MiningStatus::failed, message, std::nullopt};
         }
     }

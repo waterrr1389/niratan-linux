@@ -22,7 +22,9 @@ Appearance base() {
     return appearance;
 }
 
-PageSize page() { return PageSize{800, 600}; }
+PageSize page() {
+    return PageSize{800, 600};
+}
 
 Colors colors() {
     return Colors{"#111111", "#FAFAFA", "#222222", "#EEEEEE"};
@@ -158,7 +160,8 @@ void ReaderCssTest::furigana_modes_change_the_rules() {
     QVERIFY(has(off, "ruby.furigana-hidden > rt"));
 
     appearance.furigana_mode = "Dimmed";
-    QVERIFY(has(reader_css(appearance, page(), colors(), ""), "ruby > rt, ruby > rp { opacity: 0.4 !important; }"));
+    QVERIFY(has(reader_css(appearance, page(), colors(), ""),
+                "ruby > rt, ruby > rp { opacity: 0.4 !important; }"));
 
     appearance.furigana_mode = "Toggle";
     const std::string toggle = reader_css(appearance, page(), colors(), "");
@@ -201,8 +204,7 @@ void ReaderCssTest::spacers_follow_the_padding() {
     QVERIFY(has(reader_spacer_script(appearance), "spacer.style.height = 'calc(0vh + 22px)';"));
 
     appearance.vertical_padding = 4;
-    QVERIFY(has(reader_spacer_script(appearance),
-                "spacer.style.height = 'calc(2vh + 22px)';"));
+    QVERIFY(has(reader_spacer_script(appearance), "spacer.style.height = 'calc(2vh + 22px)';"));
     QVERIFY(has(reader_spacer_script(appearance), "spacer.style.width = '100%';"));
 
     Appearance horizontal = base();

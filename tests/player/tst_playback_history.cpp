@@ -62,8 +62,11 @@ class PlaybackHistoryTest : public QObject {
         QCOMPARE(history.subtitle_selection(kShow), std::nullopt);
         QVERIFY(history.save_subtitle_selection(kShow, embedded));
         QCOMPARE(history.subtitle_selection(kShow), std::optional(embedded));
-        const auto entry = read_object(history.file()).value("subtitleSelections").toObject()
-            .value(kShow).toObject();
+        const auto entry = read_object(history.file())
+                               .value("subtitleSelections")
+                               .toObject()
+                               .value(kShow)
+                               .toObject();
         QCOMPARE(entry.value("embedded").toObject().value("_0").toObject().value("ffIndex"),
                  QJsonValue(5));
         QVERIFY(history.save(kShow, 42, 100, kDate));
@@ -89,9 +92,11 @@ class PlaybackHistoryTest : public QObject {
                  std::optional(7));
         auto without_index = saved;
         without_index.stream_index.reset();
-        QCOMPARE(matching_subtitle_track_id(without_index, {same_id, same_metadata}), std::optional(2));
+        QCOMPARE(matching_subtitle_track_id(without_index, {same_id, same_metadata}),
+                 std::optional(2));
         QCOMPARE(matching_subtitle_track_id(saved, {same_id, same_metadata}), std::optional(9));
-        QCOMPARE(matching_subtitle_track_id(saved, {same_id, same_metadata, saved}), std::optional(2));
+        QCOMPARE(matching_subtitle_track_id(saved, {same_id, same_metadata, saved}),
+                 std::optional(2));
         auto duplicate = same_metadata;
         duplicate.id = 10;
         QCOMPARE(matching_subtitle_track_id(saved, {same_metadata, duplicate}), std::nullopt);
@@ -222,8 +227,12 @@ class PlaybackHistoryTest : public QObject {
         QVERIFY(state.has_value());
         QCOMPARE(state->position, 0.0);
         QCOMPARE(state->duration, std::nullopt);
-        QVERIFY(!read_object(history.file()).value("playbackStates").toObject().value(kShow)
-                     .toObject().contains("duration"));
+        QVERIFY(!read_object(history.file())
+                     .value("playbackStates")
+                     .toObject()
+                     .value(kShow)
+                     .toObject()
+                     .contains("duration"));
     }
 
     void legacyPosition_readsAsStateWithoutDuration() {
@@ -256,15 +265,19 @@ class PlaybackHistoryTest : public QObject {
     void finishedState_isNotResumableEvenWithLegacyPosition() {
         QTemporaryDir dir;
         const auto file = path_in(dir, "history.json");
-        const QJsonObject state{{"position", 100}, {"duration", 100}, {"updatedAt", kDateReference},
+        const QJsonObject state{{"position", 100},
+                                {"duration", 100},
+                                {"updatedAt", kDateReference},
                                 {"isFinished", true}};
-        write_object(file, {{"positions", QJsonObject{{kShow, 40}}},
-                            {"playbackStates", QJsonObject{{kShow, state}}}});
+        write_object(file,
+                     {{"positions", QJsonObject{{kShow, 40}}},
+                      {"playbackStates", QJsonObject{{kShow, state}}}});
         QCOMPARE(PlaybackHistory(file).resume_position(kShow), std::nullopt);
     }
 
     void resumable_followsSwiftThresholds() {
-        const auto state = [](double position, std::optional<double> duration, bool finished = false) {
+        const auto state = [](double position, std::optional<double> duration,
+                              bool finished = false) {
             PlaybackState result;
             result.position = position;
             result.duration = duration;

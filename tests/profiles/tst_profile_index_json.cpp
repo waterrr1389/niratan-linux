@@ -10,9 +10,9 @@
 #include <string>
 
 using niratan::profiles::HoshiProfile;
-using niratan::profiles::ProfileIndex;
 using niratan::profiles::profile_index_from_json;
 using niratan::profiles::profile_index_to_json;
+using niratan::profiles::ProfileIndex;
 
 // Models/Profile.swift (Codable shapes) and Core/ProfileRepository.swift
 // (persistIndex) define the document; the cases follow that shape.
@@ -79,30 +79,27 @@ void ProfileIndexJsonTest::the_document_uses_the_swift_keys() {
 void ProfileIndexJsonTest::a_missing_or_wrong_key_is_rejected() {
     QVERIFY(!from_text("{}").has_value());
     QVERIFY(!from_text("[]").has_value());
-    QVERIFY(!from_text(
-                 "{\"profiles\":[],\"defaultProfileId\":\"a\","
-                 "\"globalActiveProfileId\":\"a\"}")
+    QVERIFY(!from_text("{\"profiles\":[],\"defaultProfileId\":\"a\","
+                       "\"globalActiveProfileId\":\"a\"}")
                  .has_value());
-    QVERIFY(!from_text(
-                 "{\"profiles\":[{\"id\":\"a\",\"name\":\"A\","
-                 "\"dictionaryLanguageId\":\"ja\"}],"
-                 "\"defaultProfileId\":\"a\",\"globalActiveProfileId\":\"a\","
-                 "\"primaryProfileIdsByLanguage\":{}}")
+    QVERIFY(!from_text("{\"profiles\":[{\"id\":\"a\",\"name\":\"A\","
+                       "\"dictionaryLanguageId\":\"ja\"}],"
+                       "\"defaultProfileId\":\"a\",\"globalActiveProfileId\":\"a\","
+                       "\"primaryProfileIdsByLanguage\":{}}")
                  .has_value());
-    QVERIFY(!from_text(
-                 "{\"profiles\":[{\"id\":1,\"name\":\"A\","
-                 "\"dictionaryLanguageId\":\"ja\",\"isDefault\":false}],"
-                 "\"defaultProfileId\":\"a\",\"globalActiveProfileId\":\"a\","
-                 "\"primaryProfileIdsByLanguage\":{}}")
+    QVERIFY(!from_text("{\"profiles\":[{\"id\":1,\"name\":\"A\","
+                       "\"dictionaryLanguageId\":\"ja\",\"isDefault\":false}],"
+                       "\"defaultProfileId\":\"a\",\"globalActiveProfileId\":\"a\","
+                       "\"primaryProfileIdsByLanguage\":{}}")
                  .has_value());
 }
 
 void ProfileIndexJsonTest::extra_keys_are_ignored() {
-    const auto index = from_text(
-        "{\"profiles\":[{\"id\":\"a\",\"name\":\"A\","
-        "\"dictionaryLanguageId\":\"ja\",\"isDefault\":false,\"extra\":1}],"
-        "\"defaultProfileId\":\"a\",\"globalActiveProfileId\":\"a\","
-        "\"primaryProfileIdsByLanguage\":{},\"unexpected\":true}");
+    const auto index =
+        from_text("{\"profiles\":[{\"id\":\"a\",\"name\":\"A\","
+                  "\"dictionaryLanguageId\":\"ja\",\"isDefault\":false,\"extra\":1}],"
+                  "\"defaultProfileId\":\"a\",\"globalActiveProfileId\":\"a\","
+                  "\"primaryProfileIdsByLanguage\":{},\"unexpected\":true}");
 
     QVERIFY(index.has_value());
     QCOMPARE(index->profiles.size(), 1u);

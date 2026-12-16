@@ -15,31 +15,31 @@ namespace {
 // Util/ReaderCharacterNormalizer.swift. The Unicode properties are matched by
 // range so the result does not depend on the Unicode tables of the regex engine.
 bool is_countable(char32_t code_point) {
-    return (code_point >= 0x0030 && code_point <= 0x0039)  // 0-9
-        || (code_point >= 0x0041 && code_point <= 0x005A)  // A-Z
-        || (code_point >= 0x0061 && code_point <= 0x007A)  // a-z
+    return (code_point >= 0x0030 && code_point <= 0x0039)   // 0-9
+        || (code_point >= 0x0041 && code_point <= 0x005A)   // A-Z
+        || (code_point >= 0x0061 && code_point <= 0x007A)   // a-z
         || code_point == 0x25CB                             // ○
         || code_point == 0x25EF                             // ◯
-        || (code_point >= 0x3005 && code_point <= 0x3007)  // 々-〇
+        || (code_point >= 0x3005 && code_point <= 0x3007)   // 々-〇
         || code_point == 0x303B                             // 〻
-        || (code_point >= 0x3041 && code_point <= 0x3096)  // ぁ-ゖ
-        || (code_point >= 0x309D && code_point <= 0x309E)  // ゝ-ゞ
-        || (code_point >= 0x30A1 && code_point <= 0x30FA)  // ァ-ヺ
+        || (code_point >= 0x3041 && code_point <= 0x3096)   // ぁ-ゖ
+        || (code_point >= 0x309D && code_point <= 0x309E)   // ゝ-ゞ
+        || (code_point >= 0x30A1 && code_point <= 0x30FA)   // ァ-ヺ
         || code_point == 0x30FC                             // ー
-        || (code_point >= 0xFF10 && code_point <= 0xFF19)  // ０-９
-        || (code_point >= 0xFF21 && code_point <= 0xFF3A)  // Ａ-Ｚ
-        || (code_point >= 0xFF41 && code_point <= 0xFF5A)  // ａ-ｚ
-        || (code_point >= 0xFF66 && code_point <= 0xFF9D)  // ｦ-ﾝ
-        || (code_point >= 0x2E80 && code_point <= 0x2EFF)  // \p{Radical}
-        || (code_point >= 0x2F00 && code_point <= 0x2FDF)  // \p{Radical}
-        || (code_point >= 0x3400 && code_point <= 0x4DBF)  // \p{Unified_Ideograph}
-        || (code_point >= 0x4E00 && code_point <= 0x9FFF)  // \p{Unified_Ideograph}
+        || (code_point >= 0xFF10 && code_point <= 0xFF19)   // ０-９
+        || (code_point >= 0xFF21 && code_point <= 0xFF3A)   // Ａ-Ｚ
+        || (code_point >= 0xFF41 && code_point <= 0xFF5A)   // ａ-ｚ
+        || (code_point >= 0xFF66 && code_point <= 0xFF9D)   // ｦ-ﾝ
+        || (code_point >= 0x2E80 && code_point <= 0x2EFF)   // \p{Radical}
+        || (code_point >= 0x2F00 && code_point <= 0x2FDF)   // \p{Radical}
+        || (code_point >= 0x3400 && code_point <= 0x4DBF)   // \p{Unified_Ideograph}
+        || (code_point >= 0x4E00 && code_point <= 0x9FFF)   // \p{Unified_Ideograph}
         || (code_point >= 0xF900 && code_point <= 0xFAFF);  // \p{Unified_Ideograph}
 }
 
-QString decoded_references(const QString &text) {
-    static const QRegularExpression reference_regex(QStringLiteral(
-        "&#(?:([0-9]+)|[xX]([0-9A-Fa-f]+));"));
+QString decoded_references(const QString& text) {
+    static const QRegularExpression reference_regex(
+        QStringLiteral("&#(?:([0-9]+)|[xX]([0-9A-Fa-f]+));"));
 
     QString result;
     result.reserve(text.size());
@@ -59,8 +59,7 @@ QString decoded_references(const QString &text) {
             value = match.captured(2).toULongLong(&valid, 16);
         }
 
-        const bool scalar = valid && value <= 0x10FFFF
-            && !(value >= 0xD800 && value <= 0xDFFF);
+        const bool scalar = valid && value <= 0x10FFFF && !(value >= 0xD800 && value <= 0xDFFF);
         if (!scalar) {
             continue;
         }
@@ -85,7 +84,7 @@ QString decoded_references(const QString &text) {
     return result;
 }
 
-QString filtered(const QString &markup) {
+QString filtered(const QString& markup) {
     static const QRegularExpression body_regex(QStringLiteral("<body.*?</body>"),
                                                QRegularExpression::DotMatchesEverythingOption);
     static const QRegularExpression rt_regex(QStringLiteral("<rt[^>]*>.*?</rt>"),
@@ -113,8 +112,8 @@ QString filtered(const QString &markup) {
         const QChar current = text.at(index);
         char32_t code_point = current.unicode();
         qsizetype length = 1;
-        if (current.isHighSurrogate() && index + 1 < text.size()
-            && text.at(index + 1).isLowSurrogate()) {
+        if (current.isHighSurrogate() && index + 1 < text.size() &&
+            text.at(index + 1).isLowSurrogate()) {
             code_point = QChar::surrogateToUcs4(current, text.at(index + 1));
             length = 2;
         }

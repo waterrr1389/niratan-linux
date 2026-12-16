@@ -20,7 +20,7 @@ using namespace niratan::player;
 
 class VideoSettingsTest : public QObject {
     Q_OBJECT
-private slots:
+   private slots:
     void defaultsAndBounds() {
         const auto defaults = video_settings();
         QCOMPARE(defaults.value("videoSeekInterval").toDouble(), 5);
@@ -29,8 +29,10 @@ private slots:
         QCOMPARE(defaults.value("videoSubtitleLookupHighlightColor").toString(),
                  QStringLiteral("#B5C1CB3E"));
         QVERIFY(defaults.value("videoRememberPlaybackPosition").toBool());
-        const auto limits = video_settings({{"videoSeekInterval", 100}, {"videoSubtitleFontSize", 5},
-                                            {"videoMiningHistoryLimit", -2}, {"videoHue", -110},
+        const auto limits = video_settings({{"videoSeekInterval", 100},
+                                            {"videoSubtitleFontSize", 5},
+                                            {"videoMiningHistoryLimit", -2},
+                                            {"videoHue", -110},
                                             {"videoSubtitleMaskMode", "invalid"}});
         QCOMPARE(limits.value("videoSeekInterval").toDouble(), 60);
         QCOMPARE(limits.value("videoSubtitleFontSize").toDouble(), 12);
@@ -83,9 +85,12 @@ private slots:
         QCOMPARE(old.value("videoSubtitleEdgeStrength").toDouble(), 0.7);
         QCOMPARE(old.value("videoSubtitleLookupHighlightTextColor").toString(),
                  QStringLiteral("#AABBCCDD"));
-        QCOMPARE(mpv_color(old.value("videoSubtitleColor").toString()), QStringLiteral("#DDAABBCC"));
+        QCOMPARE(mpv_color(old.value("videoSubtitleColor").toString()),
+                 QStringLiteral("#DDAABBCC"));
         QCOMPARE(video_settings({{"videoSubtitleVerticalPosition", -200}})
-                     .value("videoSubtitleVerticalPositionFraction").toDouble(), 1);
+                     .value("videoSubtitleVerticalPositionFraction")
+                     .toDouble(),
+                 1);
         const auto modern = video_settings({{"videoSubtitleVerticalPosition", -200},
                                             {"videoSubtitleVerticalPositionFraction", 0.2},
                                             {"videoSubtitleEdgeStyle", "unknown"},
@@ -355,8 +360,10 @@ private slots:
         QVERIFY(dir.isValid());
         const auto path = std::filesystem::path(dir.path().toStdString());
         QCOMPARE(load_video_settings(path).value("studySidebarWidth").toInt(), 340);
-        QCOMPARE(video_settings({{"studySidebarWidth", 200}}).value("studySidebarWidth").toInt(), 320);
-        QCOMPARE(video_settings({{"studySidebarWidth", 700}}).value("studySidebarWidth").toInt(), 560);
+        QCOMPARE(video_settings({{"studySidebarWidth", 200}}).value("studySidebarWidth").toInt(),
+                 320);
+        QCOMPARE(video_settings({{"studySidebarWidth", 700}}).value("studySidebarWidth").toInt(),
+                 560);
         QVERIFY(store_video_settings(path, {{"studySidebarWidth", 480}}));
         QVERIFY(store_video_settings(path, subtitle_appearance_defaults()));
         QCOMPARE(load_video_settings(path).value("studySidebarWidth").toInt(), 480);
@@ -406,13 +413,17 @@ private slots:
         const auto path = std::filesystem::path(dir.path().toStdString());
         QVERIFY(niratan::storage::write_json_file(path / "settings.json",
                                                   QJsonDocument(QJsonObject{{"other", 42}})));
-        QVERIFY(store_video_settings(path, {{"videoSeekInterval", 90}, {"videoSubtitleFontSize", 50}}));
+        QVERIFY(
+            store_video_settings(path, {{"videoSeekInterval", 90}, {"videoSubtitleFontSize", 50}}));
         QVERIFY(store_video_settings(path, subtitle_appearance_defaults()));
         const auto loaded = load_video_settings(path);
         QCOMPARE(loaded.value("videoSeekInterval").toDouble(), 60);
         QCOMPARE(loaded.value("videoSubtitleFontSize").toDouble(), 36);
-        QCOMPARE(niratan::storage::read_json_file(path / "settings.json").document.object()
-                     .value("other").toInt(), 42);
+        QCOMPARE(niratan::storage::read_json_file(path / "settings.json")
+                     .document.object()
+                     .value("other")
+                     .toInt(),
+                 42);
         QVERIFY(!store_video_settings(path, {{"unrecognized", 12}}));
         QVERIFY(!store_video_settings(path, {{"videoSeekInterval", "wrong type"}}));
         QCOMPARE(load_video_settings(path).value("videoSeekInterval").toDouble(), 60);

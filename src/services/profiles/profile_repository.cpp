@@ -21,9 +21,9 @@ namespace {
 
 // The files a new profile inherits from its source, in the order Swift copies
 // them; nothing else is profile-owned.
-constexpr std::string_view owned_file_names[] = {
-    "dictionary_config.json", "collapsed.json", "dictionary_settings.json", "anki_config.json",
-    "reader_settings.json"};
+constexpr std::string_view owned_file_names[] = {"dictionary_config.json", "collapsed.json",
+                                                 "dictionary_settings.json", "anki_config.json",
+                                                 "reader_settings.json"};
 
 std::string generate_profile_id() {
     const QString uuid = QUuid::createUuid().toString(QUuid::WithoutBraces);
@@ -47,10 +47,8 @@ std::optional<ProfileRepository> ProfileRepository::at_data_root() {
 }
 
 ProfileRepository::ProfileRepository(std::filesystem::path app_directory)
-    : app_directory_(std::move(app_directory)),
-      profiles_directory_(app_directory_ / "Profiles"),
-      index_file_(profiles_directory_ / "profiles.json"),
-      index_(ProfileIndex::initial()) {
+    : app_directory_(std::move(app_directory)), profiles_directory_(app_directory_ / "Profiles"),
+      index_file_(profiles_directory_ / "profiles.json"), index_(ProfileIndex::initial()) {
     ensure_directory(profiles_directory_);
 
     const storage::JsonReadResult read = storage::read_json_file(index_file_);
@@ -113,8 +111,8 @@ std::vector<HoshiProfile> ProfileRepository::profiles(ContentLanguage language) 
     return result;
 }
 
-std::optional<std::filesystem::path> ProfileRepository::profile_directory(
-    std::string_view profile_id) const {
+std::optional<std::filesystem::path>
+ProfileRepository::profile_directory(std::string_view profile_id) const {
     if (!is_safe_profile_id(profile_id)) {
         return std::nullopt;
     }
@@ -146,8 +144,7 @@ CreateProfileResult ProfileRepository::create_profile(std::string name, ContentL
     }
 
     if (copy_from.has_value()) {
-        if (const std::optional<std::filesystem::path> source =
-                profile_directory(*copy_from)) {
+        if (const std::optional<std::filesystem::path> source = profile_directory(*copy_from)) {
             if (!copy_owned_files(*source, *destination)) {
                 std::error_code remove_error;
                 std::filesystem::remove_all(*destination, remove_error);
@@ -167,7 +164,7 @@ CreateProfileResult ProfileRepository::create_profile(std::string name, ContentL
 }
 
 std::optional<ProfileError> ProfileRepository::rename_profile(std::string_view profile_id,
-                                                             std::string name) {
+                                                              std::string name) {
     ProfileIndex candidate = index_;
     if (const std::optional<ProfileError> error =
             ::niratan::profiles::rename_profile(candidate, profile_id, std::move(name))) {
@@ -214,7 +211,7 @@ std::optional<ProfileError> ProfileRepository::set_active_profile(std::string_vi
 }
 
 std::optional<ProfileError> ProfileRepository::set_primary_profile(std::string_view profile_id,
-                                                                  ContentLanguage language) {
+                                                                   ContentLanguage language) {
     ProfileIndex candidate = index_;
     if (const std::optional<ProfileError> error =
             ::niratan::profiles::set_primary_profile(candidate, profile_id, language)) {

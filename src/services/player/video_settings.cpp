@@ -84,8 +84,9 @@ QJsonObject video_settings(const QJsonObject& stored) {
     for (const auto& entry : numbers) {
         const auto key = QLatin1StringView(entry.key);
         const auto value = stored.value(key).toDouble(entry.initial);
-        result.insert(key, std::isfinite(value)
-            ? std::clamp(value, entry.minimum, entry.maximum) : entry.initial);
+        result.insert(key,
+                      std::isfinite(value) ? std::clamp(value, entry.minimum, entry.maximum)
+                                           : entry.initial);
     }
     for (const auto* name : {"videoAutoPlayNext", "videoRememberPlaybackPosition",
                              "videoAutoPauseOnLookup", "videoHardwareDecodingEnabled",
@@ -99,54 +100,59 @@ QJsonObject video_settings(const QJsonObject& stored) {
         const auto key = QLatin1StringView(name);
         result.insert(key, stored.value(key).toBool(false));
     }
-    for (const auto* name : {"videoMiningHistoryLimit", "videoSubtitleFontWeight", "studySidebarWidth"}) {
+    for (const auto* name :
+         {"videoMiningHistoryLimit", "videoSubtitleFontWeight", "studySidebarWidth"}) {
         const auto key = QLatin1StringView(name);
         result.insert(key, static_cast<int>(result.value(key).toDouble()));
     }
     result.insert("desktopLookupHoverDelayMs", stored.value("desktopLookupHoverDelayMs").toInt(45));
     result.insert("videoSubtitleFontFamily", stored.value("videoSubtitleFontFamily").toString());
-    result.insert("videoShaderPreset", choice(stored.value("videoShaderPreset"),
-        {"off", "anime4KFast", "anime4KHighQuality"}));
-    result.insert("videoControlBarLayout", choice(stored.value("videoControlBarLayout"),
-        {"floating", "compactBottom"}));
+    result.insert(
+        "videoShaderPreset",
+        choice(stored.value("videoShaderPreset"), {"off", "anime4KFast", "anime4KHighQuality"}));
+    result.insert("videoControlBarLayout",
+                  choice(stored.value("videoControlBarLayout"), {"floating", "compactBottom"}));
     result.insert("videoLibraryLayoutMode",
                   choice(stored.value("videoLibraryLayoutMode"), {"posters", "list"}));
-    result.insert("videoSubtitleMaskMode", choice(stored.value("videoSubtitleMaskMode"),
-        {"Blur", "Transparent"}));
+    result.insert("videoSubtitleMaskMode",
+                  choice(stored.value("videoSubtitleMaskMode"), {"Blur", "Transparent"}));
     const auto edge = stored.value("videoSubtitleEdgeStyle");
     const auto legacy_shadow = stored.value("videoSubtitleShadowRadius");
     if (!edge.isString() && legacy_shadow.isDouble() && std::isfinite(legacy_shadow.toDouble())) {
         result.insert("videoSubtitleEdgeStyle", QStringLiteral("softShadow"));
-        result.insert("videoSubtitleEdgeStrength", std::clamp(legacy_shadow.toDouble() / 10, 0.0, 1.0));
+        result.insert("videoSubtitleEdgeStrength",
+                      std::clamp(legacy_shadow.toDouble() / 10, 0.0, 1.0));
     } else {
-        result.insert("videoSubtitleEdgeStyle", choice(edge,
-            {"highContrast", "off", "softShadow", "clearOutline"}));
+        result.insert("videoSubtitleEdgeStyle",
+                      choice(edge, {"highContrast", "off", "softShadow", "clearOutline"}));
         if (!edge.isString()) {
             result.insert("videoSubtitleEdgeStrength", 0.5);
         }
     }
     const auto legacy_position = stored.value("videoSubtitleVerticalPosition");
-    if (!stored.value("videoSubtitleVerticalPositionFraction").isDouble()
-        && legacy_position.isDouble() && std::isfinite(legacy_position.toDouble())) {
+    if (!stored.value("videoSubtitleVerticalPositionFraction").isDouble() &&
+        legacy_position.isDouble() && std::isfinite(legacy_position.toDouble())) {
         const auto position = legacy_position.toDouble();
         const double fraction = position >= 0 ? 0.9 * (1 - std::min(position / 200, 1.0))
-            : 0.9 + (1 - 0.9) * std::min(-position / 200, 1.0);
+                                              : 0.9 + (1 - 0.9) * std::min(-position / 200, 1.0);
         result.insert("videoSubtitleVerticalPositionFraction", fraction);
     }
-    const auto foreground = color_hex(stored.value("videoSubtitleColor").toString(),
-                                      QStringLiteral("#FFFFFF"));
+    const auto foreground =
+        color_hex(stored.value("videoSubtitleColor").toString(), QStringLiteral("#FFFFFF"));
     result.insert("videoSubtitleColor", foreground);
     result.insert("videoSubtitleLookupHighlightColor",
-        color_hex(stored.value("videoSubtitleLookupHighlightColor").toString(),
-                  QStringLiteral("#B5C1CB3E")));
-    result.insert("videoSubtitleLookupHighlightTextColor",
+                  color_hex(stored.value("videoSubtitleLookupHighlightColor").toString(),
+                            QStringLiteral("#B5C1CB3E")));
+    result.insert(
+        "videoSubtitleLookupHighlightTextColor",
         color_hex(stored.value("videoSubtitleLookupHighlightTextColor").toString(), foreground));
     return result;
 }
 
 QJsonObject load_video_settings(const std::filesystem::path& directory) {
-    return video_settings(directory.empty() ? QJsonObject{}
-        : storage::read_json_file(directory / "settings.json").document.object());
+    return video_settings(
+        directory.empty() ? QJsonObject{}
+                          : storage::read_json_file(directory / "settings.json").document.object());
 }
 
 QJsonObject load_video_library_settings() {
@@ -172,12 +178,14 @@ bool store_video_settings(const std::filesystem::path& directory, const QJsonObj
     auto stored = read.document.object();
     const auto previous = video_settings(stored);
     for (auto item = changes.begin(); item != changes.end(); ++item) {
-        if (!previous.contains(item.key()) || item.value().type() != previous.value(item.key()).type()) {
+        if (!previous.contains(item.key()) ||
+            item.value().type() != previous.value(item.key()).type()) {
             return false;
         }
         stored.insert(item.key(), item.value());
     }
-    if (changes.contains("videoSubtitleEdgeStrength") && !stored.value("videoSubtitleEdgeStyle").isString()) {
+    if (changes.contains("videoSubtitleEdgeStrength") &&
+        !stored.value("videoSubtitleEdgeStyle").isString()) {
         stored.insert("videoSubtitleEdgeStyle", previous.value("videoSubtitleEdgeStyle"));
     }
     const auto resolved = video_settings(stored);

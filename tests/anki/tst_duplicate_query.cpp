@@ -4,9 +4,9 @@
 
 #include <QTest>
 
+using niratan::anki::duplicate_search_query;
 using niratan::anki::DuplicateScope;
 using niratan::anki::NoteType;
-using niratan::anki::duplicate_search_query;
 
 namespace {
 
@@ -67,8 +67,8 @@ void DuplicateQueryTest::quotes_are_removed_from_every_term() {
 }
 
 void DuplicateQueryTest::only_the_field_name_is_lowercased() {
-    const auto result = duplicate_search_query("Decide", "D", "N", "ÉCRIT",
-                                               DuplicateScope::collection, false, {});
+    const auto result =
+        duplicate_search_query("Decide", "D", "N", "ÉCRIT", DuplicateScope::collection, false, {});
     QCOMPARE(result, std::string(R"q("note:N" "écrit:Decide")q"));
 }
 

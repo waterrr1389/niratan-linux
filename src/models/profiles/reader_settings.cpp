@@ -65,16 +65,16 @@ std::optional<ReaderProfileSettings> reader_settings_from_json(const QJsonDocume
     settings.popup_disable_transparency =
         object.value(QLatin1StringView("popupDisableTransparency")).toBool(false);
     settings.popup_full_width = object.value(QLatin1StringView("popupFullWidth")).toBool(false);
-    settings.popup_height = static_cast<int>(std::clamp(
-        object.value(QLatin1StringView("popupHeight")).toDouble(250.0), 100.0, 800.0));
-    settings.popup_scale = std::clamp(
-        object.value(QLatin1StringView("popupScale")).toDouble(1.0), 0.8, 1.5);
+    settings.popup_height = static_cast<int>(
+        std::clamp(object.value(QLatin1StringView("popupHeight")).toDouble(250.0), 100.0, 800.0));
+    settings.popup_scale =
+        std::clamp(object.value(QLatin1StringView("popupScale")).toDouble(1.0), 0.8, 1.5);
     settings.popup_swipe_to_dismiss =
         object.value(QLatin1StringView("popupSwipeToDismiss")).toBool(false);
     settings.popup_swipe_threshold = static_cast<int>(std::clamp(
         object.value(QLatin1StringView("popupSwipeThreshold")).toDouble(40.0), 20.0, 80.0));
-    settings.popup_width = static_cast<int>(std::clamp(
-        object.value(QLatin1StringView("popupWidth")).toDouble(320.0), 100.0, 1400.0));
+    settings.popup_width = static_cast<int>(
+        std::clamp(object.value(QLatin1StringView("popupWidth")).toDouble(320.0), 100.0, 1400.0));
     if (!json::required_string(object, QLatin1StringView("theme"), &settings.theme) ||
         !json::required_string(object, QLatin1StringView("uiTheme"), &settings.ui_theme) ||
         !read_bool(object, QLatin1StringView("systemLightSepia"), settings.system_light_sepia) ||
@@ -118,10 +118,8 @@ std::optional<ReaderProfileSettings> reader_settings_from_json(const QJsonDocume
     if (!read_optional_string(object, QLatin1StringView("furiganaMode"), settings.furigana_mode) ||
         !read_optional_bool(object, QLatin1StringView("twoColumnHorizontalPages"),
                             settings.two_column_horizontal_pages) ||
-        !read_optional_bool(object, QLatin1StringView("paragraphMode"),
-                            settings.paragraph_mode) ||
-        !read_optional_bool(object, QLatin1StringView("textAnimation"),
-                            settings.text_animation) ||
+        !read_optional_bool(object, QLatin1StringView("paragraphMode"), settings.paragraph_mode) ||
+        !read_optional_bool(object, QLatin1StringView("textAnimation"), settings.text_animation) ||
         !read_optional_int(object, QLatin1StringView("textSpeed"), settings.text_speed) ||
         !read_optional_bool(object, QLatin1StringView("showProgress"), settings.show_progress) ||
         !read_optional_bool(object, QLatin1StringView("showChapterProgress"),
@@ -156,7 +154,8 @@ QJsonDocument reader_settings_to_json(const ReaderProfileSettings& settings) {
     object.insert(QLatin1StringView("desktopLookupHoverDelayMs"),
                   settings.desktop_lookup_hover_delay_ms);
     object.insert(QLatin1StringView("popupActionBar"), settings.popup_action_bar);
-    object.insert(QLatin1StringView("popupDisableTransparency"), settings.popup_disable_transparency);
+    object.insert(QLatin1StringView("popupDisableTransparency"),
+                  settings.popup_disable_transparency);
     object.insert(QLatin1StringView("popupFullWidth"), settings.popup_full_width);
     object.insert(QLatin1StringView("popupHeight"), settings.popup_height);
     object.insert(QLatin1StringView("popupScale"), settings.popup_scale);

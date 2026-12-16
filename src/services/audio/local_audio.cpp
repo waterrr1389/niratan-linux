@@ -11,8 +11,8 @@ namespace {
 
 // Extensions that the local audio table may serve, in the order the query
 // filter lists them.
-constexpr std::array<std::string_view, 7> kSupportedAudioExtensions{
-    "mp3", "opus", "ogg", "m4a", "aac", "wav", "flac"};
+constexpr std::array<std::string_view, 7> kSupportedAudioExtensions{"mp3", "opus", "ogg", "m4a",
+                                                                    "aac", "wav",  "flac"};
 
 // Characters that .urlPathAllowed keeps besides alphanumerics.
 constexpr std::string_view kPathLiterals = "-._~!$&'()*+,;=:@/";
@@ -111,8 +111,8 @@ void bind_text(sqlite3_stmt* statement, int index, std::string_view value) {
 
 const std::array<std::string_view, 10>& default_sources() {
     static constexpr std::array<std::string_view, 10> kDefaultSources{
-        "nhk16", "daijisen", "shinmeikai8", "jpod", "jpod_alternate",
-        "taas", "ozk5", "forvo", "forvo_ext", "forvo_ext2"};
+        "nhk16", "daijisen", "shinmeikai8", "jpod",      "jpod_alternate",
+        "taas",  "ozk5",     "forvo",       "forvo_ext", "forvo_ext2"};
     return kDefaultSources;
 }
 
@@ -183,7 +183,7 @@ std::string percent_encode_path(std::string_view text) {
     for (const char character : text) {
         const auto byte = static_cast<unsigned char>(character);
         const bool alphanumeric = (byte >= '0' && byte <= '9') || (byte >= 'A' && byte <= 'Z') ||
-                                  (byte >= 'a' && byte <= 'z');
+            (byte >= 'a' && byte <= 'z');
         if (alphanumeric || kPathLiterals.find(character) != std::string_view::npos) {
             encoded += character;
         } else {
@@ -254,11 +254,10 @@ std::optional<LocalAudioEntry> find_local_audio(sqlite3* db, std::string_view te
         const unsigned char* file = sqlite3_column_text(statement, 1);
         const int file_size = sqlite3_column_bytes(statement, 1);
         if (source != nullptr && file != nullptr) {
-            entry = LocalAudioEntry{
-                std::string(reinterpret_cast<const char*>(source),
-                            static_cast<std::size_t>(source_size)),
-                std::string(reinterpret_cast<const char*>(file),
-                            static_cast<std::size_t>(file_size))};
+            entry = LocalAudioEntry{std::string(reinterpret_cast<const char*>(source),
+                                                static_cast<std::size_t>(source_size)),
+                                    std::string(reinterpret_cast<const char*>(file),
+                                                static_cast<std::size_t>(file_size))};
         }
     }
     sqlite3_finalize(statement);

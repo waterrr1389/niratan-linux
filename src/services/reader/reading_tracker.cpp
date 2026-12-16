@@ -41,8 +41,7 @@ bool BookStatisticsStore::save(const statistics::ReadingSessionRecords& records,
 ReadingTracker::ReadingTracker(StatisticsStore& store, QTimeZone zone)
     : store_(store), zone_(std::move(zone)) {}
 
-void ReadingTracker::configure(bool enabled,
-                               statistics::StatisticsAutostartMode autostart_mode,
+void ReadingTracker::configure(bool enabled, statistics::StatisticsAutostartMode autostart_mode,
                                int reset_minutes) {
     const int normalized = statistics::normalized_reset_minutes(reset_minutes);
     const bool reset_changed = normalized != reset_minutes_;
@@ -238,11 +237,17 @@ void ReadingTracker::reload(std::int64_t now_ms) {
     last_timestamp_ms_ = now_ms;
 }
 
-bool ReadingTracker::is_tracking() const { return tracking_; }
+bool ReadingTracker::is_tracking() const {
+    return tracking_;
+}
 
-bool ReadingTracker::is_paused() const { return paused_; }
+bool ReadingTracker::is_paused() const {
+    return paused_;
+}
 
-const statistics::ReadingSession& ReadingTracker::session() const { return current_session_; }
+const statistics::ReadingSession& ReadingTracker::session() const {
+    return current_session_;
+}
 
 statistics::ReadingTotal ReadingTracker::session_total() const {
     return current_session_.total();
@@ -290,8 +295,7 @@ void ReadingTracker::reload_history() {
     regroup_history();
 }
 
-void ReadingTracker::apply_history(statistics::ReadingSessionRecords records,
-                                   std::int64_t now_ms) {
+void ReadingTracker::apply_history(statistics::ReadingSessionRecords records, std::int64_t now_ms) {
     const auto record = records.find(session_id_);
     if (record != records.end()) {
         if (record->second.value.has_value()) {
@@ -323,8 +327,8 @@ void ReadingTracker::regroup_history() {
             continue;
         }
         history_total_.add(entry.session);
-        history_day_totals_[statistics::session_date_key(entry.session, reset_minutes_, zone_)]
-            .add(entry.session);
+        history_day_totals_[statistics::session_date_key(entry.session, reset_minutes_, zone_)].add(
+            entry.session);
     }
 }
 

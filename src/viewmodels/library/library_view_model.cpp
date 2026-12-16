@@ -21,16 +21,15 @@
 namespace niratan::viewmodels {
 namespace {
 
+using niratan::books::book_progress;
+using niratan::books::Bookmark;
 using niratan::books::BookMetadata;
 using niratan::books::BookShelf;
-using niratan::books::Bookmark;
 using niratan::books::BookStorage;
 using niratan::books::Library;
 using niratan::books::LibraryBook;
 using niratan::books::LibraryShelf;
 using niratan::books::LibraryShelfSelection;
-using niratan::books::SortOption;
-using niratan::books::book_progress;
 using niratan::books::move_book_to_shelf;
 using niratan::books::normalized_order;
 using niratan::books::normalized_shelf_name;
@@ -39,6 +38,7 @@ using niratan::books::read_bookmark;
 using niratan::books::resolved_selection;
 using niratan::books::section_books;
 using niratan::books::shelf_name_available;
+using niratan::books::SortOption;
 
 // ShelfProgressStrip shows its finished check from this value up.
 constexpr double kFinished = 0.999;
@@ -176,9 +176,13 @@ LibraryViewModel::LibraryViewModel(QObject* parent)
 
 LibraryViewModel::~LibraryViewModel() = default;
 
-QVariantList LibraryViewModel::books() const { return state_->books_view; }
+QVariantList LibraryViewModel::books() const {
+    return state_->books_view;
+}
 
-QVariantList LibraryViewModel::shelves() const { return state_->shelves_view; }
+QVariantList LibraryViewModel::shelves() const {
+    return state_->shelves_view;
+}
 
 QString LibraryViewModel::selected_shelf() const {
     return QString::fromStdString(state_->selected);
@@ -196,7 +200,9 @@ void LibraryViewModel::setSelectedShelf(const QString& shelf) {
     emit selectionChanged();
 }
 
-int LibraryViewModel::sort_option() const { return state_->prefs.sort_option; }
+int LibraryViewModel::sort_option() const {
+    return state_->prefs.sort_option;
+}
 
 void LibraryViewModel::setSortOption(int option) {
     const int clamped = std::clamp(option, 0, 2);
@@ -212,7 +218,9 @@ void LibraryViewModel::setSortOption(int option) {
     emit sortChanged();
 }
 
-int LibraryViewModel::cover_width() const { return state_->prefs.cover_width; }
+int LibraryViewModel::cover_width() const {
+    return state_->prefs.cover_width;
+}
 
 void LibraryViewModel::setCoverWidth(int width) {
     const int clamped = std::clamp(width, 110, 240);
@@ -226,9 +234,13 @@ void LibraryViewModel::setCoverWidth(int width) {
     emit layoutChanged();
 }
 
-QString LibraryViewModel::error() const { return state_->error; }
+QString LibraryViewModel::error() const {
+    return state_->error;
+}
 
-bool LibraryViewModel::isImportError() const { return state_->import_error; }
+bool LibraryViewModel::isImportError() const {
+    return state_->import_error;
+}
 
 QString LibraryViewModel::import_progress() const {
     return import_progress_;
@@ -325,8 +337,9 @@ void LibraryViewModel::importBooks(const QList<QUrl>& files) {
         refresh();
     }
     if (!failures.isEmpty()) {
-        state_->error = tr("Failed to import: %1. Check that the files are readable EPUBs and try again.")
-                            .arg(failures.join(QStringLiteral(", ")));
+        state_->error =
+            tr("Failed to import: %1. Check that the files are readable EPUBs and try again.")
+                .arg(failures.join(QStringLiteral(", ")));
         state_->import_error = true;
         emit errorChanged();
     }

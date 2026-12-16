@@ -11,7 +11,9 @@ namespace {
 
 constexpr int seconds_per_hour = 3600;
 
-QString em_dash() { return QStringLiteral("\u2014"); }
+QString em_dash() {
+    return QStringLiteral("\u2014");
+}
 
 QString display_number(int raw_characters, profiles::ContentLanguage language,
                        const QLocale& locale) {
@@ -28,8 +30,7 @@ QString duration_text(double seconds) {
     }
     const std::int64_t total = static_cast<std::int64_t>(seconds);
     const bool negative = total < 0;
-    const std::uint64_t magnitude =
-        static_cast<std::uint64_t>(negative ? -total : total);
+    const std::uint64_t magnitude = static_cast<std::uint64_t>(negative ? -total : total);
     const std::uint64_t hours = magnitude / seconds_per_hour;
     const std::uint64_t minutes = (magnitude / 60) % 60;
     const std::uint64_t rest = magnitude % 60;
@@ -37,7 +38,7 @@ QString duration_text(double seconds) {
         return QStringLiteral("%1").arg(value, 2, 10, QLatin1Char('0'));
     };
     return (negative ? QStringLiteral("-") : QString()) + QString::number(hours) + ":" +
-           two_digits(minutes) + ":" + two_digits(rest);
+        two_digits(minutes) + ":" + two_digits(rest);
 }
 
 QString remaining_text(const ReadingTotal& session, int characters) {
@@ -46,31 +47,29 @@ QString remaining_text(const ReadingTotal& session, int characters) {
 }
 
 ReaderStatisticsPeriodText period_text(const ReadingTotal& total,
-                                       profiles::ContentLanguage language,
-                                       const QLocale& locale) {
-    return ReaderStatisticsPeriodText{
-        display_number(total.characters_read, language, locale),
-        display_number(total.reading_speed(), language, locale) + QStringLiteral("/h"),
-        duration_text(total.reading_time)};
+                                       profiles::ContentLanguage language, const QLocale& locale) {
+    return ReaderStatisticsPeriodText{display_number(total.characters_read, language, locale),
+                                      display_number(total.reading_speed(), language, locale) +
+                                          QStringLiteral("/h"),
+                                      duration_text(total.reading_time)};
 }
 
 }  // namespace
 
-ReaderStatisticsInspectorText present_reader_statistics(
-    const ReadingTotal& session, const ReadingTotal& today, const ReadingTotal& all_time,
-    profiles::ContentLanguage language, int book_characters, int current_character,
-    int chapter_characters_remaining, const QLocale& locale) {
+ReaderStatisticsInspectorText
+present_reader_statistics(const ReadingTotal& session, const ReadingTotal& today,
+                          const ReadingTotal& all_time, profiles::ContentLanguage language,
+                          int book_characters, int current_character,
+                          int chapter_characters_remaining, const QLocale& locale) {
     ReaderStatisticsInspectorText text;
     text.session = period_text(session, language, locale);
     text.today = period_text(today, language, locale);
     text.all_time = period_text(all_time, language, locale);
 
-    text.book_fraction =
-        book_characters > 0
-            ? std::clamp(static_cast<double>(current_character) /
-                             static_cast<double>(book_characters),
-                         0.0, 1.0)
-            : 0.0;
+    text.book_fraction = book_characters > 0
+        ? std::clamp(static_cast<double>(current_character) / static_cast<double>(book_characters),
+                     0.0, 1.0)
+        : 0.0;
     text.book_percent = locale.toString(text.book_fraction * 100.0, 'f', 1) + locale.percent();
 
     text.book_remaining = remaining_text(session, book_characters - current_character);

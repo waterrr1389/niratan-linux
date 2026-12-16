@@ -19,10 +19,10 @@
 #include <vector>
 
 using niratan::books::BookInfo;
+using niratan::books::Bookmark;
 using niratan::books::BookMetadata;
 using niratan::books::BookShelf;
 using niratan::books::BookStorage;
-using niratan::books::Bookmark;
 using niratan::books::sanitize_file_name;
 
 // Core/BookStorage.swift and BookshelfViewModel.processImport define the
@@ -135,13 +135,13 @@ void BookStorageTest::importing_a_book_writes_its_files() {
     QCOMPARE(result.book->folder, std::string("My Book"));
     QCOMPARE(result.book->book_language, std::optional<std::string>{std::string("ja")});
     QVERIFY(result.book->epub.has_value());
-    QVERIFY(std::filesystem::exists(app_dir(directory) / "Books" / "My Book" /
-                                    *result.book->epub));
+    QVERIFY(std::filesystem::exists(app_dir(directory) / "Books" / "My Book" / *result.book->epub));
 
     const auto cover = storage.cover_path(*result.book);
     QVERIFY(cover.has_value());
     QVERIFY(std::filesystem::exists(*cover));
-    QCOMPARE(result.book->cover, std::optional<std::string>{std::string("Books/My Book/cover.png")});
+    QCOMPARE(result.book->cover,
+             std::optional<std::string>{std::string("Books/My Book/cover.png")});
 
     const auto info = storage.load_book_info("My Book");
     QVERIFY(info.has_value());

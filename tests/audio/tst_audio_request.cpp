@@ -33,13 +33,12 @@ void AudioRequestTest::localhost_gets_the_longer_timeout() {
 }
 
 void AudioRequestTest::other_hosts_get_the_short_timeout() {
-    const auto local = parse_audio_request(
-        "audio://?url=http%3A%2F%2F127.0.0.1%3A8765%2Faudio");
+    const auto local = parse_audio_request("audio://?url=http%3A%2F%2F127.0.0.1%3A8765%2Faudio");
     QVERIFY(local.has_value());
     QCOMPARE(local->timeout_ms, 4000);
 
-    const auto remote = parse_audio_request(
-        "audio://?url=https%3A%2F%2Fexample.test%2F%3Fterm%3D%7Bterm%7D");
+    const auto remote =
+        parse_audio_request("audio://?url=https%3A%2F%2Fexample.test%2F%3Fterm%3D%7Bterm%7D");
     QVERIFY(remote.has_value());
     QCOMPARE(remote->timeout_ms, 4000);
 }
@@ -49,8 +48,7 @@ void AudioRequestTest::the_target_is_percent_decoded_once() {
         "audio://?url=https%3A%2F%2Fexample.test%2F%3Fterm%3D%7Bterm%7D%26reading%3D%7Breading%7D");
 
     QVERIFY(request.has_value());
-    QCOMPARE(request->url,
-             std::string("https://example.test/?term={term}&reading={reading}"));
+    QCOMPARE(request->url, std::string("https://example.test/?term={term}&reading={reading}"));
 }
 
 void AudioRequestTest::the_first_url_item_is_used() {

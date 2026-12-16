@@ -18,23 +18,10 @@
 #include <utility>
 #include <vector>
 
-using niratan::statistics::DailyTargetType;
-using niratan::statistics::ReadingSession;
-using niratan::statistics::ReadingSessionDay;
-using niratan::statistics::ReadingSessionEntry;
-using niratan::statistics::ReadingSessionRecords;
-using niratan::statistics::ReadingTotal;
-using niratan::statistics::ReaderStatisticsBookmarkSnapshot;
-using niratan::statistics::ResetPreferenceLoad;
-using niratan::statistics::Statistics;
-using niratan::statistics::StatisticsAutostartMode;
-using niratan::statistics::StatisticsSyncMode;
-using niratan::statistics::StatisticsTargetSettings;
-using niratan::statistics::StoredResetPreference;
-using niratan::statistics::TimestampedSession;
 using niratan::statistics::autostart_mode_id;
 using niratan::statistics::daily_statistics;
 using niratan::statistics::daily_target_type_id;
+using niratan::statistics::DailyTargetType;
 using niratan::statistics::date_key;
 using niratan::statistics::deduplicated_statistics;
 using niratan::statistics::deleting_all_statistics;
@@ -45,14 +32,27 @@ using niratan::statistics::legacy_sessions;
 using niratan::statistics::load_reset_preference;
 using niratan::statistics::minutes_per_day;
 using niratan::statistics::normalized_reset_minutes;
+using niratan::statistics::ReaderStatisticsBookmarkSnapshot;
 using niratan::statistics::reading_speed;
+using niratan::statistics::ReadingSession;
+using niratan::statistics::ReadingSessionDay;
+using niratan::statistics::ReadingSessionEntry;
+using niratan::statistics::ReadingSessionRecords;
+using niratan::statistics::ReadingTotal;
 using niratan::statistics::reporting_day;
+using niratan::statistics::ResetPreferenceLoad;
 using niratan::statistics::session_date_key;
 using niratan::statistics::session_days;
 using niratan::statistics::session_entries;
 using niratan::statistics::should_persist_statistics;
+using niratan::statistics::Statistics;
+using niratan::statistics::StatisticsAutostartMode;
+using niratan::statistics::StatisticsSyncMode;
+using niratan::statistics::StatisticsTargetSettings;
+using niratan::statistics::StoredResetPreference;
 using niratan::statistics::sync_mode_id;
 using niratan::statistics::target_percent;
+using niratan::statistics::TimestampedSession;
 using niratan::statistics::updating_statistics;
 using niratan::statistics::visible_statistics;
 
@@ -143,8 +143,7 @@ std::string expected_legacy_id(const QString& key, const QString& date_key_text)
     bytes.append('\n');
     bytes.append(date_key_text.toUtf8());
     bytes.append("\nlegacy");
-    const QByteArray digest =
-        QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).left(16);
+    const QByteArray digest = QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).left(16);
     QString text = QString::fromLatin1(digest.toHex().toUpper());
     text.insert(8, QLatin1Char('-'));
     text.insert(13, QLatin1Char('-'));
@@ -208,8 +207,7 @@ void StatisticsTest::stored_ids_match_the_swift_raw_values() {
 
     QCOMPARE(std::string(daily_target_type_id(DailyTargetType::characters)),
              std::string("characters"));
-    QCOMPARE(std::string(daily_target_type_id(DailyTargetType::duration)),
-             std::string("duration"));
+    QCOMPARE(std::string(daily_target_type_id(DailyTargetType::duration)), std::string("duration"));
 }
 
 void StatisticsTest::reset_minutes_are_clamped() {
@@ -329,8 +327,7 @@ void StatisticsTest::reading_total_speed_and_time_to_read() {
     QCOMPARE(slow.reading_speed(), 900);
     QCOMPARE(slow.time_to_read(1800), 7200.0);
 
-    const ReadingSession session =
-        make_session(at(fixed_zone(), 2026, 8, 4, 9, 0), 1000, 600.0);
+    const ReadingSession session = make_session(at(fixed_zone(), 2026, 8, 4, 9, 0), 1000, 600.0);
     ReadingTotal sum;
     sum.add(session);
     QCOMPARE(sum.characters_read, 1000);
@@ -469,8 +466,8 @@ void StatisticsTest::legacy_session_uses_the_last_modified_heuristic() {
     const QTimeZone zone = fixed_zone();
 
     // The estimate fits inside the reporting day, so it wins over the reset boundary.
-    const Statistics estimated = day_row("2026-08-02", 1000, 600.0,
-                                         ms(at(zone, 2026, 8, 2, 21, 0)));
+    const Statistics estimated =
+        day_row("2026-08-02", 1000, 600.0, ms(at(zone, 2026, 8, 2, 21, 0)));
     const std::optional<ReadingSession> estimated_session = legacy_session(estimated, 0, zone);
     QVERIFY(estimated_session.has_value());
     QCOMPARE(estimated_session->started_at, ms(at(zone, 2026, 8, 2, 20, 50)));
@@ -479,16 +476,14 @@ void StatisticsTest::legacy_session_uses_the_last_modified_heuristic() {
     QCOMPARE(estimated_session->reading_time, 600.0);
 
     // The estimate would start on the previous day, so the reset boundary is used.
-    const Statistics crosses = day_row("2026-08-04", 300, 600.0,
-                                       ms(at(zone, 2026, 8, 4, 0, 5)));
+    const Statistics crosses = day_row("2026-08-04", 300, 600.0, ms(at(zone, 2026, 8, 4, 0, 5)));
     const std::optional<ReadingSession> boundary_session = legacy_session(crosses, 0, zone);
     QVERIFY(boundary_session.has_value());
     QCOMPARE(boundary_session->started_at, ms(at(zone, 2026, 8, 4, 0, 0)));
     QCOMPARE(boundary_session->ended_at, ms(at(zone, 2026, 8, 4, 0, 10)));
 
     // Negative values clamp to zero; a zero duration still takes the estimate.
-    const Statistics negative = day_row("2026-08-02", -100, -50.0,
-                                        ms(at(zone, 2026, 8, 2, 21, 0)));
+    const Statistics negative = day_row("2026-08-02", -100, -50.0, ms(at(zone, 2026, 8, 2, 21, 0)));
     const std::optional<ReadingSession> clamped_session = legacy_session(negative, 0, zone);
     QVERIFY(clamped_session.has_value());
     QCOMPARE(clamped_session->characters_read, 0);
@@ -497,8 +492,8 @@ void StatisticsTest::legacy_session_uses_the_last_modified_heuristic() {
     QCOMPARE(clamped_session->ended_at, ms(at(zone, 2026, 8, 2, 21, 0)));
 
     // The reset hour and minute position the start when the estimate does not fit.
-    const Statistics late_reset = day_row("2026-08-02", 300, 600.0,
-                                          ms(at(zone, 2026, 8, 3, 12, 0)));
+    const Statistics late_reset =
+        day_row("2026-08-02", 300, 600.0, ms(at(zone, 2026, 8, 3, 12, 0)));
     const std::optional<ReadingSession> reset_session = legacy_session(late_reset, 275, zone);
     QVERIFY(reset_session.has_value());
     QCOMPARE(reset_session->started_at, ms(at(zone, 2026, 8, 2, 4, 35)));
@@ -511,8 +506,7 @@ void StatisticsTest::legacy_session_uses_the_last_modified_heuristic() {
     QVERIFY(!legacy_session(day_row("", 1, 1.0, 1), 0, zone).has_value());
 
     // A non-integer component is dropped, so the remaining three still parse.
-    const Statistics mixed = day_row("2026-xx-08-02", 300, 600.0,
-                                     ms(at(zone, 2026, 8, 3, 12, 0)));
+    const Statistics mixed = day_row("2026-xx-08-02", 300, 600.0, ms(at(zone, 2026, 8, 3, 12, 0)));
     const std::optional<ReadingSession> mixed_session = legacy_session(mixed, 0, zone);
     QVERIFY(mixed_session.has_value());
     QCOMPARE(mixed_session->started_at, ms(at(zone, 2026, 8, 2, 0, 0)));

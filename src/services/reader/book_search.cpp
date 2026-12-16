@@ -13,16 +13,19 @@ namespace niratan::reader {
 namespace {
 
 QString visible_text(QString html) {
-    constexpr auto flags = QRegularExpression::CaseInsensitiveOption |
-                           QRegularExpression::DotMatchesEverythingOption;
+    constexpr auto flags =
+        QRegularExpression::CaseInsensitiveOption | QRegularExpression::DotMatchesEverythingOption;
     static const QRegularExpression body(QStringLiteral("<body[^>]*>.*?</body>"), flags);
     static const QRegularExpression ruby(QStringLiteral("<rt[^>]*>.*?</rt>"), flags);
-    static const QRegularExpression scripts(QStringLiteral("<(script|style)[^>]*>.*?</\\1>"), flags);
+    static const QRegularExpression scripts(QStringLiteral("<(script|style)[^>]*>.*?</\\1>"),
+                                            flags);
     static const QRegularExpression tags(QStringLiteral("<[^>]+>"));
     if (auto match = body.match(html); match.hasMatch()) {
         html = match.captured();
     }
-    return html.remove(ruby).remove(scripts).remove(tags)
+    return html.remove(ruby)
+        .remove(scripts)
+        .remove(tags)
         .replace(QLatin1StringView("&nbsp;"), QLatin1StringView(" "))
         .replace(QLatin1StringView("&amp;"), QLatin1StringView("&"))
         .replace(QLatin1StringView("&lt;"), QLatin1StringView("<"))
@@ -33,12 +36,12 @@ QString visible_text(QString html) {
 
 bool matchable(char32_t ch) {
     constexpr std::pair<char32_t, char32_t> ranges[]{
-        {0x30, 0x39}, {0x41, 0x5a}, {0x61, 0x7a}, {0x25cb, 0x25cb}, {0x3005, 0x3007},
-        {0x303b, 0x303b}, {0x3041, 0x3096}, {0x309d, 0x309e}, {0x30a1, 0x30fa},
-        {0x30fc, 0x30fc}, {0xff10, 0xff19}, {0xff21, 0xff3a}, {0xff41, 0xff5a},
-        {0xff66, 0xff9d}, {0x2e80, 0x2fdf}, {0x3400, 0x4dbf}, {0x4e00, 0x9fff},
-        {0x20000, 0x2a6df}, {0x2a700, 0x2b73f}, {0x2b740, 0x2b81f}, {0x2b820, 0x2ceaf},
-        {0x2ceb0, 0x2ebef}, {0x30000, 0x3134f}, {0x31350, 0x323af},
+        {0x30, 0x39},       {0x41, 0x5a},       {0x61, 0x7a},       {0x25cb, 0x25cb},
+        {0x3005, 0x3007},   {0x303b, 0x303b},   {0x3041, 0x3096},   {0x309d, 0x309e},
+        {0x30a1, 0x30fa},   {0x30fc, 0x30fc},   {0xff10, 0xff19},   {0xff21, 0xff3a},
+        {0xff41, 0xff5a},   {0xff66, 0xff9d},   {0x2e80, 0x2fdf},   {0x3400, 0x4dbf},
+        {0x4e00, 0x9fff},   {0x20000, 0x2a6df}, {0x2a700, 0x2b73f}, {0x2b740, 0x2b81f},
+        {0x2b820, 0x2ceaf}, {0x2ceb0, 0x2ebef}, {0x30000, 0x3134f}, {0x31350, 0x323af},
     };
     return std::ranges::any_of(ranges, [ch](auto r) { return r.first <= ch && ch <= r.second; });
 }
@@ -55,7 +58,9 @@ QString query_text(const QString& query) {
 
 }  // namespace
 
-bool has_searchable_text(const QString& query) { return !query_text(query).isEmpty(); }
+bool has_searchable_text(const QString& query) {
+    return !query_text(query).isEmpty();
+}
 
 std::vector<SearchHit> search_book(const std::vector<SearchChapter>& chapters, const QString& query,
                                    int limit) {
@@ -105,17 +110,25 @@ std::vector<SearchHit> search_book(const std::vector<SearchChapter>& chapters, c
             }
             preceding_scalars += QStringView(searchable).mid(from, start - from).toUcs4().size();
             const qsizetype first = search_offsets[static_cast<std::size_t>(start)];
-            const qsizetype last = search_offsets[static_cast<std::size_t>(start + needle.size() - 1)] + 1;
+            const qsizetype last =
+                search_offsets[static_cast<std::size_t>(start + needle.size() - 1)] + 1;
             const auto slice_start = std::max<qsizetype>(0, first - 24);
             const auto slice_end = std::min(end, last + 48);
             const QString prefix = slice_start > 0 ? QStringLiteral("...") : QString();
             const QString suffix = slice_end < end ? QStringLiteral("...") : QString();
             const auto left = display_offsets[static_cast<std::size_t>(slice_start)];
-            const auto match_start = prefix.size() + display_offsets[static_cast<std::size_t>(first)] - left;
-            const auto match_end = prefix.size() + display_offsets[static_cast<std::size_t>(last)] - left;
-            hits.push_back({chapter.spine_index, chapter.character_start + static_cast<int>(preceding_scalars),
-                            label, prefix + display.mid(left, display_offsets[static_cast<std::size_t>(slice_end)] - left) + suffix,
-                            static_cast<int>(match_start), static_cast<int>(match_end)});
+            const auto match_start =
+                prefix.size() + display_offsets[static_cast<std::size_t>(first)] - left;
+            const auto match_end =
+                prefix.size() + display_offsets[static_cast<std::size_t>(last)] - left;
+            hits.push_back(
+                {chapter.spine_index, chapter.character_start + static_cast<int>(preceding_scalars),
+                 label,
+                 prefix +
+                     display.mid(left,
+                                 display_offsets[static_cast<std::size_t>(slice_end)] - left) +
+                     suffix,
+                 static_cast<int>(match_start), static_cast<int>(match_end)});
             from = start + needle.size();
             preceding_scalars += needle.toUcs4().size();
         }
@@ -167,8 +180,7 @@ std::vector<int> search_group_counts(const std::vector<SearchHit>& hits) {
     return counts;
 }
 
-std::optional<std::vector<SearchHit>> search_epub(std::string_view path,
-                                                const QString& query) {
+std::optional<std::vector<SearchHit>> search_epub(std::string_view path, const QString& query) {
     // Each worker opens its own archive; the visible reader owns a different
     // libzip handle and can continue fetching resources during the query.
     const auto session = BookSession::open(std::filesystem::path(path));

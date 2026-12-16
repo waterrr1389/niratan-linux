@@ -4,10 +4,10 @@
 
 #include <QTest>
 
+using niratan::anki::duplicate_options;
 using niratan::anki::DuplicateOptions;
 using niratan::anki::DuplicateScope;
 using niratan::anki::DuplicateScopeOptions;
-using niratan::anki::duplicate_options;
 
 // Cases follow script/test_anki_connect_options.swift, which specifies
 // DuplicateScope.ankiConnectOptions.
@@ -25,7 +25,8 @@ class DuplicateScopeTest : public QObject {
 };
 
 void DuplicateScopeTest::collection_needs_no_scope_options() {
-    const auto options = duplicate_options(DuplicateScope::collection, "日本語::語彙", false, false);
+    const auto options =
+        duplicate_options(DuplicateScope::collection, "日本語::語彙", false, false);
     QCOMPARE(options, (DuplicateOptions{false, "collection", std::nullopt}));
 }
 
@@ -35,8 +36,10 @@ void DuplicateScopeTest::deck_checks_only_the_named_deck() {
 }
 
 void DuplicateScopeTest::deck_root_checks_the_top_level_deck_and_its_children() {
-    const auto options = duplicate_options(DuplicateScope::deck_root, "日本語::語彙::N1", false, false);
-    QCOMPARE(options, (DuplicateOptions{false, "deck", DuplicateScopeOptions{"日本語", true, false}}));
+    const auto options =
+        duplicate_options(DuplicateScope::deck_root, "日本語::語彙::N1", false, false);
+    QCOMPARE(options,
+             (DuplicateOptions{false, "deck", DuplicateScopeOptions{"日本語", true, false}}));
 }
 
 void DuplicateScopeTest::a_deck_without_a_separator_is_its_own_root() {
@@ -49,7 +52,8 @@ void DuplicateScopeTest::a_deck_without_a_separator_is_its_own_root() {
 // empty root, and a name with no piece at all stays whole.
 void DuplicateScopeTest::leading_separators_do_not_make_an_empty_root() {
     const auto root = [](std::string_view deck) {
-        return duplicate_options(DuplicateScope::deck_root, deck, false, false).scope_options->deck_name;
+        return duplicate_options(DuplicateScope::deck_root, deck, false, false)
+            .scope_options->deck_name;
     };
     QCOMPARE(root("::A::B"), std::string("A"));
     QCOMPARE(root("::::A"), std::string("A"));

@@ -31,11 +31,11 @@ struct HighlightRange {
 // dictionary's longest-prefix match decides where the term stops. Empty
 // after trimming returns nullopt.
 std::optional<TextLookupCandidate> lookup_candidate(std::string_view sentence, int utf16_offset,
-                                                     int scan_length, std::string_view language_id);
+                                                    int scan_length, std::string_view language_id);
 
 // Length is the shorter of the candidate and the matched text, in UTF-16
 // code units. A zero length returns nullopt.
 std::optional<HighlightRange> highlight_range(const TextLookupCandidate& candidate,
-                                               std::string_view matched_text);
+                                              std::string_view matched_text);
 
 }  // namespace niratan::dictionary

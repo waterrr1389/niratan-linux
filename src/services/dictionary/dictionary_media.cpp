@@ -20,8 +20,9 @@ QByteArray media_mime_type(const QString& path) {
     if (name == QStringLiteral("audio/vnd.wave")) {
         return QByteArrayLiteral("audio/wav");
     }
-    return name.startsWith(QStringLiteral("audio/")) ? name.toLatin1()
-                                                     : QByteArrayLiteral("application/octet-stream");
+    return name.startsWith(QStringLiteral("audio/"))
+        ? name.toLatin1()
+        : QByteArrayLiteral("application/octet-stream");
 }
 
 }  // namespace
@@ -36,7 +37,8 @@ MediaResponse DictionaryMediaService::get(const QUrl& url) {
         return {};
     }
     const QUrlQuery query(url);
-    const QString dictionary = query.queryItemValue(QStringLiteral("dictionary"), QUrl::FullyDecoded);
+    const QString dictionary =
+        query.queryItemValue(QStringLiteral("dictionary"), QUrl::FullyDecoded);
     const QString path = query.queryItemValue(QStringLiteral("path"), QUrl::FullyDecoded);
     if (dictionary.isEmpty() || path.isEmpty()) {
         return {};

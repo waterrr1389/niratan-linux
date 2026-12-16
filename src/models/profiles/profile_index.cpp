@@ -8,8 +8,7 @@ namespace niratan::profiles {
 
 // Raw-value match only: a tag such as "en-US" or an empty string is Japanese.
 ContentLanguage HoshiProfile::language() const {
-    return dictionary_language_id == "en" ? ContentLanguage::english
-                                          : ContentLanguage::japanese;
+    return dictionary_language_id == "en" ? ContentLanguage::english : ContentLanguage::japanese;
 }
 
 std::string HoshiProfile::display_name() const {

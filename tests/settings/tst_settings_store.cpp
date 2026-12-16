@@ -90,9 +90,8 @@ class SettingsStoreTest : public QObject {
         // Write a minimal valid reader_settings.json.
         ReaderProfileSettings s = default_reader_settings();
         s.font_size = 28;
-        const bool ok =
-            niratan::storage::write_json_file(pdir / "reader_settings.json",
-                                               niratan::profiles::reader_settings_to_json(s));
+        const bool ok = niratan::storage::write_json_file(
+            pdir / "reader_settings.json", niratan::profiles::reader_settings_to_json(s));
         QVERIFY(ok);
 
         SettingsStore store(root);
@@ -213,8 +212,7 @@ class SettingsStoreTest : public QObject {
 
         const auto result = store.active_reader();
         QCOMPARE(result.status, niratan::settings::LoadStatus::missing);
-        QCOMPARE(result.settings.font_size,
-                 niratan::profiles::default_reader_settings().font_size);
+        QCOMPARE(result.settings.font_size, niratan::profiles::default_reader_settings().font_size);
     }
 
     void activeReader_damagedFile_isInvalidWithDefaults() {
@@ -229,8 +227,7 @@ class SettingsStoreTest : public QObject {
         const auto result = store.active_reader();
         QCOMPARE(result.status, niratan::settings::LoadStatus::invalid);
         QVERIFY(!result.error.empty());
-        QCOMPARE(result.settings.font_size,
-                 niratan::profiles::default_reader_settings().font_size);
+        QCOMPARE(result.settings.font_size, niratan::profiles::default_reader_settings().font_size);
     }
 
     void activeReader_savedFile_roundTrips() {

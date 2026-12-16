@@ -204,11 +204,8 @@ void send_not_found(QTcpSocket* socket) {
 }  // namespace
 
 LocalFileServer::LocalFileServer(std::string database_path, quint16 port, QObject* parent)
-    : QObject(parent),
-      database_path_(std::move(database_path)),
-      requested_port_(port),
-      server_(this),
-      retry_timer_(this) {
+    : QObject(parent), database_path_(std::move(database_path)), requested_port_(port),
+      server_(this), retry_timer_(this) {
     connect(&server_, &QTcpServer::newConnection, this, &LocalFileServer::handle_connection);
     retry_timer_.setSingleShot(true);
     connect(&retry_timer_, &QTimer::timeout, this, &LocalFileServer::start);
@@ -291,8 +288,7 @@ void LocalFileServer::handle_connection() {
                 return;
             }
             *handled = true;
-            const QByteArray header =
-                header_end < 0 ? *buffer : buffer->left(header_end);
+            const QByteArray header = header_end < 0 ? *buffer : buffer->left(header_end);
             handle_request(socket, header);
         });
         connect(socket, &QTcpSocket::disconnected, socket, &QObject::deleteLater);
@@ -303,7 +299,8 @@ void LocalFileServer::handle_request(QTcpSocket* socket, const QByteArray& heade
     const Request request = parse_request(header);
 
     if (book_image_lookup_ && request.path.starts_with(book_image_route_)) {
-        const auto image = book_image_lookup_(std::string_view(request.path).substr(book_image_route_.size()));
+        const auto image =
+            book_image_lookup_(std::string_view(request.path).substr(book_image_route_.size()));
         if (image) {
             send_response(socket, "200 OK", image->first, image->second);
         } else {

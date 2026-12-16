@@ -18,10 +18,9 @@ bool same_id(const std::string& id, std::string_view other) {
 }
 
 const HoshiProfile* find_profile(const ProfileIndex& index, std::string_view profile_id) {
-    const auto found = std::find_if(index.profiles.begin(), index.profiles.end(),
-                                    [profile_id](const HoshiProfile& profile) {
-                                        return same_id(profile.id, profile_id);
-                                    });
+    const auto found = std::find_if(
+        index.profiles.begin(), index.profiles.end(),
+        [profile_id](const HoshiProfile& profile) { return same_id(profile.id, profile_id); });
     return found == index.profiles.end() ? nullptr : &*found;
 }
 
@@ -57,7 +56,7 @@ bool is_safe_profile_id(std::string_view profile_id) {
         return false;
     }
     return profile_id.find('/') == std::string_view::npos &&
-           profile_id.find('\\') == std::string_view::npos;
+        profile_id.find('\\') == std::string_view::npos;
 }
 
 ProfileIndex normalize_profile_index(const ProfileIndex& index) {
@@ -74,11 +73,9 @@ ProfileIndex normalize_profile_index(const ProfileIndex& index) {
         result.profiles.push_back(built_in);
     }
 
-    const auto built_in_profile =
-        std::find_if(result.profiles.begin(), result.profiles.end(),
-                     [&built_in](const HoshiProfile& profile) {
-                         return profile.id == built_in.id;
-                     });
+    const auto built_in_profile = std::find_if(
+        result.profiles.begin(), result.profiles.end(),
+        [&built_in](const HoshiProfile& profile) { return profile.id == built_in.id; });
     if (built_in_profile != result.profiles.end()) {
         if (built_in_profile->name == "Japanese" || built_in_profile->name == "Japanese EPUB") {
             built_in_profile->name = built_in.name;
@@ -94,13 +91,13 @@ ProfileIndex normalize_profile_index(const ProfileIndex& index) {
         }
     }
 
-    const bool stored_default_is_usable =
-        index.default_profile_id != legacy_video_profile_id &&
+    const bool stored_default_is_usable = index.default_profile_id != legacy_video_profile_id &&
         has_id(result, index.default_profile_id);
-    const std::string& default_id = stored_default_is_usable ? index.default_profile_id : built_in.id;
+    const std::string& default_id =
+        stored_default_is_usable ? index.default_profile_id : built_in.id;
     const std::string& active_id = has_id(result, index.global_active_profile_id)
-                                       ? index.global_active_profile_id
-                                       : default_id;
+        ? index.global_active_profile_id
+        : default_id;
 
     result.default_profile_id = default_id;
     result.global_active_profile_id = active_id;
@@ -134,7 +131,7 @@ std::optional<ProfileError> create_profile(ProfileIndex& index, HoshiProfile pro
     if (index.primary_profile_ids_by_language.find(primary_language) ==
         index.primary_profile_ids_by_language.end()) {
         index.primary_profile_ids_by_language.emplace(std::string(primary_language),
-                                                     index.profiles.back().id);
+                                                      index.profiles.back().id);
     }
 
     index = normalize_profile_index(index);
@@ -170,9 +167,8 @@ std::optional<ProfileError> delete_profile(ProfileIndex& index, std::string_view
     if (same_id(index.global_active_profile_id, profile_id)) {
         index.global_active_profile_id = index.default_profile_id;
     }
-    std::erase_if(index.primary_profile_ids_by_language, [profile_id](const auto& entry) {
-        return same_id(entry.second, profile_id);
-    });
+    std::erase_if(index.primary_profile_ids_by_language,
+                  [profile_id](const auto& entry) { return same_id(entry.second, profile_id); });
 
     index = normalize_profile_index(index);
     return std::nullopt;
