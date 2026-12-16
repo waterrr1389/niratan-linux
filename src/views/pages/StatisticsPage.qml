@@ -61,22 +61,15 @@ Item {
     }
 
     function formatCharacters(value) {
-        return Number(value).toLocaleString(Qt.locale(), "f", 0)
+        return StatisticsFormat.characters(value)
     }
 
     function formatDuration(seconds) {
-        var minutes = Math.max(Math.round(seconds / 60), 0)
-        if (minutes < 60)
-            return qsTr("%1m").arg(minutes)
-        var hours = Math.floor(minutes / 60)
-        var rest = minutes % 60
-        if (rest === 0)
-            return qsTr("%1h").arg(hours)
-        return qsTr("%1h %2m").arg(hours).arg(rest)
+        return StatisticsFormat.duration(seconds)
     }
 
     function formatSpeed(value) {
-        return value < 0 ? "-" : qsTr("%1/h").arg(page.formatCharacters(value))
+        return StatisticsFormat.speed(value)
     }
 
     function fullDate(key) {
@@ -84,21 +77,15 @@ Item {
     }
 
     function dailyTargetText() {
-        if (StatisticsViewModel.targetType === 1)
-            return page.formatDuration(StatisticsViewModel.durationTargetMinutes * 60)
-        return qsTr("%1 chars").arg(page.formatCharacters(StatisticsViewModel.characterTarget))
+        return StatisticsFormat.dailyTarget(StatisticsViewModel.targetType,
+                                            StatisticsViewModel.durationTargetMinutes,
+                                            StatisticsViewModel.characterTarget)
     }
 
     function rangeTitle() {
-        var mode = StatisticsViewModel.rangeMode
-        if (mode === 0)
-            return qsTr("Recent year")
-        if (mode === 1)
-            return Qt.formatDate(StatisticsViewModel.rangeStart, "yyyy-M")
-        if (mode === 2)
-            return qsTr("%1-%2").arg(Qt.formatDate(StatisticsViewModel.rangeStart, "M/d"))
-                                    .arg(Qt.formatDate(StatisticsViewModel.rangeEnd, "M/d"))
-        return Qt.formatDate(StatisticsViewModel.rangeStart, "M/d")
+        return StatisticsFormat.rangeTitle(StatisticsViewModel.rangeMode,
+                                           StatisticsViewModel.rangeStart,
+                                           StatisticsViewModel.rangeEnd)
     }
 
     function openBookDetails(item) {

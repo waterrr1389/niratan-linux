@@ -28,11 +28,8 @@ StatisticsCard {
     }
 
     function valueText(row) {
-        if (StatisticsViewModel.rankingMetric === 1)
-            return card.host.formatDuration(row.time)
-        if (StatisticsViewModel.rankingMetric === 2)
-            return card.host.formatSpeed(row.speed)
-        return card.host.formatCharacters(row.characters)
+        return StatisticsFormat.rankingValue(StatisticsViewModel.rankingMetric, row.characters,
+                                             row.time, row.speed)
     }
 
     StatisticsSectionHeader {

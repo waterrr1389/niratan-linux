@@ -886,6 +886,14 @@ target_link_libraries(tst_profiles_view_model PRIVATE niratan_app Qt6::Test)
 target_compile_options(tst_profiles_view_model PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME profiles_view_model COMMAND tst_profiles_view_model)
 
+qt_add_executable(tst_statistics_format
+    viewmodels/tst_statistics_format.cpp
+)
+target_include_directories(tst_statistics_format PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_statistics_format PRIVATE niratan_app Qt6::Test)
+target_compile_options(tst_statistics_format PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME statistics_format COMMAND tst_statistics_format)
+
 qt_add_executable(tst_settings_view_model
     viewmodels/tst_settings_view_model.cpp
 )

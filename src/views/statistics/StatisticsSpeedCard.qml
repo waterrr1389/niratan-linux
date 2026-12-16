@@ -20,15 +20,11 @@ StatisticsCard {
     visible: StatisticsViewModel.hasStatistics
 
     function formatSpeedDay(dateKey, speed) {
-        if (dateKey.length === 0 || speed < 0)
-            return "-"
-        var parts = dateKey.split("-")
-        var monthDay = parts.length === 3 ? Number(parts[1]) + "/" + Number(parts[2]) : dateKey
-        return qsTr("%1 · %2").arg(monthDay).arg(card.host.formatSpeed(speed))
+        return StatisticsFormat.speedDay(dateKey, speed)
     }
 
     function formatSignedPercent(value) {
-        return value > 0 ? "+" + value + "%" : value + "%"
+        return StatisticsFormat.signedPercent(value)
     }
 
     StatisticsSectionHeader {

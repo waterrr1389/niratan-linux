@@ -26,22 +26,13 @@ StatisticsCard {
     readonly property real maximum: card.trendMaximum()
 
     function trendValue(point) {
-        if (StatisticsViewModel.trendMetric === 1)
-            return point.time
-        if (StatisticsViewModel.trendMetric === 2)
-            return point.speed >= 0 ? point.speed : null
-        return point.characters
+        return StatisticsFormat.trendValue(StatisticsViewModel.trendMetric, point.characters,
+                                           point.time, point.speed)
     }
 
     function trendMaximum() {
-        var points = StatisticsViewModel.trend
-        var value = 0
-        for (let index = 0; index < points.length; ++index) {
-            let point = card.trendValue(points[index])
-            if (point !== null && isFinite(point) && point > value)
-                value = point
-        }
-        return Math.max(value * 1.1, 1)
+        return StatisticsFormat.trendMaximum(StatisticsViewModel.trendMetric,
+                                             StatisticsViewModel.trend)
     }
 
     // The plot fits the card: every period gets an equal slot of the plot
@@ -70,21 +61,8 @@ StatisticsCard {
         return index % card.labelStride === 0
     }
 
-    function compactNumber(value) {
-        if (value >= 1000000)
-            return (value / 1000000).toFixed(1) + "M"
-        if (value >= 1000)
-            return (value / 1000).toFixed(1) + "k"
-        return String(value)
-    }
-
     function formatAxis(value) {
-        if (StatisticsViewModel.trendMetric === 1)
-            return card.host.formatDuration(value)
-        var compact = card.compactNumber(Math.round(value))
-        if (StatisticsViewModel.trendMetric === 2)
-            return qsTr("%1/h").arg(compact)
-        return compact
+        return StatisticsFormat.axis(StatisticsViewModel.trendMetric, value)
     }
 
     function trendDescription(point) {

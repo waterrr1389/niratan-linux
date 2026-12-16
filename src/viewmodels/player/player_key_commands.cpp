@@ -3,10 +3,9 @@
 #include "player_key_commands.h"
 
 #include <algorithm>
-#include <array>
-#include <charconv>
 #include <cmath>
-#include <string>
+
+#include "models/js_number.h"
 
 namespace niratan::viewmodels {
 
@@ -134,40 +133,6 @@ QString two_digits(long long value) {
     return QString::number(value).rightJustified(2, QLatin1Char('0'));
 }
 
-// |value| with two decimals as JavaScript's toFixed(2) gives it: the exact
-// binary value is rounded, and a true tie rounds up. The value is finite and
-// below 1e21, where toFixed switches to exponent notation.
-QString fixed_two_decimals(double magnitude) {
-    // Every finite double has a finite decimal expansion; 1100 digits hold
-    // the longest one, so the text below is exact rather than rounded.
-    std::array<char, 1500> buffer{};
-    const auto [end, error] = std::to_chars(buffer.data(), buffer.data() + buffer.size(), magnitude,
-                                            std::chars_format::fixed, 1100);
-    if (error != std::errc())
-        return QString::number(magnitude, 'f', 2);
-    std::string text(buffer.data(), end);
-    const std::size_t point = text.find('.');
-    const bool round_up = text[point + 3] >= '5';
-    std::string digits = text.substr(0, point) + text.substr(point + 1, 2);
-    if (round_up) {
-        std::size_t index = digits.size();
-        while (index > 0) {
-            --index;
-            if (digits[index] == '9') {
-                digits[index] = '0';
-            } else {
-                ++digits[index];
-                break;
-            }
-        }
-        if (index == 0 && digits[0] == '0')
-            digits.insert(digits.begin(), '1');
-    }
-    const std::size_t integer_length = digits.size() - 2;
-    return QString::fromStdString(digits.substr(0, integer_length) + "." +
-                                  digits.substr(integer_length));
-}
-
 }  // namespace
 
 PlayerKeys::PlayerKeys(QObject* parent) : QObject(parent) {}
@@ -279,7 +244,7 @@ QString format_playback_delay(double seconds) {
         return sign + QStringLiteral("NaNs");
     if (std::isinf(magnitude))
         return sign + QStringLiteral("Infinitys");
-    return sign + fixed_two_decimals(magnitude) + u's';
+    return sign + models::js_to_fixed(magnitude, 2) + u's';
 }
 
 std::optional<double> volume_scroll_adjustment(double delta_x, double delta_y, bool precise) {

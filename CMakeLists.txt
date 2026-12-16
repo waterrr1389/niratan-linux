@@ -141,6 +141,7 @@ qt_add_library(niratan_core ${niratan_library_type}
     src/services/fonts/font_store.h
     src/models/books/book.h
     src/models/color/color_hex.cpp
+    src/models/js_number.cpp
     src/models/json_fields.cpp
     src/models/profiles/content_language.cpp
     src/models/profiles/dictionary_settings.cpp
@@ -290,6 +291,8 @@ qt_add_library(niratan_app ${niratan_library_type}
     src/viewmodels/sasayaki/sasayaki_view_model_popup.cpp
     src/viewmodels/sasayaki/sasayaki_view_model_audiobook.cpp
     src/viewmodels/sasayaki/sasayaki_view_model.h
+    src/viewmodels/statistics/statistics_format.cpp
+    src/viewmodels/statistics/statistics_format.h
     src/viewmodels/statistics/statistics_view_model.cpp
     src/viewmodels/statistics/statistics_view_model.h
     src/viewmodels/video/video_library_view_model.cpp
