@@ -61,37 +61,9 @@ Item {
     property var selectedFolders: ({})
     readonly property int selectedCount: Object.keys(page.selectedFolders).length
 
-    // NativeReuseViews.displayedSection: the query is trimmed, an empty one
-    // shows the shelf as sorted, and a match is a case-insensitive substring of
-    // the display or the stored title. Filtering keeps the shelf's order.
-    property string searchQuery: ""
-    readonly property string trimmedQuery: searchQuery.trim()
-    readonly property bool isFiltered: trimmedQuery.length > 0
-    readonly property var displayedBooks: {
-        if (!page.isFiltered)
-            return library.books
-        const query = page.trimmedQuery.toLocaleLowerCase()
-        const matches = []
-        for (let index = 0; index < library.books.length; ++index) {
-            const book = library.books[index]
-            const title = String(book.title ?? "").toLocaleLowerCase()
-            const stored = String(book.storedTitle ?? "").toLocaleLowerCase()
-            if (title.includes(query) || stored.includes(query))
-                matches.push(book)
-        }
-        return matches
-    }
-
-    readonly property string selectionTitle: {
-        const shelf = library.selectedShelf
-        if (shelf === "all")
-            return qsTr("All Books")
-        if (shelf === "reading")
-            return qsTr("Currently Reading")
-        if (shelf === "unshelved")
-            return qsTr("Unshelved")
-        return shelf.replace("shelf:", "")
-    }
+    // The view model's search result (NativeReuseViews.displayedSection), read
+    // once for the grid, its header count, the empty state and drag hits.
+    readonly property var displayedBooks: library.displayedBooks
 
     function clearSelection() {
         page.selecting = false
@@ -225,10 +197,10 @@ Item {
                                          toolbar.width * Theme.librarySearchShare))
                 visible: !page.selecting
                 placeholderText: qsTr("Search Books")
-                text: page.searchQuery
+                text: library.searchQuery
                 onTextChanged: {
-                    if (page.searchQuery !== text)
-                        page.searchQuery = text
+                    if (library.searchQuery !== text)
+                        library.searchQuery = text
                 }
             }
 
@@ -372,7 +344,7 @@ Item {
             property string dragSource: ""
             property string dragTarget: ""
             readonly property bool reorderEnabled: library.selectedShelf !== "reading"
-                                                  && !page.isFiltered
+                                                  && !library.searchFiltered
 
             function clearDrag() {
                 dragSource = ""
@@ -485,7 +457,7 @@ Item {
                     StyledLabel {
                         anchors.baseline: countText.baseline
                         width: Math.min(implicitWidth, parent.width - countText.width - parent.spacing)
-                        text: page.selectionTitle
+                        text: library.selectionTitle
                         textStyle: Theme.title2Font
                         weight: Theme.weightSemibold
                         elide: Text.ElideRight
@@ -512,12 +484,12 @@ Item {
                         objectName: "libraryShelfEmptyView"
                         anchors.centerIn: parent
                         width: Math.min(Theme.unavailableWidth, parent.width - 2 * Theme.spacingSm)
-                        symbol: page.isFiltered ? "magnifyingglass"
+                        symbol: library.searchFiltered ? "magnifyingglass"
                             : library.selectedShelf === "reading" ? "book"
                             : library.selectedShelf === "unshelved" ? "tray" : "folder"
-                        title: page.isFiltered ? qsTr("No Results") : qsTr("This Shelf Is Empty")
-                        message: page.isFiltered
-                            ? qsTr("No results for “%1”.").arg(page.trimmedQuery)
+                        title: library.searchFiltered ? qsTr("No Results") : qsTr("This Shelf Is Empty")
+                        message: library.searchFiltered
+                            ? qsTr("No results for “%1”.").arg(library.trimmedSearchQuery)
                             : library.selectedShelf === "reading"
                             ? qsTr("Titles you've started but not finished appear here.")
                             : library.selectedShelf === "unshelved"

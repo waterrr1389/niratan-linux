@@ -26,6 +26,20 @@
 // reader: it emits bookOpened(folder) and the window decides. After a successful
 // open, recordBookAccess follows NativeReaderView.swift (loadBook) by updating
 // the latest stored metadata without changing the rest of the book record.
+//
+// The search field filters the books the grid shows, following
+// NativeMac/NativeReuseViews.swift displayedSection: searchQuery is the
+// field's raw text, trimmedSearchQuery drops leading and trailing white
+// space (QString::trimmed, which keeps U+FEFF and a few rare separators that
+// JavaScript's trim strips; a typed query does not contain them), and
+// searchFiltered is true while that is not empty. displayedBooks is books
+// while not filtered; otherwise the books, in order, whose display title
+// ("title") or stored title ("storedTitle") contains the trimmed query, both
+// lower-cased with QLocale().toLower. displayedBooksChanged is emitted with
+// booksChanged and when the trimmed query changes, not for a change of the
+// surrounding white space alone. selectionTitle names the selected
+// shelf as shelfTitle does: "All Books", "Currently Reading", "Unshelved" or
+// the user shelf's name.
 
 #pragma once
 
@@ -59,6 +73,11 @@ class LibraryViewModel : public QObject {
     // LibraryShelfSmartRow.count: "all", "reading" and "unshelved", each the
     // book count of that selection.
     Q_PROPERTY(QVariantMap smartCounts READ smart_counts NOTIFY booksChanged)
+    Q_PROPERTY(QString searchQuery READ search_query WRITE setSearchQuery NOTIFY searchQueryChanged)
+    Q_PROPERTY(QString trimmedSearchQuery READ trimmed_search_query NOTIFY searchQueryChanged)
+    Q_PROPERTY(bool searchFiltered READ search_filtered NOTIFY searchQueryChanged)
+    Q_PROPERTY(QVariantList displayedBooks READ displayed_books NOTIFY displayedBooksChanged)
+    Q_PROPERTY(QString selectionTitle READ selection_title NOTIFY selectionChanged)
 
    public:
     explicit LibraryViewModel(QObject* parent = nullptr);
@@ -79,6 +98,13 @@ class LibraryViewModel : public QObject {
     bool isImportError() const;
     QString import_progress() const;
     int book_count() const;
+    QString search_query() const;
+    // Setting the current text again changes and emits nothing.
+    void setSearchQuery(const QString& query);
+    QString trimmed_search_query() const;
+    bool search_filtered() const;
+    QVariantList displayed_books() const;
+    QString selection_title() const;
 
     Q_INVOKABLE void refresh();
     Q_INVOKABLE void importBooks(const QList<QUrl>& files);
@@ -136,6 +162,8 @@ class LibraryViewModel : public QObject {
     // A completed export, naming the destination that received the EPUB.
     void bookExported(const QString& destination);
     void importProgressChanged();
+    void searchQueryChanged();
+    void displayedBooksChanged();
 
    private:
     // Sets a non-import error message and emits errorChanged.
@@ -146,6 +174,7 @@ class LibraryViewModel : public QObject {
     struct State;
     std::unique_ptr<State> state_;
     QString import_progress_;
+    QString search_query_;
 };
 
 }  // namespace niratan::viewmodels

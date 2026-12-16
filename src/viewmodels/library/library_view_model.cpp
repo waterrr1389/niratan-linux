@@ -191,6 +191,9 @@ void LibraryViewModel::State::rebuild_views() {
 LibraryViewModel::LibraryViewModel(QObject* parent)
     : QObject(parent), state_(std::make_unique<State>()) {
     state_->prefs = state_->storage.load_library_prefs();
+    // The displayed books are the books filtered by the query, so they change
+    // with every change of the books.
+    connect(this, &LibraryViewModel::booksChanged, this, &LibraryViewModel::displayedBooksChanged);
     refresh();
 }
 

@@ -262,6 +262,7 @@ qt_add_library(niratan_app ${niratan_library_type}
     src/viewmodels/dictionary/dictionary_settings_view_model_catalog.h
     src/viewmodels/library/library_view_model.cpp
     src/viewmodels/library/library_view_model_reorder.cpp
+    src/viewmodels/library/library_view_model_search.cpp
     src/viewmodels/library/library_view_model.h
     src/viewmodels/profiles/profiles_view_model.cpp
     src/viewmodels/profiles/profiles_view_model.h
