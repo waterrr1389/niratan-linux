@@ -25,6 +25,13 @@ const HoshiProfile* find_profile(const ProfileIndex& index, std::string_view pro
     return found == index.profiles.end() ? nullptr : &*found;
 }
 
+// The mutable lookup rename_profile and delete_profile edit through.
+auto find_profile_entry(ProfileIndex& index, std::string_view profile_id) {
+    return std::find_if(
+        index.profiles.begin(), index.profiles.end(),
+        [profile_id](const HoshiProfile& profile) { return same_id(profile.id, profile_id); });
+}
+
 bool has_id(const ProfileIndex& index, std::string_view profile_id) {
     return find_profile(index, profile_id) != nullptr;
 }
@@ -140,10 +147,7 @@ std::optional<ProfileError> rename_profile(ProfileIndex& index, std::string_view
     if (!trimmed.has_value()) {
         return ProfileError::blank_name;
     }
-    const auto found = std::find_if(index.profiles.begin(), index.profiles.end(),
-                                    [profile_id](const HoshiProfile& profile) {
-                                        return same_id(profile.id, profile_id);
-                                    });
+    const auto found = find_profile_entry(index, profile_id);
     if (found == index.profiles.end()) {
         return ProfileError::unknown_profile;
     }
@@ -154,10 +158,7 @@ std::optional<ProfileError> rename_profile(ProfileIndex& index, std::string_view
 }
 
 std::optional<ProfileError> delete_profile(ProfileIndex& index, std::string_view profile_id) {
-    const auto found = std::find_if(index.profiles.begin(), index.profiles.end(),
-                                    [profile_id](const HoshiProfile& profile) {
-                                        return same_id(profile.id, profile_id);
-                                    });
+    const auto found = find_profile_entry(index, profile_id);
     if (found == index.profiles.end()) {
         return ProfileError::unknown_profile;
     }

@@ -4,6 +4,7 @@
 
 #include <QVariantMap>
 
+#include <functional>
 #include <optional>
 #include <string>
 
@@ -187,42 +188,34 @@ bool ProfilesViewModel::renameProfile(const QString& id, const QString& name) {
 }
 
 bool ProfilesViewModel::deleteProfile(const QString& id) {
-    reset_error();
-    if (!ensure_repository()) {
-        return false;
-    }
-
-    const std::string previous_active = state_->repository->index().global_active_profile_id;
-    if (const std::optional<ProfileError> error =
-            state_->repository->delete_profile(id.toStdString())) {
-        return fail(message_for(*error));
-    }
-
     // Only a delete that moved the active profile runs the Anki step, for the
     // profile that took over.
-    if (state_->repository->index().global_active_profile_id != previous_active) {
-        autofill_active_profile(*state_->repository);
-    }
-
-    state_->rebuild();
-    emit profilesChanged();
-    return true;
+    return change_profiles([&id](ProfileRepository& repository) {
+        return repository.delete_profile(id.toStdString());
+    });
 }
 
 bool ProfilesViewModel::activateProfile(const QString& id) {
+    // AnkiManager.activateProfile's guard: the already active profile does
+    // nothing, so no autofill and no write.
+    return change_profiles([&id](ProfileRepository& repository) {
+        return repository.set_active_profile(id.toStdString());
+    });
+}
+
+bool ProfilesViewModel::change_profiles(
+    const std::function<std::optional<ProfileError>(ProfileRepository&)>& change) {
     reset_error();
     if (!ensure_repository()) {
         return false;
     }
 
     const std::string previous_active = state_->repository->index().global_active_profile_id;
-    if (const std::optional<ProfileError> error =
-            state_->repository->set_active_profile(id.toStdString())) {
+    if (const std::optional<ProfileError> error = change(*state_->repository)) {
         return fail(message_for(*error));
     }
 
-    // AnkiManager.activateProfile's guard: the already active profile does
-    // nothing, so no autofill and no write.
+    // The Anki step runs only when the active profile changed.
     if (state_->repository->index().global_active_profile_id != previous_active) {
         autofill_active_profile(*state_->repository);
     }

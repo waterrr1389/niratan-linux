@@ -61,7 +61,14 @@
 #include <QVariantList>
 #include <QtQml/qqmlregistration.h>
 
+#include <functional>
 #include <memory>
+#include <optional>
+
+namespace niratan::profiles {
+enum class ProfileError;
+class ProfileRepository;
+}  // namespace niratan::profiles
 
 namespace niratan::viewmodels {
 
@@ -92,6 +99,11 @@ class ProfilesViewModel : public QObject {
     void reset_error();
     bool fail(const QString& message);
     bool ensure_repository();
+    // deleteProfile and activateProfile: runs change on the repository, then
+    // the Anki step when the active profile moved, then rebuilds the list.
+    bool change_profiles(
+        const std::function<std::optional<profiles::ProfileError>(profiles::ProfileRepository&)>&
+            change);
 
     struct State;
     std::unique_ptr<State> state_;

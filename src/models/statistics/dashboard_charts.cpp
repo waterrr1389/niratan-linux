@@ -133,6 +133,24 @@ StatisticsTrendPoint make_trend_point(const std::string& id, const std::string& 
     return point;
 }
 
+// The in-range contributions with characters or reading time, by book ID.
+std::map<std::string, std::vector<const StatisticsBookContribution*>, std::less<>>
+group_contributions_by_book(const std::vector<StatisticsDayAggregate>& days,
+                            const StatisticsDateRange& range) {
+    std::map<std::string, std::vector<const StatisticsBookContribution*>, std::less<>> grouped;
+    for (const StatisticsDayAggregate& day : days) {
+        if (!range.contains(day.date)) {
+            continue;
+        }
+        for (const StatisticsBookContribution& contribution : day.book_contributions) {
+            if (contribution.characters > 0 || contribution.reading_time > 0) {
+                grouped[contribution.book_id].push_back(&contribution);
+            }
+        }
+    }
+    return grouped;
+}
+
 double ranking_value(const StatisticsBookRankingRow& row, StatisticsBookRankingMetric metric) {
     switch (metric) {
         case StatisticsBookRankingMetric::characters:
@@ -295,17 +313,7 @@ StatisticsSpeedSummary speed_summary(const std::vector<StatisticsDayAggregate>& 
 std::vector<StatisticsBookRankingRow>
 book_ranking_rows(const std::vector<StatisticsDayAggregate>& days, const StatisticsDateRange& range,
                   StatisticsBookRankingMetric metric) {
-    std::map<std::string, std::vector<const StatisticsBookContribution*>, std::less<>> grouped;
-    for (const StatisticsDayAggregate& day : days) {
-        if (!range.contains(day.date)) {
-            continue;
-        }
-        for (const StatisticsBookContribution& contribution : day.book_contributions) {
-            if (contribution.characters > 0 || contribution.reading_time > 0) {
-                grouped[contribution.book_id].push_back(&contribution);
-            }
-        }
-    }
+    const auto grouped = group_contributions_by_book(days, range);
 
     std::vector<StatisticsBookRankingRow> rows;
     rows.reserve(grouped.size());
@@ -352,18 +360,7 @@ shelf_comparison_rows(const std::vector<StatisticsBookRecord>& books,
         known_ids.insert(book.id);
     }
 
-    std::map<std::string, std::vector<const StatisticsBookContribution*>, std::less<>>
-        contributions_by_book;
-    for (const StatisticsDayAggregate& day : days) {
-        if (!range.contains(day.date)) {
-            continue;
-        }
-        for (const StatisticsBookContribution& contribution : day.book_contributions) {
-            if (contribution.characters > 0 || contribution.reading_time > 0) {
-                contributions_by_book[contribution.book_id].push_back(&contribution);
-            }
-        }
-    }
+    const auto contributions_by_book = group_contributions_by_book(days, range);
 
     const auto build_row = [&books,
                             &contributions_by_book](const std::string& id, const std::string& name,
