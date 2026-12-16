@@ -15,8 +15,12 @@ can be stale: check them against `git log` and the tree before acting on them.
 
 The owner uses this application daily on Linux for Japanese immersion
 learning. When being usable and matching Niratan in every detail conflict,
-usable wins; data that reaches a card, a query or a file still matches Niratan
-exactly.
+usable wins. One thing must match exactly: the reading data synced through
+Google Drive in the ttu format (books, progress and the files beside them),
+which Hoshi Reader and Niratan on other devices read and write. Everything
+else the application stores or produces, such as cards, lookups and its own
+files, is ours: today's behaviour holds until the owner asks for a change,
+and data already stored keeps loading after one.
 
 Niratan Linux is its own project. It began as a port of Niratan at `609d2d7`
 and diverges from there: upstream is not followed, and a later Niratan or
@@ -114,14 +118,15 @@ frozen from the start.
   written from the QML it replaces and fail against the stub.
 - Two copies are compared before they are merged. Where they differ, the
   module reports the difference instead of picking one: Swift decides when
-  the result reaches a card, a query, a file or a stored value, and a
-  difference that is a defect is fixed in its own commit, with its failing
-  test, before the copies are merged.
+  the result reaches the synced reading data; elsewhere the coordinator
+  decides, and asks the owner when the difference is something the owner
+  would notice. A difference that is a defect is fixed in its own commit,
+  with its failing test, before the copies are merged.
 - `Audit` judges the result against the code before the change only:
   whatever reaches a card, a query, a file name or a stored value must come
-  out exactly as before. Where the code before the change already differs
-  from Swift, that is reported as a defect for its own commit, never
-  corrected inside the restructuring.
+  out exactly as before. Where the code before the change already writes
+  synced reading data differently from Swift, that is reported as a defect
+  for its own commit, never corrected inside the restructuring.
 - The commit type is `refactor`, and the body says what was merged or moved.
 
 ## Layout
