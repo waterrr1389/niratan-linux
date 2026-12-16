@@ -40,27 +40,14 @@ using niratan::profiles::resolved_dictionary_settings;
 using niratan::test::minimal_index;
 using niratan::test::minimal_term_bank;
 using niratan::test::TempDataRoot;
+using niratan::test::write_bytes;
+using niratan::test::write_index;
 
 namespace {
 
 bool write_dictionary(DictionaryType type, const QString& title) {
-    const auto directory = niratan::storage::dictionary_type_directory(type) / title.toStdString();
-    std::error_code error;
-    std::filesystem::create_directories(directory, error);
-    if (error) {
-        return false;
-    }
-    QFile file(QString::fromStdString((directory / "index.json").string()));
-    if (!file.open(QIODevice::WriteOnly)) {
-        return false;
-    }
-    const QByteArray bytes = minimal_index(title);
-    return file.write(bytes) == bytes.size();
-}
-
-bool write_file(const std::filesystem::path& path, const QByteArray& bytes) {
-    QFile file(QString::fromStdString(path.string()));
-    return file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size();
+    return write_index(niratan::storage::dictionary_type_directory(type) / title.toStdString(),
+                       title);
 }
 
 }  // namespace
@@ -124,7 +111,7 @@ void LookupConfigurationTest::the_active_profile_configuration_selects_enabled_d
     QVERIFY(!repository.set_active_profile(created.profile->id).has_value());
     const auto directory = repository.profile_directory(created.profile->id);
     QVERIFY(directory.has_value());
-    QVERIFY(write_file(
+    QVERIFY(write_bytes(
         *directory / "dictionary_config.json",
         R"({"termDictionaries":[{"fileName":"B","isEnabled":true,"order":0},{"fileName":"A","isEnabled":false,"order":1},{"fileName":"Missing","isEnabled":true,"order":2}],"frequencyDictionaries":[{"fileName":"F","isEnabled":false,"order":0}],"pitchDictionaries":[]})"));
 

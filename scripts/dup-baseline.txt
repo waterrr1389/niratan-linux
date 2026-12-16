@@ -55,11 +55,9 @@ tests/anki/tst_mining_gate.cpp 42
 tests/anki/tst_note_queue.cpp 20
 tests/audio/tst_local_file_server.cpp 38
 tests/books/tst_book_storage.cpp 43
-tests/dictionary/tst_dictionary.cpp 167
-tests/dictionary/tst_dictionary_config.cpp 31
-tests/dictionary/tst_lookup_configuration.cpp 36
-tests/dictionary/tst_popup_html.cpp 26
-tests/dictionary/tst_search_history.cpp 6
+tests/dictionary/tst_dictionary.cpp 158
+tests/dictionary/tst_dictionary_config.cpp 22
+tests/dictionary/tst_lookup_configuration.cpp 26
 tests/dictionary/tst_term_dictionaries.cpp 42
 tests/dictionary/yomitan_fixture.h 10
 tests/flows/epub_fixture.h 20
@@ -132,8 +130,8 @@ tests/sync/tst_ttu_conflict.cpp 16
 tests/video/tst_library_catalog.cpp 42
 tests/video/tst_video_thumbnail_store.cpp 150
 tests/viewmodels/tst_anki_settings_view_model.cpp 44
-tests/viewmodels/tst_dictionary_popup_model.cpp 99
-tests/viewmodels/tst_dictionary_settings_view_model.cpp 74
+tests/viewmodels/tst_dictionary_popup_model.cpp 84
+tests/viewmodels/tst_dictionary_settings_view_model.cpp 64
 tests/viewmodels/tst_library_view_model.cpp 38
 tests/viewmodels/tst_player_inspector_view_model.cpp 16
 tests/viewmodels/tst_player_lookup_view_model.cpp 26

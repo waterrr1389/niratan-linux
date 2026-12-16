@@ -8,6 +8,8 @@
 
 #include "services/dictionary/search_history.h"
 
+#include "yomitan_fixture.h"
+
 #include <QByteArray>
 #include <QFile>
 #include <QJsonArray>
@@ -24,18 +26,13 @@ using niratan::dictionary::max_search_history;
 using niratan::dictionary::search_history_path;
 using niratan::dictionary::SearchHistory;
 using niratan::dictionary::SearchHistoryEntry;
+using niratan::test::write_bytes;
 
 namespace {
 
 QByteArray read_file(const std::filesystem::path& path) {
     QFile file(QString::fromStdString(path.string()));
     return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray{};
-}
-
-bool write_file(const std::filesystem::path& path, const QByteArray& bytes) {
-    QFile file(QString::fromStdString(path.string()));
-    return file.open(QIODevice::WriteOnly | QIODevice::Truncate) &&
-        file.write(bytes) == bytes.size();
 }
 
 QJsonArray stored(const std::filesystem::path& root) {
@@ -120,7 +117,7 @@ void SearchHistoryTest::remove_drops_every_entry_with_that_term() {
     QTemporaryDir data;
     QVERIFY(data.isValid());
     const std::filesystem::path root = data.path().toStdString();
-    QVERIFY(write_file(
+    QVERIFY(write_bytes(
         search_history_path(root),
         QJsonDocument(QJsonArray{entry("a", 3), entry("b", 2), entry("a", 1)}).toJson()));
     SearchHistory history(root);
@@ -153,8 +150,8 @@ void SearchHistoryTest::a_stored_file_loads_in_order() {
     const std::filesystem::path root = data.path().toStdString();
     QJsonObject extra = entry("second", 5);
     extra.insert("other", true);
-    QVERIFY(write_file(search_history_path(root),
-                       QJsonDocument(QJsonArray{entry("first", 800000000.75), extra}).toJson()));
+    QVERIFY(write_bytes(search_history_path(root),
+                        QJsonDocument(QJsonArray{entry("first", 800000000.75), extra}).toJson()));
     SearchHistory history(root);
     QCOMPARE(history.entries(),
              (std::vector<SearchHistoryEntry>{{"first", 800000000.75}, {"second", 5}}));
@@ -180,7 +177,7 @@ void SearchHistoryTest::a_missing_or_undecodable_file_is_empty_and_kept() {
     const std::filesystem::path root = data.path().toStdString();
     const auto path = search_history_path(root);
     if (!bytes.isEmpty()) {
-        QVERIFY(write_file(path, bytes));
+        QVERIFY(write_bytes(path, bytes));
     }
     SearchHistory history(root);
     QVERIFY(history.entries().empty());
@@ -193,7 +190,7 @@ void SearchHistoryTest::a_damaged_file_is_replaced_on_the_next_change() {
     QTemporaryDir data;
     QVERIFY(data.isValid());
     const std::filesystem::path root = data.path().toStdString();
-    QVERIFY(write_file(search_history_path(root), "not json"));
+    QVERIFY(write_bytes(search_history_path(root), "not json"));
     SearchHistory history(root);
     history.add("a", 1);
     QCOMPARE(stored(root), (QJsonArray{entry("a", 1)}));

@@ -24,23 +24,14 @@ using niratan::dictionary::LookupConfiguration;
 using niratan::dictionary::MediaStatus;
 using niratan::test::minimal_index;
 using niratan::test::minimal_term_bank;
+using niratan::test::write_bytes;
+using niratan::test::write_index;
 using niratan::test::write_stored_zip;
 
 namespace {
 
 std::filesystem::path path_in(const QTemporaryDir& root, const char* name) {
     return std::filesystem::path(root.path().toStdString()) / name;
-}
-
-bool write_bytes(const std::filesystem::path& path, const QByteArray& bytes) {
-    QFile file(QString::fromStdString(path.string()));
-    return file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size();
-}
-
-bool write_index(const std::filesystem::path& directory, const QString& title) {
-    std::error_code error;
-    std::filesystem::create_directories(directory, error);
-    return !error && write_bytes(directory / "index.json", minimal_index(title));
 }
 
 }  // namespace

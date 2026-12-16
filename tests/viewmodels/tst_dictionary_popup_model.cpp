@@ -34,6 +34,7 @@ using niratan::settings::StoreError;
 using niratan::test::minimal_index;
 using niratan::test::minimal_term_bank;
 using niratan::test::TempDataRoot;
+using niratan::test::write_bytes;
 using niratan::test::write_stored_zip;
 using niratan::viewmodels::DictionaryPopupModel;
 
@@ -47,14 +48,6 @@ bool write_probe_config(const std::filesystem::path& directory) {
     }
     const QByteArray bytes =
         R"({"termDictionaries":[{"fileName":"Probe","isEnabled":true,"order":0}],"frequencyDictionaries":[],"pitchDictionaries":[]})";
-    return file.write(bytes) == bytes.size();
-}
-
-bool write_text(const std::filesystem::path& path, const QByteArray& bytes) {
-    QFile file(QString::fromStdString(path.string()));
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        return false;
-    }
     return file.write(bytes) == bytes.size();
 }
 
@@ -79,7 +72,7 @@ bool write_profile_settings(const std::filesystem::path& directory,
         settings.search_text_size = *search_text_size;
     }
     settings.scan_non_japanese_text = scan_non_japanese_text;
-    return write_text(
+    return write_bytes(
         directory / "dictionary_settings.json",
         niratan::profiles::dictionary_settings_to_json(settings).toJson(QJsonDocument::Compact));
 }
@@ -355,11 +348,11 @@ void DictionaryPopupModelTest::collapsed_and_excluded_dictionaries_reach_the_she
         twin_zip,
         {{"index.json", minimal_index("Twin")}, {"term_bank_1.json", minimal_term_bank()}});
     QVERIFY(DictionaryStore(niratan::storage::dictionaries_root()).import_zip(twin_zip).ok);
-    QVERIFY(write_text(
+    QVERIFY(write_bytes(
         *directory / "dictionary_config.json",
         R"({"termDictionaries":[{"fileName":"Twin","isEnabled":true,"order":0,"category":"exclude"},{"fileName":"Probe","isEnabled":false,"order":1,"category":"exclude"}],"frequencyDictionaries":[],"pitchDictionaries":[]})"));
     QVERIFY(write_profile_settings(*directory, "Custom", std::nullopt, false));
-    QVERIFY(write_text(*directory / "collapsed.json", R"(["Probe"])"));
+    QVERIFY(write_bytes(*directory / "collapsed.json", R"(["Probe"])"));
 
     DictionaryPopupModel custom;
     custom.lookup(QStringLiteral("decide"));
@@ -460,7 +453,7 @@ void DictionaryPopupModelTest::dictionary_file_edits_render_the_open_popup() {
     QVERIFY(!profiles.set_active_profile("default-ja").has_value());
     const auto directory = profiles.profile_directory("default-ja");
     QVERIFY(directory.has_value());
-    QVERIFY(write_text(*directory / "dictionary_config.json", probe_config()));
+    QVERIFY(write_bytes(*directory / "dictionary_config.json", probe_config()));
     QVERIFY(write_profile_settings(*directory, "Expand All"));
     std::filesystem::remove(*directory / "collapsed.json");
 
@@ -470,20 +463,20 @@ void DictionaryPopupModelTest::dictionary_file_edits_render_the_open_popup() {
     QVERIFY(!array_section(model.html(), QStringLiteral("excludedDictionaries"))
                  .contains(QStringLiteral("Probe")));
 
-    QVERIFY(write_text(*directory / "dictionary_config.json", probe_config("exclude")));
+    QVERIFY(write_bytes(*directory / "dictionary_config.json", probe_config("exclude")));
     QTRY_VERIFY_WITH_TIMEOUT(array_section(model.html(), QStringLiteral("excludedDictionaries"))
                                  .contains(QStringLiteral("Probe")),
                              5000);
 
     QVERIFY(write_profile_settings(*directory, "Custom"));
-    QVERIFY(write_text(*directory / "collapsed.json", R"(["Probe"])"));
+    QVERIFY(write_bytes(*directory / "collapsed.json", R"(["Probe"])"));
     QTRY_VERIFY_WITH_TIMEOUT(array_section(model.html(), QStringLiteral("collapsedDictionaries"))
                                  .contains(QStringLiteral("Probe")),
                              5000);
 
     // The rerun also rebuilds the query: a disabled dictionary contributes no
     // entries and the document clears.
-    QVERIFY(write_text(
+    QVERIFY(write_bytes(
         *directory / "dictionary_config.json",
         R"({"termDictionaries":[{"fileName":"Probe","isEnabled":false,"order":0}],"frequencyDictionaries":[],"pitchDictionaries":[]})"));
     QTRY_VERIFY_WITH_TIMEOUT(!model.has_results(), 5000);
@@ -497,7 +490,7 @@ void DictionaryPopupModelTest::inline_lookup_requests_answer_from_the_current_en
     QVERIFY(!profiles.set_active_profile("default-ja").has_value());
     const auto directory = profiles.profile_directory("default-ja");
     QVERIFY(directory.has_value());
-    QVERIFY(write_text(*directory / "dictionary_config.json", probe_config()));
+    QVERIFY(write_bytes(*directory / "dictionary_config.json", probe_config()));
     QVERIFY(write_profile_settings(*directory, "Expand All"));
 
     DictionaryPopupModel model;
@@ -544,7 +537,7 @@ void DictionaryPopupModelTest::history_counts_mirror_the_script_stacks() {
     QVERIFY(!profiles.set_active_profile("default-ja").has_value());
     const auto directory = profiles.profile_directory("default-ja");
     QVERIFY(directory.has_value());
-    QVERIFY(write_text(*directory / "dictionary_config.json", probe_config()));
+    QVERIFY(write_bytes(*directory / "dictionary_config.json", probe_config()));
     QVERIFY(write_profile_settings(*directory, "Expand All"));
 
     DictionaryPopupModel model;
@@ -658,7 +651,7 @@ void DictionaryPopupModelTest::a_selection_is_a_history_step_carrying_its_value(
     QVERIFY(!profiles.set_active_profile("default-ja").has_value());
     const auto directory = profiles.profile_directory("default-ja");
     QVERIFY(directory.has_value());
-    QVERIFY(write_text(*directory / "dictionary_config.json", probe_config()));
+    QVERIFY(write_bytes(*directory / "dictionary_config.json", probe_config()));
     QVERIFY(write_profile_settings(*directory, "Expand All"));
 
     DictionaryPopupModel model;
@@ -738,7 +731,7 @@ void DictionaryPopupModelTest::steps_leaving_the_history_are_released_once() {
     QVERIFY(!profiles.set_active_profile("default-ja").has_value());
     const auto directory = profiles.profile_directory("default-ja");
     QVERIFY(directory.has_value());
-    QVERIFY(write_text(*directory / "dictionary_config.json", probe_config()));
+    QVERIFY(write_bytes(*directory / "dictionary_config.json", probe_config()));
     QVERIFY(write_profile_settings(*directory, "Expand All"));
 
     DictionaryPopupModel model;

@@ -61,6 +61,7 @@ using niratan::profiles::ProfileRepository;
 using niratan::test::minimal_index;
 using niratan::test::minimal_term_bank;
 using niratan::test::TempDataRoot;
+using niratan::test::write_bytes;
 using niratan::test::write_stored_zip;
 using niratan::viewmodels::DictionarySettingsViewModel;
 
@@ -118,11 +119,6 @@ const QByteArray kSecondTermBank =
 
 std::filesystem::path path_in(const TempDataRoot& root, const char* name) {
     return std::filesystem::path(root.path().toStdString()) / name;
-}
-
-bool write_file(const std::filesystem::path& path, const QByteArray& bytes) {
-    QFile file(QString::fromStdString(path.string()));
-    return file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size();
 }
 
 bool install_zip(const std::filesystem::path& zip) {
@@ -423,10 +419,10 @@ void DictionarySettingsViewModelTest::
     DictionaryHttpFixture http;
     QVERIFY(http.listen(QHostAddress::LocalHost, 0));
     const auto root = niratan::storage::dictionaries_root();
-    QVERIFY(write_file(root / "Term/Probe/index.json",
-                       index_json("Probe", "1", http.url("/index"), "")));
-    QVERIFY(write_file(root / "Frequency/Probe/index.json",
-                       index_json("Probe", "1", http.url("/frequency-index"), "")));
+    QVERIFY(write_bytes(root / "Term/Probe/index.json",
+                        index_json("Probe", "1", http.url("/index"), "")));
+    QVERIFY(write_bytes(root / "Frequency/Probe/index.json",
+                        index_json("Probe", "1", http.url("/frequency-index"), "")));
     const auto revised = index_json("New", "2", http.url("/index"), http.url("/archive"));
     const auto zip = path_in(fixture.data, "updated.zip");
     write_stored_zip(zip, {{"index.json", revised}, {"term_bank_1.json", minimal_term_bank()}});
@@ -681,7 +677,7 @@ void DictionarySettingsViewModelTest::moving_reorders_and_renumbers_the_selected
 
     const auto default_directory = profile_directory("default-ja");
     QVERIFY(!default_directory.empty());
-    QVERIFY(write_file(
+    QVERIFY(write_bytes(
         default_directory / "dictionary_config.json",
         R"({"termDictionaries":[{"fileName":"Probe","isEnabled":true,"order":0}],"frequencyDictionaries":[],"pitchDictionaries":[]})"));
 
@@ -809,7 +805,7 @@ void DictionarySettingsViewModelTest::import_failures_are_reported() {
     Fixture fixture;
     QVERIFY(fixture.imported);
     const auto text_file = path_in(fixture.data, "not-a-dictionary.txt");
-    QVERIFY(write_file(text_file, "not a zip"));
+    QVERIFY(write_bytes(text_file, "not a zip"));
 
     DictionarySettingsViewModel model;
     model.refresh();

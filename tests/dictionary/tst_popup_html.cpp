@@ -23,20 +23,6 @@ using niratan::dictionary::PopupTheme;
 // consumes the globals and selection.js supplies window.hoshiSelection.
 namespace {
 
-std::string globals_section(const std::string& html) {
-    const std::string marker = "window.lookupEntries = ";
-    const std::size_t start = html.find(marker);
-    if (start == std::string::npos) {
-        return {};
-    }
-    const std::size_t value_start = start + marker.size();
-    const std::size_t end = html.find(";\n", value_start);
-    if (end == std::string::npos) {
-        return {};
-    }
-    return html.substr(value_start, end - value_start);
-}
-
 // The JSON value of a `window.<name> = <value>;` assignment.
 std::string array_section(const std::string& html, const std::string& name) {
     const std::string marker = "window." + name + " = ";
@@ -121,7 +107,7 @@ void PopupHtmlTest::entries_are_embedded_and_counted() {
     const std::string html = popup_shell_html(entries, {}, PopupConfig{}, "", "", "");
 
     const QJsonDocument embedded =
-        QJsonDocument::fromJson(QByteArray::fromStdString(globals_section(html)));
+        QJsonDocument::fromJson(QByteArray::fromStdString(array_section(html, "lookupEntries")));
     QCOMPARE(embedded.array(), entries);
     QVERIFY(html.find("window.entryCount = 1;") != std::string::npos);
 }
@@ -194,7 +180,7 @@ void PopupHtmlTest::closing_tags_in_data_are_escaped() {
     const QJsonArray entries{entry};
 
     const std::string html = popup_shell_html(entries, {}, PopupConfig{}, "", "", "");
-    const std::string section = globals_section(html);
+    const std::string section = array_section(html, "lookupEntries");
 
     QVERIFY(!section.empty());
     QVERIFY(section.find("</script>") == std::string::npos);
