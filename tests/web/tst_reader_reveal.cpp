@@ -118,9 +118,12 @@ class ReaderRevealTest : public QObject {
     void a_completed_restore_reveals_the_chapter();
     void a_timed_out_restore_reveals_the_chapter();
     void a_late_restore_still_positions_the_chapter();
+    void a_sasayaki_cue_is_revealed_by_each_reader_data();
+    void a_sasayaki_cue_is_revealed_by_each_reader();
 
    private:
     bool load(const std::string& chapter, const std::string& restore_expression);
+    bool load(const std::string& chapter, const niratan::reader::ShellInput& shell);
 
     QWebEngineView view_;
     QWebChannel channel_{view_.page()};
@@ -139,11 +142,15 @@ void ReaderRevealTest::initTestCase() {
 }
 
 bool ReaderRevealTest::load(const std::string& chapter, const std::string& restore_expression) {
+    return load(chapter, shell_input(restore_expression));
+}
+
+bool ReaderRevealTest::load(const std::string& chapter, const niratan::reader::ShellInput& shell) {
     QSignalSpy loaded(view_.page(), &QWebEnginePage::loadFinished);
     bridge_.messages.clear();
-    view_.setHtml(QString::fromStdString(niratan::reader::reader_document(
-                      chapter, shell_input(restore_expression), scripts_)),
-                  QUrl(QStringLiteral("https://reader.test/chapter.xhtml")));
+    view_.setHtml(
+        QString::fromStdString(niratan::reader::reader_document(chapter, shell, scripts_)),
+        QUrl(QStringLiteral("https://reader.test/chapter.xhtml")));
     return loaded.wait(15000) && loaded.last().value(0).toBool();
 }
 
@@ -195,6 +202,80 @@ void ReaderRevealTest::a_late_restore_still_positions_the_chapter() {
                  "(window.lateRestoreRan = true, window.hoshiReader.restoreProgress(0))"));
     QVERIFY(wait_for(*view_.page(), QStringLiteral("window.lateRestoreRan === true"), 6000));
     QTRY_COMPARE_WITH_TIMEOUT(bridge_.count(QStringLiteral("restoreFailed")), 2, 2000);
+}
+
+// reader.js and scrollreader.js highlightSasayakiCue: the cue is marked active
+// whether or not it is revealed; a reveal that scrolls reports the new
+// progress, one that finds the cue already in view reports nothing, and an
+// unknown cue only clears the active one.
+void ReaderRevealTest::a_sasayaki_cue_is_revealed_by_each_reader_data() {
+    QTest::addColumn<bool>("continuous");
+    QTest::newRow("paged") << false;
+    QTest::newRow("scroll") << true;
+}
+
+void ReaderRevealTest::a_sasayaki_cue_is_revealed_by_each_reader() {
+    QFETCH(bool, continuous);
+    // Forty paragraphs of 100 matchable characters each, then the last cue's
+    // paragraph: several pages in either mode.
+    std::string body;
+    for (int index = 0; index < 40; ++index) {
+        std::string paragraph;
+        for (int repeat = 0; repeat < 10; ++repeat) {
+            paragraph += "あいうえおかきくけこ";
+        }
+        body += "<p>" + paragraph + "</p>";
+    }
+    body += "<p>最後の段落です</p>";
+    auto shell = shell_input("window.hoshiReader.restoreProgress(0)");
+    shell.appearance.vertical_writing = false;
+    shell.appearance.continuous = continuous;
+    QVERIFY(load("<!doctype html><html><body>" + body + "</body></html>", shell));
+    QTRY_VERIFY_WITH_TIMEOUT(!bridge_.restores().isEmpty(), 4000);
+    QCOMPARE(bridge_.restores().first().first, QStringLiteral("restoreCompleted"));
+    const auto js = [this](const QString& script) { return evaluate(*view_.page(), script); };
+    const auto cue = [&js](const QString& id, bool reveal) {
+        return js(QStringLiteral("window.hoshiReader.highlightSasayakiCue('%1', %2)")
+                      .arg(id, reveal ? QStringLiteral("true") : QStringLiteral("false")));
+    };
+    const QString offset = QStringLiteral(
+        "[document.body.scrollLeft, document.body.scrollTop, "
+        "document.scrollingElement.scrollLeft, document.scrollingElement.scrollTop].join()");
+    const QString active =
+        QStringLiteral("Array.from(document.querySelectorAll('.hoshi-sasayaki-active'), "
+                       "element => element.textContent).join('|')");
+    QCOMPARE(js(QStringLiteral("window.hoshiReader.applySasayakiCues(["
+                               "{id: 'first', start: 0, length: 5},"
+                               "{id: 'last', start: 4000, length: 7}]); true"))
+                 .toBool(),
+             true);
+    const QString start = js(offset).toString();
+
+    const QVariant hidden = cue(QStringLiteral("last"), false);
+    QVERIFY(!hidden.isValid() || hidden.isNull());
+    QCOMPARE(js(active).toString(), QStringLiteral("最後の段落です"));
+    QCOMPARE(js(QStringLiteral("window.hoshiReader.activeCueId")).toString(),
+             QStringLiteral("last"));
+    QTest::qWait(100);
+    QCOMPARE(js(offset).toString(), start);
+
+    const QVariant revealed = cue(QStringLiteral("last"), true);
+    QVERIFY(revealed.isValid() && !revealed.isNull());
+    QVERIFY(revealed.toDouble() > 0.0 && revealed.toDouble() <= 1.0);
+    QVERIFY(js(offset).toString() != start);
+
+    QTest::qWait(100);
+    js(QStringLiteral("document.body.scrollLeft = 0; document.body.scrollTop = 0; "
+                      "document.scrollingElement.scrollLeft = 0; "
+                      "document.scrollingElement.scrollTop = 0; true"));
+    QTRY_COMPARE(js(offset).toString(), start);
+    const QVariant in_view = cue(QStringLiteral("first"), true);
+    QVERIFY(!in_view.isValid() || in_view.isNull());
+    QCOMPARE(js(active).toString(), QStringLiteral("あいうえお"));
+
+    const QVariant missing = cue(QStringLiteral("missing"), true);
+    QVERIFY(!missing.isValid() || missing.isNull());
+    QCOMPARE(js(active).toString(), QString());
 }
 
 int main(int argc, char* argv[]) {

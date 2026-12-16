@@ -237,6 +237,24 @@ window.hoshiReader = {
         this.buildNodeOffsets();
     },
     
+    highlightSasayakiCue(cueId, reveal) {
+        this.clearSasayakiCue();
+        
+        const wrappers = this.cueWrappers.get(cueId);
+        if (!wrappers?.length) {
+            return null;
+        }
+        
+        this.activeCueId = cueId;
+        wrappers.forEach(wrapper => wrapper.classList.add('hoshi-sasayaki-active'));
+        
+        if (reveal && this.revealSasayakiCue(wrappers[0])) {
+            return this.calculateProgress();
+        }
+        
+        return null;
+    },
+    
     clearSasayakiCue() {
         if (!this.activeCueId) {
             return;

@@ -66,8 +66,8 @@ src/views/video/VideoLibraryContent.qml 12
 src/views/video/VideoLibraryListRow.qml 45
 src/views/video/VideoLibraryPosterCard.qml 45
 src/views/video/VideoLibrarySidebar.qml 61
-src/web/reader/reader.js 30
-src/web/reader/scrollreader.js 30
+src/web/reader/reader.js 16
+src/web/reader/scrollreader.js 16
 tests/anki/tst_anki_connect.cpp 126
 tests/anki/tst_duplicate_lookup.cpp 237
 tests/anki/tst_mining_gate.cpp 42

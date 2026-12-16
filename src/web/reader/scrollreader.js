@@ -51,22 +51,8 @@ Object.assign(window.hoshiReader, {
         return totalChars > 0 ? exploredChars / totalChars : 0;
     },
     
-    highlightSasayakiCue(cueId, reveal) {
-        this.clearSasayakiCue();
-        
-        const wrappers = this.cueWrappers.get(cueId);
-        if (!wrappers?.length) {
-            return null;
-        }
-        
-        this.activeCueId = cueId;
-        wrappers.forEach(wrapper => wrapper.classList.add('hoshi-sasayaki-active'));
-        
-        if (reveal && this.scrollToTarget(wrappers[0])) {
-            return this.calculateProgress();
-        }
-        
-        return null;
+    revealSasayakiCue(wrapper) {
+        return this.scrollToTarget(wrapper);
     },
     
     notifyRestoreComplete(fragmentFound = false) {
