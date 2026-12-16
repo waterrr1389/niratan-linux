@@ -28,18 +28,8 @@ list_for(const Lists& lists, niratan::dictionary::DictionaryType type) {
 
 std::vector<niratan::dictionary::DictionaryInfo>&
 mutable_list_for(Lists& lists, niratan::dictionary::DictionaryType type) {
-    using niratan::dictionary::DictionaryType;
-    switch (type) {
-        case DictionaryType::term:
-            return lists.term_dictionaries;
-        case DictionaryType::frequency:
-            return lists.frequency_dictionaries;
-        case DictionaryType::pitch:
-            return lists.pitch_dictionaries;
-        case DictionaryType::kanji:
-            return lists.kanji_dictionaries;
-    }
-    return lists.term_dictionaries;
+    return const_cast<std::vector<niratan::dictionary::DictionaryInfo>&>(
+        list_for(std::as_const(lists), type));
 }
 
 namespace {

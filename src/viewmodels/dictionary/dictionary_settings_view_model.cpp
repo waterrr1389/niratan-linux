@@ -173,6 +173,14 @@ void renumber(std::vector<DictionaryInfo>& dictionaries) {
     }
 }
 
+// The dictionary whose title is `title`, or the end of the list.
+std::vector<DictionaryInfo>::iterator find_title(std::vector<DictionaryInfo>& dictionaries,
+                                                 const QString& title) {
+    return std::ranges::find_if(dictionaries, [&title](const DictionaryInfo& info) {
+        return QString::fromStdString(info.title) == title;
+    });
+}
+
 dictionary_settings::CatalogRows
 load_rows(const QString& type,
           const std::vector<dictionary::DictionaryRecommendation>& recommendations) {
@@ -311,9 +319,7 @@ void DictionarySettingsViewModel::setEnabled(const QString& title, bool enabled)
         return;
     }
     std::vector<DictionaryInfo>& dictionaries = mutable_list_for(context->lists, *type);
-    const auto found = std::ranges::find_if(dictionaries, [&title](const DictionaryInfo& info) {
-        return QString::fromStdString(info.title) == title;
-    });
+    const auto found = find_title(dictionaries, title);
     if (found == dictionaries.end()) {
         return;
     }
@@ -333,9 +339,7 @@ void DictionarySettingsViewModel::setCategory(const QString& title, const QStrin
         return;
     }
     std::vector<DictionaryInfo>& dictionaries = context->lists.term_dictionaries;
-    const auto found = std::ranges::find_if(dictionaries, [&title](const DictionaryInfo& info) {
-        return QString::fromStdString(info.title) == title;
-    });
+    const auto found = find_title(dictionaries, title);
     if (found == dictionaries.end()) {
         return;
     }
@@ -352,13 +356,8 @@ void DictionarySettingsViewModel::move(const QString& title, const QString& targ
         return;
     }
     std::vector<DictionaryInfo>& dictionaries = mutable_list_for(context->lists, *type);
-    const auto source = std::ranges::find_if(dictionaries, [&title](const DictionaryInfo& info) {
-        return QString::fromStdString(info.title) == title;
-    });
-    const auto target =
-        std::ranges::find_if(dictionaries, [&target_title](const DictionaryInfo& info) {
-            return QString::fromStdString(info.title) == target_title;
-        });
+    const auto source = find_title(dictionaries, title);
+    const auto target = find_title(dictionaries, target_title);
     if (source == dictionaries.end() || target == dictionaries.end() || source == target) {
         return;
     }
@@ -385,9 +384,7 @@ void DictionarySettingsViewModel::remove(const QString& title) {
         return;
     }
     std::vector<DictionaryInfo>& dictionaries = mutable_list_for(context->lists, *type);
-    const auto found = std::ranges::find_if(dictionaries, [&title](const DictionaryInfo& info) {
-        return QString::fromStdString(info.title) == title;
-    });
+    const auto found = find_title(dictionaries, title);
     if (found == dictionaries.end()) {
         return;
     }
