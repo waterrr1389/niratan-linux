@@ -97,10 +97,15 @@
 
 #include <chrono>
 #include <memory>
+#include <optional>
 #include <string>
 
 class QQmlEngine;
 class QJSEngine;
+
+namespace niratan::books {
+struct BookMetadata;
+}
 
 namespace niratan::sync {
 struct TtuSyncOptions;
@@ -261,6 +266,10 @@ class SyncSettingsViewModel : public QObject {
     void resolve_conflict(bool use_other_device);
     void start_reader_open(const QString& folder);
     void start_reader_close(const QString& folder);
+    // Clears the sync error, then loads the book and marks the model syncing;
+    // sets the error and returns nullopt when not signed in or the book is
+    // missing.
+    std::optional<books::BookMetadata> begin_book_sync(const QString& folder);
 
     struct State;
     std::unique_ptr<State> state_;

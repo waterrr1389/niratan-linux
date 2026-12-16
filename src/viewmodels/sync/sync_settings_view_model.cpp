@@ -32,6 +32,10 @@ QUrl& instance_drive_base() {
     return base;
 }
 
+QString failure_text(const std::optional<sync::GoogleDriveError>& failure) {
+    return QString::fromStdString(failure.value_or(sync::GoogleDriveError{}).description());
+}
+
 }  // namespace
 
 struct SyncSettingsViewModel::State {
@@ -422,19 +426,27 @@ void SyncSettingsViewModel::syncReaderOpen(const QString& folder) {
     }
 }
 
-void SyncSettingsViewModel::start_reader_open(const QString& folder) {
+std::optional<books::BookMetadata> SyncSettingsViewModel::begin_book_sync(const QString& folder) {
     clearSyncError();
     if (!authenticated()) {
         state_->set_sync_error(*this, tr("Not authenticated\nPlease sign in"));
-        return;
+        return std::nullopt;
     }
     auto book = state_->books.load_metadata(folder.toStdString());
     if (!book) {
         state_->set_sync_error(*this, tr("Book not found"));
-        return;
+        return std::nullopt;
     }
     state_->syncing = true;
     emit syncingChanged();
+    return book;
+}
+
+void SyncSettingsViewModel::start_reader_open(const QString& folder) {
+    auto book = begin_book_sync(folder);
+    if (!book) {
+        return;
+    }
     state_->syncer.sync_book(
         std::move(*book), std::nullopt, ttu_options(true),
         [this, guard = QPointer(this), folder](auto result, auto failure) {
@@ -446,10 +458,7 @@ void SyncSettingsViewModel::start_reader_open(const QString& folder) {
                 state_->take_result(*this, folder, *result, QStringLiteral("reader"));
                 emit readerSyncFinished(folder, result->kind == sync::TtuResult::Kind::imported);
             } else {
-                state_->set_sync_error(
-                    *this,
-                    QString::fromStdString(
-                        failure.value_or(sync::GoogleDriveError{}).description()));
+                state_->set_sync_error(*this, failure_text(failure));
             }
         });
 }
@@ -481,18 +490,10 @@ void SyncSettingsViewModel::syncReaderClose(const QString& folder, bool bookmark
 }
 
 void SyncSettingsViewModel::start_reader_close(const QString& folder) {
-    clearSyncError();
-    if (!authenticated()) {
-        state_->set_sync_error(*this, tr("Not authenticated\nPlease sign in"));
-        return;
-    }
-    auto book = state_->books.load_metadata(folder.toStdString());
+    auto book = begin_book_sync(folder);
     if (!book) {
-        state_->set_sync_error(*this, tr("Book not found"));
         return;
     }
-    state_->syncing = true;
-    emit syncingChanged();
     auto options = ttu_options(false);
     options.push_only = true;
     state_->syncer.sync_book(
@@ -505,10 +506,7 @@ void SyncSettingsViewModel::start_reader_close(const QString& folder) {
             if (result) {
                 state_->take_result(*this, folder, *result, QStringLiteral("library"));
             } else {
-                state_->set_sync_error(
-                    *this,
-                    QString::fromStdString(
-                        failure.value_or(sync::GoogleDriveError{}).description()));
+                state_->set_sync_error(*this, failure_text(failure));
             }
         });
 }
@@ -576,14 +574,8 @@ void SyncSettingsViewModel::syncBook(QString folder, QString direction) {
     if (syncing()) {
         return;
     }
-    clearSyncError();
-    if (!authenticated()) {
-        state_->set_sync_error(*this, tr("Not authenticated\nPlease sign in"));
-        return;
-    }
-    auto book = state_->books.load_metadata(folder.toStdString());
+    auto book = begin_book_sync(folder);
     if (!book) {
-        state_->set_sync_error(*this, tr("Book not found"));
         return;
     }
     std::optional<sync::SyncDirection> forced;
@@ -592,8 +584,6 @@ void SyncSettingsViewModel::syncBook(QString folder, QString direction) {
     } else if (direction == QStringLiteral("export")) {
         forced = sync::SyncDirection::export_to_ttu;
     }
-    state_->syncing = true;
-    emit syncingChanged();
     state_->syncer.sync_book(std::move(*book), forced, ttu_options(false),
                              [this, guard = QPointer(this), folder](auto result, auto failure) {
                                  if (!guard) {
@@ -607,8 +597,7 @@ void SyncSettingsViewModel::syncBook(QString folder, QString direction) {
                                                        QString::fromStdString(result->title),
                                                        result->character_count);
                                  } else {
-                                     const auto message = QString::fromStdString(
-                                         failure.value_or(sync::GoogleDriveError{}).description());
+                                     const auto message = failure_text(failure);
                                      state_->set_sync_error(*this, message);
                                      emit syncFailed(message);
                                  }
@@ -721,18 +710,10 @@ void SyncSettingsViewModel::resolve_conflict(bool use_other_device) {
     }
     const auto folder = state_->conflict->folder;
     state_->set_conflict(*this, std::nullopt);
-    clearSyncError();
-    if (!authenticated()) {
-        state_->set_sync_error(*this, tr("Not authenticated\nPlease sign in"));
-        return;
-    }
-    auto book = state_->books.load_metadata(folder.toStdString());
+    auto book = begin_book_sync(folder);
     if (!book) {
-        state_->set_sync_error(*this, tr("Book not found"));
         return;
     }
-    state_->syncing = true;
-    emit syncingChanged();
     const auto direction = use_other_device ? sync::SyncDirection::import_from_ttu
                                             : sync::SyncDirection::export_to_ttu;
     state_->syncer.sync_book(
@@ -743,10 +724,7 @@ void SyncSettingsViewModel::resolve_conflict(bool use_other_device) {
             }
             state_->finish_sync(*this);
             if (!result) {
-                state_->set_sync_error(
-                    *this,
-                    QString::fromStdString(
-                        failure.value_or(sync::GoogleDriveError{}).description()));
+                state_->set_sync_error(*this, failure_text(failure));
                 return;
             }
             if (use_other_device) {
