@@ -37,20 +37,7 @@ namespace {
 
 using niratan::test::import_dictionary;
 
-QQuickItem* web_view_in(QQuickItem* item) {
-    if (item == nullptr) {
-        return nullptr;
-    }
-    if (item->inherits("QQuickWebEngineView")) {
-        return item;
-    }
-    for (QQuickItem* child : item->childItems()) {
-        if (QQuickItem* found = web_view_in(child)) {
-            return found;
-        }
-    }
-    return nullptr;
-}
+using niratan::test::web_view_in;
 
 // A video window with a subtitle lookup popup open over a placeholder file.
 struct OpenLookup {

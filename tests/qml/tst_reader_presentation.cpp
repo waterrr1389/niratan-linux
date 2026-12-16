@@ -111,6 +111,7 @@
 #include "data_root.h"
 #include "epub_fixture.h"
 #include "yomitan_fixture.h"
+#include "../support/quick_items.h"
 
 using niratan::test::AnkiStub;
 using niratan::viewmodels::ReaderViewModel;
@@ -354,32 +355,9 @@ niratan::profiles::ReaderProfileSettings base_settings() {
     return settings;
 }
 
-void collect(QQuickItem* item, const QString& name, QList<QQuickItem*>& found) {
-    if (item->objectName() == name) {
-        found.append(item);
-    }
-    for (QQuickItem* child : item->childItems()) {
-        collect(child, name, found);
-    }
-}
-
-QList<QQuickItem*> items_named(QQuickItem* root, const QString& name) {
-    QList<QQuickItem*> found;
-    if (root != nullptr) {
-        collect(root, name, found);
-    }
-    return found;
-}
-
-QQuickItem* item_named(QQuickItem* root, const QString& name) {
-    const auto found = items_named(root, name);
-    return found.isEmpty() ? nullptr : found.first();
-}
-
-bool shown(const QQuickItem* item) {
-    return item != nullptr && item->isVisible() && item->opacity() > 0 && item->width() > 0 &&
-        item->height() > 0;
-}
+using niratan::test::item_named;
+using niratan::test::items_named;
+using niratan::test::shown;
 
 QList<QQuickItem*> shown_named(QQuickItem* root, const QString& name) {
     QList<QQuickItem*> result;

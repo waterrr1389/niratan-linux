@@ -19,6 +19,7 @@
 #include "services/storage/app_paths.h"
 #include "services/storage/json_file.h"
 #include "viewmodels/player/player_study_view_model.h"
+#include "../support/quick_items.h"
 
 #include <QDir>
 #include <QFile>
@@ -44,41 +45,14 @@
 
 namespace {
 
+using niratan::test::items_named;
+
 QQuickItem* find_item(QQuickItem* root, const QString& name) {
-    if (root == nullptr) {
-        return nullptr;
-    }
-    if (root->objectName() == name) {
-        return root;
-    }
-    for (QQuickItem* child : root->childItems()) {
-        if (QQuickItem* found = find_item(child, name)) {
-            return found;
-        }
-    }
-    return nullptr;
+    return niratan::test::item_named(root, name);
 }
 
 QList<QQuickItem*> all_items(QQuickItem* root) {
-    QList<QQuickItem*> items;
-    if (root == nullptr) {
-        return items;
-    }
-    items.append(root);
-    for (QQuickItem* child : root->childItems()) {
-        items.append(all_items(child));
-    }
-    return items;
-}
-
-QList<QQuickItem*> items_named(QQuickItem* root, const QString& name) {
-    QList<QQuickItem*> found;
-    for (QQuickItem* item : all_items(root)) {
-        if (item->objectName() == name) {
-            found.append(item);
-        }
-    }
-    return found;
+    return niratan::test::visual_items(root);
 }
 
 QStringList visible_texts(QQuickItem* root) {

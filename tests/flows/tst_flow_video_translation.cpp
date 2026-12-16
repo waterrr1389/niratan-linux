@@ -32,6 +32,7 @@
 #include "services/storage/app_roots.h"
 #include "services/storage/json_file.h"
 #include "viewmodels/player/player_study_view_model.h"
+#include "../support/quick_items.h"
 
 #include <QDir>
 #include <QFile>
@@ -103,32 +104,8 @@ QString write_file(const QString& path, const QByteArray& bytes) {
     return path;
 }
 
-QQuickItem* item_named(QQuickItem* root, const QString& name) {
-    if (root == nullptr) {
-        return nullptr;
-    }
-    if (root->objectName() == name) {
-        return root;
-    }
-    for (QQuickItem* child : root->childItems()) {
-        if (QQuickItem* found = item_named(child, name)) {
-            return found;
-        }
-    }
-    return nullptr;
-}
-
-QQuickItem* find_type(QQuickItem* item, QLatin1StringView type) {
-    if (QLatin1StringView(item->metaObject()->className()).startsWith(type)) {
-        return item;
-    }
-    for (QQuickItem* child : item->childItems()) {
-        if (QQuickItem* found = find_type(child, type)) {
-            return found;
-        }
-    }
-    return nullptr;
-}
+using niratan::test::find_type;
+using niratan::test::item_named;
 
 // mpv's string form of a property, read through the engine; empty when the
 // engine cannot be asked.

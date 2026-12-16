@@ -35,6 +35,7 @@
 #include "views/dictionary/audio_scheme_handler.h"
 #include "views/reader/reader_scheme_handler.h"
 #include "yomitan_fixture.h"
+#include "../support/quick_items.h"
 
 #include <QFile>
 #include <QGuiApplication>
@@ -110,21 +111,8 @@ QStringList visual_page_texts(QQuickItem* page) {
     return texts;
 }
 
-void collect_named_items(QQuickItem* item, const QString& name, QList<QQuickItem*>& found) {
-    if (item->objectName() == name) {
-        found.append(item);
-    }
-    for (QQuickItem* child : item->childItems()) {
-        collect_named_items(child, name, found);
-    }
-}
-
 QQuickItem* item_named_in(QQuickItem* root, const QString& name) {
-    QList<QQuickItem*> found;
-    if (root != nullptr) {
-        collect_named_items(root, name, found);
-    }
-    return found.isEmpty() ? nullptr : found.first();
+    return niratan::test::item_named(root, name);
 }
 
 // The trailing slot of QML reports no type for a JS function's `data`

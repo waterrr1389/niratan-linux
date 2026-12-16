@@ -24,6 +24,7 @@
 
 #include "../dictionary/yomitan_fixture.h"
 #include "../viewmodels/data_root.h"
+#include "../support/quick_items.h"
 
 #include <QFile>
 #include <QFont>
@@ -98,13 +99,7 @@ QStringList visual_page_texts(QQuickItem* page) {
     return texts;
 }
 
-QList<QQuickItem*> visual_items(QQuickItem* item) {
-    QList<QQuickItem*> items{item};
-    for (QQuickItem* child : item->childItems()) {
-        items.append(visual_items(child));
-    }
-    return items;
-}
+using niratan::test::visual_items;
 
 bool fits_settings_viewport(const QQuickItem& item, const QRectF& window_bounds) {
     auto visible_bounds = item.mapRectToScene(item.boundingRect());

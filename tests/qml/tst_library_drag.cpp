@@ -17,6 +17,7 @@
 
 #include "../viewmodels/data_root.h"
 #include "library_page_fixture.h"
+#include "../support/quick_items.h"
 
 #include <QGuiApplication>
 #include <QMouseEvent>
@@ -56,18 +57,7 @@ void collect_qml_messages(QtMsgType type, const QMessageLogContext& context,
     }
 }
 
-void collect_visual_items(QQuickItem* item, QList<QQuickItem*>& items) {
-    items.append(item);
-    for (QQuickItem* child : item->childItems()) {
-        collect_visual_items(child, items);
-    }
-}
-
-QList<QQuickItem*> visual_items(QQuickItem* item) {
-    QList<QQuickItem*> items;
-    collect_visual_items(item, items);
-    return items;
-}
+using niratan::test::visual_items;
 
 QQuickItem* item_named(QQuickItem* page, const QString& name, const QString& title) {
     for (QQuickItem* item : visual_items(page)) {

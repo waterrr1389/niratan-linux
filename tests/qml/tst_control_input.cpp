@@ -24,6 +24,8 @@
 #include <algorithm>
 #include <memory>
 
+#include "../support/quick_items.h"
+
 namespace {
 
 QStringList g_warnings;
@@ -105,14 +107,7 @@ void click_released_outside(QQuickWindow* window, QQuickItem* target, Qt::MouseB
     QTest::mouseRelease(window, button, {}, outside.toPoint());
 }
 
-void collect_named(QQuickItem* item, const QString& name, QList<QQuickItem*>& found) {
-    if (item->objectName() == name) {
-        found.append(item);
-    }
-    for (QQuickItem* child : item->childItems()) {
-        collect_named(child, name, found);
-    }
-}
+using niratan::test::collect_named;
 
 // The index-th item named name under root, counted from the left. Repeater
 // delegates are found through the item tree, not the object tree.

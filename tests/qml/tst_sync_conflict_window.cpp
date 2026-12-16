@@ -45,6 +45,7 @@
 
 #include "data_root.h"
 #include "epub_fixture.h"
+#include "../support/quick_items.h"
 
 using niratan::viewmodels::ReaderViewModel;
 using niratan::viewmodels::SyncSettingsViewModel;
@@ -139,28 +140,7 @@ void put_remote(FakeDriveServer& server, std::int64_t ms) {
                     "book-id", QByteArray::fromStdString(json));
 }
 
-void collect(QQuickItem* item, const QString& name, QList<QQuickItem*>& out) {
-    if (item == nullptr) {
-        return;
-    }
-    if (item->objectName() == name) {
-        out.append(item);
-    }
-    for (QQuickItem* child : item->childItems()) {
-        collect(child, name, out);
-    }
-}
-
-QQuickItem* named(QQuickWindow* window, const QString& name) {
-    QList<QQuickItem*> found;
-    collect(window ? window->contentItem() : nullptr, name, found);
-    for (QQuickItem* item : found) {
-        if (item->isVisible()) {
-            return item;
-        }
-    }
-    return found.isEmpty() ? nullptr : found.first();
-}
+using niratan::test::named;
 
 QObject* dialog_in(QQuickWindow* window) {
     return window ? window->findChild<QObject*>(QStringLiteral("syncConflictDialog")) : nullptr;

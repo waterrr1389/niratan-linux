@@ -27,6 +27,7 @@
 #include "../dictionary/yomitan_fixture.h"
 #include "anki_stub.h"
 #include "data_root.h"
+#include "../support/quick_items.h"
 
 #include <QGuiApplication>
 #include <QJsonArray>
@@ -82,17 +83,7 @@ class DictionaryNestedLookupTest : public QObject {
 
 namespace {
 
-QQuickItem* web_view_in(QQuickItem* item) {
-    if (item->inherits("QQuickWebEngineView")) {
-        return item;
-    }
-    for (QQuickItem* child : item->childItems()) {
-        if (QQuickItem* found = web_view_in(child)) {
-            return found;
-        }
-    }
-    return nullptr;
-}
+using niratan::test::web_view_in;
 
 QObject* popup_model_of(QQuickItem* surface) {
     return surface->property("popupModel").value<QObject*>();

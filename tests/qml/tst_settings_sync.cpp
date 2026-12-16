@@ -6,6 +6,7 @@
 #include "services/books/book_storage.h"
 #include "services/storage/app_paths.h"
 #include "services/sync/oauth_credentials.h"
+#include "../support/quick_items.h"
 
 #include <QFile>
 #include <QGuiApplication>
@@ -45,13 +46,7 @@ QString take_warnings() {
     return report;
 }
 
-QList<QQuickItem*> visual_items(QQuickItem* root) {
-    QList<QQuickItem*> items{root};
-    for (auto* child : root->childItems()) {
-        items.append(visual_items(child));
-    }
-    return items;
-}
+using niratan::test::visual_items;
 
 }  // namespace
 

@@ -29,6 +29,7 @@
 #include "services/storage/app_paths.h"
 #include "services/video/library_catalog.h"
 #include "services/video/thumbnail_store.h"
+#include "../support/quick_items.h"
 
 #include <QBuffer>
 #include <QColor>
@@ -114,41 +115,10 @@ QStringList visual_texts(QQuickItem* page) {
     return texts;
 }
 
-void collect_named(QQuickItem* item, const QString& name, QList<QQuickItem*>& found) {
-    if (item->objectName() == name) {
-        found.append(item);
-    }
-    for (QQuickItem* child : item->childItems()) {
-        collect_named(child, name, found);
-    }
-}
-
-QList<QQuickItem*> items_named(QQuickItem* root, const QString& name) {
-    QList<QQuickItem*> found;
-    if (root != nullptr) {
-        collect_named(root, name, found);
-    }
-    return found;
-}
-
-QQuickItem* item_named(QQuickItem* root, const QString& name) {
-    const auto found = items_named(root, name);
-    return found.isEmpty() ? nullptr : found.first();
-}
-
-bool shown(const QQuickItem* item) {
-    return item != nullptr && item->isVisible() && item->opacity() > 0 && item->width() > 0 &&
-        item->height() > 0;
-}
-
-QQuickItem* shown_item_named(QQuickItem* root, const QString& name) {
-    for (QQuickItem* item : items_named(root, name)) {
-        if (shown(item)) {
-            return item;
-        }
-    }
-    return nullptr;
-}
+using niratan::test::item_named;
+using niratan::test::items_named;
+using niratan::test::shown;
+using niratan::test::shown_item_named;
 
 QList<QQuickItem*> shown_items_named_prefix(QQuickItem* root, const QString& prefix) {
     QList<QQuickItem*> found;

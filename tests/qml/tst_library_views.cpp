@@ -40,6 +40,7 @@
 
 #include "data_root.h"
 #include "epub_fixture.h"
+#include "../support/quick_items.h"
 
 using niratan::books::BookMetadata;
 using niratan::books::BookShelf;
@@ -92,22 +93,7 @@ void complete_restore(ReaderViewModel& reader) {
                                          .toJson(QJsonDocument::Compact)));
 }
 
-QList<QQuickItem*> items_named(QQuickItem* root, const QString& name) {
-    QList<QQuickItem*> found;
-    if (root == nullptr) {
-        return found;
-    }
-    std::function<void(QQuickItem*)> walk = [&](QQuickItem* item) {
-        if (item->objectName() == name) {
-            found.append(item);
-        }
-        for (QQuickItem* child : item->childItems()) {
-            walk(child);
-        }
-    };
-    walk(root);
-    return found;
-}
+using niratan::test::items_named;
 
 }  // namespace
 

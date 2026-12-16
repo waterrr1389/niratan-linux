@@ -58,6 +58,7 @@
 #include "services/profiles/profile_repository.h"
 #include "services/settings/settings_store.h"
 #include "services/storage/app_paths.h"
+#include "../support/quick_items.h"
 
 using niratan::test::AnkiStub;
 using niratan::test::find_named;
@@ -97,17 +98,7 @@ bool install_dictionary(const std::filesystem::path& data_root) {
         .ok;
 }
 
-QQuickItem* find_type(QQuickItem* item, QLatin1StringView type) {
-    if (QLatin1StringView(item->metaObject()->className()).startsWith(type)) {
-        return item;
-    }
-    for (QQuickItem* child : item->childItems()) {
-        if (QQuickItem* found = find_type(child, type)) {
-            return found;
-        }
-    }
-    return nullptr;
-}
+using niratan::test::find_type;
 
 QQuickItem* web_view_in(QQuickItem* surface) {
     for (QQuickItem* child : surface->childItems()) {

@@ -36,6 +36,7 @@
 #include "viewmodels/settings/settings_view_model.h"
 #include "views/dictionary/audio_scheme_handler.h"
 #include "views/reader/reader_scheme_handler.h"
+#include "../support/quick_items.h"
 
 #include <QColor>
 #include <QFile>
@@ -80,21 +81,10 @@ QString take_warnings() {
     return report;
 }
 
-QList<QQuickItem*> visual_items(QQuickItem* item) {
-    QList<QQuickItem*> items{item};
-    for (QQuickItem* child : item->childItems()) {
-        items.append(visual_items(child));
-    }
-    return items;
-}
+using niratan::test::visual_items;
 
 QQuickItem* find_item(QQuickItem* root, const QString& name) {
-    for (QQuickItem* item : visual_items(root)) {
-        if (item->objectName() == name) {
-            return item;
-        }
-    }
-    return nullptr;
+    return niratan::test::item_named(root, name);
 }
 
 QQuickItem* visible_item(QQuickItem* root, const QString& name) {

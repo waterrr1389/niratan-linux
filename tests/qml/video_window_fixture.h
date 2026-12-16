@@ -17,6 +17,8 @@
 #include "services/video/library_catalog.h"
 #include "services/video/thumbnail_store.h"
 
+#include "../support/quick_items.h"
+
 #include <QBuffer>
 #include <QColor>
 #include <QDeadlineTimer>
@@ -36,15 +38,6 @@
 #include <system_error>
 
 namespace niratan::test {
-
-inline void collect_named(QQuickItem* item, const QString& name, QList<QQuickItem*>& found) {
-    if (item->objectName() == name) {
-        found.append(item);
-    }
-    for (QQuickItem* child : item->childItems()) {
-        collect_named(child, name, found);
-    }
-}
 
 inline QQuickItem* card_with_id(QQuickItem* root, const QString& id) {
     QList<QQuickItem*> found;

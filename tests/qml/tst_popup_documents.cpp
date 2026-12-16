@@ -13,6 +13,7 @@
 
 #include "../dictionary/yomitan_fixture.h"
 #include "data_root.h"
+#include "../support/quick_items.h"
 
 #include <QDir>
 #include <QFile>
@@ -40,29 +41,8 @@ class PopupDocumentsTest : public QObject {
 
 namespace {
 
-QQuickItem* find_type(QQuickItem* item, QLatin1StringView type) {
-    if (QLatin1StringView(item->metaObject()->className()).startsWith(type)) {
-        return item;
-    }
-    for (QQuickItem* child : item->childItems()) {
-        if (QQuickItem* found = find_type(child, type)) {
-            return found;
-        }
-    }
-    return nullptr;
-}
-
-QQuickItem* web_view_in(QQuickItem* item) {
-    if (item->inherits("QQuickWebEngineView")) {
-        return item;
-    }
-    for (QQuickItem* child : item->childItems()) {
-        if (QQuickItem* found = web_view_in(child)) {
-            return found;
-        }
-    }
-    return nullptr;
-}
+using niratan::test::find_type;
+using niratan::test::web_view_in;
 
 // 星 has a short entry; 見る has one glossary of three megabytes, which
 // as a data URL passes Chromium's two megabyte limit.

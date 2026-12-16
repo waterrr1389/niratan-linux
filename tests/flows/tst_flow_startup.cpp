@@ -61,6 +61,7 @@
 #include "data_root.h"
 #include "epub_fixture.h"
 #include "yomitan_fixture.h"
+#include "../support/quick_items.h"
 
 using niratan::viewmodels::ReaderViewModel;
 
@@ -83,41 +84,8 @@ void collect_qml_messages(QtMsgType type, const QMessageLogContext& context,
     }
 }
 
-void collect(QQuickItem* item, const QString& name, QList<QQuickItem*>& found) {
-    if (item == nullptr) {
-        return;
-    }
-    if (item->objectName() == name) {
-        found.append(item);
-    }
-    for (QQuickItem* child : item->childItems()) {
-        collect(child, name, found);
-    }
-}
-
-// The first visible item named `name` in the window, else the first one.
-QQuickItem* named(QQuickWindow* window, const QString& name) {
-    QList<QQuickItem*> found;
-    collect(window ? window->contentItem() : nullptr, name, found);
-    for (QQuickItem* item : found) {
-        if (item->isVisible()) {
-            return item;
-        }
-    }
-    return found.isEmpty() ? nullptr : found.first();
-}
-
-QQuickItem* find_type(QQuickItem* item, QLatin1StringView type) {
-    if (QLatin1StringView(item->metaObject()->className()).startsWith(type)) {
-        return item;
-    }
-    for (QQuickItem* child : item->childItems()) {
-        if (QQuickItem* found = find_type(child, type)) {
-            return found;
-        }
-    }
-    return nullptr;
-}
+using niratan::test::find_type;
+using niratan::test::named;
 
 int web_views_under(QQuickItem* item) {
     int count = item->inherits("QQuickWebEngineView") ? 1 : 0;

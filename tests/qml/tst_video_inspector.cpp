@@ -18,6 +18,7 @@
 // through the Inspector model because mpv cannot report tracks without media.
 
 #include "../viewmodels/data_root.h"
+#include "../support/quick_items.h"
 
 #include <QAccessible>
 #include <QColor>
@@ -49,36 +50,10 @@
 
 namespace {
 
-QQuickItem* item_named(QQuickItem* root, const QString& name) {
-    if (root == nullptr) {
-        return nullptr;
-    }
-    if (root->objectName() == name) {
-        return root;
-    }
-    for (QQuickItem* child : root->childItems()) {
-        if (QQuickItem* found = item_named(child, name)) {
-            return found;
-        }
-    }
-    return nullptr;
-}
-
-void collect_named(QQuickItem* item, const QString& name, QList<QQuickItem*>& found) {
-    if (item->objectName() == name) {
-        found.append(item);
-    }
-    for (QQuickItem* child : item->childItems()) {
-        collect_named(child, name, found);
-    }
-}
+using niratan::test::item_named;
 
 QList<QQuickItem*> named_items(QQuickItem* root, const QString& name) {
-    QList<QQuickItem*> found;
-    if (root != nullptr) {
-        collect_named(root, name, found);
-    }
-    return found;
+    return niratan::test::items_named(root, name);
 }
 
 void collect_items(QQuickItem* item, QList<QQuickItem*>& found) {

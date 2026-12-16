@@ -28,6 +28,7 @@
 #include "../dictionary/yomitan_fixture.h"
 #include "anki_stub.h"
 #include "data_root.h"
+#include "../support/quick_items.h"
 
 #include <QDir>
 #include <QFile>
@@ -98,17 +99,7 @@ class VideoNestedLookupTest : public QObject {
 
 namespace {
 
-QQuickItem* find_type(QQuickItem* item, QLatin1StringView type) {
-    if (QLatin1StringView(item->metaObject()->className()).startsWith(type)) {
-        return item;
-    }
-    for (QQuickItem* child : item->childItems()) {
-        if (QQuickItem* found = find_type(child, type)) {
-            return found;
-        }
-    }
-    return nullptr;
-}
+using niratan::test::find_type;
 
 QQuickItem* web_view_in(QQuickItem* item) {
     for (QQuickItem* child : item->childItems()) {

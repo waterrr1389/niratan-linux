@@ -39,6 +39,7 @@
 #include "viewmodels/reader/reader_view_model.h"
 #include "views/dictionary/audio_scheme_handler.h"
 #include "views/reader/reader_scheme_handler.h"
+#include "../support/quick_items.h"
 
 using niratan::anki::AnkiConfigStore;
 using niratan::anki::QueuedNote;
@@ -67,15 +68,7 @@ bool shown(QQuickItem* item) {
 }
 
 QQuickItem* visual_item(QQuickItem* item, const QString& name) {
-    if (item->objectName() == name) {
-        return item;
-    }
-    for (auto* child : item->childItems()) {
-        if (auto* found = visual_item(child, name)) {
-            return found;
-        }
-    }
-    return nullptr;
+    return niratan::test::item_named(item, name);
 }
 
 void collect_texts(QQuickItem* item, QStringList& texts) {

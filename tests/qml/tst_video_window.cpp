@@ -81,13 +81,7 @@ QStringList visual_texts(QQuickItem* page) {
     return texts;
 }
 
-QQuickItem* item_named(QQuickItem* root, const QString& name) {
-    QList<QQuickItem*> found;
-    if (root != nullptr) {
-        niratan::test::collect_named(root, name, found);
-    }
-    return found.isEmpty() ? nullptr : found.first();
-}
+using niratan::test::item_named;
 
 using niratan::test::click;
 using niratan::test::load_main_window;

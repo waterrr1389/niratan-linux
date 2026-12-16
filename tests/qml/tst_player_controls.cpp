@@ -44,6 +44,7 @@
 #include "services/storage/app_paths.h"
 #include "viewmodels/player/player_inspector_view_model.h"
 #include "viewmodels/player/player_study_view_model.h"
+#include "../support/quick_items.h"
 
 #include <QClipboard>
 #include <QDir>
@@ -70,20 +71,8 @@
 
 namespace {
 
-QQuickItem* item_named(QQuickItem* root, const QString& name) {
-    if (root == nullptr) {
-        return nullptr;
-    }
-    if (root->objectName() == name) {
-        return root;
-    }
-    for (QQuickItem* child : root->childItems()) {
-        if (QQuickItem* found = item_named(child, name)) {
-            return found;
-        }
-    }
-    return nullptr;
-}
+using niratan::test::item_named;
+using niratan::test::items_named;
 
 void collect_texts(QQuickItem* item, QStringList& texts) {
     const QVariant text = item->property("text");
@@ -208,23 +197,6 @@ QByteArray numbered_cues_srt(int count, const std::function<QString(int)>& text)
             text(i).toUtf8() + "\n\n";
     }
     return out;
-}
-
-void collect_named_items(QQuickItem* item, const QString& name, QList<QQuickItem*>& found) {
-    if (item->objectName() == name) {
-        found.append(item);
-    }
-    for (QQuickItem* child : item->childItems()) {
-        collect_named_items(child, name, found);
-    }
-}
-
-QList<QQuickItem*> items_named(QQuickItem* root, const QString& name) {
-    QList<QQuickItem*> found;
-    if (root != nullptr) {
-        collect_named_items(root, name, found);
-    }
-    return found;
 }
 
 bool is_ancestor_of(QQuickItem* ancestor, QQuickItem* item) {
