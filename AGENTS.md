@@ -327,6 +327,9 @@ Unicode rules, do the same rather than assuming ASCII.
 - `scripts/hooks/commit-msg` enforces Conventional Commits, at most 72
   characters and the same banned words.
 - Install the hooks once per clone: `git config core.hooksPath scripts/hooks`.
+  Also once per clone, so parallel work that edits neighbouring lines of a
+  baseline merges without a conflict (`.gitattributes`):
+  `git config merge.baseline.driver 'python3 "$(git rev-parse --show-toplevel)/scripts/merge-baseline.py" %O %A %B'`.
   `pre-commit` runs the gate and refuses a commit while unstaged or untracked
   changes exist, because the gate builds the working tree. A gate that
   passes records the `HEAD` and tree it proved (`build/.check-passed`), and
