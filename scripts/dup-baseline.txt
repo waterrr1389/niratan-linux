@@ -40,10 +40,8 @@ src/views/components/ListMenuPopup.qml 11
 src/views/components/MenuPicker.qml 11
 src/views/components/ToggleSwitch.qml 28
 src/views/pages/SettingsSectionRail.qml 12
-src/views/player/VideoLookupSurface.qml 87
 src/views/reader/ReaderGoToChaptersTab.qml 14
 src/views/reader/ReaderGoToHighlightsTab.qml 14
-src/views/reader/ReaderLookupSurface.qml 87
 src/views/reader/SasayakiSettingsTab.qml 24
 src/views/style/Button.qml 9
 src/views/style/CheckBox.qml 35
