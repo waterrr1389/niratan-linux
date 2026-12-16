@@ -143,6 +143,39 @@ const COMPACT_GLOSSARIES_ANKI = `.yomitan-glossary ul[data-sc-content="glossary"
 .yomitan-glossary ul[data-sc-content="glossary"] > li, .yomitan-glossary .glossary-list > li { display: inline; }
 .yomitan-glossary ul[data-sc-content="glossary"], .yomitan-glossary .glossary-list { display: inline; list-style: none; padding-left: 0px; }`;
 
+// A glossary's structured content rendered for export, with table styles.
+function glossaryItemContent(g, dictName) {
+    const tempDiv = document.createElement('div');
+    try {
+        renderStructuredContent(tempDiv, JSON.parse(g.content), null, dictName, true);
+    } catch {
+        renderStructuredContent(tempDiv, g.content, null, dictName, true);
+    }
+    return applyTableStyles(tempDiv.innerHTML);
+}
+
+// A glossary's tags: part-of-speech tags repeat only when they differ from
+// the previous glossary's (prevTags, null at a dictionary's first one).
+function glossaryItemTags(g, prevTags) {
+    const parsedTags = parseTags(g.definitionTags).filter(tag => !NUMERIC_TAG.test(tag));
+    const posTags = [...new Set(parsedTags.filter(isPartOfSpeech))].sort();
+    const currentTags = JSON.stringify(posTags);
+    const filteredTags = parsedTags.filter(tag => !isPartOfSpeech(tag) || !(prevTags !== null && prevTags === currentTags));
+    const tags = filteredTags.length > 0 ? filteredTags.join(', ') : '';
+    return { currentTags, tags };
+}
+
+// A dictionary's stylesheet scoped to it and folded to one rule per line.
+function formattedDictCss(css, dictName) {
+    const scopedCss = constructDictCss(css, dictName);
+    return scopedCss
+    .replace(/\s+/g, ' ')
+    .replace(/\s*\{\s*/g, ' { ')
+    .replace(/\s*\}\s*/g, ' }\n')
+    .replace(/;\s*/g, '; ')
+    .trim();
+}
+
 // the following two should roughly match the glossary format of yomitan and keep compatibility with notetypes like lapis
 // 23.01.2026: this still has some differences
 // 24.01.2026: should be a bit closer now
@@ -168,14 +201,7 @@ function constructSingleGlossaryHtml(entryIndex) {
         let html = `<div style="text-align: left;" class="yomitan-glossary"><ol>${currentGlossary}</ol>`;
         const css = window.dictionaryStyles?.[lastDict] ?? '';
         if (css) {
-            const scopedCss = constructDictCss(css, lastDict);
-            const formatted = scopedCss
-            .replace(/\s+/g, ' ')
-            .replace(/\s*\{\s*/g, ' { ')
-            .replace(/\s*\}\s*/g, ' }\n')
-            .replace(/;\s*/g, '; ')
-            .trim();
-            html += `<style>${formatted}</style>`;
+            html += `<style>${formattedDictCss(css, lastDict)}</style>`;
         }
         if (window.compactGlossariesAnki) {
             html += `<style>${COMPACT_GLOSSARIES_ANKI}</style>`;
@@ -194,19 +220,8 @@ function constructSingleGlossaryHtml(entryIndex) {
             prevTags = null;
         }
 
-        const tempDiv = document.createElement('div');
-        try {
-            renderStructuredContent(tempDiv, JSON.parse(g.content), null, dictName, true);
-        } catch {
-            renderStructuredContent(tempDiv, g.content, null, dictName, true);
-        }
-
-        const parsedTags = parseTags(g.definitionTags).filter(tag => !NUMERIC_TAG.test(tag));
-        const posTags = [...new Set(parsedTags.filter(isPartOfSpeech))].sort();
-        const currentTags = JSON.stringify(posTags);
-        const filteredTags = parsedTags.filter(tag => !isPartOfSpeech(tag) || !(prevTags !== null && prevTags === currentTags));
-        const tags = filteredTags.length > 0 ? filteredTags.join(', ') : '';
-        const content = applyTableStyles(tempDiv.innerHTML);
+        const content = glossaryItemContent(g, dictName);
+        const { currentTags, tags } = glossaryItemTags(g, prevTags);
         let label = '';
         if (dictChanged) {
             label = tags ? `(${tags}, ${dictName})` : `(${dictName})`;
@@ -239,20 +254,11 @@ function constructGlossaryHtml(entryIndex) {
             return;
         }
 
-        const tempDiv = document.createElement('div');
-        try {
-            renderStructuredContent(tempDiv, JSON.parse(g.content), null, dictName, true);
-        } catch {
-            renderStructuredContent(tempDiv, g.content, null, dictName, true);
-        }
+        const content = glossaryItemContent(g, dictName);
 
         index++;
         let label = '';
-        const parsedTags = parseTags(g.definitionTags).filter(tag => !NUMERIC_TAG.test(tag));
-        const posTags = [...new Set(parsedTags.filter(isPartOfSpeech))].sort();
-        const currentTags = JSON.stringify(posTags);
-        const filteredTags = parsedTags.filter(tag => !isPartOfSpeech(tag) || !(prevTags !== null && prevTags === currentTags));
-        const tags = filteredTags.length > 0 ? filteredTags.join(', ') : '';
+        const { currentTags, tags } = glossaryItemTags(g, prevTags);
         if (dictName !== lastDict) {
             index = 1;
             lastDict = dictName;
@@ -262,7 +268,6 @@ function constructGlossaryHtml(entryIndex) {
             label = tags ? `(${index}, ${tags})` : `(${index})`
         }
 
-        const content = applyTableStyles(tempDiv.innerHTML);
         glossaryItems += `<li data-dictionary="${dictName}"><i>${label}</i> <span>${content}</span></li>`;
         prevTags = currentTags;
 
@@ -274,14 +279,7 @@ function constructGlossaryHtml(entryIndex) {
 
     let stylesHtml = '';
     for (const [dictName, css] of Object.entries(styles)) {
-        const scopedCss = constructDictCss(css, dictName);
-        const formatted = scopedCss
-        .replace(/\s+/g, ' ')
-        .replace(/\s*\{\s*/g, ' { ')
-        .replace(/\s*\}\s*/g, ' }\n')
-        .replace(/;\s*/g, '; ')
-        .trim();
-        stylesHtml += `<style>${formatted}</style>`;
+        stylesHtml += `<style>${formattedDictCss(css, dictName)}</style>`;
     }
     if (window.compactGlossariesAnki) {
         stylesHtml += `<style>${COMPACT_GLOSSARIES_ANKI}</style>`;

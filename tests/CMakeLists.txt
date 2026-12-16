@@ -1522,6 +1522,17 @@ add_test(NAME popup_bridge COMMAND tst_popup_bridge)
 set_tests_properties(popup_bridge PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
 
+qt_add_executable(tst_popup_glossary
+    dictionary/tst_popup_glossary.cpp
+)
+target_include_directories(tst_popup_glossary PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_popup_glossary PRIVATE niratan_core Qt6::Test Qt6::WebEngineQuick
+    Qt6::WebEngineWidgets)
+target_compile_options(tst_popup_glossary PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME popup_glossary COMMAND tst_popup_glossary)
+set_tests_properties(popup_glossary PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
+
 qt_add_executable(tst_reader_selection
     web/tst_reader_selection.cpp
 )
