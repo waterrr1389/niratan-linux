@@ -15,7 +15,6 @@
 
 #include <algorithm>
 #include <optional>
-#include <tuple>
 
 namespace niratan::player::detail {
 namespace {
@@ -155,15 +154,10 @@ std::optional<SubtitleCue> parse_ass_event(const QString& raw_event, const QStri
     return SubtitleCue{QStringLiteral("ass-%1").arg(line_index + 1), *start, *end, text};
 }
 
-auto by_start(const SubtitleCue& lhs, const SubtitleCue& rhs) {
-    return std::tie(lhs.start_time, lhs.end_time) < std::tie(rhs.start_time, rhs.end_time);
-}
-
 }  // namespace
 
 SubtitleParseResult parse_ass_document(const QString& text, const QUrl& source,
                                        SubtitleFormat format) {
-    SubtitleParseResult result;
     QStringList event_fields =
         format == SubtitleFormat::ssa ? kDefaultSsaDialogueFields : kDefaultAssDialogueFields;
     QString section;
@@ -197,13 +191,7 @@ SubtitleParseResult parse_ass_document(const QString& text, const QUrl& source,
             }
         }
     }
-    if (cues.isEmpty()) {
-        result.error = SubtitleParseError::no_valid_cues;
-        return result;
-    }
-    std::stable_sort(cues.begin(), cues.end(), by_start);
-    result.document = SubtitleDocument{source, format, cues, QStringList{}};
-    return result;
+    return parse_result(cues, source, format, QStringList{});
 }
 
 }  // namespace niratan::player::detail

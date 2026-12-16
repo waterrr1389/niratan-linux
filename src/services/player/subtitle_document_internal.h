@@ -43,6 +43,12 @@ QString normalize_blocks(QString text);
 // Int64::max.
 std::optional<double> parse_timestamp(QStringView raw);
 
+// The common end of both parsers: no cue gives no_valid_cues and no document;
+// otherwise the cues are stably sorted by start, then end, and wrapped in a
+// document with the given warnings.
+SubtitleParseResult parse_result(QList<SubtitleCue> cues, const QUrl& source, SubtitleFormat format,
+                                 const QStringList& warnings);
+
 // Parses CRLF-normalised ASS/SSA text into cues. Returns no_valid_cues when
 // the text yields no cue; warnings are always empty.
 SubtitleParseResult parse_ass_document(const QString& text, const QUrl& source,

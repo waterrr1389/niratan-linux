@@ -9,9 +9,6 @@ src/services/audiobook/audiobook_metadata.cpp 12
 src/services/novels/epub_book_toc.cpp 14
 src/services/player/audio_clip.cpp 13
 src/services/player/mining_history.cpp 17
-src/services/player/mpvacious_source.cpp 12
-src/services/player/subtitle_ass.cpp 7
-src/services/player/subtitle_document.cpp 7
 src/services/sasayaki/cue_audio.cpp 13
 src/services/video/library_catalog_codec.cpp 12
 src/services/video/library_metadata.cpp 14

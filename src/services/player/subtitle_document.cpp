@@ -125,10 +125,6 @@ bool ignored_block(const QString& block) {
         text.startsWith(QStringLiteral("NOTE"));
 }
 
-auto by_start(const SubtitleCue& lhs, const SubtitleCue& rhs) {
-    return std::tie(lhs.start_time, lhs.end_time) < std::tie(rhs.start_time, rhs.end_time);
-}
-
 auto by_end(const SubtitleCue& lhs, const SubtitleCue& rhs) {
     return std::tie(lhs.end_time, lhs.start_time) < std::tie(rhs.end_time, rhs.start_time);
 }
@@ -284,6 +280,26 @@ std::optional<double> parse_timestamp(QStringView raw) {
     return result;
 }
 
+namespace {
+
+auto by_start(const SubtitleCue& lhs, const SubtitleCue& rhs) {
+    return std::tie(lhs.start_time, lhs.end_time) < std::tie(rhs.start_time, rhs.end_time);
+}
+
+}  // namespace
+
+SubtitleParseResult parse_result(QList<SubtitleCue> cues, const QUrl& source, SubtitleFormat format,
+                                 const QStringList& warnings) {
+    SubtitleParseResult result;
+    if (cues.isEmpty()) {
+        result.error = SubtitleParseError::no_valid_cues;
+        return result;
+    }
+    std::stable_sort(cues.begin(), cues.end(), by_start);
+    result.document = SubtitleDocument{source, format, cues, warnings};
+    return result;
+}
+
 }  // namespace detail
 
 SubtitleParseResult parse_subtitle_document(const QByteArray& data, const QUrl& source,
@@ -325,18 +341,12 @@ SubtitleParseResult parse_subtitle_document(const QByteArray& data, const QUrl& 
             warnings.append(QStringLiteral("Skipped subtitle block %1.").arg(i + 1));
         }
     }
-    if (cues.isEmpty()) {
-        result.error = SubtitleParseError::no_valid_cues;
-        return result;
-    }
-    std::stable_sort(cues.begin(), cues.end(), by_start);
-    result.document = SubtitleDocument{source, format, cues, warnings};
-    return result;
+    return detail::parse_result(cues, source, format, warnings);
 }
 
 SubtitleCueStore::SubtitleCueStore(SubtitleDocument document) : document_(std::move(document)) {
     cues_by_start_ = document_.cues;
-    std::stable_sort(cues_by_start_.begin(), cues_by_start_.end(), by_start);
+    std::stable_sort(cues_by_start_.begin(), cues_by_start_.end(), detail::by_start);
     for (const SubtitleCue& cue : std::as_const(cues_by_start_)) {
         const double duration = cue.end_time - cue.start_time;
         if (duration > kLongCueThreshold) {
@@ -377,7 +387,7 @@ QList<SubtitleCue> SubtitleCueStore::cues_at(double time) const {
             matches.append(cue);
         }
     }
-    std::stable_sort(matches.begin(), matches.end(), by_start);
+    std::stable_sort(matches.begin(), matches.end(), detail::by_start);
     return matches;
 }
 
@@ -409,7 +419,7 @@ QList<SubtitleCue> latest_cues_ending_before(const QList<SubtitleCue>& cues_by_e
          --index) {
         result.append(cues_by_end.at(index));
     }
-    std::stable_sort(result.begin(), result.end(), by_start);
+    std::stable_sort(result.begin(), result.end(), detail::by_start);
     return result;
 }
 

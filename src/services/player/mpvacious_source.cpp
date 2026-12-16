@@ -27,23 +27,8 @@ bool is_alnum(char c) {
     return is_digit(c) || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
 }
 
-// gsub(literal, "") for a pattern with no magic characters: a left-to-right
-// scan that never looks at its own output.
-std::string remove_all(std::string_view text, std::string_view needle) {
-    std::string out;
-    out.reserve(text.size());
-    std::size_t pos = 0;
-    while (pos < text.size()) {
-        if (text.substr(pos, needle.size()) == needle) {
-            pos += needle.size();
-        } else {
-            out.push_back(text[pos]);
-            ++pos;
-        }
-    }
-    return out;
-}
-
+// gsub(literal, replacement) for a pattern with no magic characters: a
+// left-to-right scan that never looks at its own output.
 std::string replace_all(std::string_view text, std::string_view needle,
                         std::string_view replacement) {
     std::string out;
@@ -211,7 +196,7 @@ std::string remove_extension(std::string_view name) {
 std::string remove_common_resolutions(std::string_view name) {
     std::string text(name);
     for (const std::string_view needle : {"2160p", "1080p", "720p", "576p", "480p", "()", "[]"}) {
-        text = remove_all(text, needle);
+        text = replace_all(text, needle, "");
     }
     return text;
 }
