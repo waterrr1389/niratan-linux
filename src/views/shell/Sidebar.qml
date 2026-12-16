@@ -4,14 +4,15 @@
 // NativeMac/NativeMacSidebarView.swift `body`, and
 // NativeMac/NativeMacSection.swift `allCases`, `title`, `detail` and
 // `systemImage`. Manga is out of scope, so `book.pages` has no row. The
-// owner wants no brand inside the window (the app icon is enough), so
-// Swift's `sidebarBrandHeader` has no counterpart.
+// owner wants no brand image inside the window (the app icon is enough):
+// Swift's `sidebarBrandHeader` becomes a source-list caption "Niratan" over
+// the rows, as the older Mac sidebar captioned them "Hoshi Reader".
 //
 // The column runs the window's full height on the sidebar tone. Its top row is
 // the window toolbar's sidebar part, holding the sidebar toggle at its
-// trailing edge as the macOS toolbar does; below it sit the section rows,
-// 16 from the leading edge as the List's content margin puts them: a
-// secondary 16 px glyph, the title and the caption detail.
+// trailing edge as the macOS toolbar does; below it sit the caption and the
+// section rows, 16 from the leading edge as the List's content margin puts
+// them: a secondary 16 px glyph, the title and the caption detail.
 //
 // The list takes keyboard focus like the Swift List(selection:): Up and Down
 // move the selection one section, clamped to the first and last. The window
@@ -86,6 +87,11 @@ Rectangle {
         y: sidebar.toolbarHeight + Theme.spacingMd
         width: sidebar.width - x - Theme.shellSectionTrailing
         spacing: Theme.sourceListRowSpacing
+
+        SourceListCaption {
+            first: true
+            text: qsTr("Niratan")
+        }
 
         Repeater {
             model: sidebar.sections
