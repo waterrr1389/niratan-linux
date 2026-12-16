@@ -1,9 +1,10 @@
 # Agent rules
 
 Niratan Linux ports [Niratan](https://github.com/W1ght/Niratan) (SwiftUI) to
-Linux with Qt 6.12 Quick and C++23. Niratan's source is the specification;
+Linux with Qt 6.12 Quick and C++23. Niratan's source specifies behaviour;
 [Niratan-win](https://github.com/W1ght/Niratan-win) (WinUI 3) is the reference
-for how a macOS interaction maps onto a non-Apple desktop.
+for how a macOS interaction maps onto a non-Apple desktop. The code itself is
+this project's own (see Purpose).
 
 `PLAN.md` (milestones, scope), `SPEC.md` (layout, quality gate) and `notes/`
 are local working files kept out of git through `.git/info/exclude`. Read them
@@ -15,7 +16,17 @@ can be stale: check them against `git log` and the tree before acting on them.
 The owner uses this application daily on Linux for Japanese immersion
 learning. When being usable and matching Niratan in every detail conflict,
 usable wins; data that reaches a card, a query or a file still matches Niratan
-exactly. Niratan stays pinned at `609d2d7`; upstream changes are not followed.
+exactly.
+
+Niratan Linux is its own project. It began as a port of Niratan at `609d2d7`
+and diverges from there: upstream is not followed, and a later Niratan or
+Hoshi Reader change is ported only when the owner asks for it. The Swift
+source at that commit is the reference for what the application does, not
+for the shape of the code. Every file here, including the scripts under
+`src/web/` that began as copies of Niratan's, is ours to split, merge and
+rewrite when that makes it easier to maintain. Nothing keeps its form so
+that it can be compared with upstream or updated from it, and duplication
+that exists in Niratan is no reason to keep it here.
 
 ## Roles
 
@@ -82,6 +93,31 @@ The coordinator keeps the working tree to one intent at a time, so each
 commit is just `git add` and `git commit`. It does not use `git stash` to
 split work into commits: a stash also captures the index and can restore
 stale copies of staged files.
+
+### Changes that keep behaviour
+
+Removing duplication, splitting a file, moving logic out of a page and
+similar restructuring change nothing the owner can observe. Such a module
+has no behaviour table: the existing tests are its specification and are
+frozen from the start.
+
+- The task file lists what moves where, the tests that cover it and the
+  files that may change.
+- No assertion changes. A test file changes only to follow a moved symbol
+  or to share setup code, and `Audit` reads that diff line by line.
+- Logic that no test reaches gets one first, written against the code as it
+  stands and passing before anything moves. Logic leaving a QML page for a
+  view model or a model takes the full workflow above: its tests are
+  written from the QML it replaces and fail against the stub.
+- Two copies are compared before they are merged. Where they differ, the
+  module reports the difference instead of picking one: Swift decides when
+  the result reaches a card, a query, a file or a stored value, and a
+  difference that is a defect is fixed in its own commit, with its failing
+  test, before the copies are merged.
+- `Audit` judges the result against the code before the change, and reads
+  Swift only for code whose output reaches a card, a query, a file name or
+  a stored value.
+- The commit type is `refactor`, and the body says what was merged or moved.
 
 ## Layout
 
@@ -313,8 +349,8 @@ Unicode rules, do the same rather than assuming ASCII.
   Adjustments after the owner's feedback stay on the branch. Once the owner
   confirms it on the device, the branch is rebased onto `main` and squashed
   into one commit per intent, each passing the gate, and `main` is
-  fast-forwarded to it; the branch is then deleted. Bug fixes and small
-  view adjustments go to `main` directly.
+  fast-forwarded to it; the branch is then deleted. Bug fixes, small view
+  adjustments and changes that keep behaviour go to `main` directly.
 - Do not bypass the hooks (`--no-verify`, `core.hooksPath` changes) except
   for a small view adjustment, or when the full gate already passed on the
   same tree and only a comment or message changed since. A failing gate or
