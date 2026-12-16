@@ -117,9 +117,11 @@ frozen from the start.
   the result reaches a card, a query, a file or a stored value, and a
   difference that is a defect is fixed in its own commit, with its failing
   test, before the copies are merged.
-- `Audit` judges the result against the code before the change, and reads
-  Swift only for code whose output reaches a card, a query, a file name or
-  a stored value.
+- `Audit` judges the result against the code before the change only:
+  whatever reaches a card, a query, a file name or a stored value must come
+  out exactly as before. Where the code before the change already differs
+  from Swift, that is reported as a defect for its own commit, never
+  corrected inside the restructuring.
 - The commit type is `refactor`, and the body says what was merged or moved.
 
 ## Layout
