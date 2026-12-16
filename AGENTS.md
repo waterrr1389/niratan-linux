@@ -307,6 +307,14 @@ Unicode rules, do the same rather than assuming ASCII.
   and symbols followed. Code copied from Niratan or Niratan-win names its
   source file and commit.
 - One intent per commit; every commit builds and passes. Linear history.
+- A new product feature, or a change to how an existing one behaves for the
+  owner, is built on its own branch (`feat/<name>`), committed there as it
+  goes, and the release build from that branch is what the owner tries.
+  Adjustments after the owner's feedback stay on the branch. Once the owner
+  confirms it on the device, the branch is rebased onto `main` and squashed
+  into one commit per intent, each passing the gate, and `main` is
+  fast-forwarded to it; the branch is then deleted. Bug fixes and small
+  view adjustments go to `main` directly.
 - Do not bypass the hooks (`--no-verify`, `core.hooksPath` changes) except
   for a small view adjustment, or when the full gate already passed on the
   same tree and only a comment or message changed since. A failing gate or
