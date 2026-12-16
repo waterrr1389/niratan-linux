@@ -347,6 +347,7 @@ qt_add_library(niratan_app ${niratan_library_type}
     src/viewmodels/reader/reader_presentation.h
     src/viewmodels/reader/reader_view_model_state.h
     src/viewmodels/reader/reader_view_model_statistics.cpp
+    src/viewmodels/reader/reader_view_model_appearance.cpp
     src/viewmodels/reader/reader_view_model_fonts.cpp
     src/viewmodels/reader/reader_view_model_sync.cpp
     src/views/player/mpv_item.cpp
