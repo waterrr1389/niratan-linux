@@ -234,6 +234,30 @@ struct Collector {
     }
 };
 
+// The scheduler cases' setup: a blocking fake generator behind a store in a
+// temporary directory, and the paths of two videos the case writes itself.
+// Members are built in the order the cases built them; a case checks ready()
+// and binds the members to the names it uses.
+struct BlockingScheduler {
+    QTemporaryDir dir;
+    std::shared_ptr<FakeGenerator> generator = std::make_shared<FakeGenerator>();
+    std::shared_ptr<ThumbnailStore> store =
+        std::make_shared<ThumbnailStore>(fs(dir.path()), generator);
+    ThumbnailScheduler scheduler{blocking(generator, store)};
+    const QString first = dir.filePath(QStringLiteral("first.mkv"));
+    const QString second = dir.filePath(QStringLiteral("second.mkv"));
+
+    bool ready() const { return dir.isValid(); }
+
+   private:
+    // The generator blocks from before the scheduler exists.
+    static std::shared_ptr<ThumbnailStore> blocking(const std::shared_ptr<FakeGenerator>& generator,
+                                                    const std::shared_ptr<ThumbnailStore>& store) {
+        generator->set_blocking(true);
+        return store;
+    }
+};
+
 QString fake_ffmpeg(const QTemporaryDir& dir, const QByteArray& body) {
     const QString path = dir.filePath(QStringLiteral("ffmpeg"));
     write_file(path, "#!/bin/sh\n" + body);
@@ -408,14 +432,9 @@ class VideoThumbnailStoreTest : public QObject {
     }
 
     void cacheOnlyNeverEnqueues() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        auto generator = std::make_shared<FakeGenerator>();
-        auto store = std::make_shared<ThumbnailStore>(fs(dir.path()), generator);
-        generator->set_blocking(true);
-        ThumbnailScheduler scheduler(store);
-        const QString first = dir.filePath(QStringLiteral("first.mkv"));
-        const QString second = dir.filePath(QStringLiteral("second.mkv"));
+        BlockingScheduler fixture;
+        QVERIFY(fixture.ready());
+        auto& [dir, generator, store, scheduler, first, second] = fixture;
         QVERIFY(write_file(first, "video"));
         QVERIFY(write_file(second, "video"));
 
@@ -442,14 +461,9 @@ class VideoThumbnailStoreTest : public QObject {
     }
 
     void runsOneJobAtATimeAndSharesDuplicateRequests() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        auto generator = std::make_shared<FakeGenerator>();
-        auto store = std::make_shared<ThumbnailStore>(fs(dir.path()), generator);
-        generator->set_blocking(true);
-        ThumbnailScheduler scheduler(store);
-        const QString first = dir.filePath(QStringLiteral("first.mkv"));
-        const QString second = dir.filePath(QStringLiteral("second.mkv"));
+        BlockingScheduler fixture;
+        QVERIFY(fixture.ready());
+        auto& [dir, generator, store, scheduler, first, second] = fixture;
         QVERIFY(write_file(first, "video"));
         QVERIFY(write_file(second, "video"));
 
@@ -508,14 +522,9 @@ class VideoThumbnailStoreTest : public QObject {
     }
 
     void suspendCancelsRunningAndPendingWork() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        auto generator = std::make_shared<FakeGenerator>();
-        auto store = std::make_shared<ThumbnailStore>(fs(dir.path()), generator);
-        generator->set_blocking(true);
-        ThumbnailScheduler scheduler(store);
-        const QString first = dir.filePath(QStringLiteral("first.mkv"));
-        const QString second = dir.filePath(QStringLiteral("second.mkv"));
+        BlockingScheduler fixture;
+        QVERIFY(fixture.ready());
+        auto& [dir, generator, store, scheduler, first, second] = fixture;
         const QString third = dir.filePath(QStringLiteral("third.mkv"));
         QVERIFY(write_file(first, "video"));
         QVERIFY(write_file(second, "video"));
@@ -551,14 +560,9 @@ class VideoThumbnailStoreTest : public QObject {
     }
 
     void cancelPendingKeepsTheRunningJob() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        auto generator = std::make_shared<FakeGenerator>();
-        auto store = std::make_shared<ThumbnailStore>(fs(dir.path()), generator);
-        generator->set_blocking(true);
-        ThumbnailScheduler scheduler(store);
-        const QString first = dir.filePath(QStringLiteral("first.mkv"));
-        const QString second = dir.filePath(QStringLiteral("second.mkv"));
+        BlockingScheduler fixture;
+        QVERIFY(fixture.ready());
+        auto& [dir, generator, store, scheduler, first, second] = fixture;
         const QString third = dir.filePath(QStringLiteral("third.mkv"));
         QVERIFY(write_file(first, "video"));
         QVERIFY(write_file(second, "video"));
@@ -587,14 +591,9 @@ class VideoThumbnailStoreTest : public QObject {
     }
 
     void cancellingOneWaiterKeepsTheSharedJob() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        auto generator = std::make_shared<FakeGenerator>();
-        auto store = std::make_shared<ThumbnailStore>(fs(dir.path()), generator);
-        generator->set_blocking(true);
-        ThumbnailScheduler scheduler(store);
-        const QString first = dir.filePath(QStringLiteral("first.mkv"));
-        const QString second = dir.filePath(QStringLiteral("second.mkv"));
+        BlockingScheduler fixture;
+        QVERIFY(fixture.ready());
+        auto& [dir, generator, store, scheduler, first, second] = fixture;
         QVERIFY(write_file(first, "video"));
         QVERIFY(write_file(second, "video"));
 
@@ -623,14 +622,9 @@ class VideoThumbnailStoreTest : public QObject {
     }
 
     void cancellingTheLastWaiterDropsTheJob() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        auto generator = std::make_shared<FakeGenerator>();
-        auto store = std::make_shared<ThumbnailStore>(fs(dir.path()), generator);
-        generator->set_blocking(true);
-        ThumbnailScheduler scheduler(store);
-        const QString first = dir.filePath(QStringLiteral("first.mkv"));
-        const QString second = dir.filePath(QStringLiteral("second.mkv"));
+        BlockingScheduler fixture;
+        QVERIFY(fixture.ready());
+        auto& [dir, generator, store, scheduler, first, second] = fixture;
         QVERIFY(write_file(first, "video"));
         QVERIFY(write_file(second, "video"));
 
@@ -653,13 +647,9 @@ class VideoThumbnailStoreTest : public QObject {
     }
 
     void cancellingTheRunningWaiterLeavesTheGeneration() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        auto generator = std::make_shared<FakeGenerator>();
-        auto store = std::make_shared<ThumbnailStore>(fs(dir.path()), generator);
-        generator->set_blocking(true);
-        ThumbnailScheduler scheduler(store);
-        const QString first = dir.filePath(QStringLiteral("first.mkv"));
+        BlockingScheduler fixture;
+        QVERIFY(fixture.ready());
+        auto& [dir, generator, store, scheduler, first, second] = fixture;
         QVERIFY(write_file(first, "video"));
 
         Collector collector;
