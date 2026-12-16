@@ -49,6 +49,8 @@ std::string percent_decode(std::string_view title) {
     return QByteArrayView(result.data(), result.size()).isValidUtf8() ? result : std::string(title);
 }
 
+}  // namespace
+
 std::string describe_double(double value) {
     char buffer[64];
     const auto magnitude = std::abs(value);
@@ -62,8 +64,6 @@ std::string describe_double(double value) {
     }
     return result;
 }
-
-}  // namespace
 
 std::string sanitize_ttu_title(std::string_view title) {
     const auto suffix = title.ends_with(' ') ? space

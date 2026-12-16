@@ -23,5 +23,7 @@ namespace niratan::sync {
 std::string sanitize_ttu_title(std::string_view title);
 std::string desanitize_ttu_title(std::string_view title);
 std::string ttu_statistics_file_name(std::span<const statistics::Statistics> rows);
+// The Double description used in ttu file names.
+std::string describe_double(double value);
 
 }  // namespace niratan::sync

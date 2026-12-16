@@ -11,8 +11,6 @@
 #include <QPointer>
 
 #include <algorithm>
-#include <charconv>
-#include <cmath>
 #include <limits>
 #include <utility>
 
@@ -47,20 +45,6 @@ std::string folder_filter(const std::string& parent) {
 
 QByteArray json(const QJsonObject& object) {
     return QJsonDocument(object).toJson(QJsonDocument::Compact);
-}
-
-std::string describe_double(double value) {
-    char buffer[64];
-    const auto magnitude = std::abs(value);
-    const auto format = magnitude >= 1e16 || (magnitude != 0 && magnitude < 1e-4)
-        ? std::chars_format::scientific
-        : std::chars_format::fixed;
-    const auto number = std::to_chars(std::begin(buffer), std::end(buffer), value, format);
-    std::string result(buffer, number.ptr);
-    if (std::isfinite(value) && result.find_first_of(".e") == std::string::npos) {
-        result += ".0";
-    }
-    return result;
 }
 
 constexpr std::pair<const char*, int statistics::Statistics::*> speed_fields[] = {

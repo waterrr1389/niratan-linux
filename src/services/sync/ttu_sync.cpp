@@ -13,8 +13,6 @@
 #include <QPointer>
 #include <QTemporaryDir>
 
-#include <cmath>
-#include <limits>
 #include <utility>
 
 namespace niratan::sync {
@@ -28,7 +26,6 @@ using detail::reference_seconds;
 using detail::RemoteSidecars;
 using detail::Rows;
 template <typename T> using ResultCallback = TtuDrive::ResultCallback<T>;
-constexpr auto reference_epoch = 978307200.0;
 
 GoogleDriveError unavailable(std::string message) {
     return {GoogleDriveErrorKind::unavailable, std::move(message), {}};
@@ -36,15 +33,6 @@ GoogleDriveError unavailable(std::string message) {
 
 std::optional<std::string> file_id(const std::optional<DriveFile>& file) {
     return file ? std::optional{file->id} : std::nullopt;
-}
-
-std::optional<std::int64_t> unix_milliseconds(double reference_seconds) {
-    const auto milliseconds = (reference_seconds + reference_epoch) * 1000;
-    constexpr auto minimum = static_cast<double>(std::numeric_limits<std::int64_t>::min());
-    if (!std::isfinite(milliseconds) || milliseconds < minimum || milliseconds >= -minimum) {
-        return std::nullopt;
-    }
-    return static_cast<std::int64_t>(milliseconds);
 }
 
 std::optional<std::int64_t> playback_mtime(const std::filesystem::path& root) {
@@ -390,8 +378,7 @@ struct TtuSync::State {
                          TtuDrive::ErrorCallback then) {
         auto bookmark = *run->bookmark;
         const auto info = storage.load_book_info(run->book.folder);
-        const auto ms =
-            bookmark.last_modified ? unix_milliseconds(*bookmark.last_modified) : std::nullopt;
+        const auto ms = bookmark_milliseconds(bookmark);
         if (!info || !ms) {
             then(std::nullopt);
             return;
