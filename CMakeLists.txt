@@ -600,6 +600,11 @@ qt_add_qml_module(niratan_app
         src/views/player/PlayerLookupFocus.qml
         src/views/player/PlayerOsd.qml
         src/views/player/PlayerStageInput.qml
+        src/views/player/PlayerChrome.qml
+        src/views/player/PlayerCommands.qml
+        src/views/player/PlayerControlBar.qml
+        src/views/player/PlayerKeyDispatch.qml
+        src/views/player/PlayerStudySidebar.qml
         src/views/player/VideoErrorDialog.qml
         src/views/player/StudySidebar.qml
         src/views/player/StudyLoopMarker.qml

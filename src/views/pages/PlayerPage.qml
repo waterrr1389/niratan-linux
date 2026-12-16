@@ -22,6 +22,8 @@
 // Video window applies it. The secondary subtitle is a Linux extension that
 // mpv draws (rules in mpv_item.h); Shift+V and the bar button flip its stored
 // visibility, and the study model never sees it.
+// PlayerCommands, PlayerKeyDispatch, PlayerChrome, PlayerControlBar and
+// PlayerStudySidebar hold the page's commands, keys, OSD and bar wiring.
 
 pragma ComponentBehavior: Bound
 
@@ -142,7 +144,7 @@ Item {
                                          && !mpv.loaded && mpv.error.length === 0
 
     onStudyOpenChanged: page.scheduleHide()
-    onTimelinePreviewActiveChanged: page.refreshTimelinePreviewChrome()
+    onTimelinePreviewActiveChanged: chrome.refreshTimelinePreviewChrome()
 
     focus: true
     Keys.priority: Keys.BeforeItem
@@ -150,7 +152,51 @@ Item {
         page.handleKey(event)
     }
     Keys.onReleased: function (event) {
-        page.applyKeyDecision(event, PlayerKeys.keyRelease(event.key))
+        keyDispatch.applyKeyDecision(event, PlayerKeys.keyRelease(event.key))
+    }
+
+    // The page's commands, key handling and chrome timing live in these
+    // objects; the functions below that other files and tests call forward.
+    PlayerCommands {
+        id: commands
+
+        player: page
+        engine: mpv
+        sidebar: studySidebar
+    }
+
+    PlayerKeyDispatch {
+        id: keyDispatch
+
+        player: page
+        actions: commands
+        engine: mpv
+        lookup: lookupLayer
+        study: studyModel
+    }
+
+    PlayerChrome {
+        id: chrome
+
+        player: page
+        engine: mpv
+        lookup: lookupLayer
+    }
+
+    function handleKey(event) {
+        keyDispatch.handleKey(event)
+    }
+
+    function showOSD(title, value, meter) {
+        chrome.showOSD(title, value, meter)
+    }
+
+    function notePointerMovement() {
+        chrome.notePointerMovement()
+    }
+
+    function scheduleHide() {
+        chrome.scheduleHide()
     }
 
     // VideoTimeFormatter.string(from:), in PlayerKeys.
@@ -171,64 +217,6 @@ Item {
     // VideoPlayerScreen.delayOSDValue, in PlayerKeys.
     function formatDelay(value) {
         return PlayerKeys.formatDelay(value)
-    }
-
-    function showOSD(title, value, meter) {
-        page.osdTitle = title
-        page.osdValue = value
-        page.osdMeter = meter === undefined ? -1 : meter
-        osdTimer.restart()
-    }
-
-    // VideoPlayerScreen+Chrome.swift: reveal on pointer movement and on the
-    // episode commands; hiding is scheduled only once a video is loaded.
-    function notePointerMovement() {
-        page.chromeVisible = true
-        page.scheduleHide()
-    }
-
-    function scheduleHide() {
-        if (!mpv.loaded || page.studyOpen || page.inspectorOpen
-                || page.timelinePreviewActive) {
-            hideTimer.stop()
-            return
-        }
-        hideTimer.restart()
-    }
-
-    function handleHideTimeout() {
-        if (page.barHovered || page.speedPanelHovered || page.scrubbing || mpv.paused
-                || page.speedPanelOpen || page.inspectorOpen || lookupLayer.hasPopup
-                || page.timelinePreviewActive)
-            return
-        if (page.speedPanelOpen)
-            page.speedPanelOpen = false
-        page.chromeVisible = false
-    }
-
-    function togglePause() {
-        if (!mpv.loaded)
-            return
-        mpv.togglePause()
-        page.notePointerMovement()
-    }
-
-    function skip(delta) {
-        if (!mpv.loaded || mpv.duration <= 0)
-            return
-        mpv.skip(delta)
-    }
-
-    function setVolume(value) {
-        if (!mpv.loaded)
-            return
-        const level = PlayerKeys.volumeLevel(value)
-        mpv.volume = level.volume
-        page.showOSD(qsTr("Volume"), level.text, level.meter)
-    }
-
-    function adjustVolume(delta) {
-        page.setVolume(mpv.volume + delta)
     }
 
     // VideoVolumeScrollDelta.adjustment, in PlayerKeys: a number, or null
@@ -265,100 +253,6 @@ Item {
         return true
     }
 
-    // VideoPlayerScreen.updateTimelinePreview / clearTimelinePreview mirror:
-    // the capsule keeps the chrome visible without scheduling its hide, and
-    // the auto-hide resumes once the capsule clears.
-    function refreshTimelinePreviewChrome() {
-        if (page.timelinePreviewActive) {
-            page.chromeVisible = true
-            hideTimer.stop()
-        } else {
-            page.scheduleHide()
-        }
-    }
-
-    function toggleMute() {
-        if (!mpv.loaded)
-            return
-        mpv.muted = !mpv.muted
-        page.showOSD(qsTr("Volume"), mpv.muted ? qsTr("Muted") : qsTr("Unmuted"),
-                     mpv.muted ? 0 : mpv.volume / 100)
-    }
-
-    function setSpeed(value) {
-        if (!mpv.loaded)
-            return
-        mpv.speed = value
-        // Swift shows the normalized request; while a subtitle gap accelerates,
-        // the engine keeps the temporary speed and only the base moves.
-        page.showOSD(qsTr("Speed"), page.formatSpeed(value))
-    }
-
-    function adjustSpeed(delta) {
-        page.setSpeed(mpv.speed + delta)
-    }
-
-    function resetSpeed() {
-        if (!mpv.loaded)
-            return
-        mpv.resetSpeed()
-        page.showOSD(qsTr("Speed"), page.formatSpeed(1.0))
-    }
-
-    function setSubtitleDelay(value) {
-        if (!page.playbackReady)
-            return
-        const delay = PlayerKeys.clampSubtitleDelay(value)
-        mpv.subtitleDelay = delay
-        page.showOSD(qsTr("Subtitle Delay"), page.formatDelay(delay))
-    }
-
-    function adjustSubtitleDelay(delta) {
-        page.setSubtitleDelay(mpv.subtitleDelay + delta)
-    }
-
-    function setAudioDelay(value) {
-        if (!mpv.loaded)
-            return
-        const delay = PlayerKeys.clampAudioDelay(value)
-        mpv.audioDelay = delay
-        page.showOSD(qsTr("Audio Delay"), page.formatDelay(delay))
-    }
-
-    function adjustAudioDelay(delta) {
-        page.setAudioDelay(mpv.audioDelay + delta)
-    }
-
-    // VideoPlayerScreen.setSubtitleDelayWithOSD: the Inspector changes the
-    // delay before a file is loaded, so these actions skip the loaded guard
-    // the shortcut actions keep (Decision).
-    function applySubtitleDelay(value) {
-        const delay = PlayerKeys.clampSubtitleDelay(value)
-        mpv.subtitleDelay = delay
-        page.showOSD(qsTr("Subtitle Delay"), page.formatDelay(delay))
-    }
-
-    function applyAudioDelay(value) {
-        const delay = PlayerKeys.clampAudioDelay(value)
-        mpv.audioDelay = delay
-        page.showOSD(qsTr("Audio Delay"), page.formatDelay(delay))
-    }
-
-    // PlayerInspectorPanel.selectTrackRequested: sub goes through the
-    // remembering subtitle calls, audio and video set vid/aid.
-    function applyTrackSelection(type, id) {
-        if (type === "sub") {
-            if (id > 0) {
-                mpv.selectSubtitleTrack(id)
-                mpv.subtitlesVisible = true
-            } else {
-                mpv.disableSubtitles()
-            }
-        } else if (type === "audio" || type === "video") {
-            mpv.selectTrack(type, id)
-        }
-    }
-
     // The Inspector mirrors mpv's snapshot; the page pushes it on every
     // signal the panel shows.
     function syncInspectorState() {
@@ -378,71 +272,6 @@ Item {
         page.inspectorOpen = true
         page.chromeVisible = true
         page.notePointerMovement()
-    }
-
-    function toggleSubtitles() {
-        if (!mpv.loaded)
-            return
-        mpv.toggleSubtitles()
-        page.showOSD(qsTr("Subtitles"),
-                     mpv.subtitlesVisible ? qsTr("On") : qsTr("Off"))
-    }
-
-    function cycleSubtitles() {
-        if (!mpv.loaded)
-            return
-        const id = mpv.cycleSubtitles()
-        if (id === 0) {
-            page.showOSD(qsTr("Subtitles Off"), "")
-        } else if (id > 0) {
-            const track = studySidebar.subtitleTracks.find(track => track.id === id)
-            if (track)
-                page.showOSD(qsTr("Subtitle Track"), track.title || track.language
-                             || qsTr("Subtitle Track %1").arg(id))
-        }
-    }
-
-    function setLoopA(time) {
-        if (!mpv.loaded)
-            return
-        if (!mpv.setABLoopStartAt(time)) {
-            page.showOSD(qsTr("A-B Loop"), qsTr("Cannot set A here"))
-            return
-        }
-        page.showOSD(qsTr("A-B Loop"), qsTr("A set"))
-    }
-
-    function setLoopB(time) {
-        if (!mpv.loaded)
-            return
-        if (mpv.loopStart < 0) {
-            page.showOSD(qsTr("A-B Loop"), qsTr("Set A first"))
-            return
-        }
-        if (!mpv.setABLoopEndAt(time)) {
-            page.showOSD(qsTr("A-B Loop"), qsTr("B must come after A"))
-            return
-        }
-        page.showOSD(qsTr("A-B Loop"), qsTr("B set"))
-    }
-
-    function clearABLoop() {
-        if (!mpv.loaded)
-            return
-        mpv.clearABLoop()
-        page.showOSD(qsTr("A-B Loop"), qsTr("Cleared"))
-    }
-
-    function toggleLooping() {
-        if (!mpv.loaded)
-            return
-        mpv.looping = !mpv.looping
-        page.showOSD(qsTr("Loop"), mpv.looping ? qsTr("On") : qsTr("Off"))
-    }
-
-    function rotateClockwise() {
-        if (mpv.loaded)
-            mpv.rotateClockwise()
     }
 
     function toggleFullScreen() {
@@ -471,7 +300,7 @@ Item {
         page.osdTitle = ""
         page.osdValue = ""
         page.osdMeter = -1
-        osdTimer.stop()
+        chrome.osdTimer.stop()
         controlBar.clearTimelinePreview()
         screenshot.cancelSave()
         if (videoErrorDialog.visible)
@@ -518,7 +347,7 @@ Item {
         page.chromeVisible = true
         page.osdTitle = ""
         page.osdValue = ""
-        osdTimer.stop()
+        chrome.osdTimer.stop()
         page.videoFile = url
         studyModel.setVideo(url)
         inspectorModel.setVideo(url, "")
@@ -543,20 +372,6 @@ Item {
             return false
         page.notePointerMovement()
         return true
-    }
-
-    // VideoPlayerScreen.swift toggleSubtitleGapFastForward: flip the durable
-    // preference; the engine reloads it and reevaluates the current position.
-    function toggleSubtitleGapFastForward() {
-        mpv.changeVideoSetting("videoSubtitleGapFastForwardEnabled",
-                               !mpv.videoSettings.videoSubtitleGapFastForwardEnabled)
-    }
-
-    // Shift+V and the bar button flip the stored secondary subtitle visibility.
-    function toggleSecondarySubtitles() {
-        const visible = mpv.videoSettings.videoSecondarySubtitleVisible === false
-        mpv.changeVideoSetting("videoSecondarySubtitleVisible", visible)
-        page.showOSD(qsTr("Secondary Subtitles"), visible ? qsTr("On") : qsTr("Off"))
     }
 
     function toggleTranscript() {
@@ -629,114 +444,6 @@ Item {
         return false
     }
 
-    // VideoPlayerScreen+Shortcuts.swift and VideoShortcutActions.swift:
-    // PlayerKeys decides which command a key runs and whether the event is
-    // accepted; every command keeps its own guard here.
-    function handleKey(event) {
-        page.applyKeyDecision(event, PlayerKeys.keyPress(event.key, event.modifiers,
-                                                         event.isAutoRepeat, page.fullScreen,
-                                                         page.playbackReady,
-                                                         page.textFieldFocused(),
-                                                         page.seekInterval))
-    }
-
-    function applyKeyDecision(event, decision) {
-        const result = page.runKeyCommand(decision.command, decision.argument)
-        if (decision.acceptance === PlayerKeys.Always)
-            event.accepted = true
-        else if (decision.acceptance === PlayerKeys.Result)
-            event.accepted = result
-    }
-
-    // Runs one PlayerKeys command and returns its result: the boolean a
-    // command reports, true for the rest.
-    function runKeyCommand(command, argument) {
-        switch (command) {
-        case PlayerKeys.None:
-            return false
-        case PlayerKeys.SetShiftPressed:
-            lookupLayer.setShiftPressed(argument !== 0)
-            break
-        case PlayerKeys.ExitFullScreen:
-            page.exitFullScreen()
-            break
-        case PlayerKeys.MineCurrentSubtitle:
-            studyModel.mineCurrentSubtitle()
-            page.showOSD(qsTr("Mining History"), studyModel.lastMiningNotice)
-            break
-        case PlayerKeys.PlayPreviousEpisode:
-            return page.playPreviousEpisode()
-        case PlayerKeys.PlayNextEpisode:
-            return page.playNextEpisode()
-        case PlayerKeys.ToggleSubtitleGapFastForward:
-            page.toggleSubtitleGapFastForward()
-            break
-        case PlayerKeys.ToggleSecondarySubtitles:
-            page.toggleSecondarySubtitles()
-            break
-        case PlayerKeys.SeekPreviousSubtitleCue:
-            return studyModel.seekPreviousSubtitleCue()
-        case PlayerKeys.SeekNextSubtitleCue:
-            return studyModel.seekNextSubtitleCue()
-        case PlayerKeys.AlignPreviousSubtitleToCurrentTime:
-            return studyModel.alignPreviousSubtitleToCurrentTime()
-        case PlayerKeys.AlignNextSubtitleToCurrentTime:
-            return studyModel.alignNextSubtitleToCurrentTime()
-        case PlayerKeys.TogglePause:
-            page.togglePause()
-            break
-        case PlayerKeys.Skip:
-            page.skip(argument)
-            break
-        case PlayerKeys.AdjustVolume:
-            page.adjustVolume(argument)
-            break
-        case PlayerKeys.AdjustSpeed:
-            page.adjustSpeed(argument)
-            break
-        case PlayerKeys.ResetSpeed:
-            page.resetSpeed()
-            break
-        case PlayerKeys.ToggleMute:
-            page.toggleMute()
-            break
-        case PlayerKeys.ToggleSubtitles:
-            page.toggleSubtitles()
-            break
-        case PlayerKeys.CycleSubtitles:
-            page.cycleSubtitles()
-            break
-        case PlayerKeys.ToggleTranscript:
-            page.toggleTranscript()
-            break
-        case PlayerKeys.ToggleFullScreen:
-            page.toggleFullScreen()
-            break
-        case PlayerKeys.ToggleLooping:
-            page.toggleLooping()
-            break
-        case PlayerKeys.RotateClockwise:
-            page.rotateClockwise()
-            break
-        case PlayerKeys.AdjustSubtitleDelay:
-            page.adjustSubtitleDelay(argument)
-            break
-        case PlayerKeys.AdjustAudioDelay:
-            page.adjustAudioDelay(argument)
-            break
-        case PlayerKeys.SetSubtitleDelay:
-            page.setSubtitleDelay(argument)
-            break
-        case PlayerKeys.SetLoopA:
-            page.setLoopA(mpv.position)
-            break
-        case PlayerKeys.SetLoopB:
-            page.setLoopB(mpv.position)
-            break
-        }
-        return true
-    }
-
     MiningViewModel {
         id: mining
     }
@@ -759,7 +466,7 @@ Item {
         onSubtitleAlignmentRequested: function(delay) {
             if (lookupLayer.hasPopup)
                 lookupLayer.closeLookup()
-            page.setSubtitleDelay(delay)
+            commands.setSubtitleDelay(delay)
         }
         onChapterRequested: function(id) { mpv.seekToChapter(id) }
         onVideoRequested: function(file) { page.openVideo(file) }
@@ -785,7 +492,7 @@ Item {
         }
     }
 
-    StudySidebar {
+    PlayerStudySidebar {
         id: studySidebar
         objectName: "studySidebar"
         open: page.studyOpen
@@ -793,33 +500,10 @@ Item {
         anchors.top: page.top
         anchors.right: page.right
         anchors.bottom: page.bottom
-        preferredWidth: mpv.videoSettings.studySidebarWidth
-        layoutWidth: page.studySidebarLayoutWidth
-        onWidthSaveRequested: width => mpv.changeVideoSetting("studySidebarWidth", width)
         study: studyModel
-        playbackReady: mpv.loaded
-        subtitleTracks: mpv.tracks.filter(track => track.type === "sub")
-        extractingTranscript: mpv.extractingTranscript
-        loopStart: mpv.loopStart
-        loopEnd: mpv.loopEnd
-        onLoopStartRequested: function(time) { page.setLoopA(time) }
-        onLoopEndRequested: function(time) { page.setLoopB(time) }
-        onHistoryJumpRequested: function(id) { page.jumpToHistory(id) }
-        onSubtitleFileRequested: function(file) { page.loadSubtitle(file) }
-        onSubtitleTrackRequested: function(trackId, extract) {
-            if (trackId > 0) {
-                mpv.selectSubtitleTrack(trackId)
-                if (extract)
-                    mpv.extractTranscript()
-            } else {
-                mpv.disableSubtitles()
-            }
-        }
-        onTranscriptRequested: mpv.extractTranscript()
-        onCloseRequested: {
-            page.studyOpen = false
-            page.forceActiveFocus()
-        }
+        player: page
+        engine: mpv
+        actions: commands
     }
 
     Component.onCompleted: {
@@ -827,21 +511,6 @@ Item {
         if (page.initialVideoUrl.toString().length > 0) {
             page.openVideo(page.initialVideoUrl, page.startFromBeginning)
             page.pendingSubtitleUrl = page.initialSubtitleUrl
-        }
-    }
-
-    Timer {
-        id: hideTimer
-        interval: 1000
-        onTriggered: page.handleHideTimeout()
-    }
-
-    Timer {
-        id: osdTimer
-        interval: 1350
-        onTriggered: {
-            page.osdTitle = ""
-            page.osdValue = ""
         }
     }
 
@@ -966,7 +635,7 @@ Item {
             page.forceActiveFocus()
             page.notePointerMovement()
         }
-        onPauseToggleRequested: page.togglePause()
+        onPauseToggleRequested: commands.togglePause()
         onFullScreenToggleRequested: page.toggleFullScreen()
     }
 
@@ -991,7 +660,7 @@ Item {
         meter: page.osdMeter
     }
 
-    VideoControlBar {
+    PlayerControlBar {
         id: controlBar
 
         objectName: "videoControlBar"
@@ -1001,87 +670,13 @@ Item {
            ? Math.max(0, stage.height - controlBar.height)
            : Math.max(16, stage.height - page.chromeBottomInset - controlBar.height)
         availableWidth: stage.width
-        chapters: mpv.chapters
-        layoutMode: page.compactChrome ? "compactBottom" : "floating"
-        videoFileSet: page.videoFile.toString().length > 0
-        chromeShown: page.chromeShown
-        isPlaying: mpv.loaded && !mpv.paused
-        isPaused: mpv.paused
-        isMuted: mpv.muted
-        volume: mpv.volume
-        currentTime: page.displayTime
-        duration: mpv.duration
-        speed: mpv.speed
-        scrubbing: page.scrubbing
-        scrubTime: page.scrubTime
-        canMine: studyModel.canMine
-        studyOpen: page.studyOpen
-        isFullScreen: page.fullScreen
-        speedPanelOpen: page.speedPanelOpen
-        inspectorOpen: page.inspectorOpen
-        previousEnabled: inspectorModel.canPlayPreviousEpisode
-        nextEnabled: inspectorModel.canPlayNextEpisode
-        gapFastForwardEnabled: mpv.videoSettings.videoSubtitleGapFastForwardEnabled
-        canSaveScreenshot: page.canSaveScreenshot
-        secondarySubtitleSelected: mpv.secondarySubtitleId > 0
-        secondarySubtitleVisible: mpv.videoSettings.videoSecondarySubtitleVisible !== false
-        onToggleSecondarySubtitlesRequested: page.toggleSecondarySubtitles()
-
-        onTogglePlaybackRequested: page.togglePause()
-        onPreviousRequested: page.playPreviousEpisode()
-        onNextRequested: page.playNextEpisode()
-        onVolumeChangeRequested: function (value) {
-            page.setVolume(value)
-        }
-        onToggleMuteRequested: page.toggleMute()
-        onSpeedChangeRequested: function (value) {
-            page.setSpeed(value)
-        }
-        onSpeedPanelToggleRequested: {
-            page.speedPanelOpen = !page.speedPanelOpen
-            page.notePointerMovement()
-        }
-        onSpeedPanelCloseRequested: page.speedPanelOpen = false
-        onToggleStudyRequested: {
-            if (page.studyOpen && studySidebar.selectedTab === 0) {
-                page.studyOpen = false
-            } else {
-                studySidebar.selectedTab = 0
-                page.studyOpen = true
-            }
-            page.forceActiveFocus()
-        }
-        onOpenVideoRequested: openMenu.popup()
-        onMineSubtitleRequested: studyModel.mineCurrentSubtitle()
-        onToggleInspectorRequested: page.toggleInspector()
-        onToggleFullScreenRequested: page.toggleFullScreen()
-        onToggleGapFastForwardRequested: page.toggleSubtitleGapFastForward()
-        onSaveScreenshotRequested: page.requestScreenshot()
-        onScrubStarted: function (seconds) {
-            page.scrubbing = true
-            page.scrubTime = seconds
-            page.chromeVisible = true
-        }
-        onScrubUpdated: function (seconds) {
-            page.scrubTime = seconds
-        }
-        onScrubFinished: function (seconds) {
-            page.scrubbing = false
-            mpv.seek(seconds)
-            page.notePointerMovement()
-        }
-        onBarHoverChanged: function (hovered) {
-            page.barHovered = hovered
-            if (hovered)
-                page.notePointerMovement()
-            else
-                page.scheduleHide()
-        }
-        onSpeedPanelHoverChanged: function (hovered) {
-            page.speedPanelHovered = hovered
-            if (!hovered)
-                page.scheduleHide()
-        }
+        player: page
+        engine: mpv
+        actions: commands
+        study: studyModel
+        inspector: inspectorModel
+        sidebar: studySidebar
+        menu: openMenu
     }
 
     PlayerLookupFocus {
@@ -1089,7 +684,7 @@ Item {
         popupLayer: lookupLayer
         onPopupShown: {
             page.chromeVisible = true
-            hideTimer.stop()
+            chrome.hideTimer.stop()
         }
         onPopupHidden: page.scheduleHide()
     }
@@ -1169,10 +764,10 @@ Item {
             page.notePointerMovement()
         }
         onSelectEpisodeRequested: function (url) { page.openVideo(url, false) }
-        onSelectTrackRequested: function (type, id) { page.applyTrackSelection(type, id) }
-        onSpeedRequested: function (value) { page.setSpeed(value) }
-        onSubtitleDelayRequested: function (seconds) { page.applySubtitleDelay(seconds) }
-        onAudioDelayRequested: function (seconds) { page.applyAudioDelay(seconds) }
+        onSelectTrackRequested: function (type, id) { commands.applyTrackSelection(type, id) }
+        onSpeedRequested: function (value) { commands.setSpeed(value) }
+        onSubtitleDelayRequested: function (seconds) { commands.applySubtitleDelay(seconds) }
+        onAudioDelayRequested: function (seconds) { commands.applyAudioDelay(seconds) }
         onOpenSubtitleFileRequested: function (file) { page.loadSubtitle(file) }
         onOpenTranscriptRequested: {
             studySidebar.selectedTab = 1
