@@ -6,6 +6,7 @@
 // reads the developer's dictionaries or profile settings.
 
 #include "data_root.h"
+#include "setup_step.h"
 
 #include "models/profiles/dictionary_settings.h"
 #include "services/anki/anki_config.h"
@@ -35,21 +36,11 @@ using niratan::test::minimal_index;
 using niratan::test::minimal_term_bank;
 using niratan::test::TempDataRoot;
 using niratan::test::write_bytes;
+using niratan::test::write_probe_config;
 using niratan::test::write_stored_zip;
 using niratan::viewmodels::DictionaryPopupModel;
 
 namespace {
-
-// A profile config that enables the imported Probe term dictionary.
-bool write_probe_config(const std::filesystem::path& directory) {
-    QFile file(QString::fromStdString((directory / "dictionary_config.json").string()));
-    if (!file.open(QIODevice::WriteOnly)) {
-        return false;
-    }
-    const QByteArray bytes =
-        R"({"termDictionaries":[{"fileName":"Probe","isEnabled":true,"order":0}],"frequencyDictionaries":[],"pitchDictionaries":[]})";
-    return file.write(bytes) == bytes.size();
-}
 
 // The Probe entry enabled at order 0; category omit means DictionaryCategory.none.
 QByteArray probe_config(const char* category = nullptr) {
@@ -75,6 +66,16 @@ bool write_profile_settings(const std::filesystem::path& directory,
     return write_bytes(
         directory / "dictionary_settings.json",
         niratan::profiles::dictionary_settings_to_json(settings).toJson(QJsonDocument::Compact));
+}
+
+// Activates default-ja with the Probe entry enabled and Expand All collapsing.
+void use_probe_profile() {
+    ProfileRepository profiles{niratan::storage::data_root()};
+    QVERIFY(!profiles.set_active_profile("default-ja").has_value());
+    const auto directory = profiles.profile_directory("default-ja");
+    QVERIFY(directory.has_value());
+    QVERIFY(write_bytes(*directory / "dictionary_config.json", probe_config()));
+    QVERIFY(write_profile_settings(*directory, "Expand All"));
 }
 
 // The JSON value of a `window.<name> = <value>;` assignment in the shell.
@@ -486,12 +487,7 @@ void DictionaryPopupModelTest::dictionary_file_edits_render_the_open_popup() {
 // and DictionarySearchView.onRedirect/onQueryTextSelected; PopupModels.applyLookupMatch
 // counts the matched text.
 void DictionaryPopupModelTest::inline_lookup_requests_answer_from_the_current_entries() {
-    ProfileRepository profiles{niratan::storage::data_root()};
-    QVERIFY(!profiles.set_active_profile("default-ja").has_value());
-    const auto directory = profiles.profile_directory("default-ja");
-    QVERIFY(directory.has_value());
-    QVERIFY(write_bytes(*directory / "dictionary_config.json", probe_config()));
-    QVERIFY(write_profile_settings(*directory, "Expand All"));
+    NIRATAN_SETUP(use_probe_profile());
 
     DictionaryPopupModel model;
     model.lookup(QStringLiteral("decide"));
@@ -533,12 +529,7 @@ void DictionaryPopupModelTest::inline_lookup_requests_answer_from_the_current_en
 
 // B6, D4: PopupView.backCount/forwardCount, popup.js redirect/navigate.
 void DictionaryPopupModelTest::history_counts_mirror_the_script_stacks() {
-    ProfileRepository profiles{niratan::storage::data_root()};
-    QVERIFY(!profiles.set_active_profile("default-ja").has_value());
-    const auto directory = profiles.profile_directory("default-ja");
-    QVERIFY(directory.has_value());
-    QVERIFY(write_bytes(*directory / "dictionary_config.json", probe_config()));
-    QVERIFY(write_profile_settings(*directory, "Expand All"));
+    NIRATAN_SETUP(use_probe_profile());
 
     DictionaryPopupModel model;
     QSignalSpy history(&model, &DictionaryPopupModel::historyChanged);
@@ -647,12 +638,7 @@ QStringList released_names(const QSignalSpy& spy) {
 // step carries the host's data for it, the root step has none, and a
 // selection without entries changes nothing.
 void DictionaryPopupModelTest::a_selection_is_a_history_step_carrying_its_value() {
-    ProfileRepository profiles{niratan::storage::data_root()};
-    QVERIFY(!profiles.set_active_profile("default-ja").has_value());
-    const auto directory = profiles.profile_directory("default-ja");
-    QVERIFY(directory.has_value());
-    QVERIFY(write_bytes(*directory / "dictionary_config.json", probe_config()));
-    QVERIFY(write_profile_settings(*directory, "Expand All"));
+    NIRATAN_SETUP(use_probe_profile());
 
     DictionaryPopupModel model;
     QVERIFY2(model.metaObject()->indexOfSignal("stepChanged()") >= 0, "the model has no step");
@@ -727,12 +713,7 @@ void DictionaryPopupModelTest::a_selection_is_a_history_step_carrying_its_value(
 // more: forward steps a selection or redirect drops, and every step on a new
 // root lookup or clear. The root step has no data to release.
 void DictionaryPopupModelTest::steps_leaving_the_history_are_released_once() {
-    ProfileRepository profiles{niratan::storage::data_root()};
-    QVERIFY(!profiles.set_active_profile("default-ja").has_value());
-    const auto directory = profiles.profile_directory("default-ja");
-    QVERIFY(directory.has_value());
-    QVERIFY(write_bytes(*directory / "dictionary_config.json", probe_config()));
-    QVERIFY(write_profile_settings(*directory, "Expand All"));
+    NIRATAN_SETUP(use_probe_profile());
 
     DictionaryPopupModel model;
     QVERIFY2(model.metaObject()->indexOfSignal("stepsReleased(QVariantList)") >= 0,

@@ -16,6 +16,7 @@
 #include "viewmodels/dictionary/dictionary_settings_view_model.h"
 
 #include "data_root.h"
+#include "setup_step.h"
 #include "yomitan_fixture.h"
 
 #include <QFile>
@@ -35,6 +36,8 @@
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <utility>
+#include <vector>
 #include <thread>
 
 #include <fcntl.h>
@@ -236,6 +239,26 @@ class HeldIndexWriter {
     std::thread worker_;
 };
 
+// Creates the English profile and makes it active; hands back its id.
+void activate_english_profile(std::string& id) {
+    ProfileRepository repository{niratan::storage::data_root()};
+    const auto english =
+        repository.create_profile("English", ContentLanguage::english, std::nullopt);
+    QVERIFY(english.profile.has_value());
+    QVERIFY(!repository.set_active_profile(english.profile->id).has_value());
+    id = english.profile->id;
+}
+
+// The bytes of fixture.zip written into root with entries, as a server sends them.
+void archive_bytes(const TempDataRoot& root,
+                   const std::vector<std::pair<QString, QByteArray>>& entries, QByteArray& bytes) {
+    const auto zip = std::filesystem::path(root.path().toStdString()) / "fixture.zip";
+    write_stored_zip(zip, entries);
+    QFile archive(QString::fromStdString(zip.string()));
+    QVERIFY(archive.open(QIODevice::ReadOnly));
+    bytes = archive.readAll();
+}
+
 }  // namespace
 
 class DictionarySettingsViewModelTest : public QObject {
@@ -268,15 +291,15 @@ void DictionarySettingsViewModelTest::
     QVERIFY(root.isValid());
     DictionaryHttpFixture http;
     QVERIFY(http.listen(QHostAddress::LocalHost, 0));
-    const auto zip = std::filesystem::path(root.path().toStdString()) / "fixture.zip";
-    write_stored_zip(zip,
-                     {{"index.json", minimal_index(QStringLiteral("Archive Title"))},
-                      {"term_bank_1.json", minimal_term_bank()},
-                      {"term_meta_bank_1.json", QByteArrayLiteral(R"([["decide","freq",100]])")}});
-    QFile archive(QString::fromStdString(zip.string()));
-    QVERIFY(archive.open(QIODevice::ReadOnly));
+    QByteArray archive;
+    NIRATAN_SETUP(
+        archive_bytes(root,
+                      {{"index.json", minimal_index(QStringLiteral("Archive Title"))},
+                       {"term_bank_1.json", minimal_term_bank()},
+                       {"term_meta_bank_1.json", QByteArrayLiteral(R"([["decide","freq",100]])")}},
+                      archive));
     http.responses.insert("/index", index_json("Remote Title", "2", "", http.url("/archive")));
-    http.responses.insert("/archive", archive.readAll());
+    http.responses.insert("/archive", archive);
     DictionarySettingsViewModel model(
         {{"probe", "Recommended", DictionaryType::term, http.url("/index"), http.url("/unused")}});
     model.refresh();
@@ -309,13 +332,12 @@ void DictionarySettingsViewModelTest::
     QVERIFY(root.isValid());
     DictionaryHttpFixture http;
     QVERIFY(http.listen(QHostAddress::LocalHost, 0));
-    const auto zip = std::filesystem::path(root.path().toStdString()) / "fixture.zip";
-    write_stored_zip(zip,
-                     {{"index.json", minimal_index(QStringLiteral("First"))},
-                      {"term_bank_1.json", minimal_term_bank()}});
-    QFile archive(QString::fromStdString(zip.string()));
-    QVERIFY(archive.open(QIODevice::ReadOnly));
-    http.responses.insert("/first", archive.readAll());
+    QByteArray archive;
+    NIRATAN_SETUP(archive_bytes(root,
+                                {{"index.json", minimal_index(QStringLiteral("First"))},
+                                 {"term_bank_1.json", minimal_term_bank()}},
+                                archive));
+    http.responses.insert("/first", archive);
     DictionarySettingsViewModel model({
         {"first", "First", DictionaryType::term, {}, http.url("/first")},
         {"second", "Second", DictionaryType::term, {}, http.url("/missing")},
@@ -518,16 +540,13 @@ void DictionarySettingsViewModelTest::opening_returns_while_the_catalog_read_is_
 void DictionarySettingsViewModelTest::opening_presents_the_profile_catalog_asynchronously() {
     Fixture fixture;
     QVERIFY(fixture.imported);
-    ProfileRepository repository{niratan::storage::data_root()};
-    const auto english =
-        repository.create_profile("English", ContentLanguage::english, std::nullopt);
-    QVERIFY(english.profile.has_value());
-    QVERIFY(!repository.set_active_profile(english.profile->id).has_value());
+    std::string english_id;
+    NIRATAN_SETUP(activate_english_profile(english_id));
     DictionaryConfig config;
     config.term_dictionaries = {
         DictionaryEntry{"Probe", true, 0, niratan::anki::DictionaryCategory::bilingual}};
-    QVERIFY(save_dictionary_config(
-        profile_directory(english.profile->id) / "dictionary_config.json", config));
+    QVERIFY(
+        save_dictionary_config(profile_directory(english_id) / "dictionary_config.json", config));
 
     DictionarySettingsViewModel model;
     QSignalSpy changed(&model, &DictionarySettingsViewModel::rowsChanged);
@@ -748,11 +767,8 @@ void DictionarySettingsViewModelTest::removing_deletes_only_the_selected_type() 
 void DictionarySettingsViewModelTest::importing_into_a_non_default_profile_enables_and_saves() {
     Fixture fixture;
     QVERIFY(fixture.imported);
-    ProfileRepository repository{niratan::storage::data_root()};
-    const auto english =
-        repository.create_profile("English", ContentLanguage::english, std::nullopt);
-    QVERIFY(english.profile.has_value());
-    QVERIFY(!repository.set_active_profile(english.profile->id).has_value());
+    std::string english_id;
+    NIRATAN_SETUP(activate_english_profile(english_id));
 
     DictionarySettingsViewModel model;
     model.refresh();
@@ -766,7 +782,7 @@ void DictionarySettingsViewModelTest::importing_into_a_non_default_profile_enabl
                       {"term_bank_1.json", kSecondTermBank}});
     model.importFiles({QUrl::fromLocalFile(QString::fromStdString(second_zip.string()))});
 
-    const auto config = saved_config(english.profile->id);
+    const auto config = saved_config(english_id);
     QVERIFY(config.has_value());
     bool found_second = false;
     bool found_probe = false;
