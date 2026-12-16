@@ -122,6 +122,7 @@ tests/qml/tst_video_subtitle_lookup.cpp 32
 tests/qml/tst_video_window.cpp 314
 tests/qml/video_overlay_fixture.h 30
 tests/qml/video_window_fixture.h 9
+tests/reader/reader_book_fixture.h 24
 tests/reader/tst_book_session.cpp 49
 tests/reader/tst_reader_shell.cpp 14
 tests/reader/tst_reading_tracker.cpp 220
@@ -146,14 +147,13 @@ tests/viewmodels/tst_player_lookup_view_model.cpp 26
 tests/viewmodels/tst_player_study_view_model.cpp 12
 tests/viewmodels/tst_profiles_view_model.cpp 64
 tests/viewmodels/tst_reader_fonts.cpp 6
-tests/viewmodels/tst_reader_mining_context.cpp 11
 tests/viewmodels/tst_reader_open_sync.cpp 240
-tests/viewmodels/tst_reader_presentation_text.cpp 88
-tests/viewmodels/tst_reader_sasayaki_navigation.cpp 130
-tests/viewmodels/tst_reader_statistics_session.cpp 201
+tests/viewmodels/tst_reader_presentation_text.cpp 76
+tests/viewmodels/tst_reader_sasayaki_navigation.cpp 14
+tests/viewmodels/tst_reader_statistics_session.cpp 18
 tests/viewmodels/tst_reader_upload.cpp 14
 tests/viewmodels/tst_reader_word_audio.cpp 22
-tests/viewmodels/tst_sasayaki_playback.cpp 200
+tests/viewmodels/tst_sasayaki_playback.cpp 18
 tests/viewmodels/tst_sasayaki_settings_view_model.cpp 40
 tests/viewmodels/tst_sync_settings_view_model.cpp 122
 tests/web/tst_popup_bridge.cpp 183

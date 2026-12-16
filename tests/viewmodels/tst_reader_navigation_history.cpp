@@ -28,8 +28,6 @@
 #include <QUrlQuery>
 #include <QTest>
 
-#include <zip.h>
-
 #include <cmath>
 #include <filesystem>
 #include <optional>
@@ -39,6 +37,7 @@
 #include <utility>
 #include <vector>
 
+#include "../reader/reader_book_fixture.h"
 #include "data_root.h"
 #include "models/profiles/reader_settings.h"
 #include "services/books/book_storage.h"
@@ -48,6 +47,7 @@
 
 using niratan::books::BookStorage;
 using niratan::profiles::ReaderProfileSettings;
+using niratan::test::write_zip;
 using niratan::viewmodels::ReaderViewModel;
 
 class ReaderNavigationHistoryTest : public QObject {
@@ -95,11 +95,6 @@ constexpr int kFirstCharacters = 10;
 constexpr int kThirdCharacters = 1200;
 
 bool write_epub(const std::filesystem::path& path) {
-    int error = 0;
-    zip_t* archive = zip_open(path.c_str(), ZIP_CREATE | ZIP_TRUNCATE, &error);
-    if (archive == nullptr) {
-        return false;
-    }
     const std::string opf = R"XML(<package xmlns="http://www.idpf.org/2007/opf" version="3.0">
     <metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>History</dc:title></metadata>
     <manifest>
@@ -148,21 +143,7 @@ bool write_epub(const std::filesystem::path& path) {
         {"second.xhtml", second},
         {"third.xhtml", third_document},
     };
-    for (const auto& [name, bytes] : entries) {
-        auto* source = zip_source_buffer(archive, bytes.data(), bytes.size(), 0);
-        if (source == nullptr || zip_file_add(archive, name, source, 0) < 0) {
-            if (source != nullptr) {
-                zip_source_free(source);
-            }
-            zip_discard(archive);
-            return false;
-        }
-    }
-    if (zip_close(archive) < 0) {
-        zip_discard(archive);
-        return false;
-    }
-    return true;
+    return write_zip(path, entries);
 }
 
 bool make_history_book() {
@@ -178,11 +159,6 @@ bool make_history_book() {
 }
 
 bool write_empty_epub(const std::filesystem::path& path) {
-    int error = 0;
-    zip_t* archive = zip_open(path.c_str(), ZIP_CREATE | ZIP_TRUNCATE, &error);
-    if (archive == nullptr) {
-        return false;
-    }
     const std::string opf = R"XML(<package xmlns="http://www.idpf.org/2007/opf" version="3.0">
     <metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Empty</dc:title></metadata>
     <manifest>
@@ -203,21 +179,7 @@ bool write_empty_epub(const std::filesystem::path& path) {
         {"book.opf", opf},
         {"blank.xhtml", "<html><body><p> </p></body></html>"},
     };
-    for (const auto& [name, bytes] : entries) {
-        auto* source = zip_source_buffer(archive, bytes.data(), bytes.size(), 0);
-        if (source == nullptr || zip_file_add(archive, name, source, 0) < 0) {
-            if (source != nullptr) {
-                zip_source_free(source);
-            }
-            zip_discard(archive);
-            return false;
-        }
-    }
-    if (zip_close(archive) < 0) {
-        zip_discard(archive);
-        return false;
-    }
-    return true;
+    return write_zip(path, entries);
 }
 
 bool make_empty_book() {
@@ -237,11 +199,6 @@ const QString kEncodedFolder = QStringLiteral("Encoded");
 // A first chapter whose container path holds kana and a space, so its
 // percent-encoded and decoded URL spellings differ, and a plain second one.
 bool write_encoded_epub(const std::filesystem::path& path) {
-    int error = 0;
-    zip_t* archive = zip_open(path.c_str(), ZIP_CREATE | ZIP_TRUNCATE, &error);
-    if (archive == nullptr) {
-        return false;
-    }
     const std::vector<std::pair<const char*, std::string_view>> entries{
         {"mimetype", "application/epub+zip"},
         {"META-INF/container.xml",
@@ -263,21 +220,7 @@ bool write_encoded_epub(const std::filesystem::path& path) {
         {"OEBPS/テキ スト.xhtml", "<html><body><p>あいうえお</p></body></html>"},
         {"OEBPS/other.xhtml", "<html><body><p>かきくけこ</p></body></html>"},
     };
-    for (const auto& [name, bytes] : entries) {
-        auto* source = zip_source_buffer(archive, bytes.data(), bytes.size(), 0);
-        if (source == nullptr || zip_file_add(archive, name, source, 0) < 0) {
-            if (source != nullptr) {
-                zip_source_free(source);
-            }
-            zip_discard(archive);
-            return false;
-        }
-    }
-    if (zip_close(archive) < 0) {
-        zip_discard(archive);
-        return false;
-    }
-    return true;
+    return write_zip(path, entries);
 }
 
 bool make_encoded_book() {

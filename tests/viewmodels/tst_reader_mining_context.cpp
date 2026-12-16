@@ -19,19 +19,19 @@
 #include <QUrlQuery>
 #include <QTest>
 
-#include <zip.h>
-
 #include <filesystem>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
 
+#include "../reader/reader_book_fixture.h"
 #include "data_root.h"
 #include "services/anki/field_content.h"
 #include "services/books/book_storage.h"
 #include "services/storage/app_paths.h"
 
+using niratan::test::write_zip;
 using niratan::viewmodels::ReaderViewModel;
 
 class ReaderMiningContextTest : public QObject {
@@ -61,11 +61,6 @@ class ReaderMiningContextTest : public QObject {
 namespace {
 
 bool write_epub(const std::filesystem::path& path, std::string_view title_markup) {
-    int error = 0;
-    zip_t* archive = zip_open(path.c_str(), ZIP_CREATE | ZIP_TRUNCATE, &error);
-    if (!archive) {
-        return false;
-    }
     const std::string opf = R"XML(
         <package xmlns="http://www.idpf.org/2007/opf" version="3.0">
             <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
@@ -93,21 +88,7 @@ bool write_epub(const std::filesystem::path& path, std::string_view title_markup
          R"XML(<html><body><p>本文です。</p><img src="illustration.png"/></body></html>)XML"},
         {"illustration.png", "gallery image bytes"},
     };
-    for (const auto& [name, bytes] : entries) {
-        auto* source = zip_source_buffer(archive, bytes.data(), bytes.size(), 0);
-        if (!source || zip_file_add(archive, name, source, 0) < 0) {
-            if (source) {
-                zip_source_free(source);
-            }
-            zip_discard(archive);
-            return false;
-        }
-    }
-    if (zip_close(archive) < 0) {
-        zip_discard(archive);
-        return false;
-    }
-    return true;
+    return write_zip(path, entries);
 }
 
 bool make_book(const QString& folder, std::string_view title_markup,

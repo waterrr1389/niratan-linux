@@ -19,22 +19,23 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSignalSpy>
-#include <QUrlQuery>
 #include <QTest>
-
-#include <zip.h>
 
 #include <filesystem>
 #include <optional>
 #include <string>
-#include <string_view>
-#include <system_error>
 
+#include "../reader/reader_book_fixture.h"
 #include "data_root.h"
 #include "services/books/book_storage.h"
 #include "services/storage/app_paths.h"
 
 using niratan::books::BookStorage;
+using niratan::test::make_book;
+using niratan::test::revision;
+using niratan::test::send;
+using niratan::test::wait_for_clock_tick;
+using niratan::test::write_statistics_settings;
 using niratan::viewmodels::ReaderViewModel;
 
 class ReaderSasayakiNavigationTest : public QObject {
@@ -58,105 +59,15 @@ class ReaderSasayakiNavigationTest : public QObject {
 
 namespace {
 
-bool write_epub(const std::filesystem::path& path) {
-    int error = 0;
-    zip_t* archive = zip_open(path.c_str(), ZIP_CREATE | ZIP_TRUNCATE, &error);
-    if (archive == nullptr) {
-        return false;
-    }
-    const std::string opf = R"XML(<package xmlns="http://www.idpf.org/2007/opf" version="3.0">
-    <metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Cue</dc:title></metadata>
-    <manifest>
-        <item id="one" href="one.xhtml" media-type="application/xhtml+xml"/>
-        <item id="two" href="two.xhtml" media-type="application/xhtml+xml"/>
-    </manifest>
-    <spine>
-        <itemref idref="one"/>
-        <itemref idref="two"/>
-    </spine>
-</package>
-)XML";
-    const std::pair<const char*, std::string_view> entries[]{
-        {"mimetype", "application/epub+zip"},
-        {"META-INF/container.xml",
-         R"XML(<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container" version="1.0">
-    <rootfiles>
-        <rootfile full-path="book.opf" media-type="application/oebps-package+xml"/>
-    </rootfiles>
-</container>
-)XML"},
-        {"book.opf", opf},
-        {"one.xhtml", R"XML(<html><body><p>一二三四五</p></body></html>)XML"},
-        {"two.xhtml", R"XML(<html><body><p>あいう</p></body></html>)XML"},
-    };
-    for (const auto& [name, bytes] : entries) {
-        auto* source = zip_source_buffer(archive, bytes.data(), bytes.size(), 0);
-        if (source == nullptr || zip_file_add(archive, name, source, 0) < 0) {
-            if (source != nullptr) {
-                zip_source_free(source);
-            }
-            zip_discard(archive);
-            return false;
-        }
-    }
-    if (zip_close(archive) < 0) {
-        zip_discard(archive);
-        return false;
-    }
-    return true;
-}
-
-bool make_cue_book() {
-    const BookStorage storage(niratan::storage::data_root());
-    niratan::books::BookMetadata book;
-    book.id = "Cue";
-    book.folder = "Cue";
-    book.title = "Cue";
-    book.epub = "book.epub";
-    const auto directory = storage.book_directory(book.folder);
-    return directory && QDir().mkpath(QString::fromStdString(directory->string())) &&
-        write_epub(*directory / "book.epub") && storage.save_metadata(book);
-}
-
-QString revision(const ReaderViewModel& reader) {
-    return QUrlQuery(QUrl(reader.chapter_url())).queryItemValue("v");
-}
-
-void send(ReaderViewModel& reader, const QString& name, const QJsonObject& data) {
-    reader.message(name, QString::fromUtf8(QJsonDocument(data).toJson(QJsonDocument::Compact)));
-}
-
 std::optional<niratan::books::Bookmark> stored_bookmark() {
     return BookStorage(niratan::storage::data_root()).load_bookmark("Cue");
-}
-
-bool write_statistics_settings() {
-    const auto root = niratan::storage::data_root();
-    std::error_code error;
-    std::filesystem::create_directories(root, error);
-    const QJsonObject settings{
-        {"enableStatistics", true},
-        {"statisticsAutostartMode", "On"},
-        {"statisticsResetTime", 0},
-        {"statisticsResetTimeMigratedToMinutes", true},
-    };
-    QFile file(QString::fromStdString((root / "settings.json").string()));
-    return file.open(QIODevice::WriteOnly | QIODevice::Truncate) &&
-        file.write(QJsonDocument(settings).toJson()) > 0;
-}
-
-void wait_for_clock_tick() {
-    const qint64 start = QDateTime::currentMSecsSinceEpoch();
-    while (QDateTime::currentMSecsSinceEpoch() == start) {
-        QTest::qWait(1);
-    }
 }
 
 }  // namespace
 
 void ReaderSasayakiNavigationTest::initTestCase() {
     QVERIFY(data_root_.isValid());
-    QVERIFY(make_cue_book());
+    QVERIFY(make_book(QStringLiteral("Cue")));
     reader_ = ReaderViewModel::instance();
 }
 
