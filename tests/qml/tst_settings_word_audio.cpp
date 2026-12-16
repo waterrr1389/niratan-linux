@@ -17,6 +17,7 @@
 #include <memory>
 
 #include "../viewmodels/data_root.h"
+#include "../viewmodels/setup_step.h"
 #include "services/settings/global_settings.h"
 #include "viewmodels/reader/reader_view_model.h"
 #include "views/dictionary/audio_scheme_handler.h"
@@ -51,6 +52,18 @@ std::unique_ptr<QObject> settings_window(QQmlComponent& component) {
         component.createWithInitialProperties({{QStringLiteral("sectionIndex"), 3}}));
 }
 
+// MainWindow on the settings section, resized and exposed, checked as each
+// case did.
+void open_settings(QQmlComponent& component, std::unique_ptr<QObject>& object,
+                   QQuickWindow*& window) {
+    object = settings_window(component);
+    QVERIFY2(object, qPrintable(component.errorString()));
+    window = qobject_cast<QQuickWindow*>(object.get());
+    QVERIFY(window);
+    window->resize(1100, 760);
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+}
+
 void select_word_audio(QQuickWindow* window) {
     auto* row = visual_item(window->contentItem(), QStringLiteral("settingsRow-wordAudio"));
     QVERIFY(row);
@@ -68,12 +81,9 @@ class SettingsWordAudioTest : public QObject {
         QVERIFY(root.isValid());
         QQmlEngine engine;
         QQmlComponent component(&engine);
-        const auto object = settings_window(component);
-        QVERIFY2(object, qPrintable(component.errorString()));
-        auto* window = qobject_cast<QQuickWindow*>(object.get());
-        QVERIFY(window);
-        window->resize(1100, 760);
-        QVERIFY(QTest::qWaitForWindowExposed(window));
+        std::unique_ptr<QObject> object;
+        QQuickWindow* window = nullptr;
+        NIRATAN_SETUP(open_settings(component, object, window));
         auto* content = window->contentItem();
         select_word_audio(window);
         QTRY_VERIFY(visual_item(content, QStringLiteral("settings-wordAudio")));
@@ -148,12 +158,9 @@ class SettingsWordAudioTest : public QObject {
         QCOMPARE(store.save_audio_sources({first, second}), StoreError::none);
         QQmlEngine engine;
         QQmlComponent component(&engine);
-        const auto object = settings_window(component);
-        QVERIFY2(object, qPrintable(component.errorString()));
-        auto* window = qobject_cast<QQuickWindow*>(object.get());
-        QVERIFY(window);
-        window->resize(1100, 760);
-        QVERIFY(QTest::qWaitForWindowExposed(window));
+        std::unique_ptr<QObject> object;
+        QQuickWindow* window = nullptr;
+        NIRATAN_SETUP(open_settings(component, object, window));
         select_word_audio(window);
         auto* content = window->contentItem();
         QTRY_VERIFY(visual_item(content, QStringLiteral("settings-wordAudio")));
@@ -183,12 +190,9 @@ class SettingsWordAudioTest : public QObject {
         QVERIFY(!reader->localAudioEnabled());
         QQmlEngine engine;
         QQmlComponent component(&engine);
-        const auto object = settings_window(component);
-        QVERIFY2(object, qPrintable(component.errorString()));
-        auto* window = qobject_cast<QQuickWindow*>(object.get());
-        QVERIFY(window);
-        window->resize(1100, 760);
-        QVERIFY(QTest::qWaitForWindowExposed(window));
+        std::unique_ptr<QObject> object;
+        QQuickWindow* window = nullptr;
+        NIRATAN_SETUP(open_settings(component, object, window));
         select_word_audio(window);
         auto* content = window->contentItem();
         QQuickItem* detail = nullptr;
@@ -251,12 +255,9 @@ class SettingsWordAudioTest : public QObject {
         QCOMPARE(store.save_audio_playback_mode("duck"), niratan::settings::StoreError::none);
         QQmlEngine engine;
         QQmlComponent component(&engine);
-        const auto object = settings_window(component);
-        QVERIFY2(object, qPrintable(component.errorString()));
-        auto* window = qobject_cast<QQuickWindow*>(object.get());
-        QVERIFY(window);
-        window->resize(1100, 760);
-        QVERIFY(QTest::qWaitForWindowExposed(window));
+        std::unique_ptr<QObject> object;
+        QQuickWindow* window = nullptr;
+        NIRATAN_SETUP(open_settings(component, object, window));
         select_word_audio(window);
         auto* content = window->contentItem();
         QTRY_VERIFY(visual_item(content, QStringLiteral("settings-wordAudio")));

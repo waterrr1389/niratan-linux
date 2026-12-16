@@ -76,9 +76,7 @@ tests/player/tst_subtitle_document.cpp 46
 tests/player/tst_transcript_extractor.cpp 12
 tests/player/tst_video_settings.cpp 26
 tests/profiles/tst_dictionary_settings.cpp 14
-tests/profiles/tst_profile_index.cpp 7
-tests/profiles/tst_profile_ops.cpp 7
-tests/profiles/tst_profile_repository.cpp 103
+tests/profiles/tst_profile_repository.cpp 95
 tests/qml/tst_control_input.cpp 40
 tests/qml/tst_control_style.cpp 20
 tests/qml/tst_dictionary_management.cpp 28
@@ -94,11 +92,11 @@ tests/qml/tst_lookup_audio_menu.cpp 11
 tests/qml/tst_popup_documents.cpp 67
 tests/qml/tst_reader_auto_sync.cpp 64
 tests/qml/tst_settings_anki_queue.cpp 76
-tests/qml/tst_settings_appearance.cpp 226
+tests/qml/tst_settings_appearance.cpp 114
 tests/qml/tst_settings_sync.cpp 39
-tests/qml/tst_settings_video.cpp 41
-tests/qml/tst_settings_word_audio.cpp 83
-tests/qml/tst_statistics_view.cpp 219
+tests/qml/tst_settings_video.cpp 18
+tests/qml/tst_settings_word_audio.cpp 53
+tests/qml/tst_statistics_view.cpp 189
 tests/qml/tst_sync_conflict_window.cpp 99
 tests/qml/tst_video_embedded_subtitles.cpp 7
 tests/qml/tst_video_lookup_focus.cpp 22
@@ -127,7 +125,7 @@ tests/viewmodels/tst_library_view_model.cpp 38
 tests/viewmodels/tst_player_inspector_view_model.cpp 16
 tests/viewmodels/tst_player_lookup_view_model.cpp 26
 tests/viewmodels/tst_player_study_view_model.cpp 12
-tests/viewmodels/tst_profiles_view_model.cpp 64
+tests/viewmodels/tst_profiles_view_model.cpp 30
 tests/viewmodels/tst_reader_fonts.cpp 6
 tests/viewmodels/tst_reader_open_sync.cpp 149
 tests/viewmodels/tst_reader_presentation_text.cpp 63

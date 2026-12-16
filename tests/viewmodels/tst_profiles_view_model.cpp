@@ -13,6 +13,7 @@
 // profiles are never read.
 
 #include "data_root.h"
+#include "setup_step.h"
 
 #include "services/anki/anki_config.h"
 #include "services/anki/field_mapping.h"
@@ -101,6 +102,15 @@ void seed_anki_profile(std::string_view id, const std::optional<FieldMappings>& 
     QVERIFY(store.save().ok);
 
     QVERIFY(!repository.set_active_profile("default-ja").has_value());
+}
+
+// An English profile named Other in the data root's repository; `other`
+// receives its id.
+void create_other_profile(std::string& other) {
+    ProfileRepository repository{niratan::storage::data_root()};
+    const auto created = repository.create_profile("Other", ContentLanguage::english, std::nullopt);
+    QVERIFY(created.profile.has_value());
+    other = created.profile->id;
 }
 
 }  // namespace
@@ -257,13 +267,7 @@ void ProfilesViewModelTest::activating_a_profile_autofills_its_field_mappings() 
     QVERIFY(root.isValid());
 
     std::string other;
-    {
-        ProfileRepository repository{niratan::storage::data_root()};
-        const auto created =
-            repository.create_profile("Other", ContentLanguage::english, std::nullopt);
-        QVERIFY(created.profile.has_value());
-        other = created.profile->id;
-    }
+    NIRATAN_SETUP(create_other_profile(other));
     seed_anki_profile(other, FieldMappings{{"Sentence", ""}});
 
     ProfilesViewModel model;
@@ -285,13 +289,7 @@ void ProfilesViewModelTest::activating_does_not_rewrite_unchanged_mappings() {
     QVERIFY(root.isValid());
 
     std::string other;
-    {
-        ProfileRepository repository{niratan::storage::data_root()};
-        const auto created =
-            repository.create_profile("Other", ContentLanguage::english, std::nullopt);
-        QVERIFY(created.profile.has_value());
-        other = created.profile->id;
-    }
+    NIRATAN_SETUP(create_other_profile(other));
     seed_anki_profile(other, FieldMappings{{"Expression", "{expression}"}, {"Sentence", ""}});
 
     QVERIFY(write_bytes(anki_file(other), read_bytes(anki_file(other)) + "\n  \n"));

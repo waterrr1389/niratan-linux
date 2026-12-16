@@ -24,6 +24,7 @@
 // refresh the same model.
 
 #include "../viewmodels/data_root.h"
+#include "../viewmodels/setup_step.h"
 
 #include "services/books/book_storage.h"
 #include "services/settings/global_settings.h"
@@ -320,6 +321,8 @@ class StatisticsViewTest : public QObject {
    private:
     std::unique_ptr<QObject> create_page(QQuickWindow& window, const QSize& page_size,
                                          QString& error);
+    // The page at the detail size in `window`, checked as each case did.
+    void open_page(QQuickWindow& window, std::unique_ptr<QObject>& object, QQuickItem*& page);
 
     std::unique_ptr<niratan::test::TempDataRoot> root_;
     QQmlApplicationEngine engine_;
@@ -332,6 +335,15 @@ void StatisticsViewTest::initTestCase() {
     // Construct the singleton while this execution's data root is active; its
     // storage paths are fixed for the rest of the process.
     QVERIFY(StatisticsViewModel::instance() != nullptr);
+}
+
+void StatisticsViewTest::open_page(QQuickWindow& window, std::unique_ptr<QObject>& object,
+                                   QQuickItem*& page) {
+    QString error;
+    object = create_page(window, QSize(kDetailWidth, kWindowHeight), error);
+    QVERIFY2(object != nullptr, qPrintable(error));
+    page = qobject_cast<QQuickItem*>(object.get());
+    QVERIFY(page != nullptr);
 }
 
 std::unique_ptr<QObject> StatisticsViewTest::create_page(QQuickWindow& window,
@@ -380,12 +392,9 @@ void StatisticsViewTest::loading_and_empty_state() {
     QVERIFY(!model->has_loaded());
 
     QQuickWindow window;
-    QString error;
-    std::unique_ptr<QObject> object =
-        create_page(window, QSize(kDetailWidth, kWindowHeight), error);
-    QVERIFY2(object != nullptr, qPrintable(error));
-    auto* page = qobject_cast<QQuickItem*>(object.get());
-    QVERIFY(page != nullptr);
+    std::unique_ptr<QObject> object;
+    QQuickItem* page = nullptr;
+    NIRATAN_SETUP(open_page(window, object, page));
 
     QVERIFY(!model->has_loaded());
     QVERIFY2(shown_item_named(page, QStringLiteral("loadingCard")) != nullptr,
@@ -426,12 +435,9 @@ void StatisticsViewTest::page_loads_with_a_fixed_header() {
     model->refresh();
 
     QQuickWindow window;
-    QString error;
-    std::unique_ptr<QObject> object =
-        create_page(window, QSize(kDetailWidth, kWindowHeight), error);
-    QVERIFY2(object != nullptr, qPrintable(error));
-    auto* page = qobject_cast<QQuickItem*>(object.get());
-    QVERIFY(page != nullptr);
+    std::unique_ptr<QObject> object;
+    QQuickItem* page = nullptr;
+    NIRATAN_SETUP(open_page(window, object, page));
     QTRY_VERIFY(model->has_statistics());
 
     QQuickItem* header = item_named(page, QStringLiteral("statisticsHeader"));
@@ -469,12 +475,9 @@ void StatisticsViewTest::cards_follow_the_swift_order() {
     model->refresh();
 
     QQuickWindow window;
-    QString error;
-    std::unique_ptr<QObject> object =
-        create_page(window, QSize(kDetailWidth, kWindowHeight), error);
-    QVERIFY2(object != nullptr, qPrintable(error));
-    auto* page = qobject_cast<QQuickItem*>(object.get());
-    QVERIFY(page != nullptr);
+    std::unique_ptr<QObject> object;
+    QQuickItem* page = nullptr;
+    NIRATAN_SETUP(open_page(window, object, page));
     QTRY_VERIFY(model->has_statistics());
 
     const QStringList names{
@@ -582,12 +585,9 @@ void StatisticsViewTest::controls_write_the_view_model() {
     model->refresh();
 
     QQuickWindow window;
-    QString error;
-    std::unique_ptr<QObject> object =
-        create_page(window, QSize(kDetailWidth, kWindowHeight), error);
-    QVERIFY2(object != nullptr, qPrintable(error));
-    auto* page = qobject_cast<QQuickItem*>(object.get());
-    QVERIFY(page != nullptr);
+    std::unique_ptr<QObject> object;
+    QQuickItem* page = nullptr;
+    NIRATAN_SETUP(open_page(window, object, page));
     QTRY_VERIFY(model->has_statistics());
 
     QQuickItem* range = item_named(page, QStringLiteral("rangeSegments"));
@@ -636,6 +636,7 @@ void StatisticsViewTest::controls_write_the_view_model() {
     QTRY_COMPARE(model->character_target(), before + 500);
 
     object.reset();
+    QString error;
     std::unique_ptr<QObject> recreated =
         create_page(window, QSize(kDetailWidth, kWindowHeight), error);
     QVERIFY2(recreated != nullptr, qPrintable(error));

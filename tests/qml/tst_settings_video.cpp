@@ -12,6 +12,7 @@
 // data root per test because every case writes settings.json.
 
 #include "../viewmodels/data_root.h"
+#include "settings_form_fixture.h"
 #include "services/player/mining_history.h"
 #include "services/player/mining_history_store.h"
 #include "services/player/video_settings.h"
@@ -31,6 +32,7 @@
 #include <QQuickItem>
 #include <QQuickStyle>
 #include <QQuickWindow>
+#include <QSize>
 #include <QSignalSpy>
 #include <QUrl>
 #include <QVariantList>
@@ -110,49 +112,14 @@ QQuickItem* form_of(QQuickWindow* window) {
 
 std::unique_ptr<QObject> create_form(QQmlApplicationEngine& engine, int height,
                                      QQuickWindow*& window) {
-    auto host = std::make_unique<QQuickWindow>();
-    host->resize(900, height);
-    QQmlComponent component(
-        &engine, QUrl(QStringLiteral("qrc:/qt/qml/Niratan/src/views/settings/VideoSettings.qml")));
-    std::unique_ptr<QObject> object(component.beginCreate(engine.rootContext()));
-    auto* form = qobject_cast<QQuickItem*>(object.get());
-    if (form) {
-        form->setParentItem(host->contentItem());
-        form->setSize(QSizeF(host->size()));
-    }
-    if (object) {
-        component.completeCreate();
-    }
-    if (!form || component.isError()) {
-        return {};
-    }
-    object.release()->setParent(host.get());
-    host->show();
-    if (!QTest::qWaitForWindowExposed(host.get())) {
-        return {};
-    }
-    window = host.get();
-    return host;
+    return niratan::test::create_settings_form(
+        engine, QUrl(QStringLiteral("qrc:/qt/qml/Niratan/src/views/settings/VideoSettings.qml")),
+        QSize(900, height), window);
 }
 
 std::unique_ptr<QObject> create_main_window(QQmlApplicationEngine& engine, int height,
                                             QQuickWindow*& window) {
-    QQmlComponent component(&engine);
-    component.loadFromModule(QStringLiteral("Niratan"), QStringLiteral("MainWindow"));
-    if (component.isError()) {
-        return {};
-    }
-    std::unique_ptr<QObject> object(
-        component.createWithInitialProperties({{QStringLiteral("sectionIndex"), 0}}));
-    window = qobject_cast<QQuickWindow*>(object.get());
-    if (window == nullptr) {
-        return {};
-    }
-    window->resize(1000, height);
-    if (!QTest::qWaitForWindowExposed(window)) {
-        return {};
-    }
-    return object;
+    return niratan::test::create_main_window(engine, 0, QSize(1000, height), window);
 }
 
 QString touch_video(const QString& root) {

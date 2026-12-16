@@ -17,6 +17,7 @@
 #include "services/dictionary/dictionary_config_store.h"
 #include "services/storage/app_paths.h"
 #include "services/storage/json_file.h"
+#include "../viewmodels/setup_step.h"
 
 using niratan::dictionary::DictionaryConfig;
 using niratan::dictionary::load_collapsed_dictionaries;
@@ -62,6 +63,18 @@ std::optional<ProfileIndex> persisted_index(const QTemporaryDir& directory) {
 
 std::filesystem::path profile_directory(const QTemporaryDir& directory, const std::string& id) {
     return app_dir(directory) / "Profiles" / id;
+}
+
+// Adds the Japanese profile Other beside default-ja and names both profile
+// directories.
+void add_other_profile(ProfileRepository& repository, const QTemporaryDir& directory,
+                       std::filesystem::path& default_directory,
+                       std::filesystem::path& other_directory) {
+    const auto other =
+        repository.create_profile("Other", ContentLanguage::japanese, std::string("default-ja"));
+    QVERIFY(other.profile.has_value());
+    default_directory = profile_directory(directory, "default-ja");
+    other_directory = profile_directory(directory, other.profile->id);
 }
 
 }  // namespace
@@ -344,11 +357,9 @@ void ProfileRepositoryTest::removing_a_dictionary_cleans_every_profile() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
     ProfileRepository repository(app_dir(directory));
-    const auto other =
-        repository.create_profile("Other", ContentLanguage::japanese, std::string("default-ja"));
-    QVERIFY(other.profile.has_value());
-    const auto default_directory = profile_directory(directory, "default-ja");
-    const auto other_directory = profile_directory(directory, other.profile->id);
+    std::filesystem::path default_directory;
+    std::filesystem::path other_directory;
+    NIRATAN_SETUP(add_other_profile(repository, directory, default_directory, other_directory));
 
     write_text(
         default_directory / "dictionary_config.json",
@@ -397,11 +408,9 @@ void ProfileRepositoryTest::removing_a_dictionary_renumbers_even_without_a_match
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
     ProfileRepository repository(app_dir(directory));
-    const auto other =
-        repository.create_profile("Other", ContentLanguage::japanese, std::string("default-ja"));
-    QVERIFY(other.profile.has_value());
-    const auto default_directory = profile_directory(directory, "default-ja");
-    const auto other_directory = profile_directory(directory, other.profile->id);
+    std::filesystem::path default_directory;
+    std::filesystem::path other_directory;
+    NIRATAN_SETUP(add_other_profile(repository, directory, default_directory, other_directory));
 
     write_text(
         default_directory / "dictionary_config.json",
@@ -429,11 +438,9 @@ void ProfileRepositoryTest::damaged_dictionary_files_are_left_untouched() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
     ProfileRepository repository(app_dir(directory));
-    const auto other =
-        repository.create_profile("Other", ContentLanguage::japanese, std::string("default-ja"));
-    QVERIFY(other.profile.has_value());
-    const auto default_directory = profile_directory(directory, "default-ja");
-    const auto other_directory = profile_directory(directory, other.profile->id);
+    std::filesystem::path default_directory;
+    std::filesystem::path other_directory;
+    NIRATAN_SETUP(add_other_profile(repository, directory, default_directory, other_directory));
 
     write_text(default_directory / "dictionary_config.json", "{");
     write_text(default_directory / "collapsed.json", "{");

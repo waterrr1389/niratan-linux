@@ -29,6 +29,8 @@
 // values persist in the profile's reader settings.
 
 #include "../viewmodels/data_root.h"
+#include "../viewmodels/setup_step.h"
+#include "settings_form_fixture.h"
 #include "services/storage/app_paths.h"
 #include "viewmodels/sasayaki/sasayaki_settings_view_model.h"
 #include "viewmodels/settings/settings_view_model.h"
@@ -43,7 +45,9 @@
 #include <QQuickItem>
 #include <QQuickStyle>
 #include <QQuickWindow>
+#include <QSize>
 #include <QTest>
+#include <QUrl>
 #include <QtWebEngineQuick/QtWebEngineQuick>
 
 #include <clocale>
@@ -110,54 +114,30 @@ double text_top(QQuickItem* root, const QString& text) {
 
 std::unique_ptr<QObject> create_main_window(QQmlApplicationEngine& engine, int height,
                                             QQuickWindow*& window) {
-    QQmlComponent component(&engine);
-    component.loadFromModule(QStringLiteral("Niratan"), QStringLiteral("MainWindow"));
-    if (component.isError()) {
-        return {};
-    }
-    std::unique_ptr<QObject> object(
-        component.createWithInitialProperties({{QStringLiteral("sectionIndex"), 3}}));
-    window = qobject_cast<QQuickWindow*>(object.get());
-    if (window == nullptr) {
-        return {};
-    }
-    window->resize(960, height);
-    if (!QTest::qWaitForWindowExposed(window)) {
-        return {};
-    }
-    return object;
+    return niratan::test::create_main_window(engine, 3, QSize(960, height), window);
 }
 
 std::unique_ptr<QObject> create_settings_window(QQmlApplicationEngine& engine, int height,
                                                 QQuickWindow*& window) {
-    auto host = std::make_unique<QQuickWindow>();
-    host->resize(720, height);
-    QQmlComponent component(
-        &engine,
-        QUrl(QStringLiteral("qrc:/qt/qml/Niratan/src/views/settings/AppearanceSettings.qml")));
-    std::unique_ptr<QObject> object(component.beginCreate(engine.rootContext()));
-    auto* appearance = qobject_cast<QQuickItem*>(object.get());
-    if (appearance) {
-        appearance->setParentItem(host->contentItem());
-        appearance->setSize(QSizeF(host->size()));
-    }
-    if (object) {
-        component.completeCreate();
-    }
-    if (!appearance || component.isError()) {
-        return {};
-    }
-    object.release()->setParent(host.get());
-    host->show();
-    if (!QTest::qWaitForWindowExposed(host.get())) {
-        return {};
-    }
-    window = host.get();
-    return host;
+    return niratan::test::create_settings_form(
+        engine,
+        QUrl(QStringLiteral("qrc:/qt/qml/Niratan/src/views/settings/AppearanceSettings.qml")),
+        QSize(720, height), window);
 }
 
 QQuickItem* appearance_detail(QQuickWindow* window) {
     return window->findChild<QQuickItem*>(QStringLiteral("settings-appearance"));
+}
+
+// AppearanceSettings in a window `height` tall, its detail found and settled,
+// checked as each case did.
+void open_appearance(QQmlApplicationEngine& engine, int height, QQuickWindow*& window,
+                     std::unique_ptr<QObject>& object, QQuickItem*& appearance) {
+    object = create_settings_window(engine, height, window);
+    QVERIFY2(object != nullptr, "AppearanceSettings was not created");
+    appearance = appearance_detail(window);
+    QVERIFY(appearance);
+    QTest::qWait(50);
 }
 
 // The Theme card's reader-theme picker, found by its Swift labels because the
@@ -218,11 +198,9 @@ void SettingsAppearanceTest::popup_card_follows_swift_order() {
     niratan::test::TempDataRoot data;
     QVERIFY(data.isValid());
     QQuickWindow* window = nullptr;
-    std::unique_ptr<QObject> object = create_settings_window(engine_, 1400, window);
-    QVERIFY2(object != nullptr, "AppearanceSettings was not created");
-    QQuickItem* appearance = appearance_detail(window);
-    QVERIFY(appearance);
-    QTest::qWait(50);
+    std::unique_ptr<QObject> object;
+    QQuickItem* appearance = nullptr;
+    NIRATAN_SETUP(open_appearance(engine_, 1400, window, object, appearance));
 
     const QStringList cards{QStringLiteral("Theme"), QStringLiteral("Text"),
                             QStringLiteral("Layout"), QStringLiteral("Display"),
@@ -293,11 +271,9 @@ void SettingsAppearanceTest::popup_rows_write_their_setting() {
     niratan::test::TempDataRoot data;
     QVERIFY(data.isValid());
     QQuickWindow* window = nullptr;
-    std::unique_ptr<QObject> object = create_settings_window(engine_, 1400, window);
-    QVERIFY2(object != nullptr, "AppearanceSettings was not created");
-    QQuickItem* appearance = appearance_detail(window);
-    QVERIFY(appearance);
-    QTest::qWait(50);
+    std::unique_ptr<QObject> object;
+    QQuickItem* appearance = nullptr;
+    NIRATAN_SETUP(open_appearance(engine_, 1400, window, object, appearance));
 
     auto* width = find_item(appearance, QStringLiteral("popupWidthRow"));
     auto* height = find_item(appearance, QStringLiteral("popupHeightRow"));
@@ -362,11 +338,9 @@ void SettingsAppearanceTest::popup_has_no_swipe_rows() {
         stored.setPopupSwipeThreshold(75);
     }
     QQuickWindow* window = nullptr;
-    std::unique_ptr<QObject> object = create_settings_window(engine_, 1400, window);
-    QVERIFY2(object != nullptr, "AppearanceSettings was not created");
-    QQuickItem* appearance = appearance_detail(window);
-    QVERIFY(appearance);
-    QTest::qWait(50);
+    std::unique_ptr<QObject> object;
+    QQuickItem* appearance = nullptr;
+    NIRATAN_SETUP(open_appearance(engine_, 1400, window, object, appearance));
 
     QVERIFY(text_top(appearance, QStringLiteral("Full-width")) >= 0);
     QVERIFY2(text_top(appearance, QStringLiteral("Swipe to Dismiss")) < 0,
@@ -424,11 +398,9 @@ void SettingsAppearanceTest::theme_custom_color_rows_follow_theme() {
     niratan::test::TempDataRoot data;
     QVERIFY(data.isValid());
     QQuickWindow* window = nullptr;
-    std::unique_ptr<QObject> object = create_settings_window(engine_, 640, window);
-    QVERIFY2(object != nullptr, "AppearanceSettings was not created");
-    QQuickItem* appearance = appearance_detail(window);
-    QVERIFY(appearance);
-    QTest::qWait(50);
+    std::unique_ptr<QObject> object;
+    QQuickItem* appearance = nullptr;
+    NIRATAN_SETUP(open_appearance(engine_, 640, window, object, appearance));
 
     const QStringList rows{QStringLiteral("customBackgroundColorRow"),
                            QStringLiteral("customTextColorRow"),
@@ -491,11 +463,9 @@ void SettingsAppearanceTest::theme_custom_color_rows_write_their_setting() {
     niratan::test::TempDataRoot data;
     QVERIFY(data.isValid());
     QQuickWindow* window = nullptr;
-    std::unique_ptr<QObject> object = create_settings_window(engine_, 640, window);
-    QVERIFY2(object != nullptr, "AppearanceSettings was not created");
-    QQuickItem* appearance = appearance_detail(window);
-    QVERIFY(appearance);
-    QTest::qWait(50);
+    std::unique_ptr<QObject> object;
+    QQuickItem* appearance = nullptr;
+    NIRATAN_SETUP(open_appearance(engine_, 640, window, object, appearance));
 
     QQuickItem* picker = theme_picker(appearance);
     QVERIFY(picker);
@@ -541,11 +511,9 @@ void SettingsAppearanceTest::layout_wheel_page_turn_follows_swift_order() {
         prep.setVerticalWriting(false);
     }
     QQuickWindow* window = nullptr;
-    std::unique_ptr<QObject> object = create_settings_window(engine_, 640, window);
-    QVERIFY2(object != nullptr, "AppearanceSettings was not created");
-    QQuickItem* appearance = appearance_detail(window);
-    QVERIFY(appearance);
-    QTest::qWait(50);
+    std::unique_ptr<QObject> object;
+    QQuickItem* appearance = nullptr;
+    NIRATAN_SETUP(open_appearance(engine_, 640, window, object, appearance));
 
     QQuickItem* wheel = find_item(appearance, QStringLiteral("wheelPageTurnRow"));
     QVERIFY(wheel);
@@ -590,11 +558,9 @@ void SettingsAppearanceTest::display_statistics_rows_follow_statistics() {
         sasayaki.setEnable(true);
     }
     QQuickWindow* window = nullptr;
-    std::unique_ptr<QObject> object = create_settings_window(engine_, 640, window);
-    QVERIFY2(object != nullptr, "AppearanceSettings was not created");
-    QQuickItem* appearance = appearance_detail(window);
-    QVERIFY(appearance);
-    QTest::qWait(50);
+    std::unique_ptr<QObject> object;
+    QQuickItem* appearance = nullptr;
+    NIRATAN_SETUP(open_appearance(engine_, 640, window, object, appearance));
 
     const QStringList rows{QStringLiteral("showStatisticsToggleRow"),
                            QStringLiteral("showReadingSpeedRow"),
@@ -677,11 +643,9 @@ void SettingsAppearanceTest::font_row_lists_and_deletes_imported_fonts() {
         QCOMPARE(file.write("font-bytes"), qint64(10));
     }
     QQuickWindow* window = nullptr;
-    std::unique_ptr<QObject> object = create_settings_window(engine_, 1400, window);
-    QVERIFY2(object != nullptr, "AppearanceSettings was not created");
-    QQuickItem* appearance = appearance_detail(window);
-    QVERIFY(appearance);
-    QTest::qWait(50);
+    std::unique_ptr<QObject> object;
+    QQuickItem* appearance = nullptr;
+    NIRATAN_SETUP(open_appearance(engine_, 1400, window, object, appearance));
 
     QQuickItem* picker = find_item(appearance, QStringLiteral("appearanceFont"));
     QVERIFY(picker);

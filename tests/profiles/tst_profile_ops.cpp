@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "models/profiles/profile_ops.h"
+#include "profile_fixture.h"
 
 #include <QTest>
 
@@ -27,10 +28,7 @@ using niratan::profiles::set_primary_profile;
 // define these rules; the cases follow both.
 namespace {
 
-HoshiProfile profile(std::string id, std::string name, std::string language,
-                     bool is_default = false) {
-    return HoshiProfile{std::move(id), std::move(name), std::move(language), is_default};
-}
+using niratan::test::profile;
 
 ProfileIndex two_profiles() {
     ProfileIndex index;
