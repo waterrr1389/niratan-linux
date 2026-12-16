@@ -533,6 +533,7 @@ class ReaderPresentationTest : public QObject {
     void gallery_keeps_input_from_the_reader();
     void gallery_without_images();
     void sasayaki_button_opens_its_inspector();
+    void sasayaki_settings_sliders_write_the_player();
     void playback_toggle_follows_audio();
     void disabled_tools_are_hidden();
     void reading_progress_ignores_script_and_style_data();
@@ -2171,6 +2172,55 @@ void ReaderPresentationTest::sasayaki_button_opens_its_inspector() {
     QVERIFY(!tabs[1]->property("selected").toBool());
     QTRY_VERIFY(shown(item_named(panel, QStringLiteral("sasayakiSettingsContent"))));
     QCOMPARE(page_->property("activeTool").toString(), QStringLiteral("sasayaki"));
+}
+
+// SasayakiSheet.settingsTab: the Delay and Speed sliders write the player on a
+// keyboard step and when a drag ends; the setter clamps the value.
+void ReaderPresentationTest::sasayaki_settings_sliders_write_the_player() {
+    QVERIFY(open_tool("readerSasayakiButton", "sasayaki"));
+    QQuickItem* panel = open_panel("readerTrailingPanel");
+    QVERIFY(panel != nullptr);
+    const QList<QQuickItem*> tabs = shown_named(panel, QStringLiteral("inspectorTab"));
+    QCOMPARE(tabs.size(), 3);
+    QVERIFY(QMetaObject::invokeMethod(tabs[2], "clicked"));
+    QQuickItem* content = nullptr;
+    QTRY_VERIFY((content = item_named(panel, QStringLiteral("sasayakiSettingsContent"))) &&
+                shown(content));
+
+    QList<QQuickItem*> controls;
+    collect_shown_controls(content, controls);
+    QList<QQuickItem*> sliders;
+    for (QQuickItem* control : controls) {
+        if (control->inherits("QQuickSlider")) {
+            sliders.append(control);
+        }
+    }
+    std::sort(sliders.begin(), sliders.end(), [](QQuickItem* a, QQuickItem* b) {
+        return a->mapToScene(QPointF()).y() < b->mapToScene(QPointF()).y();
+    });
+    QCOMPARE(sliders.size(), 2);
+
+    sliders[0]->forceActiveFocus();
+    QTest::keyClick(window_.get(), Qt::Key_Right);
+    QTRY_VERIFY(shown_texts(content).contains(QStringLiteral("+0.05s")));
+
+    const QPoint start =
+        sliders[0]
+            ->mapToScene(QPointF(sliders[0]->width() / 2, sliders[0]->height() / 2))
+            .toPoint();
+    const QPoint end =
+        sliders[0]->mapToScene(QPointF(sliders[0]->width(), sliders[0]->height() / 2)).toPoint();
+    QTest::mousePress(window_.get(), Qt::LeftButton, Qt::NoModifier, start);
+    constexpr int kSteps = 12;
+    for (int step = 1; step <= kSteps; ++step) {
+        QTest::mouseMove(window_.get(), start + (end - start) * step / kSteps, 10);
+    }
+    QTest::mouseRelease(window_.get(), Qt::LeftButton, Qt::NoModifier, end);
+    QTRY_VERIFY(shown_texts(content).contains(QStringLiteral("+2.00s")));
+
+    sliders[1]->forceActiveFocus();
+    QTest::keyClick(window_.get(), Qt::Key_Right);
+    QTRY_VERIFY(shown_texts(content).contains(QStringLiteral("1.05x")));
 }
 
 // nativeTopInfoOverlay without the title keeps the progress line; with no

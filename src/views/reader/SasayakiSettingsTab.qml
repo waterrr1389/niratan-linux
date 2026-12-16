@@ -70,6 +70,64 @@ Item {
         }
     }
 
+    // A Playback slider row: the title and the value text over a slider of
+    // step 0.05. The slider writes when the drag ends or on a keyboard or
+    // wheel change, then re-binds its value to the model.
+    component PlaybackSliderRow: ColumnLayout {
+        id: row
+
+        property string title: ""
+        property string valueText: ""
+        property real value: 0
+        property real from: 0
+        property real to: 1
+        signal committed(real value)
+
+        Layout.fillWidth: true
+        Layout.leftMargin: Theme.spacingMd
+        Layout.rightMargin: Theme.spacingMd
+        Layout.topMargin: Theme.sliderRowPaddingVertical
+        Layout.bottomMargin: Theme.sliderRowPaddingVertical
+        spacing: Theme.sliderRowSpacing
+
+        RowLayout {
+            Layout.fillWidth: true
+
+            StyledLabel {
+                text: row.title
+                textStyle: Theme.calloutFont
+            }
+
+            Item {
+                Layout.fillWidth: true
+            }
+
+            StyledLabel {
+                text: row.valueText
+                textStyle: Theme.calloutFont
+                weight: Theme.weightSemibold
+                monospacedDigits: true
+            }
+        }
+
+        Slider {
+            Layout.fillWidth: true
+            from: row.from
+            to: row.to
+            stepSize: 0.05
+            value: row.value
+            Accessible.name: row.title
+
+            function commit() {
+                row.committed(value);
+                value = Qt.binding(function() { return row.value });
+            }
+
+            onMoved: if (!pressed) commit()
+            onPressedChanged: if (!pressed && value !== row.value) commit()
+        }
+    }
+
     ScrollView {
         id: scroll
 
@@ -84,100 +142,22 @@ Item {
             InspectorFormSection {
                 title: qsTr("Playback")
 
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    Layout.leftMargin: Theme.spacingMd
-                    Layout.rightMargin: Theme.spacingMd
-                    Layout.topMargin: Theme.sliderRowPaddingVertical
-                    Layout.bottomMargin: Theme.sliderRowPaddingVertical
-                    spacing: Theme.sliderRowSpacing
-
-                    RowLayout {
-                        Layout.fillWidth: true
-
-                        StyledLabel {
-                            text: qsTr("Delay")
-                            textStyle: Theme.calloutFont
-                        }
-
-                        Item {
-                            Layout.fillWidth: true
-                        }
-
-                        StyledLabel {
-                            text: (root.player.delay >= 0 ? "+" : "") + root.player.delay.toFixed(2) + "s"
-                            textStyle: Theme.calloutFont
-                            weight: Theme.weightSemibold
-                            monospacedDigits: true
-                        }
-                    }
-
-                    Slider {
-                        id: delaySlider
-
-                        Layout.fillWidth: true
-                        from: -2
-                        to: 2
-                        stepSize: 0.05
-                        value: root.player.delay
-                        Accessible.name: qsTr("Delay")
-
-                        function commit() {
-                            root.player.setDelay(value);
-                            value = Qt.binding(function() { return root.player.delay });
-                        }
-
-                        onMoved: if (!pressed) commit()
-                        onPressedChanged: if (!pressed && value !== root.player.delay) commit()
-                    }
+                PlaybackSliderRow {
+                    title: qsTr("Delay")
+                    valueText: (root.player.delay >= 0 ? "+" : "") + root.player.delay.toFixed(2) + "s"
+                    value: root.player.delay
+                    from: -2
+                    to: 2
+                    onCommitted: value => root.player.setDelay(value)
                 }
 
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    Layout.leftMargin: Theme.spacingMd
-                    Layout.rightMargin: Theme.spacingMd
-                    Layout.topMargin: Theme.sliderRowPaddingVertical
-                    Layout.bottomMargin: Theme.sliderRowPaddingVertical
-                    spacing: Theme.sliderRowSpacing
-
-                    RowLayout {
-                        Layout.fillWidth: true
-
-                        StyledLabel {
-                            text: qsTr("Speed")
-                            textStyle: Theme.calloutFont
-                        }
-
-                        Item {
-                            Layout.fillWidth: true
-                        }
-
-                        StyledLabel {
-                            text: root.player.rate.toFixed(2) + "x"
-                            textStyle: Theme.calloutFont
-                            weight: Theme.weightSemibold
-                            monospacedDigits: true
-                        }
-                    }
-
-                    Slider {
-                        id: rateSlider
-
-                        Layout.fillWidth: true
-                        from: 0.5
-                        to: 2.5
-                        stepSize: 0.05
-                        value: root.player.rate
-                        Accessible.name: qsTr("Speed")
-
-                        function commit() {
-                            root.player.setRate(value);
-                            value = Qt.binding(function() { return root.player.rate });
-                        }
-
-                        onMoved: if (!pressed) commit()
-                        onPressedChanged: if (!pressed && value !== root.player.rate) commit()
-                    }
+                PlaybackSliderRow {
+                    title: qsTr("Speed")
+                    valueText: root.player.rate.toFixed(2) + "x"
+                    value: root.player.rate
+                    from: 0.5
+                    to: 2.5
+                    onCommitted: value => root.player.setRate(value)
                 }
             }
 

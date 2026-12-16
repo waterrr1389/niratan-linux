@@ -77,14 +77,9 @@ Item {
                 }
             }
 
-            InspectorList {
-                anchors.fill: parent
-                anchors.leftMargin: Theme.readerListInset
-                anchors.rightMargin: Theme.readerListInset
-                anchors.bottomMargin: Theme.readerListBottomInset
+            ReaderGoToList {
                 visible: ReaderViewModel.searchResults.length > 0
                 model: ReaderViewModel.searchResults
-                spacing: Theme.readerListSpacing
 
                 // groupedSearchResults: results arrive in spine order and the
                 // first of each run under one chapter label carries groupCount

@@ -20,12 +20,7 @@ Item {
 
     signal jumpRequested()
 
-    InspectorList {
-        anchors.fill: parent
-        anchors.leftMargin: Theme.readerListInset
-        anchors.rightMargin: Theme.readerListInset
-        anchors.bottomMargin: Theme.readerListBottomInset
-        spacing: Theme.readerListSpacing
+    ReaderGoToList {
         model: ReaderViewModel.highlights
         section.property: "label"
         section.delegate: ListSectionHeader {
