@@ -25,33 +25,14 @@
 #include <memory>
 
 #include "../support/quick_items.h"
+#include "../support/qml_messages.h"
 
 namespace {
 
-QStringList g_warnings;
-QtMessageHandler g_previous_handler = nullptr;
-
-void collect_qml_messages(QtMsgType type, const QMessageLogContext& context,
-                          const QString& message) {
-    if (type == QtWarningMsg || type == QtCriticalMsg) {
-        const QString category = QString::fromUtf8(context.category ? context.category : "");
-        if (category.startsWith(QStringLiteral("qml")) ||
-            message.startsWith(QStringLiteral("QML")) || message.contains(QStringLiteral(".qml"))) {
-            g_warnings.append(message);
-        }
-    }
-    if (g_previous_handler != nullptr) {
-        g_previous_handler(type, context, message);
-    }
-}
-
-QString error_text(const QQmlComponent& component) {
-    QStringList lines;
-    for (const QQmlError& error : component.errors()) {
-        lines.append(error.toString());
-    }
-    return lines.join('\n');
-}
+using niratan::test::collect_qml_messages;
+using niratan::test::error_text;
+using niratan::test::g_previous_handler;
+using niratan::test::g_warnings;
 
 const QByteArray kImports = "import QtQuick\nimport QtQuick.Controls\nimport Niratan\n";
 

@@ -19,6 +19,7 @@
 
 #include "../viewmodels/data_root.h"
 #include "../support/quick_items.h"
+#include "../support/qml_test_app.h"
 
 #include <QAccessible>
 #include <QColor>
@@ -970,10 +971,7 @@ void VideoInspectorTest::panel_fits_the_video_window() {
 
 int main(int argc, char* argv[]) {
     QGuiApplication app(argc, argv);
-    std::setlocale(LC_NUMERIC, "C");
-    QGuiApplication::setApplicationName(QStringLiteral("NiratanTest"));
-    QGuiApplication::setOrganizationName(QStringLiteral("niratan"));
-    QQuickStyle::setStyle(QStringLiteral("NiratanStyle"));
+    niratan::test::configure_qml_test_app();
 
     VideoInspectorTest test;
     return QTest::qExec(&test, argc, argv);

@@ -29,6 +29,7 @@
 #include "anki_stub.h"
 #include "data_root.h"
 #include "../support/quick_items.h"
+#include "../support/qml_test_app.h"
 
 #include <QDir>
 #include <QFile>
@@ -985,10 +986,7 @@ void VideoNestedLookupTest::video_popup_chevrons_follow_the_history() {
 int main(int argc, char* argv[]) {
     QtWebEngineQuick::initialize();
     QGuiApplication app(argc, argv);
-    std::setlocale(LC_NUMERIC, "C");
-    QGuiApplication::setApplicationName(QStringLiteral("NiratanTest"));
-    QGuiApplication::setOrganizationName(QStringLiteral("niratan"));
-    QQuickStyle::setStyle(QStringLiteral("NiratanStyle"));
+    niratan::test::configure_qml_test_app();
 
     VideoNestedLookupTest test;
     return QTest::qExec(&test, argc, argv);

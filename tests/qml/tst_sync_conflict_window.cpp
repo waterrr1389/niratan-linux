@@ -46,6 +46,7 @@
 #include "data_root.h"
 #include "epub_fixture.h"
 #include "../support/quick_items.h"
+#include "../support/qml_test_app.h"
 
 using niratan::viewmodels::ReaderViewModel;
 using niratan::viewmodels::SyncSettingsViewModel;
@@ -439,11 +440,8 @@ void SyncConflictWindowTest::reading_uploads_while_the_reader_stays_open() {
 int main(int argc, char* argv[]) {
     QtWebEngineQuick::initialize();
     QGuiApplication app(argc, argv);
-    std::setlocale(LC_NUMERIC, "C");
-    QGuiApplication::setApplicationName(QStringLiteral("NiratanTest"));
-    QGuiApplication::setOrganizationName(QStringLiteral("niratan"));
+    niratan::test::configure_qml_test_app();
     QGuiApplication::setQuitOnLastWindowClosed(false);
-    QQuickStyle::setStyle(QStringLiteral("NiratanStyle"));
     SyncConflictWindowTest test;
     return QTest::qExec(&test, argc, argv);
 }

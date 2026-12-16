@@ -20,6 +20,7 @@
 #include "services/storage/json_file.h"
 #include "viewmodels/player/player_study_view_model.h"
 #include "../support/quick_items.h"
+#include "../support/qml_test_app.h"
 
 #include <QDir>
 #include <QFile>
@@ -530,10 +531,7 @@ void SettingsVideoTest::video_edits_reach_an_open_player() {
 
 int main(int argc, char* argv[]) {
     QGuiApplication app(argc, argv);
-    std::setlocale(LC_NUMERIC, "C");
-    QGuiApplication::setApplicationName(QStringLiteral("NiratanTest"));
-    QGuiApplication::setOrganizationName(QStringLiteral("niratan"));
-    QQuickStyle::setStyle(QStringLiteral("NiratanStyle"));
+    niratan::test::configure_qml_test_app();
 
     SettingsVideoTest test;
     return QTest::qExec(&test, argc, argv);

@@ -11,6 +11,7 @@
 
 #include "../dictionary/yomitan_fixture.h"
 #include "data_root.h"
+#include "../support/qml_test_app.h"
 
 #include <QGuiApplication>
 #include <QQmlComponent>
@@ -204,10 +205,7 @@ void DictionaryReorderTest::dragging_a_handle_onto_a_row_moves_the_dictionary_th
 
 int main(int argc, char* argv[]) {
     QGuiApplication app(argc, argv);
-    std::setlocale(LC_NUMERIC, "C");
-    QGuiApplication::setApplicationName(QStringLiteral("NiratanTest"));
-    QGuiApplication::setOrganizationName(QStringLiteral("niratan"));
-    QQuickStyle::setStyle(QStringLiteral("NiratanStyle"));
+    niratan::test::configure_qml_test_app();
 
     DictionaryReorderTest test;
     return QTest::qExec(&test, argc, argv);

@@ -33,6 +33,7 @@
 #include "services/storage/json_file.h"
 #include "viewmodels/player/player_study_view_model.h"
 #include "../support/quick_items.h"
+#include "../support/qml_test_app.h"
 
 #include <QDir>
 #include <QFile>
@@ -495,10 +496,7 @@ int main(int argc, char* argv[]) {
     qputenv("QSG_RHI_BACKEND", "opengl");
     QtWebEngineQuick::initialize();
     QGuiApplication app(argc, argv);
-    std::setlocale(LC_NUMERIC, "C");
-    QGuiApplication::setApplicationName(QStringLiteral("NiratanTest"));
-    QGuiApplication::setOrganizationName(QStringLiteral("niratan"));
-    QQuickStyle::setStyle(QStringLiteral("NiratanStyle"));
+    niratan::test::configure_qml_test_app();
 
     VideoTranslationFlowTest test;
     return QTest::qExec(&test, argc, argv);

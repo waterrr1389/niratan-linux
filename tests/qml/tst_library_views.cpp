@@ -41,6 +41,7 @@
 #include "data_root.h"
 #include "epub_fixture.h"
 #include "../support/quick_items.h"
+#include "../support/qml_test_app.h"
 
 using niratan::books::BookMetadata;
 using niratan::books::BookShelf;
@@ -427,11 +428,8 @@ void LibraryViewsTest::focus_key_toggles_and_skips_a_text_field() {
 int main(int argc, char* argv[]) {
     QtWebEngineQuick::initialize();
     QGuiApplication app(argc, argv);
-    std::setlocale(LC_NUMERIC, "C");
-    QGuiApplication::setApplicationName(QStringLiteral("NiratanTest"));
-    QGuiApplication::setOrganizationName(QStringLiteral("niratan"));
+    niratan::test::configure_qml_test_app();
     QGuiApplication::setQuitOnLastWindowClosed(false);
-    QQuickStyle::setStyle(QStringLiteral("NiratanStyle"));
     LibraryViewsTest test;
     return QTest::qExec(&test, argc, argv);
 }

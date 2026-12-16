@@ -45,6 +45,7 @@
 #include "viewmodels/player/player_inspector_view_model.h"
 #include "viewmodels/player/player_study_view_model.h"
 #include "../support/quick_items.h"
+#include "../support/qml_test_app.h"
 
 #include <QClipboard>
 #include <QDir>
@@ -74,23 +75,7 @@ namespace {
 using niratan::test::item_named;
 using niratan::test::items_named;
 
-void collect_texts(QQuickItem* item, QStringList& texts) {
-    const QVariant text = item->property("text");
-    if (text.isValid() && !text.toString().isEmpty()) {
-        texts.append(text.toString());
-    }
-    for (QQuickItem* child : item->childItems()) {
-        collect_texts(child, texts);
-    }
-}
-
-QStringList visual_texts(QQuickItem* root) {
-    QStringList texts;
-    if (root != nullptr) {
-        collect_texts(root, texts);
-    }
-    return texts;
-}
+using niratan::test::visual_texts;
 
 void collect_named(QQuickItem* item, const QStringList& known, QStringList& found) {
     const QString name = item->objectName();
@@ -2459,10 +2444,7 @@ void PlayerControlsTest::speed_presets_share_their_row_equally() {
 
 int main(int argc, char* argv[]) {
     QGuiApplication app(argc, argv);
-    std::setlocale(LC_NUMERIC, "C");
-    QGuiApplication::setApplicationName(QStringLiteral("NiratanTest"));
-    QGuiApplication::setOrganizationName(QStringLiteral("niratan"));
-    QQuickStyle::setStyle(QStringLiteral("NiratanStyle"));
+    niratan::test::configure_qml_test_app();
 
     PlayerControlsTest test;
     return QTest::qExec(&test, argc, argv);

@@ -8,6 +8,7 @@
 #include "views/player/mpv_item.h"
 
 #include "data_root.h"
+#include "../support/qml_test_app.h"
 
 #include <QFile>
 #include <QGuiApplication>
@@ -157,10 +158,7 @@ void FlowVideoInspectorTest::change_subtitles_for_open_video() {
 int main(int argc, char* argv[]) {
     QtWebEngineQuick::initialize();
     QGuiApplication app(argc, argv);
-    std::setlocale(LC_NUMERIC, "C");
-    QGuiApplication::setApplicationName(QStringLiteral("NiratanTest"));
-    QGuiApplication::setOrganizationName(QStringLiteral("niratan"));
-    QQuickStyle::setStyle(QStringLiteral("NiratanStyle"));
+    niratan::test::configure_qml_test_app();
     FlowVideoInspectorTest test;
     return QTest::qExec(&test, argc, argv);
 }

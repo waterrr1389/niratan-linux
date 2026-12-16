@@ -33,6 +33,8 @@
 #include "views/dictionary/audio_scheme_handler.h"
 #include "views/reader/reader_scheme_handler.h"
 #include "../support/quick_items.h"
+#include "../support/qml_messages.h"
+#include "../support/qml_test_app.h"
 
 #include <QDate>
 #include <QDateTime>
@@ -73,59 +75,12 @@ constexpr int kWindowHeight = 640;
 // itself is this wide, which is below the 840 two-column breakpoint.
 constexpr int kDetailWidth = 720;
 
-QStringList g_warnings;
-QtMessageHandler g_previous_handler = nullptr;
-
-QString error_text(const QQmlComponent& component) {
-    if (!component.isError()) {
-        return {};
-    }
-    QStringList lines;
-    for (const QQmlError& error : component.errors()) {
-        lines.append(error.toString());
-    }
-    return lines.join('\n');
-}
-
-void collect_qml_messages(QtMsgType type, const QMessageLogContext& context,
-                          const QString& message) {
-    if (type == QtWarningMsg || type == QtCriticalMsg) {
-        const QString category = QString::fromUtf8(context.category ? context.category : "");
-        if (category.startsWith(QStringLiteral("qml")) ||
-            message.startsWith(QStringLiteral("QML")) || message.contains(QStringLiteral(".qml"))) {
-            g_warnings.append(message);
-        }
-    }
-    if (g_previous_handler != nullptr) {
-        g_previous_handler(type, context, message);
-    }
-}
-
-QString warnings_after(const QString& label) {
-    QTest::qWait(50);
-    QString report;
-    if (!g_warnings.isEmpty()) {
-        report = label + QStringLiteral(":\n") + g_warnings.join('\n');
-    }
-    g_warnings.clear();
-    return report;
-}
-
-void collect_visual_texts(QQuickItem* item, QStringList& texts) {
-    const QVariant text = item->property("text");
-    if (text.isValid() && !text.toString().isEmpty()) {
-        texts.append(text.toString());
-    }
-    for (QQuickItem* child : item->childItems()) {
-        collect_visual_texts(child, texts);
-    }
-}
-
-QStringList visual_texts(QQuickItem* page) {
-    QStringList texts;
-    collect_visual_texts(page, texts);
-    return texts;
-}
+using niratan::test::collect_qml_messages;
+using niratan::test::error_text;
+using niratan::test::g_previous_handler;
+using niratan::test::g_warnings;
+using niratan::test::visual_texts;
+using niratan::test::warnings_after;
 
 // Qt.formatDate and QLocale agree on the numeric day form in ordinary locales;
 // accept the plain numeric fallback too so the test does not depend on locale
@@ -620,10 +575,7 @@ int main(int argc, char* argv[]) {
     niratan::ui::register_reader_url_schemes();
     QtWebEngineQuick::initialize();
     QGuiApplication app(argc, argv);
-    std::setlocale(LC_NUMERIC, "C");
-    QGuiApplication::setApplicationName(QStringLiteral("NiratanTest"));
-    QGuiApplication::setOrganizationName(QStringLiteral("niratan"));
-    QQuickStyle::setStyle(QStringLiteral("NiratanStyle"));
+    niratan::test::configure_qml_test_app();
 
     StatisticsViewTest test;
     return QTest::qExec(&test, argc, argv);

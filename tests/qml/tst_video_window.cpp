@@ -19,6 +19,9 @@
 
 #include "services/player/video_settings.h"
 #include "services/storage/app_roots.h"
+#include "../support/qml_messages.h"
+#include "../support/quick_items.h"
+#include "../support/qml_test_app.h"
 
 #include <QGuiApplication>
 #include <QMetaObject>
@@ -38,48 +41,11 @@
 
 namespace {
 
-QStringList g_warnings;
-QtMessageHandler g_previous_handler = nullptr;
-
-void collect_qml_messages(QtMsgType type, const QMessageLogContext& context,
-                          const QString& message) {
-    if (type == QtWarningMsg || type == QtCriticalMsg) {
-        const QString category = QString::fromUtf8(context.category ? context.category : "");
-        if (category.startsWith(QStringLiteral("qml")) ||
-            message.startsWith(QStringLiteral("QML")) || message.contains(QStringLiteral(".qml"))) {
-            g_warnings.append(message);
-        }
-    }
-    if (g_previous_handler != nullptr) {
-        g_previous_handler(type, context, message);
-    }
-}
-
-QString warnings_after(const QString& label) {
-    QTest::qWait(50);
-    QString report;
-    if (!g_warnings.isEmpty()) {
-        report = label + QStringLiteral(":\n") + g_warnings.join('\n');
-    }
-    g_warnings.clear();
-    return report;
-}
-
-void collect_visual_texts(QQuickItem* item, QStringList& texts) {
-    const QVariant text = item->property("text");
-    if (text.isValid() && !text.toString().isEmpty()) {
-        texts.append(text.toString());
-    }
-    for (QQuickItem* child : item->childItems()) {
-        collect_visual_texts(child, texts);
-    }
-}
-
-QStringList visual_texts(QQuickItem* page) {
-    QStringList texts;
-    collect_visual_texts(page, texts);
-    return texts;
-}
+using niratan::test::collect_qml_messages;
+using niratan::test::g_previous_handler;
+using niratan::test::g_warnings;
+using niratan::test::visual_texts;
+using niratan::test::warnings_after;
 
 using niratan::test::item_named;
 
@@ -756,10 +722,7 @@ void VideoWindowTest::opening_a_video_suspends_library_thumbnails_and_closing_re
 
 int main(int argc, char* argv[]) {
     QGuiApplication app(argc, argv);
-    std::setlocale(LC_NUMERIC, "C");
-    QGuiApplication::setApplicationName(QStringLiteral("NiratanTest"));
-    QGuiApplication::setOrganizationName(QStringLiteral("niratan"));
-    QQuickStyle::setStyle(QStringLiteral("NiratanStyle"));
+    niratan::test::configure_qml_test_app();
 
     VideoWindowTest test;
     return QTest::qExec(&test, argc, argv);

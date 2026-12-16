@@ -40,6 +40,7 @@
 #include "views/dictionary/audio_scheme_handler.h"
 #include "views/reader/reader_scheme_handler.h"
 #include "../support/quick_items.h"
+#include "../support/qml_test_app.h"
 
 using niratan::anki::AnkiConfigStore;
 using niratan::anki::QueuedNote;
@@ -71,25 +72,8 @@ QQuickItem* visual_item(QQuickItem* item, const QString& name) {
     return niratan::test::item_named(item, name);
 }
 
-void collect_texts(QQuickItem* item, QStringList& texts) {
-    if (!item->isVisible()) {
-        return;
-    }
-    const QVariant text = item->property("text");
-    if (text.isValid() && !text.toString().isEmpty()) {
-        texts.append(text.toString());
-    }
-    for (auto* child : item->childItems()) {
-        collect_texts(child, texts);
-    }
-}
-
 QStringList texts(QQuickItem* item) {
-    QStringList result;
-    if (item) {
-        collect_texts(item, result);
-    }
-    return result;
+    return niratan::test::visible_texts(item);
 }
 
 // The visible item named `name` that shows `text` somewhere inside it.
@@ -478,10 +462,7 @@ int main(int argc, char* argv[]) {
     niratan::ui::register_reader_url_schemes();
     QtWebEngineQuick::initialize();
     QGuiApplication app(argc, argv);
-    std::setlocale(LC_NUMERIC, "C");
-    QGuiApplication::setApplicationName(QStringLiteral("NiratanTest"));
-    QGuiApplication::setOrganizationName(QStringLiteral("niratan"));
-    QQuickStyle::setStyle(QStringLiteral("NiratanStyle"));
+    niratan::test::configure_qml_test_app();
     niratan::viewmodels::ReaderViewModel::instance(0);
     qInstallMessageHandler(collect_warnings);
     SettingsAnkiQueueTest test;

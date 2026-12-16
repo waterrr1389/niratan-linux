@@ -59,6 +59,7 @@
 #include "services/settings/settings_store.h"
 #include "services/storage/app_paths.h"
 #include "../support/quick_items.h"
+#include "../support/qml_test_app.h"
 
 using niratan::test::AnkiStub;
 using niratan::test::find_named;
@@ -330,10 +331,7 @@ int main(int argc, char* argv[]) {
         return 1;
     }
     QGuiApplication app(argc, argv);
-    std::setlocale(LC_NUMERIC, "C");
-    QGuiApplication::setApplicationName(QStringLiteral("NiratanTest"));
-    QGuiApplication::setOrganizationName(QStringLiteral("niratan"));
-    QQuickStyle::setStyle(QStringLiteral("NiratanStyle"));
+    niratan::test::configure_qml_test_app();
     FlowLookupNestedTest test;
     return QTest::qExec(&test, argc, argv);
 }

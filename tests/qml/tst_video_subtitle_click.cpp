@@ -7,6 +7,7 @@
 
 #include "data_root.h"
 #include "video_overlay_fixture.h"
+#include "../support/qml_test_app.h"
 
 #include <QDir>
 #include <QFile>
@@ -85,10 +86,7 @@ void VideoSubtitleClickTest::a_click_on_a_subtitle_opens_the_lookup() {
 int main(int argc, char* argv[]) {
     QtWebEngineQuick::initialize();
     QGuiApplication app(argc, argv);
-    std::setlocale(LC_NUMERIC, "C");
-    QGuiApplication::setApplicationName(QStringLiteral("NiratanTest"));
-    QGuiApplication::setOrganizationName(QStringLiteral("niratan"));
-    QQuickStyle::setStyle(QStringLiteral("NiratanStyle"));
+    niratan::test::configure_qml_test_app();
 
     VideoSubtitleClickTest test;
     return QTest::qExec(&test, argc, argv);

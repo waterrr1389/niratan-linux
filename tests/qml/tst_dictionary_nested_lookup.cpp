@@ -28,6 +28,7 @@
 #include "anki_stub.h"
 #include "data_root.h"
 #include "../support/quick_items.h"
+#include "../support/qml_test_app.h"
 
 #include <QGuiApplication>
 #include <QJsonArray>
@@ -599,10 +600,7 @@ void DictionaryNestedLookupTest::a_late_note_button_returns_with_its_step() {
 int main(int argc, char* argv[]) {
     QtWebEngineQuick::initialize();
     QGuiApplication app(argc, argv);
-    std::setlocale(LC_NUMERIC, "C");
-    QGuiApplication::setApplicationName(QStringLiteral("NiratanTest"));
-    QGuiApplication::setOrganizationName(QStringLiteral("niratan"));
-    QQuickStyle::setStyle(QStringLiteral("NiratanStyle"));
+    niratan::test::configure_qml_test_app();
 
     DictionaryNestedLookupTest test;
     return QTest::qExec(&test, argc, argv);

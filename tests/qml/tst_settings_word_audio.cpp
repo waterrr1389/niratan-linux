@@ -22,6 +22,7 @@
 #include "viewmodels/reader/reader_view_model.h"
 #include "views/dictionary/audio_scheme_handler.h"
 #include "views/reader/reader_scheme_handler.h"
+#include "../support/qml_test_app.h"
 
 namespace {
 
@@ -285,10 +286,7 @@ int main(int argc, char* argv[]) {
     niratan::ui::register_reader_url_schemes();
     QtWebEngineQuick::initialize();
     QGuiApplication app(argc, argv);
-    std::setlocale(LC_NUMERIC, "C");
-    QGuiApplication::setApplicationName(QStringLiteral("NiratanTest"));
-    QGuiApplication::setOrganizationName(QStringLiteral("niratan"));
-    QQuickStyle::setStyle(QStringLiteral("NiratanStyle"));
+    niratan::test::configure_qml_test_app();
     niratan::viewmodels::ReaderViewModel::instance(0);
     SettingsWordAudioTest test;
     return QTest::qExec(&test, argc, argv);

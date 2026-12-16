@@ -25,6 +25,8 @@
 #include "../dictionary/yomitan_fixture.h"
 #include "../viewmodels/data_root.h"
 #include "../support/quick_items.h"
+#include "../support/qml_messages.h"
+#include "../support/qml_test_app.h"
 
 #include <QFile>
 #include <QFont>
@@ -53,18 +55,14 @@
 
 namespace {
 
-QStringList g_warnings;
-QtMessageHandler g_previous_handler = nullptr;
+using niratan::test::collect_qml_messages;
+using niratan::test::error_text;
+using niratan::test::g_previous_handler;
+using niratan::test::g_warnings;
+using niratan::test::warnings_after;
 
-QString error_text(const QQmlComponent& component) {
-    if (!component.isError()) {
-        return {};
-    }
-    QStringList lines;
-    for (const QQmlError& error : component.errors()) {
-        lines.append(error.toString());
-    }
-    return lines.join('\n');
+QStringList visual_page_texts(QQuickItem* page) {
+    return niratan::test::visual_texts(page);
 }
 
 // Every non-empty text string the page created, in declaration order. A row a
@@ -77,25 +75,6 @@ QStringList page_texts(QQuickItem* page) {
             texts.append(text.toString());
         }
     }
-    return texts;
-}
-
-// Every non-empty text in the visual tree. A Repeater's delegates are visual
-// siblings of the Repeater and are not QObject children of the page, so
-// QObject::findChildren misses them; childItems() reaches them.
-void collect_visual_texts(QQuickItem* item, QStringList& texts) {
-    const QVariant text = item->property("text");
-    if (text.isValid() && !text.toString().isEmpty()) {
-        texts.append(text.toString());
-    }
-    for (QQuickItem* child : item->childItems()) {
-        collect_visual_texts(child, texts);
-    }
-}
-
-QStringList visual_page_texts(QQuickItem* page) {
-    QStringList texts;
-    collect_visual_texts(page, texts);
     return texts;
 }
 
@@ -134,23 +113,6 @@ bool fits_settings_viewport(const QQuickItem& item, const QRectF& window_bounds)
                                [&](const QRectF& clip) { return clip.contains(visible_bounds); });
 }
 
-// QML reports compile errors and binding failures through the message handler.
-// Binding loops arrive with the default category and the source file in the
-// text, so the file suffix is part of the match.
-void collect_qml_messages(QtMsgType type, const QMessageLogContext& context,
-                          const QString& message) {
-    if (type == QtWarningMsg || type == QtCriticalMsg) {
-        const QString category = QString::fromUtf8(context.category ? context.category : "");
-        if (category.startsWith(QStringLiteral("qml")) ||
-            message.startsWith(QStringLiteral("QML")) || message.contains(QStringLiteral(".qml"))) {
-            g_warnings.append(message);
-        }
-    }
-    if (g_previous_handler != nullptr) {
-        g_previous_handler(type, context, message);
-    }
-}
-
 }  // namespace
 
 class QmlLoadTest : public QObject {
@@ -183,7 +145,6 @@ class QmlLoadTest : public QObject {
 
    private:
     // Empty when the component loaded without a QML warning.
-    QString warnings_after(const QString& label);
 
     // Creates a page from src/views/pages inside window; null with error set.
     std::unique_ptr<QObject> create_page(const QString& page, QQuickWindow& window, QString& error);
@@ -194,16 +155,6 @@ class QmlLoadTest : public QObject {
 
 void QmlLoadTest::initTestCase() {
     g_previous_handler = qInstallMessageHandler(collect_qml_messages);
-}
-
-QString QmlLoadTest::warnings_after(const QString& label) {
-    QTest::qWait(50);
-    QString report;
-    if (!g_warnings.isEmpty()) {
-        report = label + QStringLiteral(":\n") + g_warnings.join('\n');
-    }
-    g_warnings.clear();
-    return report;
 }
 
 QObject* QmlLoadTest::main_window() {
@@ -1561,10 +1512,7 @@ int main(int argc, char* argv[]) {
     }
 
     QGuiApplication app(argc, argv);
-    std::setlocale(LC_NUMERIC, "C");
-    QGuiApplication::setApplicationName(QStringLiteral("NiratanTest"));
-    QGuiApplication::setOrganizationName(QStringLiteral("niratan"));
-    QQuickStyle::setStyle(QStringLiteral("NiratanStyle"));
+    niratan::test::configure_qml_test_app();
 
     QmlLoadTest test;
     return QTest::qExec(&test, argc, argv);

@@ -16,6 +16,7 @@
 
 #include "services/player/video_settings.h"
 #include "services/storage/app_roots.h"
+#include "../support/qml_test_app.h"
 
 #include <QByteArray>
 #include <QFile>
@@ -236,10 +237,7 @@ int main(int argc, char* argv[]) {
     qputenv("QT_QPA_PLATFORM", "offscreen:configfile=" + config_path.toUtf8());
 
     QGuiApplication app(argc, argv);
-    std::setlocale(LC_NUMERIC, "C");
-    QGuiApplication::setApplicationName(QStringLiteral("NiratanTest"));
-    QGuiApplication::setOrganizationName(QStringLiteral("niratan"));
-    QQuickStyle::setStyle(QStringLiteral("NiratanStyle"));
+    niratan::test::configure_qml_test_app();
 
     VideoWindowScreensTest test;
     return QTest::qExec(&test, argc, argv);

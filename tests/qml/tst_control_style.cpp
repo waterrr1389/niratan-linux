@@ -11,6 +11,7 @@
 #include "views/reader/reader_scheme_handler.h"
 
 #include "../viewmodels/data_root.h"
+#include "../support/qml_messages.h"
 
 #include <QFontMetricsF>
 #include <QGuiApplication>
@@ -27,13 +28,7 @@
 
 namespace {
 
-QString error_text(const QQmlComponent& component) {
-    QStringList lines;
-    for (const QQmlError& error : component.errors()) {
-        lines.append(error.toString());
-    }
-    return lines.join('\n');
-}
+using niratan::test::error_text;
 
 QQuickItem* item_of(QObject* object, const char* property) {
     return object->property(property).value<QQuickItem*>();

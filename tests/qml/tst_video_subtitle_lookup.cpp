@@ -9,6 +9,8 @@
 // character is never split.
 
 #include "../viewmodels/data_root.h"
+#include "../support/qml_messages.h"
+#include "../support/qml_test_app.h"
 
 #include <QGuiApplication>
 #include <QQmlComponent>
@@ -58,13 +60,7 @@ Item {
 }
 )";
 
-QString error_text(const QQmlComponent& component) {
-    QStringList lines;
-    for (const QQmlError& error : component.errors()) {
-        lines.append(error.toString());
-    }
-    return lines.join('\n');
-}
+using niratan::test::error_text;
 
 // One subtitle row showing text in a shown window, with its clicks recorded.
 class Row {
@@ -166,10 +162,7 @@ int main(int argc, char* argv[]) {
     }
 
     QGuiApplication app(argc, argv);
-    std::setlocale(LC_NUMERIC, "C");
-    QGuiApplication::setApplicationName(QStringLiteral("NiratanTest"));
-    QGuiApplication::setOrganizationName(QStringLiteral("niratan"));
-    QQuickStyle::setStyle(QStringLiteral("NiratanStyle"));
+    niratan::test::configure_qml_test_app();
 
     VideoSubtitleLookupTest test;
     return QTest::qExec(&test, argc, argv);

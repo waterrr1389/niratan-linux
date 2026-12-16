@@ -17,6 +17,8 @@
 
 #include "../dictionary/yomitan_fixture.h"
 #include "../viewmodels/data_root.h"
+#include "../support/qml_messages.h"
+#include "../support/qml_test_app.h"
 
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
@@ -50,13 +52,7 @@ class LookupAudioMenuTest : public QObject {
 
 namespace {
 
-QString error_text(const QQmlComponent& component) {
-    QStringList lines;
-    for (const QQmlError& error : component.errors()) {
-        lines.append(error.toString());
-    }
-    return lines.join('\n');
-}
+using niratan::test::error_text;
 
 // Creates a view in an offscreen window with the given initial properties.
 std::unique_ptr<QObject> create(QQmlEngine& engine, const QString& path,
@@ -181,10 +177,7 @@ int main(int argc, char* argv[]) {
     }
 
     QGuiApplication app(argc, argv);
-    std::setlocale(LC_NUMERIC, "C");
-    QGuiApplication::setApplicationName(QStringLiteral("NiratanTest"));
-    QGuiApplication::setOrganizationName(QStringLiteral("niratan"));
-    QQuickStyle::setStyle(QStringLiteral("NiratanStyle"));
+    niratan::test::configure_qml_test_app();
 
     LookupAudioMenuTest test;
     return QTest::qExec(&test, argc, argv);

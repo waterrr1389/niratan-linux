@@ -19,6 +19,8 @@
 #include "views/reader/reader_scheme_handler.h"
 #include "lookup_card_probe.h"
 #include "yomitan_fixture.h"
+#include "../support/quick_items.h"
+#include "../support/qml_test_app.h"
 
 #include <QAccessible>
 #include <QFile>
@@ -62,25 +64,8 @@ bool shown(QQuickItem* item) {
         item->height() > 0;
 }
 
-void collect_texts(QQuickItem* item, QStringList& texts) {
-    if (!item->isVisible()) {
-        return;
-    }
-    const QVariant text = item->property("text");
-    if (text.isValid() && !text.toString().isEmpty()) {
-        texts.append(text.toString());
-    }
-    for (auto* child : item->childItems()) {
-        collect_texts(child, texts);
-    }
-}
-
 QStringList texts(QQuickItem* item) {
-    QStringList result;
-    if (item) {
-        collect_texts(item, result);
-    }
-    return result;
+    return niratan::test::visible_texts(item);
 }
 
 // Every visible item named `name`, in tree order.
@@ -325,10 +310,7 @@ int main(int argc, char* argv[]) {
     niratan::ui::register_reader_url_schemes();
     QtWebEngineQuick::initialize();
     QGuiApplication app(argc, argv);
-    std::setlocale(LC_NUMERIC, "C");
-    QGuiApplication::setApplicationName(QStringLiteral("NiratanTest"));
-    QGuiApplication::setOrganizationName(QStringLiteral("niratan"));
-    QQuickStyle::setStyle(QStringLiteral("NiratanStyle"));
+    niratan::test::configure_qml_test_app();
     DictionarySearchHistoryViewTest test;
     return QTest::qExec(&test, argc, argv);
 }

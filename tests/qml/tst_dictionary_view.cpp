@@ -36,6 +36,8 @@
 #include "views/reader/reader_scheme_handler.h"
 #include "yomitan_fixture.h"
 #include "../support/quick_items.h"
+#include "../support/qml_messages.h"
+#include "../support/qml_test_app.h"
 
 #include <QFile>
 #include <QGuiApplication>
@@ -61,54 +63,14 @@ using niratan::test::write_probe_config;
 
 namespace {
 
-QStringList g_warnings;
-QtMessageHandler g_previous_handler = nullptr;
-
-QString error_text(const QQmlComponent& component) {
-    if (!component.isError()) {
-        return {};
-    }
-    QStringList lines;
-    for (const QQmlError& error : component.errors()) {
-        lines.append(error.toString());
-    }
-    return lines.join('\n');
-}
-
-// QML reports compile errors and binding failures through the message handler.
-// Binding loops arrive with the default category and the source file in the
-// text, so the file suffix is part of the match.
-void collect_qml_messages(QtMsgType type, const QMessageLogContext& context,
-                          const QString& message) {
-    if (type == QtWarningMsg || type == QtCriticalMsg) {
-        const QString category = QString::fromUtf8(context.category ? context.category : "");
-        if (category.startsWith(QStringLiteral("qml")) ||
-            message.startsWith(QStringLiteral("QML")) || message.contains(QStringLiteral(".qml"))) {
-            g_warnings.append(message);
-        }
-    }
-    if (g_previous_handler != nullptr) {
-        g_previous_handler(type, context, message);
-    }
-}
-
-// Every non-empty text in the visual tree. A Repeater's delegates are visual
-// siblings of the Repeater and are not QObject children of the page, so
-// QObject::findChildren misses them; childItems() reaches them.
-void collect_visual_texts(QQuickItem* item, QStringList& texts) {
-    const QVariant text = item->property("text");
-    if (text.isValid() && !text.toString().isEmpty()) {
-        texts.append(text.toString());
-    }
-    for (QQuickItem* child : item->childItems()) {
-        collect_visual_texts(child, texts);
-    }
-}
+using niratan::test::collect_qml_messages;
+using niratan::test::error_text;
+using niratan::test::g_previous_handler;
+using niratan::test::g_warnings;
+using niratan::test::warnings_after;
 
 QStringList visual_page_texts(QQuickItem* page) {
-    QStringList texts;
-    collect_visual_texts(page, texts);
-    return texts;
+    return niratan::test::visual_texts(page);
 }
 
 QQuickItem* item_named_in(QQuickItem* root, const QString& name) {
@@ -167,7 +129,6 @@ class DictionaryViewTest : public QObject {
                                  QQuickItem*& bar, QQuickItem*& page);
 
     // Empty when the component loaded without a QML warning.
-    QString warnings_after(const QString& label);
 
     std::unique_ptr<niratan::test::TempDataRoot> root_;
     QQmlApplicationEngine engine_;
@@ -196,16 +157,6 @@ void DictionaryViewTest::initTestCase() {
     const auto directory = profiles.profile_directory(std::string("default-ja"));
     QVERIFY(directory.has_value());
     QVERIFY2(write_probe_config(*directory), "cannot write the Probe dictionary config");
-}
-
-QString DictionaryViewTest::warnings_after(const QString& label) {
-    QTest::qWait(50);
-    QString report;
-    if (!g_warnings.isEmpty()) {
-        report = label + QStringLiteral(":\n") + g_warnings.join('\n');
-    }
-    g_warnings.clear();
-    return report;
 }
 
 std::unique_ptr<QObject> DictionaryViewTest::create_page(QQuickWindow& window, const QSize& size,
@@ -672,10 +623,7 @@ int main(int argc, char* argv[]) {
     QtWebEngineQuick::initialize();
 
     QGuiApplication app(argc, argv);
-    std::setlocale(LC_NUMERIC, "C");
-    QGuiApplication::setApplicationName(QStringLiteral("NiratanTest"));
-    QGuiApplication::setOrganizationName(QStringLiteral("niratan"));
-    QQuickStyle::setStyle(QStringLiteral("NiratanStyle"));
+    niratan::test::configure_qml_test_app();
 
     DictionaryViewTest test;
     return QTest::qExec(&test, argc, argv);

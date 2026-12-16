@@ -17,6 +17,12 @@
 // - shown: the item is visible, not fully transparent and has a size; its
 //   ancestors are not checked.
 // - shown_item_named: the first item named `name` that is shown, or null.
+// - visual_texts: every non-empty `text` property at or below `root`; empty
+//   for a null root. A Repeater's delegates are visual siblings of the
+//   Repeater, not QObject children of the page, so childItems() reaches them
+//   where QObject::findChildren does not.
+// - visible_texts: as visual_texts, skipping every invisible item and what is
+//   below it.
 
 #pragma once
 
@@ -26,6 +32,8 @@
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QString>
+#include <QStringList>
+#include <QVariant>
 
 namespace niratan::test {
 
@@ -124,6 +132,45 @@ inline QQuickItem* shown_item_named(QQuickItem* root, const QString& name) {
         }
     }
     return nullptr;
+}
+
+inline void collect_visual_texts(QQuickItem* item, QStringList& texts) {
+    const QVariant text = item->property("text");
+    if (text.isValid() && !text.toString().isEmpty()) {
+        texts.append(text.toString());
+    }
+    for (QQuickItem* child : item->childItems()) {
+        collect_visual_texts(child, texts);
+    }
+}
+
+inline QStringList visual_texts(QQuickItem* root) {
+    QStringList texts;
+    if (root != nullptr) {
+        collect_visual_texts(root, texts);
+    }
+    return texts;
+}
+
+inline void collect_visible_texts(QQuickItem* item, QStringList& texts) {
+    if (!item->isVisible()) {
+        return;
+    }
+    const QVariant text = item->property("text");
+    if (text.isValid() && !text.toString().isEmpty()) {
+        texts.append(text.toString());
+    }
+    for (QQuickItem* child : item->childItems()) {
+        collect_visible_texts(child, texts);
+    }
+}
+
+inline QStringList visible_texts(QQuickItem* root) {
+    QStringList texts;
+    if (root != nullptr) {
+        collect_visible_texts(root, texts);
+    }
+    return texts;
 }
 
 }  // namespace niratan::test

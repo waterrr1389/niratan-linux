@@ -7,6 +7,7 @@
 
 #include "../viewmodels/data_root.h"
 #include "video_overlay_fixture.h"
+#include "../support/qml_test_app.h"
 
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
@@ -63,10 +64,7 @@ int main(int argc, char* argv[]) {
 
     QtWebEngineQuick::initialize();
     QGuiApplication app(argc, argv);
-    std::setlocale(LC_NUMERIC, "C");
-    QGuiApplication::setApplicationName(QStringLiteral("NiratanTest"));
-    QGuiApplication::setOrganizationName(QStringLiteral("niratan"));
-    QQuickStyle::setStyle(QStringLiteral("NiratanStyle"));
+    niratan::test::configure_qml_test_app();
 
     VideoEmbeddedSubtitlesTest test;
     return QTest::qExec(&test, argc, argv);
