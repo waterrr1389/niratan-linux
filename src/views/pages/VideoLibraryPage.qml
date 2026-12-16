@@ -45,6 +45,7 @@ import QtQuick
 import QtQuick.Controls
 import Niratan
 import "../icons/icon_map.js" as IconMap
+import "../video/video_library_modes.js" as VideoModes
 
 Item {
     id: page
@@ -62,21 +63,7 @@ Item {
     // on the app sidebar, so the modes move into the title menu.
     readonly property bool showsLibrarySidebar: page.width >= 760
 
-    readonly property var modeTitles: ({
-        continueWatching: qsTr("Continue Watching"),
-        favorites: qsTr("Favorites"),
-        unwatched: qsTr("Unwatched"),
-        finished: qsTr("Finished"),
-        missing: qsTr("Missing"),
-        recent: qsTr("Recent"),
-        all: qsTr("All Videos"),
-        needsReview: qsTr("Needs Review"),
-        series: qsTr("Series"),
-        folders: qsTr("Folders"),
-        collections: qsTr("Collections")
-    })
-
-    readonly property string modeTitle: page.modeTitles[video.displayMode] ?? ""
+    readonly property string modeTitle: VideoModes.entry(video.displayMode)?.title ?? ""
     readonly property var sections: video.sections
     readonly property int sectionCount: {
         var count = 0
@@ -283,19 +270,7 @@ Item {
                 id: modeMenuPopup
 
                 Repeater {
-                    model: [
-                        { mode: "continueWatching", title: qsTr("Continue Watching"),
-                          symbol: "play.circle" },
-                        { mode: "recent", title: qsTr("Recent"), symbol: "clock" },
-                        { mode: "all", title: qsTr("All Videos"), symbol: "film.stack" },
-                        { mode: "unwatched", title: qsTr("Unwatched"),
-                          symbol: "circle.dashed" },
-                        { mode: "finished", title: qsTr("Finished"),
-                          symbol: "checkmark.circle" },
-                        { mode: "favorites", title: qsTr("Favorites"), symbol: "star" },
-                        { mode: "missing", title: qsTr("Missing"),
-                          symbol: "exclamationmark.triangle" }
-                    ]
+                    model: VideoModes.libraryModes.concat([VideoModes.missingMode])
 
                     delegate: MenuItem {
                         required property var modelData
@@ -309,13 +284,7 @@ Item {
                 MenuSeparator {}
 
                 Repeater {
-                    model: [
-                        { mode: "series", title: qsTr("Series"), symbol: "rectangle.stack" },
-                        { mode: "folders", title: qsTr("Folders"), symbol: "folder" },
-                        { mode: "collections", title: qsTr("Collections"),
-                          symbol: "square.stack" },
-                        { mode: "needsReview", title: qsTr("Needs Review"), symbol: "tray" }
-                    ]
+                    model: VideoModes.organizationModes
 
                     delegate: MenuItem {
                         required property var modelData

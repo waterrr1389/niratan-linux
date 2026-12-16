@@ -40,7 +40,6 @@ src/views/components/ListMenuPopup.qml 11
 src/views/components/MenuPicker.qml 11
 src/views/components/ToggleSwitch.qml 28
 src/views/pages/SettingsSectionRail.qml 12
-src/views/pages/VideoLibraryPage.qml 17
 src/views/player/VideoLookupSurface.qml 87
 src/views/reader/ReaderGoToChaptersTab.qml 14
 src/views/reader/ReaderGoToHighlightsTab.qml 14
@@ -60,7 +59,7 @@ src/views/style/TextField.qml 18
 src/views/video/VideoLibraryContent.qml 12
 src/views/video/VideoLibraryListRow.qml 45
 src/views/video/VideoLibraryPosterCard.qml 45
-src/views/video/VideoLibrarySidebar.qml 61
+src/views/video/VideoLibrarySidebar.qml 12
 src/web/reader/reader.js 16
 src/web/reader/scrollreader.js 16
 tests/anki/tst_anki_connect.cpp 126

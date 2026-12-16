@@ -19,6 +19,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import Niratan
+import "video_library_modes.js" as VideoModes
 
 Rectangle {
     id: sidebar
@@ -28,22 +29,26 @@ Rectangle {
     readonly property int toolbarHeight: Theme.sourceListToolbarHeight
     readonly property var counts: model ? model.modeCounts : ({})
 
-    // VideoLibraryDisplayMode.libraryModes, .organizationModes and
-    // .sidebarSystemImage, in Swift's order.
-    readonly property var libraryModes: [
-        { mode: "continueWatching", title: qsTr("Continue Watching"), symbol: "play.circle" },
-        { mode: "recent", title: qsTr("Recent"), symbol: "clock" },
-        { mode: "all", title: qsTr("All Videos"), symbol: "film.stack" },
-        { mode: "unwatched", title: qsTr("Unwatched"), symbol: "circle.dashed" },
-        { mode: "finished", title: qsTr("Finished"), symbol: "checkmark.circle" },
-        { mode: "favorites", title: qsTr("Favorites"), symbol: "star" }
-    ]
-    readonly property var organizationModes: [
-        { mode: "series", title: qsTr("Series"), symbol: "rectangle.stack" },
-        { mode: "folders", title: qsTr("Folders"), symbol: "folder" },
-        { mode: "collections", title: qsTr("Collections"), symbol: "square.stack" },
-        { mode: "needsReview", title: qsTr("Needs Review"), symbol: "tray" }
-    ]
+    // VideoLibraryDisplayMode.libraryModes and .organizationModes.
+    readonly property var libraryModes: VideoModes.libraryModes
+    readonly property var organizationModes: VideoModes.organizationModes
+
+    // One row of a mode list (sidebarRow).
+    component ModeRow: SourceListRow {
+        required property var modelData
+
+        property string mode: modelData.mode
+
+        objectName: "modeRow-" + modelData.mode
+        badgeObjectName: "modeBadge-" + modelData.mode
+        width: rows.width
+        symbol: modelData.symbol
+        title: modelData.title
+        badge: sidebar.counts[modelData.mode] ?? 0
+        selected: sidebar.model.displayMode === modelData.mode
+        emphasized: true
+        onClicked: sidebar.model.displayMode = modelData.mode
+    }
 
     color: Theme.columnBackground
     activeFocusOnTab: true
@@ -81,37 +86,14 @@ Rectangle {
             Repeater {
                 model: sidebar.libraryModes
 
-                delegate: SourceListRow {
-                    required property var modelData
-
-                    property string mode: modelData.mode
-
-                    objectName: "modeRow-" + modelData.mode
-                    badgeObjectName: "modeBadge-" + modelData.mode
-                    width: rows.width
-                    symbol: modelData.symbol
-                    title: modelData.title
-                    badge: sidebar.counts[modelData.mode] ?? 0
-                    selected: sidebar.model.displayMode === modelData.mode
-                    emphasized: true
-                    onClicked: sidebar.model.displayMode = modelData.mode
-                }
+                delegate: ModeRow {}
             }
 
-            SourceListRow {
-                objectName: "modeRow-missing"
-                badgeObjectName: "modeBadge-missing"
-                property string mode: "missing"
-
-                width: rows.width
-                visible: (sidebar.counts["missing"] ?? 0) > 0
-                         || sidebar.model.displayMode === "missing"
-                symbol: "exclamationmark.triangle"
-                title: qsTr("Missing")
-                badge: sidebar.counts["missing"] ?? 0
-                selected: sidebar.model.displayMode === "missing"
-                emphasized: true
-                onClicked: sidebar.model.displayMode = "missing"
+            // Missing shows only while it has items or is the current mode.
+            ModeRow {
+                modelData: VideoModes.missingMode
+                visible: (sidebar.counts[modelData.mode] ?? 0) > 0
+                         || sidebar.model.displayMode === modelData.mode
             }
 
             SourceListCaption {
@@ -122,21 +104,7 @@ Rectangle {
             Repeater {
                 model: sidebar.organizationModes
 
-                delegate: SourceListRow {
-                    required property var modelData
-
-                    property string mode: modelData.mode
-
-                    objectName: "modeRow-" + modelData.mode
-                    badgeObjectName: "modeBadge-" + modelData.mode
-                    width: rows.width
-                    symbol: modelData.symbol
-                    title: modelData.title
-                    badge: sidebar.counts[modelData.mode] ?? 0
-                    selected: sidebar.model.displayMode === modelData.mode
-                    emphasized: true
-                    onClicked: sidebar.model.displayMode = modelData.mode
-                }
+                delegate: ModeRow {}
             }
         }
     }

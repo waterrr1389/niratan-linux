@@ -21,6 +21,7 @@ import QtQuick
 import QtQuick.Controls
 import Niratan
 import "../icons/icon_map.js" as IconMap
+import "video_library_modes.js" as VideoModes
 
 Item {
     id: content
@@ -116,19 +117,7 @@ Item {
 
     // VideoLibraryDisplayMode.sidebarSystemImage, for the empty state.
     function modeSymbol(mode) {
-        switch (mode) {
-        case "continueWatching": return "play.circle"
-        case "unwatched": return "circle.dashed"
-        case "finished": return "checkmark.circle"
-        case "missing": return "exclamationmark.triangle"
-        case "recent": return "clock"
-        case "all": return "film.stack"
-        case "needsReview": return "tray"
-        case "favorites": return "star"
-        case "series": return "rectangle.stack"
-        case "collections": return "square.stack"
-        default: return "folder"
-        }
+        return VideoModes.entry(mode)?.symbol ?? "folder"
     }
 
     // No sources: ContentUnavailableView with the folder action.
