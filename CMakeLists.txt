@@ -127,7 +127,9 @@ qt_add_library(niratan_core ${niratan_library_type}
     src/services/reader/reader_css.cpp
     src/services/reader/reader_shell.cpp
     src/services/reader/reading_tracker.cpp
+    src/models/statistics/dashboard_charts.cpp
     src/models/statistics/dashboard_models.cpp
+    src/models/statistics/dashboard_models_internal.h
     src/models/statistics/reader_statistics.cpp
     src/models/books/book.cpp
     src/models/books/library_model.cpp

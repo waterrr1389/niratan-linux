@@ -1,4 +1,3 @@
 # Files above scripts/check-size.sh's limit when it was introduced.
 # Format: <file> <line count>; the count may only go down.
 
-src/models/statistics/dashboard_models.cpp 838

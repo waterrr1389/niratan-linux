@@ -4,7 +4,7 @@
 src/models/books/book.cpp 10
 src/models/json_fields.cpp 7
 src/models/profiles/profile_ops.cpp 14
-src/models/statistics/dashboard_models.cpp 34
+src/models/statistics/dashboard_charts.cpp 34
 src/services/anki/anki_config.cpp 20
 src/services/anki/field_mapping.cpp 28
 src/services/anki/mining.cpp 14
