@@ -144,34 +144,22 @@ QString ReaderViewModel::forward_target_text() const {
 }
 
 void ReaderViewModel::navigateBackwards() {
-    if (!state_->session.has_value() || state_->back_history.empty()) {
-        return;
-    }
-    const HistoryPosition target = state_->back_history.back();
-    state_->back_history.pop_back();
-    state_->forward_history.emplace_back(state_->chapter_index, state_->chapter_progress);
-    emit historyChanged();
-    if (target.first < 0 || target.first >= state_->session->spine_count()) {
-        return;
-    }
-    const double progress = clamp_progress(target.second);
-    save_statistics();
-    emit chapterTransitionStarted();
-    state_->chapter_index = target.first;
-    state_->chapter_progress = progress;
-    state_->fragment.clear();
-    state_->jump_pending = true;
-    persist_bookmark();
-    load_chapter(target.first, progress);
+    step_history(true);
 }
 
 void ReaderViewModel::navigateForwards() {
-    if (!state_->session.has_value() || state_->forward_history.empty()) {
+    step_history(false);
+}
+
+void ReaderViewModel::step_history(bool backwards) {
+    History& from = backwards ? state_->back_history : state_->forward_history;
+    History& to = backwards ? state_->forward_history : state_->back_history;
+    if (!state_->session.has_value() || from.empty()) {
         return;
     }
-    const HistoryPosition target = state_->forward_history.back();
-    state_->forward_history.pop_back();
-    state_->back_history.emplace_back(state_->chapter_index, state_->chapter_progress);
+    const HistoryPosition target = from.back();
+    from.pop_back();
+    to.emplace_back(state_->chapter_index, state_->chapter_progress);
     emit historyChanged();
     if (target.first < 0 || target.first >= state_->session->spine_count()) {
         return;

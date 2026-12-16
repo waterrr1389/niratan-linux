@@ -523,6 +523,10 @@ class ReaderViewModel : public QObject {
     void handle_text_selected(const QJsonObject& data);
     void load_chapter(int index, double progress, const QString& fragment = {},
                       bool report_restored_page = false);
+    // Pops the back history (or the forward one), pushes the current
+    // position onto the other and opens the popped position as an explicit
+    // jump.
+    void step_history(bool backwards);
     void clear_gallery();
     void scan_gallery_chapter(int index, std::size_t revision, const QString& route);
     void reload_document(bool reflow = false);
