@@ -56,15 +56,6 @@ bool recent_before(const LibraryBook& left, const LibraryBook& right, const QCol
     return title_before(left, right, collator);
 }
 
-std::vector<std::string> book_ids(const std::vector<LibraryBook>& books) {
-    std::vector<std::string> ids;
-    ids.reserve(books.size());
-    for (const LibraryBook& book : books) {
-        ids.push_back(book.metadata.id);
-    }
-    return ids;
-}
-
 // Keeps library order and takes each book at most once, matching Swift's
 // books.filter { shelf.bookIds.contains($0.id) }.
 std::vector<LibraryBook> books_with_ids(const std::vector<LibraryBook>& books,
@@ -87,7 +78,24 @@ std::unordered_set<std::string> shelved_ids(const std::vector<BookShelf>& shelve
     return ids;
 }
 
+// The user shelf a selection names; const or mutable after the shelves.
+template <typename Shelves>
+auto find_shelf(Shelves& shelves, const LibraryShelfSelection& selection) {
+    return std::find_if(shelves.begin(), shelves.end(), [&selection](const BookShelf& candidate) {
+        return candidate.name == selection.name;
+    });
+}
+
 }  // namespace
+
+std::vector<std::string> book_ids(const std::vector<LibraryBook>& books) {
+    std::vector<std::string> ids;
+    ids.reserve(books.size());
+    for (const LibraryBook& book : books) {
+        ids.push_back(book.metadata.id);
+    }
+    return ids;
+}
 
 double book_progress(const LibraryBook& book) {
     if (!book.bookmark) {
@@ -326,10 +334,7 @@ std::vector<LibraryBook> section_books(const Library& library,
         case LibraryShelf::unshelved:
             return sort_books(unshelved_books(library), option, library.manual_order);
         case LibraryShelf::shelf: {
-            const auto shelf = std::find_if(library.shelves.begin(), library.shelves.end(),
-                                            [&selection](const BookShelf& candidate) {
-                                                return candidate.name == selection.name;
-                                            });
+            const auto shelf = find_shelf(library.shelves, selection);
             if (shelf == library.shelves.end()) {
                 return sort_books(library.books, option, library.manual_order);
             }
@@ -380,10 +385,7 @@ int book_count(const Library& library, const LibraryShelfSelection& selection) {
         case LibraryShelf::unshelved:
             return static_cast<int>(unshelved_books(library).size());
         case LibraryShelf::shelf: {
-            const auto shelf = std::find_if(library.shelves.begin(), library.shelves.end(),
-                                            [&selection](const BookShelf& candidate) {
-                                                return candidate.name == selection.name;
-                                            });
+            const auto shelf = find_shelf(library.shelves, selection);
             if (shelf == library.shelves.end()) {
                 return 0;
             }
@@ -408,10 +410,7 @@ LibraryShelfSelection resolved_selection(const Library& library,
     if (selection.shelf != LibraryShelf::shelf) {
         return selection;
     }
-    const auto shelf = std::find_if(library.shelves.begin(), library.shelves.end(),
-                                    [&selection](const BookShelf& candidate) {
-                                        return candidate.name == selection.name;
-                                    });
+    const auto shelf = find_shelf(library.shelves, selection);
     if (shelf == library.shelves.end()) {
         return LibraryShelfSelection{};
     }
@@ -431,10 +430,7 @@ void move_book_before(Library& library, const LibraryShelfSelection& selection, 
     const std::unordered_set<std::string> section_id_set(section_ids.begin(), section_ids.end());
 
     if (selection.shelf == LibraryShelf::shelf) {
-        const auto shelf = std::find_if(library.shelves.begin(), library.shelves.end(),
-                                        [&selection](const BookShelf& candidate) {
-                                            return candidate.name == selection.name;
-                                        });
+        const auto shelf = find_shelf(library.shelves, selection);
         if (shelf != library.shelves.end()) {
             shelf->book_ids = reorder_ids(shelf->book_ids, source_id, target_id, section_ids);
             return;

@@ -97,6 +97,9 @@ struct LibrarySection {
 // The synced sharedProgress override is not modelled yet.
 double book_progress(const LibraryBook& book);
 
+// The identifiers of books, in order.
+std::vector<std::string> book_ids(const std::vector<LibraryBook>& books);
+
 // LibraryShelfNaming.normalized: trim whitespace and newlines, then reject a
 // name that is empty. Whitespace inside the name is kept.
 std::optional<std::string> normalized_shelf_name(std::string_view name);

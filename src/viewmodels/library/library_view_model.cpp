@@ -84,15 +84,6 @@ SortOption sort_option_of(int option) {
     }
 }
 
-std::vector<std::string> library_ids(const std::vector<LibraryBook>& books) {
-    std::vector<std::string> ids;
-    ids.reserve(books.size());
-    for (const LibraryBook& book : books) {
-        ids.push_back(book.metadata.id);
-    }
-    return ids;
-}
-
 std::vector<std::string> shelf_names(const std::vector<BookShelf>& shelves) {
     std::vector<std::string> names;
     names.reserve(shelves.size());
@@ -149,7 +140,7 @@ void LibraryViewModel::State::load() {
         library.books.push_back(std::move(entry));
     }
 
-    const std::vector<std::string> ids = library_ids(library.books);
+    const std::vector<std::string> ids = books::book_ids(library.books);
     const std::vector<std::string> stored_order = storage.load_book_order();
     library.manual_order = normalized_order(stored_order, ids, ids);
     if (library.manual_order != stored_order && !storage.save_book_order(library.manual_order)) {

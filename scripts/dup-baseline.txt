@@ -2,7 +2,6 @@
 # Format: <file> <duplicated lines>; a count may only go down.
 
 src/models/books/book.cpp 10
-src/models/books/library_model.cpp 23
 src/models/json_fields.cpp 7
 src/models/profiles/profile_ops.cpp 14
 src/models/statistics/dashboard_models.cpp 34
@@ -30,7 +29,7 @@ src/viewmodels/anki/mining_view_model_internal.h 11
 src/viewmodels/dictionary/dictionary_settings_view_model.cpp 56
 src/viewmodels/dictionary/dictionary_settings_view_model_catalog.cpp 30
 src/viewmodels/dictionary/dictionary_settings_view_model_operations.cpp 20
-src/viewmodels/library/library_view_model.cpp 23
+src/viewmodels/library/library_view_model.cpp 14
 src/viewmodels/profiles/profiles_view_model.cpp 16
 src/viewmodels/sasayaki/sasayaki_view_model_playback.cpp 16
 src/viewmodels/statistics/statistics_view_model.cpp 12
