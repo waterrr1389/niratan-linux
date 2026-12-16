@@ -185,8 +185,9 @@ Item {
             objectName: "timeline"
             anchors.verticalCenter: parent.verticalCenter
             x: currentTimeLabel.width + stripRow.spacing
-            width: Math.max(0, stripRow.width - stripRow.spacing * (strip.showLabels ? 2 : 0)
-                            - currentTimeLabel.width - remainingTimeLabel.width)
+            width: Theme.widthBetween(stripRow.width, currentTimeLabel.width,
+                                      remainingTimeLabel.width,
+                                      strip.showLabels ? stripRow.spacing : 0)
             height: Theme.timelineHitHeight
 
             readonly property int trackHeight: strip.emphasized || timelineMouse.containsMouse
@@ -197,7 +198,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width
                 height: timeline.trackHeight
-                radius: Math.floor(height / 2)
+                radius: Theme.pixelCapsuleRadius(height)
                 color: strip.onOverlay ? Theme.chromeOverlayTrack : Theme.trackBackground
             }
 
@@ -206,7 +207,7 @@ Item {
                 anchors.left: parent.left
                 width: timeline.width * strip.progress
                 height: timeline.trackHeight
-                radius: Math.floor(height / 2)
+                radius: Theme.pixelCapsuleRadius(height)
                 color: strip.onOverlay ? Theme.overlayForeground : Theme.textPrimary
                 opacity: Theme.trackSliderFillOpacity
             }
@@ -224,7 +225,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     width: Theme.timelineMarkerWidth
                     height: Theme.timelineMarkerHeight
-                    radius: width / 2
+                    radius: Theme.capsuleRadius(width)
                     color: strip.onOverlay ? Theme.overlayForeground : Theme.textSecondary
                 }
             }
@@ -238,7 +239,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: Theme.timelineKnob
                 height: Theme.timelineKnob
-                radius: width / 2
+                radius: Theme.capsuleRadius(width)
                 color: strip.onOverlay ? Theme.overlayForeground : Theme.textPrimary
                 visible: timelineMouse.containsMouse || strip.scrubbing
             }

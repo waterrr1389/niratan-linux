@@ -750,7 +750,7 @@ Item {
         anchors.right: stage.right
         anchors.topMargin: Theme.inspectorOverlayInset
         anchors.rightMargin: Theme.inspectorOverlayInset
-        maximumWidth: stage.width - 2 * Theme.inspectorOverlayInset
+        maximumWidth: Theme.insetExtent(stage.width, Theme.inspectorOverlayInset)
         // VideoPlayerScreen.inspectorOverlayBottomInset over the rendered bar
         // (Decision D3); the panel follows its content up to that room.
         maximumHeight: stage.height - Theme.inspectorOverlayInset - (page.compactChrome

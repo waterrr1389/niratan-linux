@@ -106,7 +106,7 @@ Item {
         + Math.ceil(Math.max(row.edge.shadow * 2, row.edge.outline * 2))
 
     implicitWidth: row.maxWidth
-    implicitHeight: row.bandHeight + 2 * row.bandInsetY
+    implicitHeight: Theme.outsetExtent(row.bandHeight, row.bandInsetY)
     opacity: row.hiddenOpacity
     Behavior on opacity {
         NumberAnimation {
@@ -260,8 +260,8 @@ Item {
         id: mouseArea
         x: row.usedLeft - Theme.subtitleHitSlopX
         y: row.bandInsetY - Theme.subtitleHitSlopY
-        width: row.usedWidth + 2 * Theme.subtitleHitSlopX
-        height: textItem.height + 2 * Theme.subtitleHitSlopY
+        width: Theme.outsetExtent(row.usedWidth, Theme.subtitleHitSlopX)
+        height: Theme.outsetExtent(textItem.height, Theme.subtitleHitSlopY)
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton
 

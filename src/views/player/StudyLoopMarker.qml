@@ -22,7 +22,7 @@ Button {
         verticalAlignment: Text.AlignVCenter
     }
     background: Rectangle {
-        radius: width / 2
+        radius: Theme.capsuleRadius(width)
         color: loopMarker.selected ? Theme.accent : Theme.cardBackground
         border.width: loopMarker.activeFocus ? Theme.cardBorderWidth : 0
         border.color: Theme.accent

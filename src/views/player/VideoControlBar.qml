@@ -431,7 +431,7 @@ Item {
         }
 
         background: Rectangle {
-            radius: height / 2
+            radius: Theme.capsuleRadius(height)
             color: bar.speedPanelOpen
                 ? Theme.cardStroke
                 : (bar.compactLayout ? Theme.chromeScrimControl : Theme.floatingBackground)

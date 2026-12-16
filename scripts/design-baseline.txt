@@ -9,15 +9,10 @@ src/views/pages/DictionaryPage.qml 0 0 0 1
 src/views/pages/LibraryBookCard.qml 0 0 0 2
 src/views/pages/LibraryPage.qml 0 0 0 3
 src/views/pages/LibraryShelfSidebar.qml 0 0 0 2
-src/views/pages/PlayerPage.qml 0 0 0 1
 src/views/pages/ReaderPage.qml 0 0 0 2
 src/views/pages/SettingsSectionRail.qml 0 0 0 1
 src/views/pages/StatisticsPage.qml 0 0 0 1
-src/views/player/StudyLoopMarker.qml 0 0 0 1
-src/views/player/VideoControlBar.qml 0 0 0 1
 src/views/player/VideoLookupSurface.qml 0 0 0 2
-src/views/player/VideoProgressStrip.qml 0 0 0 5
-src/views/player/VideoSubtitleText.qml 0 0 0 3
 src/views/reader/ReaderLookupSurface.qml 0 0 0 2
 src/views/reader/ReaderTopInfo.qml 0 0 0 4
 src/views/shell/ReaderWindow.qml 0 0 0 4

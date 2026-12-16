@@ -16,6 +16,32 @@
 import QtQml
 
 QtObject {
+    // Shape rules of an extent. A capsule's radius is half its height (or a
+    // circle's half its width); the pixel capsule floors it so a thin track
+    // keeps whole-pixel ends. An inset or outset extent loses or gains the
+    // same inset on both sides. widthBetween is what a row leaves for its
+    // middle item between a leading and a trailing one, with `gap` on each
+    // side of the middle, never below zero.
+    function capsuleRadius(extent) {
+        return extent / 2
+    }
+
+    function pixelCapsuleRadius(extent) {
+        return Math.floor(extent / 2)
+    }
+
+    function insetExtent(extent, inset) {
+        return extent - 2 * inset
+    }
+
+    function outsetExtent(extent, inset) {
+        return extent + 2 * inset
+    }
+
+    function widthBetween(total, leading, trailing, gap) {
+        return Math.max(0, total - gap * 2 - leading - trailing)
+    }
+
     // Dashboard layout: the two-column breakpoint, the narrowest content
     // column, metric tiles, the goal ring, week chips and empty placeholders.
     readonly property int dashboardWideWidth: 840
