@@ -328,6 +328,17 @@ QtObject {
     readonly property int bookTitleSpacing: 6
     readonly property int bookTitleHeight: 40
     readonly property int bookBadgeInset: 6
+    // The frame around a cover of this height: one inset above the cover, one
+    // between the cover and the progress strip and one under the strip.
+    function bookFrameHeight(coverImageHeight) {
+        return coverImageHeight + bookStripHeight + 3 * bookFrameInset
+    }
+    // The progress strip under a cover of this width: it starts bookStripInset
+    // from the frame's edge where the cover starts bookFrameInset from it, and
+    // keeps the same margin on the right.
+    function bookStripWidth(coverImageWidth) {
+        return coverImageWidth - 2 * (bookStripInset - bookFrameInset)
+    }
     // ShelfBookCard's .shadow(radius: 3, y: 2) and shelfDragAppearance's
     // radius 12, y 5, both centred here: a drop reads as a cover sitting off
     // centre and as a lit object in an otherwise flat page. The colours are

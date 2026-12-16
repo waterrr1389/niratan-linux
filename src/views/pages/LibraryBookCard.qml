@@ -88,7 +88,7 @@ Item {
         id: frame
 
         width: card.coverWidth
-        height: card.coverImageHeight + Theme.bookStripHeight + 3 * Theme.bookFrameInset
+        height: Theme.bookFrameHeight(card.coverImageHeight)
         radius: Theme.bookFrameRadius
         color: Theme.cardBackground
 
@@ -139,7 +139,7 @@ Item {
         Row {
             x: Theme.bookStripInset
             y: card.coverImageHeight + 2 * Theme.bookFrameInset
-            width: card.coverImageWidth - 2 * (Theme.bookStripInset - Theme.bookFrameInset)
+            width: Theme.bookStripWidth(card.coverImageWidth)
             height: Theme.bookStripHeight
             spacing: Theme.videoMetaSpacing
 

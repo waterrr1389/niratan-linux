@@ -398,8 +398,9 @@ Item {
             bottomMargin: Theme.shelfHeaderTopInset
             cellWidth: library.coverWidth + grid.columnSpacing
             // The card: the framed cover, its progress strip and the title box.
-            cellHeight: Math.round((library.coverWidth - 2 * Theme.bookFrameInset) / Theme.bookCoverAspect)
-                        + Theme.bookStripHeight + 3 * Theme.bookFrameInset
+            cellHeight: Theme.bookFrameHeight(Math.round(Theme.insetExtent(library.coverWidth,
+                                                                         Theme.bookFrameInset)
+                                                         / Theme.bookCoverAspect))
                         + Theme.bookTitleSpacing + Theme.bookTitleHeight + grid.rowSpacing
             boundsBehavior: Flickable.StopAtBounds
             model: page.displayedBooks
@@ -445,7 +446,7 @@ Item {
             // LibraryShelfEmptyView, at least 280 tall, when the selection
             // has no books.
             header: Column {
-                width: grid.width - 2 * Theme.spacingLg
+                width: Theme.insetExtent(grid.width, Theme.spacingLg)
 
                 // LibraryShelfDetailHeader, styled as the video library's
                 // content header: title2 semibold and the secondary count.
@@ -483,7 +484,7 @@ Item {
                     UnavailableView {
                         objectName: "libraryShelfEmptyView"
                         anchors.centerIn: parent
-                        width: Math.min(Theme.unavailableWidth, parent.width - 2 * Theme.spacingSm)
+                        width: Math.min(Theme.unavailableWidth, Theme.insetExtent(parent.width, Theme.spacingSm))
                         symbol: library.searchFiltered ? "magnifyingglass"
                             : library.selectedShelf === "reading" ? "book"
                             : library.selectedShelf === "unshelved" ? "tray" : "folder"
@@ -536,7 +537,7 @@ Item {
 
         UnavailableView {
             anchors.centerIn: grid
-            width: Math.min(Theme.unavailableWidth, detail.width - 2 * Theme.spacingXl)
+            width: Math.min(Theme.unavailableWidth, Theme.insetExtent(detail.width, Theme.spacingXl))
             visible: !grid.visible
             symbol: "books.vertical"
             title: qsTr("No Books")
