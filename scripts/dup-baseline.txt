@@ -157,7 +157,4 @@ tests/viewmodels/tst_sasayaki_playback.cpp 18
 tests/viewmodels/tst_sasayaki_settings_view_model.cpp 40
 tests/viewmodels/tst_sync_settings_view_model.cpp 122
 tests/web/tst_popup_bridge.cpp 183
-tests/web/tst_reader_images.cpp 43
-tests/web/tst_reader_publisher_css.cpp 50
-tests/web/tst_reader_reveal.cpp 63
 tests/web/tst_reader_selection.cpp 22

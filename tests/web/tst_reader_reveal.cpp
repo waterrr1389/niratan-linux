@@ -9,13 +9,9 @@
 #include "services/reader/reader_shell.h"
 
 #include <QApplication>
-#include <QElapsedTimer>
-#include <QEventLoop>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QList>
-#include <QSignalSpy>
-#include <QTimer>
 #include <QUrl>
 #include <QWebChannel>
 #include <QWebEnginePage>
@@ -26,32 +22,12 @@
 #include <utility>
 
 #include "../viewmodels/data_root.h"
+#include "reader_web_page.h"
+
+using niratan::test::evaluate;
+using niratan::test::wait_for;
 
 namespace {
-
-QVariant evaluate(QWebEnginePage& page, const QString& script) {
-    QVariant result;
-    QEventLoop loop;
-    page.runJavaScript(script, [&loop, &result](const QVariant& value) {
-        result = value;
-        loop.quit();
-    });
-    QTimer::singleShot(5000, &loop, &QEventLoop::quit);
-    loop.exec();
-    return result;
-}
-
-bool wait_for(QWebEnginePage& page, const QString& expression, int timeout_ms) {
-    QElapsedTimer timer;
-    timer.start();
-    while (timer.elapsed() < timeout_ms) {
-        if (evaluate(page, expression).toBool()) {
-            return true;
-        }
-        QTest::qWait(50);
-    }
-    return false;
-}
 
 const QString kRootOpacity = QStringLiteral("getComputedStyle(document.documentElement).opacity");
 const QString kRestoredAttribute =
@@ -132,10 +108,7 @@ class ReaderRevealTest : public QObject {
 };
 
 void ReaderRevealTest::initTestCase() {
-    view_.resize(800, 600);
-    view_.show();
-    channel_.registerObject(QStringLiteral("readerBridge"), &bridge_);
-    view_.page()->setWebChannel(&channel_);
+    niratan::test::show_reader_view(view_, channel_, bridge_, 800, 600);
     scripts_ = niratan::reader::load_reader_scripts();
     QVERIFY(!scripts_.reader.empty());
     QVERIFY(!scripts_.webchannel.empty());
@@ -146,12 +119,9 @@ bool ReaderRevealTest::load(const std::string& chapter, const std::string& resto
 }
 
 bool ReaderRevealTest::load(const std::string& chapter, const niratan::reader::ShellInput& shell) {
-    QSignalSpy loaded(view_.page(), &QWebEnginePage::loadFinished);
     bridge_.messages.clear();
-    view_.setHtml(
-        QString::fromStdString(niratan::reader::reader_document(chapter, shell, scripts_)),
-        QUrl(QStringLiteral("https://reader.test/chapter.xhtml")));
-    return loaded.wait(15000) && loaded.last().value(0).toBool();
+    return niratan::test::load_reader_html(
+        view_, niratan::reader::reader_document(chapter, shell, scripts_));
 }
 
 // The hide rule wins over the publisher's own !important root opacity, and

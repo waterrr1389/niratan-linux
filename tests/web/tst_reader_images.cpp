@@ -9,12 +9,9 @@
 #include "services/reader/reader_shell.h"
 
 #include <QApplication>
-#include <QElapsedTimer>
-#include <QEventLoop>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSignalSpy>
-#include <QTimer>
 #include <QUrl>
 #include <QWebChannel>
 #include <QWebEnginePage>
@@ -22,32 +19,12 @@
 #include <QTest>
 
 #include "../viewmodels/data_root.h"
+#include "reader_web_page.h"
+
+using niratan::test::evaluate;
+using niratan::test::wait_for;
 
 namespace {
-
-QVariant evaluate(QWebEnginePage& page, const QString& script) {
-    QVariant result;
-    QEventLoop loop;
-    page.runJavaScript(script, [&loop, &result](const QVariant& value) {
-        result = value;
-        loop.quit();
-    });
-    QTimer::singleShot(5000, &loop, &QEventLoop::quit);
-    loop.exec();
-    return result;
-}
-
-bool wait_for(QWebEnginePage& page, const QString& expression, int timeout_ms) {
-    QElapsedTimer timer;
-    timer.start();
-    while (timer.elapsed() < timeout_ms) {
-        if (evaluate(page, expression).toBool()) {
-            return true;
-        }
-        QTest::qWait(50);
-    }
-    return false;
-}
 
 // An SVG image keeps its intrinsic size in Chromium, so no file is needed.
 QString image_uri(int width, int height) {
@@ -128,10 +105,7 @@ class ReaderImagesTest : public QObject {
 };
 
 void ReaderImagesTest::initTestCase() {
-    view_.resize(1024, 768);
-    view_.show();
-    channel_.registerObject(QStringLiteral("readerBridge"), &bridge_);
-    view_.page()->setWebChannel(&channel_);
+    niratan::test::show_reader_view(view_, channel_, bridge_, 1024, 768);
     const auto scripts = niratan::reader::load_reader_scripts();
     QVERIFY(!scripts.reader.empty());
     QSignalSpy loaded(view_.page(), &QWebEnginePage::loadFinished);

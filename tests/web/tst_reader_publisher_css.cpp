@@ -10,12 +10,8 @@
 #include "services/reader/reader_shell.h"
 
 #include <QApplication>
-#include <QElapsedTimer>
-#include <QEventLoop>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QSignalSpy>
-#include <QTimer>
 #include <QUrl>
 #include <QWebChannel>
 #include <QWebEnginePage>
@@ -25,32 +21,12 @@
 #include <string>
 
 #include "../viewmodels/data_root.h"
+#include "reader_web_page.h"
+
+using niratan::test::evaluate;
+using niratan::test::wait_for;
 
 namespace {
-
-QVariant evaluate(QWebEnginePage& page, const QString& script) {
-    QVariant result;
-    QEventLoop loop;
-    page.runJavaScript(script, [&loop, &result](const QVariant& value) {
-        result = value;
-        loop.quit();
-    });
-    QTimer::singleShot(5000, &loop, &QEventLoop::quit);
-    loop.exec();
-    return result;
-}
-
-bool wait_for(QWebEnginePage& page, const QString& expression, int timeout_ms) {
-    QElapsedTimer timer;
-    timer.start();
-    while (timer.elapsed() < timeout_ms) {
-        if (evaluate(page, expression).toBool()) {
-            return true;
-        }
-        QTest::qWait(50);
-    }
-    return false;
-}
 
 // The publisher stylesheet goes through sanitize_css, as BookSession serves it.
 std::string chapter_html(const std::string& publisher_css) {
@@ -124,21 +100,17 @@ class ReaderPublisherCssTest : public QObject {
 };
 
 void ReaderPublisherCssTest::initTestCase() {
-    view_.resize(800, 600);
-    view_.show();
-    channel_.registerObject(QStringLiteral("readerBridge"), &bridge_);
-    view_.page()->setWebChannel(&channel_);
+    niratan::test::show_reader_view(view_, channel_, bridge_, 800, 600);
     scripts_ = niratan::reader::load_reader_scripts();
     QVERIFY(!scripts_.reader.empty());
 }
 
 bool ReaderPublisherCssTest::load(const std::string& publisher_css, bool vertical,
                                   bool continuous) {
-    QSignalSpy loaded(view_.page(), &QWebEnginePage::loadFinished);
-    view_.setHtml(QString::fromStdString(niratan::reader::reader_document(
-                      chapter_html(publisher_css), shell_input(vertical, continuous), scripts_)),
-                  QUrl(QStringLiteral("https://reader.test/chapter.xhtml")));
-    return loaded.wait(15000) && loaded.last().value(0).toBool() &&
+    return niratan::test::load_reader_html(
+               view_,
+               niratan::reader::reader_document(chapter_html(publisher_css),
+                                                shell_input(vertical, continuous), scripts_)) &&
         wait_for(*view_.page(), QStringLiteral("document.readyState === 'complete'"), 5000);
 }
 
