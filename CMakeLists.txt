@@ -287,6 +287,8 @@ qt_add_library(niratan_app ${niratan_library_type}
     src/viewmodels/video/video_library_sections.cpp
     src/viewmodels/player/player_inspector_view_model.cpp
     src/viewmodels/player/player_inspector_view_model.h
+    src/viewmodels/player/player_key_commands.cpp
+    src/viewmodels/player/player_key_commands.h
     src/viewmodels/player/player_lookup_policy.cpp
     src/viewmodels/player/player_lookup_policy.h
     src/viewmodels/player/player_lookup_view_model.cpp

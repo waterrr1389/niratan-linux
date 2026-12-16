@@ -150,27 +150,12 @@ Item {
         page.handleKey(event)
     }
     Keys.onReleased: function (event) {
-        if (event.key === Qt.Key_Shift) {
-            lookupLayer.setShiftPressed(false)
-            event.accepted = true
-        }
+        page.applyKeyDecision(event, PlayerKeys.keyRelease(event.key))
     }
 
-    // VideoTimeFormatter.string(from:): floor to seconds, h:mm:ss only when
-    // hours are present, otherwise m:ss.
+    // VideoTimeFormatter.string(from:), in PlayerKeys.
     function formatTime(seconds) {
-        if (!isFinite(seconds) || seconds <= 0)
-            return "0:00"
-        var total = Math.floor(seconds)
-        var hours = Math.floor(total / 3600)
-        var minutes = Math.floor((total % 3600) / 60)
-        var remainder = total % 60
-        var secondsText = remainder < 10 ? "0" + remainder : String(remainder)
-        if (hours > 0) {
-            let minutesText = minutes < 10 ? "0" + minutes : String(minutes)
-            return hours + ":" + minutesText + ":" + secondsText
-        }
-        return minutes + ":" + secondsText
+        return PlayerKeys.formatTime(seconds)
     }
 
     // VideoPlaybackSpeed.normalized: 0.25...5 in 0.1 steps, with 0.25 kept
@@ -183,11 +168,9 @@ Item {
         return mpv.speedLabel(mpv.speed) === mpv.speedLabel(value)
     }
 
-    // VideoPlayerScreen.delayOSDValue: zero within 5 ms, else %+.2fs.
+    // VideoPlayerScreen.delayOSDValue, in PlayerKeys.
     function formatDelay(value) {
-        if (Math.abs(value) < 0.005)
-            return "0.00s"
-        return (value > 0 ? "+" : "-") + Math.abs(value).toFixed(2) + "s"
+        return PlayerKeys.formatDelay(value)
     }
 
     function showOSD(title, value, meter) {
@@ -239,28 +222,19 @@ Item {
     function setVolume(value) {
         if (!mpv.loaded)
             return
-        var volume = Math.max(0, Math.min(100, value))
-        mpv.volume = volume
-        page.showOSD(qsTr("Volume"), String(Math.round(volume)), volume / 100)
+        const level = PlayerKeys.volumeLevel(value)
+        mpv.volume = level.volume
+        page.showOSD(qsTr("Volume"), level.text, level.meter)
     }
 
     function adjustVolume(delta) {
         page.setVolume(mpv.volume + delta)
     }
 
-    // VideoVolumeScrollDelta.adjustment: a normal wheel is one ±5 step; a
-    // precise scroll is half its pixel delta, capped at ±5, and a step under
-    // 0.1 is swallowed. A delta under 0.01 or a horizontal-dominant scroll
-    // does nothing.
+    // VideoVolumeScrollDelta.adjustment, in PlayerKeys: a number, or null
+    // when the scroll changes nothing.
     function volumeScrollAdjustment(deltaX, deltaY, precise) {
-        if (!isFinite(deltaY) || Math.abs(deltaY) < 0.01 || Math.abs(deltaY) < Math.abs(deltaX))
-            return null
-        if (!precise)
-            return deltaY > 0 ? 5 : -5
-        const step = deltaY * 0.5
-        if (Math.abs(step) < 0.1)
-            return null
-        return Math.max(-5, Math.min(5, step))
+        return PlayerKeys.volumeScrollAdjustment(deltaX, deltaY, precise)
     }
 
     function pointInside(item, x, y) {
@@ -284,9 +258,9 @@ Item {
         const delta = page.volumeScrollAdjustment(deltaX, deltaY, precise)
         if (delta === null)
             return false
-        const volume = Math.max(0, Math.min(100, mpv.volume + delta))
-        mpv.volume = volume
-        page.showOSD(qsTr("Volume"), String(Math.round(volume)), volume / 100)
+        const level = PlayerKeys.volumeLevel(mpv.volume + delta)
+        mpv.volume = level.volume
+        page.showOSD(qsTr("Volume"), level.text, level.meter)
         page.notePointerMovement()
         return true
     }
@@ -334,7 +308,7 @@ Item {
     function setSubtitleDelay(value) {
         if (!page.playbackReady)
             return
-        var delay = Math.max(-60, Math.min(60, value))
+        const delay = PlayerKeys.clampSubtitleDelay(value)
         mpv.subtitleDelay = delay
         page.showOSD(qsTr("Subtitle Delay"), page.formatDelay(delay))
     }
@@ -346,7 +320,7 @@ Item {
     function setAudioDelay(value) {
         if (!mpv.loaded)
             return
-        var delay = Math.max(-30, Math.min(30, value))
+        const delay = PlayerKeys.clampAudioDelay(value)
         mpv.audioDelay = delay
         page.showOSD(qsTr("Audio Delay"), page.formatDelay(delay))
     }
@@ -359,13 +333,13 @@ Item {
     // delay before a file is loaded, so these actions skip the loaded guard
     // the shortcut actions keep (Decision).
     function applySubtitleDelay(value) {
-        var delay = Math.max(-60, Math.min(60, value))
+        const delay = PlayerKeys.clampSubtitleDelay(value)
         mpv.subtitleDelay = delay
         page.showOSD(qsTr("Subtitle Delay"), page.formatDelay(delay))
     }
 
     function applyAudioDelay(value) {
-        var delay = Math.max(-30, Math.min(30, value))
+        const delay = PlayerKeys.clampAudioDelay(value)
         mpv.audioDelay = delay
         page.showOSD(qsTr("Audio Delay"), page.formatDelay(delay))
     }
@@ -655,139 +629,112 @@ Item {
         return false
     }
 
+    // VideoPlayerScreen+Shortcuts.swift and VideoShortcutActions.swift:
+    // PlayerKeys decides which command a key runs and whether the event is
+    // accepted; every command keeps its own guard here.
     function handleKey(event) {
-        if (event.key === Qt.Key_Shift) {
-            lookupLayer.setShiftPressed(true)
+        page.applyKeyDecision(event, PlayerKeys.keyPress(event.key, event.modifiers,
+                                                         event.isAutoRepeat, page.fullScreen,
+                                                         page.playbackReady,
+                                                         page.textFieldFocused(),
+                                                         page.seekInterval))
+    }
+
+    function applyKeyDecision(event, decision) {
+        const result = page.runKeyCommand(decision.command, decision.argument)
+        if (decision.acceptance === PlayerKeys.Always)
             event.accepted = true
-            return
-        }
-        if (event.key === Qt.Key_Escape && page.fullScreen) {
-            event.accepted = true
-            if (event.isAutoRepeat)
-                return
+        else if (decision.acceptance === PlayerKeys.Result)
+            event.accepted = result
+    }
+
+    // Runs one PlayerKeys command and returns its result: the boolean a
+    // command reports, true for the rest.
+    function runKeyCommand(command, argument) {
+        switch (command) {
+        case PlayerKeys.None:
+            return false
+        case PlayerKeys.SetShiftPressed:
+            lookupLayer.setShiftPressed(argument !== 0)
+            break
+        case PlayerKeys.ExitFullScreen:
             page.exitFullScreen()
-            return
-        }
-        if (!page.playbackReady || page.textFieldFocused())
-            return
-
-        var alt = (event.modifiers & Qt.AltModifier) !== 0
-        var shift = (event.modifiers & Qt.ShiftModifier) !== 0
-        var control = (event.modifiers & Qt.ControlModifier) !== 0
-        var meta = (event.modifiers & Qt.MetaModifier) !== 0
-        if (event.key === Qt.Key_Z && control && shift && !alt && !meta) {
-            event.accepted = true
-            if (!event.isAutoRepeat) {
-                studyModel.mineCurrentSubtitle()
-                page.showOSD(qsTr("Mining History"), studyModel.lastMiningNotice)
-            }
-            return
-        }
-        // Swift uses Command+Shift+arrows for episodes; Linux follows the
-        // Control+Shift mapping from Niratan-win. They act only with a neighbor
-        // present and never take a repeat, plain arrows or the subtitle
-        // combinations.
-        if (event.key === Qt.Key_Left && control && shift && !alt && !meta) {
-            event.accepted = !event.isAutoRepeat && page.playPreviousEpisode()
-            return
-        }
-        if (event.key === Qt.Key_Right && control && shift && !alt && !meta) {
-            event.accepted = !event.isAutoRepeat && page.playNextEpisode()
-            return
-        }
-        if (control || meta)
-            return
-
-        // VideoShortcutActions.swift toggleSubtitleGapFastForward is Shift+F;
-        // a repeat does not flip the preference twice.
-        if (event.key === Qt.Key_F && shift && !alt) {
-            event.accepted = !event.isAutoRepeat
-            if (!event.isAutoRepeat)
-                page.toggleSubtitleGapFastForward()
-            return
-        }
-        if (event.key === Qt.Key_V && shift && !alt) {
-            event.accepted = !event.isAutoRepeat
-            if (!event.isAutoRepeat)
-                page.toggleSecondarySubtitles()
-            return
-        }
-
-        var handled = true
-        var plain = !alt && !shift
-        if (event.key === Qt.Key_Left && alt && !shift) {
-            if (event.isAutoRepeat || !studyModel.seekPreviousSubtitleCue())
-                handled = false
-        } else if (event.key === Qt.Key_Right && alt && !shift) {
-            if (event.isAutoRepeat || !studyModel.seekNextSubtitleCue())
-                handled = false
-        } else if (event.key === Qt.Key_Left && shift && !alt) {
-            if (event.isAutoRepeat || !studyModel.alignPreviousSubtitleToCurrentTime())
-                handled = false
-        } else if (event.key === Qt.Key_Right && shift && !alt) {
-            if (event.isAutoRepeat || !studyModel.alignNextSubtitleToCurrentTime())
-                handled = false
-        } else if (event.key === Qt.Key_Space && plain) {
-            if (!event.isAutoRepeat)
-                page.togglePause()
-        } else if (event.key === Qt.Key_Left && plain) {
-            page.skip(-page.seekInterval)
-        } else if (event.key === Qt.Key_Right && plain) {
-            page.skip(page.seekInterval)
-        } else if (event.key === Qt.Key_Up && plain) {
-            page.adjustVolume(5)
-        } else if (event.key === Qt.Key_Down && plain) {
-            page.adjustVolume(-5)
-        } else if (event.key === Qt.Key_BracketLeft && plain) {
-            page.adjustSpeed(-0.1)
-        } else if (event.key === Qt.Key_BracketRight && plain) {
-            page.adjustSpeed(0.1)
-        } else if (event.key === Qt.Key_Backslash && plain) {
+            break
+        case PlayerKeys.MineCurrentSubtitle:
+            studyModel.mineCurrentSubtitle()
+            page.showOSD(qsTr("Mining History"), studyModel.lastMiningNotice)
+            break
+        case PlayerKeys.PlayPreviousEpisode:
+            return page.playPreviousEpisode()
+        case PlayerKeys.PlayNextEpisode:
+            return page.playNextEpisode()
+        case PlayerKeys.ToggleSubtitleGapFastForward:
+            page.toggleSubtitleGapFastForward()
+            break
+        case PlayerKeys.ToggleSecondarySubtitles:
+            page.toggleSecondarySubtitles()
+            break
+        case PlayerKeys.SeekPreviousSubtitleCue:
+            return studyModel.seekPreviousSubtitleCue()
+        case PlayerKeys.SeekNextSubtitleCue:
+            return studyModel.seekNextSubtitleCue()
+        case PlayerKeys.AlignPreviousSubtitleToCurrentTime:
+            return studyModel.alignPreviousSubtitleToCurrentTime()
+        case PlayerKeys.AlignNextSubtitleToCurrentTime:
+            return studyModel.alignNextSubtitleToCurrentTime()
+        case PlayerKeys.TogglePause:
+            page.togglePause()
+            break
+        case PlayerKeys.Skip:
+            page.skip(argument)
+            break
+        case PlayerKeys.AdjustVolume:
+            page.adjustVolume(argument)
+            break
+        case PlayerKeys.AdjustSpeed:
+            page.adjustSpeed(argument)
+            break
+        case PlayerKeys.ResetSpeed:
             page.resetSpeed()
-        } else if (event.key === Qt.Key_M && plain) {
-            if (!event.isAutoRepeat)
-                page.toggleMute()
-        } else if (event.key === Qt.Key_V && plain) {
-            if (!event.isAutoRepeat)
-                page.toggleSubtitles()
-        } else if (event.key === Qt.Key_S && plain) {
-            if (!event.isAutoRepeat)
-                page.cycleSubtitles()
-        } else if (event.key === Qt.Key_T && plain) {
-            if (!event.isAutoRepeat)
-                page.toggleTranscript()
-        } else if (event.key === Qt.Key_Comma && alt) {
-            if (shift)
-                page.adjustAudioDelay(-0.5)
-            else
-                page.adjustSubtitleDelay(-0.05)
-        } else if (event.key === Qt.Key_Period && alt) {
-            if (shift)
-                page.adjustAudioDelay(0.5)
-            else
-                page.adjustSubtitleDelay(0.05)
-        } else if (event.key === Qt.Key_Slash && alt && !shift) {
-            page.setSubtitleDelay(0)
-        } else if (event.key === Qt.Key_F && plain) {
-            if (!event.isAutoRepeat)
-                page.toggleFullScreen()
-        } else if (event.key === Qt.Key_L && plain) {
-            if (!event.isAutoRepeat)
-                page.toggleLooping()
-        } else if (event.key === Qt.Key_A && alt && !shift) {
-            if (!event.isAutoRepeat)
-                page.setLoopA(mpv.position)
-        } else if (event.key === Qt.Key_B && alt && !shift) {
-            if (!event.isAutoRepeat)
-                page.setLoopB(mpv.position)
-        } else if (event.key === Qt.Key_R && plain) {
-            if (!event.isAutoRepeat)
-                page.rotateClockwise()
-        } else {
-            handled = false
+            break
+        case PlayerKeys.ToggleMute:
+            page.toggleMute()
+            break
+        case PlayerKeys.ToggleSubtitles:
+            page.toggleSubtitles()
+            break
+        case PlayerKeys.CycleSubtitles:
+            page.cycleSubtitles()
+            break
+        case PlayerKeys.ToggleTranscript:
+            page.toggleTranscript()
+            break
+        case PlayerKeys.ToggleFullScreen:
+            page.toggleFullScreen()
+            break
+        case PlayerKeys.ToggleLooping:
+            page.toggleLooping()
+            break
+        case PlayerKeys.RotateClockwise:
+            page.rotateClockwise()
+            break
+        case PlayerKeys.AdjustSubtitleDelay:
+            page.adjustSubtitleDelay(argument)
+            break
+        case PlayerKeys.AdjustAudioDelay:
+            page.adjustAudioDelay(argument)
+            break
+        case PlayerKeys.SetSubtitleDelay:
+            page.setSubtitleDelay(argument)
+            break
+        case PlayerKeys.SetLoopA:
+            page.setLoopA(mpv.position)
+            break
+        case PlayerKeys.SetLoopB:
+            page.setLoopB(mpv.position)
+            break
         }
-        if (handled)
-            event.accepted = true
+        return true
     }
 
     MiningViewModel {
