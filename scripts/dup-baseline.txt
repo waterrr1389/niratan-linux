@@ -52,7 +52,6 @@ src/views/style/Switch.qml 94
 src/views/style/TextArea.qml 18
 src/views/style/TextField.qml 18
 src/views/video/VideoLibraryContent.qml 12
-src/views/video/VideoLibrarySidebar.qml 12
 src/web/reader/reader.js 16
 src/web/reader/scrollreader.js 16
 tests/anki/tst_anki_connect.cpp 126
@@ -103,8 +102,8 @@ tests/qml/tst_dictionary_reorder.cpp 10
 tests/qml/tst_dictionary_search_history_view.cpp 146
 tests/qml/tst_dictionary_view.cpp 299
 tests/qml/tst_interface_theme.cpp 9
-tests/qml/tst_library_drag.cpp 89
-tests/qml/tst_library_import_progress.cpp 42
+tests/qml/tst_library_drag.cpp 59
+tests/qml/tst_library_import_progress.cpp 12
 tests/qml/tst_library_views.cpp 36
 tests/qml/tst_lookup_audio_menu.cpp 11
 tests/qml/tst_popup_documents.cpp 67

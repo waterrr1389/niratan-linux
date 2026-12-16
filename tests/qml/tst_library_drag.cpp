@@ -16,6 +16,7 @@
 #include "views/reader/reader_scheme_handler.h"
 
 #include "../viewmodels/data_root.h"
+#include "library_page_fixture.h"
 
 #include <QGuiApplication>
 #include <QMouseEvent>
@@ -129,27 +130,15 @@ void LibraryDragTest::library_drag_wires_books_and_custom_shelves() {
     const BookShelf second{"Second", {"Gamma"}};
     QVERIFY(storage.save_shelves({first, second}));
 
-    QQmlEngine engine;
-    QQuickWindow window;
-    window.resize(1100, 680);
-    const QUrl url(QStringLiteral("qrc:/qt/qml/Niratan/src/views/pages/LibraryPage.qml"));
-    QQmlComponent component(&engine, url);
-    QVERIFY2(!component.isError(), qPrintable(component.errorString()));
-    std::unique_ptr<QObject> object(component.beginCreate(engine.rootContext()));
-    QVERIFY(object);
-    auto* page = qobject_cast<QQuickItem*>(object.get());
-    QVERIFY(page);
-    page->setParentItem(window.contentItem());
-    page->setWidth(window.width());
-    page->setHeight(window.height());
-    component.completeCreate();
-    auto* model = page->findChild<LibraryViewModel*>();
-    QVERIFY(model);
+    niratan::test::LibraryPageWindow fixture;
+    NIRATAN_SETUP(fixture.create());
+    QQuickWindow& window = fixture.window;
+    QQuickItem* page = fixture.page;
+    LibraryViewModel* model = fixture.model;
     auto* grid = page->findChild<QQuickItem*>(QStringLiteral("libraryBookGrid"));
     QVERIFY(grid);
     model->setSortOption(1);
-    window.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    NIRATAN_SETUP(fixture.show());
 
     const auto card = [page](const QString& title) {
         return item_named(page, QStringLiteral("libraryBookCard"), title);
@@ -253,26 +242,14 @@ void LibraryDragTest::a_shelf_row_drags_in_small_steps() {
     const BookShelf third{"Third", {}};
     QVERIFY(storage.save_shelves({first, second, third}));
 
-    QQmlEngine engine;
-    QQuickWindow window;
-    window.resize(1100, 680);
-    QQmlComponent component(
-        &engine, QUrl(QStringLiteral("qrc:/qt/qml/Niratan/src/views/pages/LibraryPage.qml")));
-    QVERIFY2(!component.isError(), qPrintable(component.errorString()));
-    std::unique_ptr<QObject> object(component.beginCreate(engine.rootContext()));
-    QVERIFY(object);
-    auto* page = qobject_cast<QQuickItem*>(object.get());
-    QVERIFY(page);
-    page->setParentItem(window.contentItem());
-    page->setWidth(window.width());
-    page->setHeight(window.height());
-    component.completeCreate();
-    auto* model = page->findChild<LibraryViewModel*>();
-    QVERIFY(model);
+    niratan::test::LibraryPageWindow fixture;
+    NIRATAN_SETUP(fixture.create());
+    QQuickWindow& window = fixture.window;
+    QQuickItem* page = fixture.page;
+    LibraryViewModel* model = fixture.model;
     auto* column = page->findChild<QObject*>(QStringLiteral("libraryShelfColumn"));
     QVERIFY(column);
-    window.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    NIRATAN_SETUP(fixture.show());
 
     const auto row = [page](const QString& title) {
         return item_named(page, QStringLiteral("libraryCustomShelfRow"), title);

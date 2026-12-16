@@ -16,6 +16,7 @@
 
 #include "../flows/epub_fixture.h"
 #include "../viewmodels/data_root.h"
+#include "library_page_fixture.h"
 
 #include <QGuiApplication>
 #include <QQmlComponent>
@@ -62,24 +63,11 @@ void LibraryImportProgressTest::batch_progress_shows_the_next_file_and_clears() 
     const BookStorage storage(niratan::storage::data_root());
     QVERIFY(storage.import_book(same.toStdString()).book.has_value());
 
-    QQmlEngine engine;
-    QQuickWindow window;
-    window.resize(1100, 680);
-    const QUrl url(QStringLiteral("qrc:/qt/qml/Niratan/src/views/pages/LibraryPage.qml"));
-    QQmlComponent component(&engine, url);
-    QVERIFY2(!component.isError(), qPrintable(component.errorString()));
-    std::unique_ptr<QObject> object(component.beginCreate(engine.rootContext()));
-    QVERIFY(object);
-    auto* page = qobject_cast<QQuickItem*>(object.get());
-    QVERIFY(page);
-    page->setParentItem(window.contentItem());
-    page->setWidth(window.width());
-    page->setHeight(window.height());
-    component.completeCreate();
-    auto* model = page->findChild<LibraryViewModel*>();
-    QVERIFY(model);
-    window.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    niratan::test::LibraryPageWindow fixture;
+    NIRATAN_SETUP(fixture.create());
+    QQuickItem* page = fixture.page;
+    LibraryViewModel* model = fixture.model;
+    NIRATAN_SETUP(fixture.show());
 
     QQuickItem* label = page->findChild<QQuickItem*>(QStringLiteral("libraryImportProgress"));
     QVERIFY(label);
