@@ -315,11 +315,13 @@ qt_add_library(niratan_app ${niratan_library_type}
     src/viewmodels/sync/sync_settings_view_model.h
     src/viewmodels/reader/reader_view_model.cpp
     src/viewmodels/reader/reader_view_model_gallery.cpp
+    src/viewmodels/reader/reader_view_model_highlights.cpp
     src/viewmodels/reader/reader_view_model.h
     src/viewmodels/reader/reader_view_model_mining.cpp
     src/viewmodels/reader/reader_view_model_navigation.cpp
     src/viewmodels/reader/reader_view_model_pagination.cpp
     src/viewmodels/reader/reader_view_model_presentation.cpp
+    src/viewmodels/reader/reader_view_model_search.cpp
     src/viewmodels/reader/reader_presentation.cpp
     src/viewmodels/reader/reader_presentation.h
     src/viewmodels/reader/reader_view_model_state.h

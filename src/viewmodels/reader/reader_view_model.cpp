@@ -2,15 +2,11 @@
 
 #include "reader_view_model_state.h"
 
-#include <QFutureWatcher>
 #include <QJSEngine>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QPromise>
-#include <QThreadPool>
 #include <QUrl>
-#include <QUuid>
 
 #include <algorithm>
 #include <cmath>
@@ -18,7 +14,6 @@
 #include <utility>
 
 #include "models/sasayaki/sasayaki_settings.h"
-#include "services/reader/book_search.h"
 #include "services/reader/theme.h"
 #include "services/settings/global_settings.h"
 
@@ -184,148 +179,6 @@ QString ReaderViewModel::interface_theme() const {
     return QStringLiteral("System");
 }
 bool ReaderViewModel::english_content() const { return state_->content_language == "en"; }
-
-QVariantList ReaderViewModel::search_results() const { return state_->search_results; }
-
-int ReaderViewModel::search_state() const { return state_->search_state; }
-
-bool ReaderViewModel::hasSearchableText(const QString& query) const {
-    return reader::has_searchable_text(query);
-}
-
-void ReaderViewModel::clearBookSearch() {
-    ++state_->search_revision;
-    state_->search_results.clear();
-    state_->search_state = 0;
-    emit searchChanged();
-}
-
-void ReaderViewModel::searchBook(const QString& query) {
-    if (!state_->session || !hasSearchableText(query)) {
-        clearBookSearch();
-        return;
-    }
-    using Results = std::optional<std::vector<reader::SearchHit>>;
-    const auto revision = ++state_->search_revision;
-    const auto path = state_->epub_path;
-    state_->search_results.clear();
-    state_->search_state = 1;
-    emit searchChanged();
-    auto* watcher = new QFutureWatcher<Results>(this);
-    connect(watcher, &QFutureWatcher<Results>::finished, this, [this, watcher, revision] {
-        watcher->deleteLater();
-        if (revision != state_->search_revision) {
-            return;
-        }
-        const auto hits = watcher->result();
-        state_->search_state = hits ? 2 : 3;
-        if (hits) {
-            const std::vector<int> group_counts = reader::search_group_counts(*hits);
-            for (std::size_t i = 0; i < hits->size(); ++i) {
-                const auto& hit = hits->at(i);
-                state_->search_results.append(QVariantMap{
-                    {QStringLiteral("groupCount"), group_counts[i]},
-                    {QStringLiteral("character"), hit.character},
-                    {QStringLiteral("label"), hit.label},
-                    {QStringLiteral("before"), hit.snippet.left(hit.match_start).toHtmlEscaped()},
-                    {QStringLiteral("match"),
-                     hit.snippet.mid(hit.match_start, hit.match_end - hit.match_start)
-                         .toHtmlEscaped()},
-                    {QStringLiteral("after"), hit.snippet.mid(hit.match_end).toHtmlEscaped()},
-                });
-            }
-        }
-        emit searchChanged();
-    });
-    QPromise<Results> promise;
-    watcher->setFuture(promise.future());
-    QThreadPool::globalInstance()->start([work = std::move(promise), path, query]() mutable {
-        work.start();
-        work.addResult(reader::search_epub(path, query));
-        work.finish();
-    });
-}
-
-QVariantList ReaderViewModel::highlights() const {
-    QVariantList rows;
-    if (!state_->session) {
-        return rows;
-    }
-    const auto entries = books::highlights_in_range(
-        state_->highlights, 0, state_->session->info().character_count);
-    // The same chapter labels as search, so a passage sits under one header
-    // in both tabs (reader::search_labels, search_label_at).
-    const auto labels =
-        reader::search_labels(state_->session->contents(), state_->session->spine_count());
-    for (const auto& hit : entries) {
-        const auto position = state_->session->position_for_character(hit.character);
-        if (!position) {
-            continue;
-        }
-        rows.append(QVariantMap{
-            {QStringLiteral("id"), QString::fromStdString(hit.id)},
-            {QStringLiteral("spine"), position->first},
-            {QStringLiteral("label"), reader::search_label_at(labels, position->first)},
-            {QStringLiteral("text"), QString::fromStdString(hit.text).trimmed()},
-            {QStringLiteral("character"), hit.character},
-            {QStringLiteral("color"), QString::fromStdString(hit.color)},
-        });
-    }
-    return rows;
-}
-
-QString ReaderViewModel::highlightScript(const QString& color) const {
-    if (!state_->session || state_->restoring || !books::is_highlight_color(color.toStdString())) {
-        return {};
-    }
-    const auto id = QUuid::createUuid().toString(QUuid::WithoutBraces);
-    return QStringLiteral("(function() { const id = '%1';"
-                          "const mark = window.hoshiHighlights?.createHighlight('%2', id);"
-                          "return mark ? { ...mark, id } : null; })()").arg(id, color);
-}
-
-void ReaderViewModel::addHighlight(const QString& script_url, const QString& color,
-                                   const QVariant& creation) {
-    if (!state_->session || script_url != chapter_url() || !books::is_highlight_color(color.toStdString())) {
-        return;
-    }
-    const auto data = creation.toMap();
-    bool valid_start = false;
-    bool valid_offset = false;
-    const int start = data.value(QStringLiteral("start")).toInt(&valid_start);
-    const int offset = data.value(QStringLiteral("offset")).toInt(&valid_offset);
-    const auto id = data.value(QStringLiteral("id")).toString();
-    const auto text = data.value(QStringLiteral("text")).toString();
-    const int chapter_start = state_->session->character_offset(state_->chapter_index, 0);
-    const int chapter_end = state_->session->character_offset(state_->chapter_index, 1);
-    if (!valid_start || !valid_offset || start < 0 || start >= chapter_end - chapter_start ||
-        offset < 0 || QUuid(id).isNull() || text.isEmpty()) {
-        return;
-    }
-    auto highlights = state_->highlights;
-    highlights.push_back({id.toStdString(), chapter_start + start, offset, text.toStdString(),
-                          color.toStdString(), books::reference_now(), std::nullopt});
-    if (state_->storage.save_highlights(state_->book.folder, highlights)) {
-        state_->highlights = std::move(highlights);
-        emit highlightsChanged();
-    } else {
-        reload_document();
-    }
-}
-
-void ReaderViewModel::removeHighlight(const QString& id) {
-    if (!state_->session) {
-        return;
-    }
-    auto highlights = state_->highlights;
-    if (std::erase_if(highlights, [&id](const auto& entry) {
-            return QString::fromStdString(entry.id) == id;
-        }) != 0 && state_->storage.save_highlights(state_->book.folder, highlights)) {
-        state_->highlights = std::move(highlights);
-        emit highlightsChanged();
-        reload_document();
-    }
-}
 
 QString ReaderViewModel::error() const { return state_->error; }
 
