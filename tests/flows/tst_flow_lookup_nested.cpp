@@ -44,10 +44,12 @@
 #include <exception>
 #include <filesystem>
 #include <memory>
+#include <optional>
 
 #include "anki_stub.h"
 #include "data_root.h"
 #include "epub_fixture.h"
+#include "lookup_card_probe.h"
 #include "yomitan_fixture.h"
 
 #include "models/profiles/reader_settings.h"
@@ -58,6 +60,8 @@
 #include "services/storage/app_paths.h"
 
 using niratan::test::AnkiStub;
+using niratan::test::find_named;
+using niratan::test::shown;
 using niratan::viewmodels::AnkiSettingsViewModel;
 using niratan::viewmodels::ReaderViewModel;
 
@@ -93,18 +97,6 @@ bool install_dictionary(const std::filesystem::path& data_root) {
         .ok;
 }
 
-QQuickItem* find_named(QQuickItem* root, const QString& name) {
-    if (root->objectName() == name) {
-        return root;
-    }
-    for (QQuickItem* child : root->childItems()) {
-        if (QQuickItem* found = find_named(child, name)) {
-            return found;
-        }
-    }
-    return nullptr;
-}
-
 QQuickItem* find_type(QQuickItem* item, QLatin1StringView type) {
     if (QLatin1StringView(item->metaObject()->className()).startsWith(type)) {
         return item;
@@ -115,15 +107,6 @@ QQuickItem* find_type(QQuickItem* item, QLatin1StringView type) {
         }
     }
     return nullptr;
-}
-
-bool shown(QQuickItem* item) {
-    for (QQuickItem* current = item; current != nullptr; current = current->parentItem()) {
-        if (!current->isVisible() || current->opacity() <= 0.0) {
-            return false;
-        }
-    }
-    return item != nullptr && item->width() > 0 && item->height() > 0;
 }
 
 QQuickItem* web_view_in(QQuickItem* surface) {
@@ -181,94 +164,29 @@ void FlowLookupNestedTest::cleanupTestCase() {
 }
 
 QList<QQuickItem*> FlowLookupNestedTest::stack() const {
-    QList<QQuickItem*> found;
-    const auto collect = [&](auto&& self, QQuickItem* item) -> void {
-        if (item->objectName() == QStringLiteral("readerLookupSurface") && shown(item)) {
-            found.append(item);
-        }
-        for (QQuickItem* child : item->childItems()) {
-            self(self, child);
-        }
-    };
-    collect(collect, page_);
-    return found;
+    return niratan::test::shown_named(page_, QStringLiteral("readerLookupSurface"));
 }
 
 // A callback-free read of a popup document: the page answers through its title.
 QString FlowLookupNestedTest::page_value(QQuickItem* surface, const QString& expression) {
-    QQuickItem* view = web_view_in(surface);
-    if (view == nullptr) {
-        return {};
-    }
-    const QString token = QStringLiteral("t%1|").arg(++token_);
-    QMetaObject::invokeMethod(
-        view, "runJavaScript",
-        Q_ARG(QString, QStringLiteral("document.title = '%1' + (%2)").arg(token, expression)));
-    QString value;
-    const bool answered = QTest::qWaitFor(
-        [&] {
-            const QString title = view->property("title").toString();
-            if (!title.startsWith(token)) {
-                return false;
-            }
-            value = title.mid(token.size());
-            return true;
-        },
-        3000);
-    return answered ? value : QString();
+    return niratan::test::page_value(web_view_in(surface), expression, token_);
 }
 
 // A real click on the first character of `text` in a glossary of the popup.
 bool FlowLookupNestedTest::click_popup_word(QQuickItem* surface, const QString& text) {
-    const QString quoted =
-        QString::fromUtf8(QJsonDocument(QJsonArray{text}).toJson(QJsonDocument::Compact))
-            .mid(1)
-            .chopped(1);
-    const QString script = QStringLiteral(R"JS((function() {
-        if (typeof window.webkit?.messageHandlers?.textSelected !== 'object') return '';
-        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-        let node;
-        while ((node = walker.nextNode())) {
-            const at = node.textContent.indexOf(%1);
-            if (at < 0 || !node.parentElement.closest('.glossary-content')) continue;
-            const range = document.createRange();
-            range.setStart(node, at);
-            range.setEnd(node, at + 1);
-            const box = range.getBoundingClientRect();
-            return JSON.stringify([box.x, box.y, box.width, box.height]);
-        }
-        return '';
-    })())JS")
-                               .arg(quoted);
-    QJsonArray box;
-    if (!QTest::qWaitFor(
-            [&] {
-                box = QJsonDocument::fromJson(page_value(surface, script).toUtf8()).array();
-                return box.size() == 4;
-            },
-            10000)) {
+    const std::optional<QRectF> word =
+        niratan::test::glossary_word_rect(web_view_in(surface), text, token_);
+    if (!word.has_value()) {
         return false;
     }
-    const QPointF origin =
-        web_view_in(surface)->mapToScene(QPointF(box.at(0).toDouble(), box.at(1).toDouble()));
-    const QPointF center(origin.x() + box.at(2).toDouble() / 2,
-                         origin.y() + box.at(3).toDouble() / 2);
-    QTest::mouseClick(window_.get(), Qt::LeftButton, Qt::NoModifier, center.toPoint());
+    QTest::mouseClick(window_.get(), Qt::LeftButton, Qt::NoModifier, word->center().toPoint());
     QTest::qWait(30);
     return true;
 }
 
 // The popup's own mining script posts the card; the stub keeps the addNote.
 QJsonObject FlowLookupNestedTest::mine_from(QQuickItem* surface) {
-    anki_.requests.clear();
-    QQuickItem* view = web_view_in(surface);
-    QMetaObject::invokeMethod(view, "runJavaScript",
-                              Q_ARG(QString, QStringLiteral("mineEntryAtIndex(0);")));
-    if (!QTest::qWaitFor([&] { return anki_.actions().contains(QStringLiteral("addNote")); },
-                         10000)) {
-        return {};
-    }
-    return anki_.params(QStringLiteral("addNote")).value(QStringLiteral("note")).toObject();
+    return niratan::test::mine_entry_at_zero(web_view_in(surface), anki_);
 }
 
 // B1, B2, B12, B14: select in the reader, select inside the card, mine the

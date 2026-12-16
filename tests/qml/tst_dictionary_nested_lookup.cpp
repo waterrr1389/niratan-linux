@@ -23,6 +23,7 @@
 #include "services/settings/settings_store.h"
 #include "services/storage/app_paths.h"
 
+#include "../dictionary/lookup_card_probe.h"
 #include "../dictionary/yomitan_fixture.h"
 #include "anki_stub.h"
 #include "data_root.h"
@@ -40,8 +41,11 @@
 #include <clocale>
 #include <filesystem>
 #include <memory>
+#include <optional>
 
 using niratan::test::AnkiStub;
+using niratan::test::find_named;
+using niratan::test::shown;
 
 class DictionaryNestedLookupTest : public QObject {
     Q_OBJECT
@@ -59,7 +63,6 @@ class DictionaryNestedLookupTest : public QObject {
     bool open_page(bool action_bar);
     bool search(const QString& text);
     QList<QQuickItem*> stack() const;
-    QQuickItem* find_named(QQuickItem* root, const QString& name) const;
     QString page_value(QQuickItem* view, const QString& expression);
     bool click_word(QQuickItem* view, const QString& text, QRectF* rect = nullptr);
     void click_scene(QPointF point);
@@ -97,15 +100,6 @@ QObject* popup_model_of(QQuickItem* surface) {
 
 QRectF scene_rect_of(QQuickItem* item) {
     return item->mapRectToScene(QRectF(0, 0, item->width(), item->height()));
-}
-
-bool shown(QQuickItem* item) {
-    for (QQuickItem* current = item; current != nullptr; current = current->parentItem()) {
-        if (!current->isVisible() || current->opacity() <= 0.0) {
-            return false;
-        }
-    }
-    return item != nullptr && item->width() > 0 && item->height() > 0;
 }
 
 // 星 names 空, 空 names 座, and 未登録語 has no entry.
@@ -191,49 +185,13 @@ bool DictionaryNestedLookupTest::search(const QString& text) {
 }
 
 QList<QQuickItem*> DictionaryNestedLookupTest::stack() const {
-    QList<QQuickItem*> found;
-    const auto collect = [&](auto&& self, QQuickItem* item) -> void {
-        if (item->objectName() == QStringLiteral("dictionaryLookupSurface") && shown(item)) {
-            found.append(item);
-        }
-        for (QQuickItem* child : item->childItems()) {
-            self(self, child);
-        }
-    };
-    collect(collect, window_->contentItem());
-    return found;
-}
-
-QQuickItem* DictionaryNestedLookupTest::find_named(QQuickItem* root, const QString& name) const {
-    if (root->objectName() == name) {
-        return root;
-    }
-    for (QQuickItem* child : root->childItems()) {
-        if (QQuickItem* found = find_named(child, name)) {
-            return found;
-        }
-    }
-    return nullptr;
+    return niratan::test::shown_named(window_->contentItem(),
+                                      QStringLiteral("dictionaryLookupSurface"));
 }
 
 // A callback-free read of a document: the page answers through its title.
 QString DictionaryNestedLookupTest::page_value(QQuickItem* view, const QString& expression) {
-    const QString token = QStringLiteral("t%1|").arg(++token_);
-    QMetaObject::invokeMethod(
-        view, "runJavaScript",
-        Q_ARG(QString, QStringLiteral("document.title = '%1' + (%2)").arg(token, expression)));
-    QString value;
-    const bool answered = QTest::qWaitFor(
-        [&] {
-            const QString title = view->property("title").toString();
-            if (!title.startsWith(token)) {
-                return false;
-            }
-            value = title.mid(token.size());
-            return true;
-        },
-        3000);
-    return answered ? value : QString();
+    return niratan::test::page_value(view, expression, token_);
 }
 
 void DictionaryNestedLookupTest::click_scene(QPointF point) {
@@ -275,54 +233,20 @@ QString DictionaryNestedLookupTest::note_buttons(QQuickItem* view) {
 
 // A real click on the first character of `text` in a glossary of `view`.
 bool DictionaryNestedLookupTest::click_word(QQuickItem* view, const QString& text, QRectF* rect) {
-    const QString quoted =
-        QString::fromUtf8(QJsonDocument(QJsonArray{text}).toJson(QJsonDocument::Compact))
-            .mid(1)
-            .chopped(1);
-    const QString script = QStringLiteral(R"JS((function() {
-        if (typeof window.webkit?.messageHandlers?.textSelected !== 'object') return '';
-        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-        let node;
-        while ((node = walker.nextNode())) {
-            const at = node.textContent.indexOf(%1);
-            if (at < 0 || !node.parentElement.closest('.glossary-content')) continue;
-            const range = document.createRange();
-            range.setStart(node, at);
-            range.setEnd(node, at + 1);
-            const box = range.getBoundingClientRect();
-            return JSON.stringify([box.x, box.y, box.width, box.height]);
-        }
-        return '';
-    })())JS")
-                               .arg(quoted);
-    QJsonArray box;
-    if (!QTest::qWaitFor(
-            [&] {
-                box = QJsonDocument::fromJson(page_value(view, script).toUtf8()).array();
-                return box.size() == 4;
-            },
-            10000)) {
+    const std::optional<QRectF> word = niratan::test::glossary_word_rect(view, text, token_);
+    if (!word.has_value()) {
         return false;
     }
-    const QPointF origin = view->mapToScene(QPointF(box.at(0).toDouble(), box.at(1).toDouble()));
-    const QRectF word(origin, QSizeF(box.at(2).toDouble(), box.at(3).toDouble()));
     if (rect != nullptr) {
-        *rect = word;
+        *rect = *word;
     }
-    click_scene(word.center());
+    click_scene(word->center());
     return true;
 }
 
 // The popup's own mining script posts the card; the stub keeps the addNote.
 QJsonObject DictionaryNestedLookupTest::mine_from(QQuickItem* view) {
-    anki_.requests.clear();
-    QMetaObject::invokeMethod(view, "runJavaScript",
-                              Q_ARG(QString, QStringLiteral("mineEntryAtIndex(0);")));
-    if (!QTest::qWaitFor([&] { return anki_.actions().contains(QStringLiteral("addNote")); },
-                         10000)) {
-        return {};
-    }
-    return anki_.params(QStringLiteral("addNote")).value(QStringLiteral("note")).toObject();
+    return niratan::test::mine_entry_at_zero(view, anki_);
 }
 
 // The expression of the first entry a document shows now.
