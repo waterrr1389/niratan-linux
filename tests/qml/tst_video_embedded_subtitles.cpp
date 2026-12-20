@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Features/Video/VideoPlayerScreen+Subtitles.swift: an embedded text track
+// whose transcript was extracted becomes the subtitle document the overlay
+// draws and looks up from, as a sidecar file does. MpvItem hands the
+// transcript to QML as a byte array, which arrives as an ArrayBuffer.
+
+#include "../viewmodels/data_root.h"
+#include "video_overlay_fixture.h"
+#include "../support/qml_test_app.h"
+
+#include <QGuiApplication>
+#include <QQmlApplicationEngine>
+#include <QQuickItem>
+#include <QQuickStyle>
+#include <QQuickWindow>
+#include <QTest>
+#include <QtWebEngineQuick/QtWebEngineQuick>
+
+#include <clocale>
+
+class VideoEmbeddedSubtitlesTest : public QObject {
+    Q_OBJECT
+
+   private slots:
+    void an_extracted_transcript_shows_the_clickable_subtitles();
+};
+
+using niratan::test::find_type;
+
+void VideoEmbeddedSubtitlesTest::an_extracted_transcript_shows_the_clickable_subtitles() {
+    QQmlApplicationEngine engine;
+    engine.load(QUrl(QStringLiteral("qrc:/qt/qml/Niratan/src/views/shell/VideoWindow.qml")));
+    QVERIFY(!engine.rootObjects().isEmpty());
+    auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().constFirst());
+    QVERIFY(window != nullptr);
+    window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+    QQuickItem* mpv = find_type(window->contentItem(), QLatin1StringView("MpvItem"));
+    QQuickItem* layer = find_type(window->contentItem(), QLatin1StringView("VideoLookupLayer"));
+    QVERIFY(mpv != nullptr);
+    QVERIFY(layer != nullptr);
+    QVERIFY(!layer->property("textDocumentLoaded").toBool());
+
+    const QByteArray transcript("1\n00:00:00,000 --> 00:00:10,000\n星を見る\n");
+    QVERIFY(QMetaObject::invokeMethod(mpv, "embeddedTranscriptChanged",
+                                      Q_ARG(QByteArray, transcript), Q_ARG(QString, QString())));
+    QTRY_VERIFY2(layer->property("textDocumentLoaded").toBool(),
+                 "the extracted transcript did not load the subtitle document");
+    QVERIFY(!mpv->property("nativeSubtitleRendering").toBool());
+
+    // A failed or empty extraction leaves the document unloaded again.
+    QVERIFY(QMetaObject::invokeMethod(mpv, "embeddedTranscriptChanged",
+                                      Q_ARG(QByteArray, QByteArray()), Q_ARG(QString, QString())));
+    QTRY_VERIFY(!layer->property("textDocumentLoaded").toBool());
+}
+
+int main(int argc, char* argv[]) {
+    // Keep profile, cache, settings and temp paths out of the user's home.
+    niratan::test::TempDataRoot data_root;
+    if (!data_root.isValid()) {
+        return 1;
+    }
+
+    QtWebEngineQuick::initialize();
+    QGuiApplication app(argc, argv);
+    niratan::test::configure_qml_test_app();
+
+    VideoEmbeddedSubtitlesTest test;
+    return QTest::qExec(&test, argc, argv);
+}
+
+#include "tst_video_embedded_subtitles.moc"

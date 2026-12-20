@@ -1,0 +1,763 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// The libmpv surface behind MpvItem. The item owns the mpv handle and polls
+// the properties the player UI binds to on the GUI thread; mpv_renderer.cpp
+// owns the render context and the lifetime link between the two.
+
+#include "mpv_item.h"
+#include "mpv_renderer.h"
+
+#include "services/player/video_settings.h"
+#include "services/storage/app_roots.h"
+
+#include <QByteArray>
+#include <QDateTime>
+#include <QDebug>
+#include <QFileInfo>
+#include <QMetaObject>
+#include <QSize>
+#include <QString>
+#include <QUrl>
+
+#include <mpv/client.h>
+
+#include <algorithm>
+#include <cmath>
+#include <utility>
+
+namespace {
+
+constexpr int kPollIntervalMs = 100;
+constexpr int kLoadRetryMs = 100;
+constexpr double kPositionEpsilon = 0.02;
+constexpr double kValueEpsilon = 1e-6;
+constexpr double kSpeedStep = 0.1;
+constexpr double kMaxDelaySeconds = 60.0;
+constexpr quint64 kChaptersObservation = 1;
+constexpr quint64 kTracksObservation = 2;
+constexpr quint64 kDurationObservation = 3;
+constexpr int kResumeSaveIntervalMs = 5000;
+
+}  // namespace
+
+MpvItem::MpvItem(QQuickItem* parent)
+    : QQuickFramebufferObject(parent),
+      video_settings_(niratan::player::load_video_settings(niratan::storage::data_root())) {
+    niratan::player::link_render_item(this);
+
+    handle_ = mpv_create();
+    if (handle_ == nullptr) {
+        error_ = QStringLiteral("Could not create the mpv instance");
+        return;
+    }
+
+    const auto set_option = [this](const char* name, const char* value) {
+        mpv_set_option_string(handle_, name, value);
+    };
+    set_option("config", "no");
+    set_option("osc", "no");
+    set_option("input-default-bindings", "no");
+    set_option("input-cursor", "no");
+    set_option("sid", "no");
+    set_option("vo", "libmpv");
+    // MpvRenderer::render never waits, so frames must arrive when due.
+    set_option("video-timing-offset", "0");
+    set_option("keep-open", "yes");
+    set_option("hwdec", "auto-safe");
+    set_option("terminal", "no");
+    set_option("msg-level", "all=warn");
+
+    const int status = mpv_initialize(handle_);
+    if (status < 0) {
+        error_ = QString::fromUtf8(mpv_error_string(status));
+        mpv_destroy(handle_);
+        handle_ = nullptr;
+        return;
+    }
+
+    set_property("pause", false);
+    set_property("volume", 100.0);
+    set_property("speed", 1.0);
+    apply_video_settings();
+    mpv_observe_property(handle_, kChaptersObservation, "chapter-list", MPV_FORMAT_NONE);
+    mpv_observe_property(handle_, kTracksObservation, "track-list", MPV_FORMAT_NONE);
+    mpv_observe_property(handle_, kDurationObservation, "duration", MPV_FORMAT_NONE);
+
+    poll_timer_.setInterval(kPollIntervalMs);
+    connect(&poll_timer_, &QTimer::timeout, this, &MpvItem::poll);
+    connect(&transcript_extractor_, &niratan::player::TranscriptExtractor::runningChanged, this,
+            [this] {
+                if (transcript_extractor_.running()) {
+                    emit embeddedTranscriptChanged({}, {});
+                }
+                emit extractingTranscriptChanged();
+            });
+    connect(&transcript_extractor_, &niratan::player::TranscriptExtractor::finished, this,
+            &MpvItem::embeddedTranscriptChanged);
+    poll_timer_.start();
+}
+
+MpvItem::~MpvItem() {
+    poll_timer_.stop();
+    save_playback_position();
+
+    const bool renderer_alive = niratan::player::unlink_render_item(this);
+
+    // A live renderer still holds a render context for this handle, and mpv
+    // requires that context to be freed first. The renderer destructor then
+    // takes the handle over.
+    if (handle_ != nullptr && !renderer_alive) {
+        mpv_terminate_destroy(handle_);
+    }
+    handle_ = nullptr;
+}
+
+QQuickFramebufferObject::Renderer* MpvItem::createRenderer() const {
+    return niratan::player::create_mpv_renderer(const_cast<MpvItem*>(this), handle_);
+}
+
+qreal MpvItem::position() const {
+    return position_;
+}
+
+qreal MpvItem::duration() const {
+    return duration_;
+}
+
+bool MpvItem::paused() const {
+    return paused_;
+}
+
+void MpvItem::setPaused(bool paused) {
+    if (paused_ == paused) {
+        return;
+    }
+    paused_ = paused;
+    set_property("pause", paused_);
+    emit pausedChanged();
+    update_gap_playback();
+}
+
+bool MpvItem::loaded() const {
+    return loaded_;
+}
+
+bool MpvItem::seeking() const {
+    return seeking_;
+}
+
+QSizeF MpvItem::videoDisplaySize() const {
+    return video_display_size_;
+}
+
+int MpvItem::videoRotation() const {
+    return video_rotation_;
+}
+
+bool MpvItem::muted() const {
+    return muted_;
+}
+
+void MpvItem::setMuted(bool muted) {
+    if (muted_ == muted) {
+        return;
+    }
+    muted_ = muted;
+    set_property("mute", muted_);
+    emit mutedChanged();
+}
+
+qreal MpvItem::volume() const {
+    return volume_;
+}
+
+void MpvItem::setVolume(qreal volume) {
+    const qreal clamped = std::clamp(volume, 0.0, 100.0);
+    if (volume_ == clamped) {
+        return;
+    }
+    volume_ = clamped;
+    set_property("volume", static_cast<double>(volume_));
+    emit volumeChanged();
+}
+
+qreal MpvItem::speed() const {
+    return speed_;
+}
+
+qreal MpvItem::loopStart() const {
+    return ab_loop_.start().value_or(-1.0);
+}
+qreal MpvItem::loopEnd() const {
+    return ab_loop_.end().value_or(-1.0);
+}
+
+qreal MpvItem::subtitleDelay() const {
+    return subtitle_delay_;
+}
+
+void MpvItem::setSubtitleDelay(qreal delay) {
+    const qreal clamped = std::clamp(delay, -kMaxDelaySeconds, kMaxDelaySeconds);
+    if (subtitle_delay_ == clamped) {
+        return;
+    }
+    subtitle_delay_ = clamped;
+    set_property("sub-delay", static_cast<double>(subtitle_delay_));
+    emit subtitleDelayChanged();
+    update_gap_playback();
+}
+
+qreal MpvItem::audioDelay() const {
+    return audio_delay_;
+}
+
+void MpvItem::setAudioDelay(qreal delay) {
+    const qreal clamped = std::clamp(delay, -kMaxDelaySeconds, kMaxDelaySeconds);
+    if (audio_delay_ == clamped) {
+        return;
+    }
+    audio_delay_ = clamped;
+    set_property("audio-delay", static_cast<double>(audio_delay_));
+    emit audioDelayChanged();
+}
+
+bool MpvItem::looping() const {
+    return looping_;
+}
+
+void MpvItem::setLooping(bool looping) {
+    if (looping_ == looping) {
+        return;
+    }
+    looping_ = looping;
+    set_property("loop-file", looping_ ? QStringLiteral("inf") : QStringLiteral("no"));
+    emit loopingChanged();
+}
+
+QString MpvItem::error() const {
+    return error_;
+}
+
+QVariantList MpvItem::chapters() const {
+    return chapters_;
+}
+QVariantList MpvItem::tracks() const {
+    return tracks_;
+}
+bool MpvItem::resumeAvailable() const {
+    return resume_position_ > 0.0;
+}
+qreal MpvItem::resumePosition() const {
+    return resume_position_;
+}
+bool MpvItem::extractingTranscript() const {
+    return transcript_extractor_.running();
+}
+QString MpvItem::subtitleText() const {
+    return subtitle_text_;
+}
+qreal MpvItem::subtitleStart() const {
+    return subtitle_start_;
+}
+qreal MpvItem::subtitleEnd() const {
+    return subtitle_end_;
+}
+bool MpvItem::subtitlesVisible() const {
+    return subtitles_visible_;
+}
+
+void MpvItem::setSubtitlesVisible(bool visible) {
+    set_property("sub-visibility", visible && native_subtitle_rendering_);
+    if (subtitles_visible_ != visible) {
+        subtitles_visible_ = visible;
+        emit subtitlesVisibleChanged();
+    }
+}
+
+bool MpvItem::nativeSubtitleRendering() const {
+    return native_subtitle_rendering_;
+}
+
+void MpvItem::setNativeSubtitleRendering(bool native) {
+    if (native_subtitle_rendering_ == native) {
+        return;
+    }
+    native_subtitle_rendering_ = native;
+    set_property("sub-visibility", subtitles_visible_ && native_subtitle_rendering_);
+    emit nativeSubtitleRenderingChanged();
+}
+
+void MpvItem::open(const QUrl& file, bool fromBeginning) {
+    if (handle_ == nullptr) {
+        if (error_.isEmpty()) {
+            error_ = tr("The video engine is unavailable");
+        }
+        emit errorChanged();
+        return;
+    }
+
+    if (file.isEmpty()) {
+        return;
+    }
+    replace_file(file, fromBeginning);
+}
+
+void MpvItem::unload() {
+    if (handle_ != nullptr) {
+        replace_file({});
+    }
+}
+
+void MpvItem::replace_file(const QUrl& file, bool from_beginning) {
+    const QString next_path = file.isLocalFile() && !file.toLocalFile().isEmpty()
+        ? QFileInfo(file.toLocalFile()).absoluteFilePath()
+        : QString{};
+    // Persist the outgoing file before the path changes.
+    save_playback_position();
+    restore_gap_speed();
+    local_video_path_ = next_path;
+    pending_playback_ = playback_history_.prepare_open(
+        local_video_path_, video_settings_.value("videoRememberPlaybackPosition").toBool(),
+        from_beginning);
+    set_resume_position(0.0);
+    resume_save_timer_.invalidate();
+    const quint64 generation = ++load_generation_;
+    waiting_for_context_ = !file.isEmpty();
+    // Replies for the outgoing file may be drained or skipped while the next
+    // one loads; its pending stills fail now instead of never answering.
+    const auto abandoned = std::exchange(pending_screenshots_, {});
+    for (const QUrl& still : abandoned) {
+        emit screenshotSaved(still, false);
+    }
+
+    // A-B loop and chapter belong to the previous file until mpv reports the
+    // new ones, and a stale loop would immediately cut the new file.
+    clearABLoop();
+    ended_ = false;
+    chapter_index_ = -1;
+    file_ready_ = false;
+    selected_subtitle_id_ = -1;
+    last_subtitle_id_ = -1;
+    cancel_transcript();
+    emit embeddedTranscriptChanged({}, {});
+    chapters_dirty_ = tracks_dirty_ = true;
+    if (!chapters_.isEmpty()) {
+        chapters_.clear();
+        emit chaptersChanged();
+    }
+    if (!tracks_.isEmpty()) {
+        tracks_.clear();
+        emit tracksChanged();
+    }
+    if (!subtitle_document_.isEmpty()) {
+        subtitle_document_.clear();
+        emit subtitleDocumentChanged({}, {}, false);
+    }
+    set_subtitle_cue({}, -1.0, -1.0);
+    reset_secondary_subtitle();
+    set_property("video-rotate", 0);
+    set_property("video-aspect-override", aspect_ratio_);
+    reset_subtitle_selection_state();
+    setSubtitlesVisible(true);
+
+    if (position_ != 0.0) {
+        position_ = 0.0;
+        emit positionChanged();
+    }
+    if (duration_ != 0.0) {
+        duration_ = 0.0;
+        emit durationChanged();
+    }
+    if (loaded_) {
+        loaded_ = false;
+        emit loadedChanged();
+    }
+    if (!error_.isEmpty()) {
+        error_.clear();
+        emit errorChanged();
+    }
+    if (file.isEmpty()) {
+        command("stop");
+    } else {
+        open_when_ready(file, generation);
+    }
+}
+
+void MpvItem::open_when_ready(const QUrl& file, quint64 generation) {
+    if (generation != load_generation_) {
+        return;
+    }
+    // mpv aborts a file whose vo=libmpv starts before a render context exists,
+    // which happens when the item is asked to play before its first frame.
+    if (!niratan::player::render_context_ready(this)) {
+        QTimer::singleShot(kLoadRetryMs, this,
+                           [this, file, generation] { open_when_ready(file, generation); });
+        return;
+    }
+
+    // mpv takes the path as one argument, never as a parsed command line, so a
+    // path with spaces or quotes needs no escaping.
+    while (mpv_wait_event(handle_, 0)->event_id != MPV_EVENT_NONE) {
+    }
+    waiting_for_context_ = false;
+    const QByteArray path = (file.isLocalFile() ? file.toLocalFile() : file.toString()).toUtf8();
+    const char* args[] = {"loadfile", path.constData(), "replace", nullptr};
+    const int status = mpv_command(handle_, args);
+    if (status < 0) {
+        error_ = QString::fromUtf8(mpv_error_string(status));
+        emit errorChanged();
+    }
+}
+
+void MpvItem::togglePause() {
+    if (handle_ == nullptr) {
+        return;
+    }
+    setPaused(!paused_);
+}
+
+void MpvItem::seek(qreal seconds) {
+    if (handle_ == nullptr) {
+        return;
+    }
+    restore_gap_speed();
+
+    // duration is unavailable until mpv parsed the file; clamping to it then
+    // would collapse every seek to zero.
+    double target = std::max(0.0, static_cast<double>(seconds));
+    if (duration_ > 0.0) {
+        target = std::min(target, static_cast<double>(duration_));
+    }
+    command("seek " + QByteArray::number(target, 'f', 3) + " absolute+exact");
+
+    // Reflecting the seek immediately keeps the timeline responsive while
+    // paused; before a file is loaded the position is mpv's to report.
+    if (loaded_ && position_ != target) {
+        position_ = target;
+        emit positionChanged();
+    }
+}
+
+void MpvItem::skip(qreal delta) {
+    seek(position_ + delta);
+}
+
+void MpvItem::seekToChapter(int index) {
+    if (handle_ == nullptr || index < 0) {
+        return;
+    }
+    set_property("chapter", index);
+}
+
+void MpvItem::cancel_transcript() {
+    transcript_extractor_.cancel();
+}
+
+void MpvItem::extractTranscript() {
+    if (!file_ready_ || transcript_extractor_.running()) {
+        return;
+    }
+    const auto track_it = std::ranges::find_if(tracks_, [this](const QVariant& entry) {
+        const auto track = entry.toMap();
+        return track.value(QStringLiteral("type")).toString() == QStringLiteral("sub") &&
+            track.value(QStringLiteral("id")).toInt() == selected_subtitle_id_ &&
+            !track.value(QStringLiteral("isExternal")).toBool();
+    });
+    if (track_it == tracks_.end()) {
+        return;
+    }
+    const auto report_error = [this](const QString& error) {
+        emit embeddedTranscriptChanged({}, error);
+    };
+    const QFileInfo video(local_video_path_);
+    if (!video.isFile()) {
+        report_error(tr("Embedded transcripts require a local video file."));
+        return;
+    }
+    const auto track = track_it->toMap();
+    if (track.value(QStringLiteral("isImage")).toBool()) {
+        report_error(tr("This image-based subtitle track cannot be extracted as text."));
+        return;
+    }
+    bool index_valid = false;
+    const int index = track.value(QStringLiteral("ffIndex")).toInt(&index_valid);
+    if (!index_valid || index < 0) {
+        report_error(tr("mpv did not provide a stream index for this subtitle track."));
+        return;
+    }
+    transcript_extractor_.start(local_video_path_, selected_subtitle_id_, index);
+}
+
+void MpvItem::selectTrack(const QString& type, int id) {
+    // Subtitle selection keeps its remembering path; the page calls
+    // selectSubtitleTrack or disableSubtitles for it.
+    const QString value = id > 0 ? QString::number(id) : QStringLiteral("no");
+    if (type == QStringLiteral("video")) {
+        set_property("vid", value);
+    } else if (type == QStringLiteral("audio")) {
+        set_property("aid", value);
+    }
+}
+
+void MpvItem::toggleSubtitles() {
+    if (handle_ == nullptr) {
+        return;
+    }
+    if (!subtitles_visible_ && get_double("sid", -1.0) <= 0 && cycleSubtitles() >= 0) {
+        return;
+    }
+    setSubtitlesVisible(!subtitles_visible_);
+}
+
+bool MpvItem::setABLoopStart() {
+    return setABLoopStartAt(position_);
+}
+
+bool MpvItem::setABLoopEnd() {
+    return setABLoopEndAt(position_);
+}
+
+bool MpvItem::setABLoopStartAt(qreal time) {
+    const bool was_active = ab_loop_.end().has_value();
+    if (!loaded_ || !ab_loop_.set_start(time, duration_)) {
+        return false;
+    }
+    if (was_active) {
+        set_property("ab-loop-a", QStringLiteral("no"));
+        set_property("ab-loop-b", QStringLiteral("no"));
+    }
+    emit abLoopChanged();
+    return true;
+}
+
+bool MpvItem::setABLoopEndAt(qreal time) {
+    if (!loaded_ || !ab_loop_.set_end(time, duration_)) {
+        return false;
+    }
+    set_property("ab-loop-a", static_cast<double>(loopStart()));
+    set_property("ab-loop-b", static_cast<double>(loopEnd()));
+    emit abLoopChanged();
+    return true;
+}
+
+void MpvItem::clearABLoop() {
+    if (!ab_loop_.start()) {
+        return;
+    }
+    ab_loop_.clear();
+    set_property("ab-loop-a", QStringLiteral("no"));
+    set_property("ab-loop-b", QStringLiteral("no"));
+    emit abLoopChanged();
+}
+
+void MpvItem::stepSpeed(int direction) {
+    if (handle_ == nullptr || direction == 0) {
+        return;
+    }
+    const double step = direction > 0 ? kSpeedStep : -kSpeedStep;
+    if (const auto applied = gap_playback_.adjust_user_speed(step, speed_)) {
+        apply_speed(*applied);
+    }
+}
+
+void MpvItem::resetSpeed() {
+    setSpeed(1.0);
+}
+
+bool MpvItem::acceptSpeedInput(const QString& input) {
+    const auto value = niratan::player::parse_speed(input);
+    if (!loaded_ || !value) {
+        return false;
+    }
+    setSpeed(*value);
+    return true;
+}
+
+void MpvItem::set_subtitle_cue(const QString& text, double start, double end) {
+    if (subtitle_text_ != text || subtitle_start_ != start || subtitle_end_ != end) {
+        subtitle_text_ = text;
+        subtitle_start_ = start;
+        subtitle_end_ = end;
+        emit subtitleCueChanged();
+    }
+}
+
+void MpvItem::poll() {
+    if (handle_ == nullptr) {
+        return;
+    }
+
+    for (mpv_event* event = mpv_wait_event(handle_, 0); event->event_id != MPV_EVENT_NONE;
+         event = mpv_wait_event(handle_, 0)) {
+        if (waiting_for_context_) {
+            continue;
+        }
+        switch (event->event_id) {
+            case MPV_EVENT_START_FILE:
+                file_ready_ = false;
+                break;
+            case MPV_EVENT_FILE_LOADED:
+                file_ready_ = true;
+                chapters_dirty_ = tracks_dirty_ = true;
+                break;
+            case MPV_EVENT_END_FILE: {
+                const auto* end = static_cast<const mpv_event_end_file*>(event->data);
+                if (end != nullptr && end->reason == MPV_END_FILE_REASON_ERROR) {
+                    error_ = QString::fromUtf8(mpv_error_string(end->error));
+                    emit errorChanged();
+                }
+                if (file_ready_) {
+                    if (end != nullptr && end->reason == MPV_END_FILE_REASON_EOF) {
+                        if (!ended_) {
+                            record_finished_playback();
+                        }
+                        set_resume_position(0.0);
+                        if (!ended_) {
+                            ended_ = true;
+                            emit ended();
+                        }
+                    } else {
+                        save_playback_position();
+                    }
+                    file_ready_ = false;
+                    cancel_transcript();
+                }
+                break;
+            }
+            case MPV_EVENT_COMMAND_REPLY:
+                if (const auto file = pending_screenshots_.take(event->reply_userdata);
+                    !file.isEmpty()) {
+                    const QFileInfo written(file.toLocalFile());
+                    emit screenshotSaved(file, event->error >= 0 && written.size() > 0);
+                }
+                break;
+            case MPV_EVENT_PROPERTY_CHANGE:
+                if (event->reply_userdata == kTracksObservation) {
+                    tracks_dirty_ = true;
+                } else if (event->reply_userdata == kChaptersObservation ||
+                           event->reply_userdata == kDurationObservation) {
+                    chapters_dirty_ = true;
+                }
+                break;
+            default:
+                break;
+        }
+    }
+
+    const double time_pos = file_ready_ ? get_double("time-pos", position_) : position_;
+    const double duration = file_ready_ ? get_double("duration", 0.0) : 0.0;
+    const bool paused = get_bool("pause", paused_);
+    const bool loaded = duration > 0.0 && error_.isEmpty();
+    const bool seeking = file_ready_ && get_bool("seeking", false);
+    QSizeF display_size;
+    int rotation = 0;
+    if (file_ready_) {
+        display_size = QSizeF(get_double("dwidth", 0.0), get_double("dheight", 0.0));
+        rotation = static_cast<int>(std::lround(get_double("video-rotate", 0.0)));
+        rotation = ((rotation % 360) + 360) % 360;
+    }
+    const double volume = get_double("volume", volume_);
+    const bool muted = get_bool("mute", muted_);
+    const int chapter = file_ready_ ? static_cast<int>(get_double("chapter", -1.0)) : -1;
+
+    const bool loaded_changed = loaded != loaded_;
+    const bool paused_changed = paused != paused_;
+
+    // A position that moves by a frame or more is worth a binding update; a
+    // pause or load state change also refreshes the time shown next to it.
+    if (std::abs(time_pos - position_) >= kPositionEpsilon || loaded_changed || paused_changed) {
+        position_ = time_pos;
+        emit positionChanged();
+    }
+    if (std::abs(duration - duration_) > kValueEpsilon) {
+        duration_ = duration;
+        chapters_dirty_ = true;
+        emit durationChanged();
+    }
+    if (file_ready_) {
+        if (chapters_dirty_ || chapter != chapter_index_) {
+            chapters_dirty_ = false;
+            refresh_chapters();
+        }
+        if (tracks_dirty_) {
+            tracks_dirty_ = false;
+            refresh_tracks_and_embedded_default();
+        }
+        const QString text = get_string("sub-text");
+        const double start = text.isEmpty() ? -1.0 : get_double("sub-start", -1.0);
+        const double end = text.isEmpty() ? -1.0 : get_double("sub-end", -1.0);
+        set_subtitle_cue(text, std::isfinite(start) ? start : -1.0,
+                         std::isfinite(end) ? end : -1.0);
+    }
+    if (loaded_changed) {
+        loaded_ = loaded;
+        if (loaded_) {
+            restore_playback_position();
+            restore_subtitle_selection();
+            resume_save_timer_.start();
+        }
+        emit loadedChanged();
+    }
+    if (paused_changed) {
+        paused_ = paused;
+        emit pausedChanged();
+    }
+    if (seeking != seeking_) {
+        seeking_ = seeking;
+        emit seekingChanged();
+    }
+    if (display_size != video_display_size_) {
+        video_display_size_ = display_size;
+        emit videoDisplaySizeChanged();
+    }
+    if (rotation != video_rotation_) {
+        video_rotation_ = rotation;
+        emit videoRotationChanged();
+    }
+    if (std::abs(volume - volume_) > kValueEpsilon) {
+        volume_ = volume;
+        emit volumeChanged();
+    }
+    if (muted != muted_) {
+        muted_ = muted;
+        emit mutedChanged();
+    }
+    const double speed = get_double("speed", speed_);
+    const double subtitle_delay = get_double("sub-delay", subtitle_delay_);
+    const double audio_delay = get_double("audio-delay", audio_delay_);
+    if (std::abs(speed - speed_) > kValueEpsilon) {
+        speed_ = speed;
+        emit speedChanged();
+    }
+    if (std::abs(subtitle_delay - subtitle_delay_) > kValueEpsilon) {
+        subtitle_delay_ = subtitle_delay;
+        emit subtitleDelayChanged();
+    }
+    if (std::abs(audio_delay - audio_delay_) > kValueEpsilon) {
+        audio_delay_ = audio_delay;
+        emit audioDelayChanged();
+    }
+    if (chapter != chapter_index_) {
+        chapter_index_ = chapter;
+        emit chapterChanged(chapter_index_);
+    }
+
+    if (file_ready_ && get_bool("eof-reached", false)) {
+        if (!ended_) {
+            ended_ = true;
+            record_finished_playback();
+            set_resume_position(0.0);
+            emit ended();
+        }
+    } else if (file_ready_) {
+        ended_ = false;
+        if (loaded_ && !paused_ && !local_video_path_.isEmpty() &&
+            resume_save_timer_.hasExpired(kResumeSaveIntervalMs - 1)) {
+            resume_save_timer_.restart();
+            save_playback_position();
+        }
+    }
+
+    // VideoPlayerScreen's currentTime, subtitleDelay and isPlaying handlers.
+    update_gap_playback();
+}

@@ -1,0 +1,4 @@
+# Literal font sizes, font weights, spacing and size values per QML file when
+# scripts/check-design.sh was introduced.
+# Format: <file> <fonts> <weights> <spacing> <sizes>; the counts may only go down.
+

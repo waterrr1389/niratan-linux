@@ -1,0 +1,3 @@
+# Ratchet baselines: neighbouring lines change in parallel work; see
+# scripts/merge-baseline.py (enable with the merge.baseline config in README.md).
+scripts/*-baseline.txt merge=baseline
