@@ -19,8 +19,7 @@
 namespace niratan::profiles {
 namespace {
 
-// The files a new profile inherits from its source, in the order Swift copies
-// them; nothing else is profile-owned.
+// The files a new profile copies from its source; nothing else is profile-owned.
 constexpr std::string_view owned_file_names[] = {"dictionary_config.json", "collapsed.json",
                                                  "dictionary_settings.json", "anki_config.json",
                                                  "reader_settings.json"};
@@ -62,9 +61,8 @@ ProfileRepository::ProfileRepository(std::filesystem::path app_directory)
             // damaged file: the bytes stay untouched for recovery.
             if (const std::optional<ProfileIndex> decoded =
                     profile_index_from_json(read.document)) {
-                // Swift's init always calls persistIndex; an index that
-                // normalization leaves unchanged is not rewritten here, so
-                // opening a view does not touch profiles.json.
+                // An index that normalization leaves unchanged is not rewritten,
+                // so opening a view does not touch profiles.json.
                 index_ = normalize_profile_index(*decoded);
                 if (index_ != *decoded) {
                     persist(index_);
@@ -257,8 +255,8 @@ void ProfileRepository::remove_dictionary_references(std::string_view file_name,
             if (config->kanji_dictionaries.has_value()) {
                 remove_from(*config->kanji_dictionaries);
             }
-            // Swift rewrites the file even when no entry matched, because the
-            // decoded shape is re-encoded with contiguous orders.
+            // Rewritten even when no entry matched, so the stored orders stay
+            // contiguous.
             dictionary::save_dictionary_config(config_path, *config);
         }
 

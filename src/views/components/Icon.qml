@@ -1,12 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// One interface glyph, addressed by the SF Symbol name Niratan draws, so a
-// view names the Swift symbol and gets the bundled Phosphor Icons 2.1.1 asset
-// for it. The table in src/views/icons/icon_map.js is the only place that maps
-// a symbol name; views never name a Phosphor file.
+// One interface glyph, addressed by SF Symbol name and drawn with the bundled
+// Phosphor Icons 2.1.1 asset for it. The table in src/views/icons/icon_map.js
+// is the only place that maps a symbol name; views never name a Phosphor file.
 //
-// Follows NativeMac/NativeMacSection.swift `NativeMacSection.systemImage` and
-// Features/Dictionary/DictionarySearchView.swift `DictionarySearchBar.body`.
 // The glyph keeps the SVG alpha and takes its colour from `color`, which
 // defaults to the primary text token; a name the table does not know has
 // `known: false`, no `source` and draws nothing, so a missing row is visible
@@ -35,7 +32,7 @@ Item {
     property color color: Theme.textPrimary
 
     readonly property bool known: IconMap.icons[name] !== undefined
-    // The map marks glyphs macOS draws flipped (a trailing sidebar).
+    // The map marks glyphs that are drawn flipped (a trailing sidebar).
     readonly property bool mirrored: icon.known && IconMap.icons[name].mirror === true
     readonly property url source: IconMap.source(name)
 

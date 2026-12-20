@@ -1,7 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Scroll view in the Niratan control style: overlay scroll bars along the
-// trailing and bottom edges.
 import QtQuick
 import QtQuick.Templates as T
 

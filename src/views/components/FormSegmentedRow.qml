@@ -1,12 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// A row with a SegmentedPicker. Follows Features/Settings/AppearanceView.swift:
-// the Interface row puts the picker in the trailing column, and the Theme
-// card spans the row with a fills-width picker padded 12 by 10 when
-// `fillsWidth` is set and there is no label. A labelled row too narrow for
-// label and picker on one line stacks the picker under the label, full
-// width, as the reader's side panel needs. activated is forwarded from the
-// picker on a user choice only.
+// With `fillsWidth` and no label the picker spans the row. A labelled row too
+// narrow for label and picker on one line stacks the picker under the label,
+// full width. activated is forwarded from the picker on a user choice only.
 import QtQuick
 import Niratan
 

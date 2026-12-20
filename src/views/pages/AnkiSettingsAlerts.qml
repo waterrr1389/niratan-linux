@@ -1,12 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The three alerts of Features/Settings/AnkiView.swift: "Fetch from Anki?"
-// (OK runs the fetch), "Apply defaults?" (Apply runs the defaults) and "Error"
-// (OK clears the message). Each keeps Swift's title and message text.
-//
-// The page owns the view model and connects the signals to its commands;
-// openFetch() and openDefaults() open the confirmation dialogs. The root fills
-// the page so the centred dialogs land in its middle.
+// The page connects the signals to view model commands. The root fills the page
+// so the centred dialogs land in its middle.
 
 pragma ComponentBehavior: Bound
 

@@ -19,7 +19,6 @@ constexpr double kMinimumTolerance = 1e-4;
 // 0.001 of a full fade.
 constexpr double kRelativeTolerance = 1e-3;
 
-// The user's interface animation speed, 1 until set.
 double& interface_speed() {
     static double speed = 1;
     return speed;

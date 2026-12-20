@@ -1,16 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Local verification sheet for the video playback chrome: the real
-// src/views/player components with static demo values over colourful stand-in
-// frames, because the offscreen renderer has no OpenGL for libmpv. Shown with
-// NIRATAN_THEME_PREVIEW=player. Left, top to bottom: a wide stage with the
-// OSD, the floating bar with its speed panel open and the inspector; a stage
-// with the compact bottom bar; then a narrow floating bar, a condensed compact
-// bar and the no-video empty state side by side. Right: the study sidebar.
-// The demo tracks give the Subtitles tab a Japanese primary, an English
-// secondary and a Chinese file, with a secondary offset; an Inspector at the
-// bottom right shows Subtitle Appearance's secondary size and position rows.
-// It is not part of any user flow and wires nothing to playback.
+// Local verification sheet for the video playback chrome: the src/views/player
+// components with static demo values over stand-in frames, because the offscreen
+// renderer has no OpenGL for libmpv. Shown with NIRATAN_THEME_PREVIEW=player. It
+// is not part of any user flow and wires nothing to playback.
 
 pragma ComponentBehavior: Bound
 
@@ -41,7 +34,6 @@ Item {
         }
     }
 
-    // The demo playback snapshot shared by every bar.
     component DemoBar: VideoControlBar {
         videoFileSet: true
         chromeShown: true
@@ -198,9 +190,8 @@ Item {
                 maximumHeight: 220
             }
 
-            // The Subtitles tab scrolled to its Secondary Subtitles section, to
-            // check that section, the clip at the rounded edges and the scroll
-            // bar gutter.
+            // Checks the Secondary Subtitles section, the clip at the rounded edges and
+            // the scroll bar gutter.
             ScrolledInspector {
                 anchors.top: parent.top
                 anchors.left: parent.left
@@ -315,8 +306,7 @@ Item {
         }
     }
 
-    // Subtitle Appearance scrolled to the secondary subtitle's size and
-    // position rows, below Vertical Position, over the empty end of the
+    // The secondary subtitle's size and position rows, over the empty end of the
     // chapters list.
     ScrolledInspector {
         anchors.right: parent.right

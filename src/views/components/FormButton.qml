@@ -1,11 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// A capsule action button. Follows NativeMac/NativeReuseViews.swift
-// NativeSettingsActionButtonStyle: body semibold on one line, padding 16,
-// 32 high, primary text or the danger colour for a destructive action, 0.58
-// opacity when disabled and scaled to 0.97 while pressed. Glass is the solid
-// control surface with a hairline; the pressed tint follows
-// NativeSettingsActionButtonGlassSurface.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Templates as T
@@ -14,20 +7,17 @@ import Niratan
 T.AbstractButton {
     id: control
 
-    // A click leaves the keyboard where it was, as on macOS (see the
-    // style's Button.qml).
+    // A click leaves the keyboard where it was (see the style's Button.qml).
     focusPolicy: Qt.TabFocus
 
     property bool destructive: false
-    // An SF Symbol name drawn before the text, as NativeSettingsActionButton
-    // labels Import and Create Profile.
+    // An SF Symbol name drawn before the text.
     property string glyph
     // The default action of a dialog: accent fill with on-accent text.
     property bool prominent: false
     // Every button sizes to its label; kept so existing callers still bind.
     property bool sizeToLabel: false
-    // controlSize(.small): caption semibold on a chip-high capsule, as
-    // ReaderGoToView.bookSummary draws Jump to.
+    // Caption semibold on a chip-high capsule.
     property bool small: false
     property bool busy: false
 

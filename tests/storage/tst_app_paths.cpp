@@ -19,7 +19,7 @@ using niratan::storage::dictionaries_root;
 using niratan::storage::dictionary_type_directory;
 using niratan::storage::resolve_within;
 
-// Niratan-win's Helpers/AppDataHelper.cs fixes the internal names; the XDG
+// The internal names match Niratan-win's layout; the XDG
 // base directory rules decide when a variable is usable. resolve_within
 // confines a stored relative path to its root.
 namespace {

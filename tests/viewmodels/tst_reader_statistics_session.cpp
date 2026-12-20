@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The reader's statistics session across lifecycle changes, following
-// NativeMac/NativeReaderView.swift (prepareForReaderLifecycleClose and
-// reconcileStatisticsFocus call flushStats: updateStats then saveStats) and
-// NativeMac/ReaderWindowCoordinator.swift (requestOpen: a new session identity
-// replaces the open book, after the outgoing view's close path flushed).
+// The reader's statistics session across lifecycle changes: closing, losing focus
+// and replacing the open book flush the session.
 //
 // Two books "A" and "B" share the Cue fixture's two spine chapters of five and
 // three readable characters. Nothing here loads the web view: the model
@@ -59,8 +56,7 @@ class ReaderStatisticsSessionTest : public QObject {
 
 namespace {
 
-// StatisticsStorage's daily rows: the test reads the first row's credited
-// characters, as the TTU file stores them.
+// The first daily row's credited characters, as the TTU file stores them.
 int stored_characters(const QString& folder) {
     const QString path = book_file_path(folder, QStringLiteral("statistics.json"));
     QTest::qVerify(QFileInfo::exists(path), "statistics.json exists", qPrintable(path), __FILE__,
@@ -112,8 +108,7 @@ void ReaderStatisticsSessionTest::cleanup() {
     }
 }
 
-// NativeReaderView.prepareForReaderLifecycleClose flushes the live session
-// before ReaderWindowCoordinator.requestOpen replaces the book.
+// The live session is flushed before another book replaces this one.
 void ReaderStatisticsSessionTest::opening_another_book_saves_the_statistics_session() {
     QVERIFY(write_statistics_settings());
     QVERIFY(open_book(QStringLiteral("A")));
@@ -128,8 +123,7 @@ void ReaderStatisticsSessionTest::opening_another_book_saves_the_statistics_sess
     QCOMPARE(stored_characters(QStringLiteral("A")), 2);
 }
 
-// NativeReaderView.reconcileStatisticsFocus flushes when the statistics
-// context becomes inactive.
+// Statistics are flushed when their context becomes inactive.
 void ReaderStatisticsSessionTest::leaving_the_reader_saves_the_statistics_session() {
     QVERIFY(write_statistics_settings());
     QVERIFY(open_book(QStringLiteral("A")));
@@ -143,8 +137,7 @@ void ReaderStatisticsSessionTest::leaving_the_reader_saves_the_statistics_sessio
     QCOMPARE(stored_characters(QStringLiteral("A")), 2);
 }
 
-// NativeReaderView.persistBookmark reports a failed save instead of
-// marking the bookmark edited.
+// A failed bookmark save is reported instead of marking the bookmark edited.
 void ReaderStatisticsSessionTest::a_failed_bookmark_write_is_not_edited() {
     QVERIFY(open_book(QStringLiteral("A")));
 

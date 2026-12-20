@@ -18,8 +18,8 @@ using niratan::storage::JsonReadStatus;
 using niratan::storage::read_json_file;
 using niratan::storage::write_json_file;
 
-// NiratanJsonFileStore.cs defines the read statuses, the atomic write and the
-// preserved damaged file; the cases follow those rules.
+// Read statuses, atomic writes and preservation of damaged files follow
+// the contract in services/storage/json_file.h.
 class JsonFileTest : public QObject {
     Q_OBJECT
 

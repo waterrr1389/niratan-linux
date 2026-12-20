@@ -1,18 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Reader chapter navigation, following NativeMac/NativeReaderView.swift
-// (nextChapter, previousChapter, jumpToCharacter, jumpToChapter,
-// loadChapterForSasayaki, establishProgrammaticDestination, persistBookmark and
-// resetTrackingBaseline) and SasayakiPlayer.navigateToCue's chapter load.
-//
-// The navigation functions here split from reader_view_model.cpp along the
-// chapter-load seam: page turns, contents entries and jumps that the reader
-// starts emit chapterTransitionStarted so the Sasayaki player pauses, while
-// goToChapterAt loads a cue's destination without that signal because its
-// caller has already paused. Every programmatic load flushes statistics at the
-// old position, writes the destination bookmark before the restore and resets
-// the statistics baseline at the destination: the reset happens at the restore
-// through jump_pending, as the other jump paths do.
+// Page turns, contents entries and jumps that the reader starts emit
+// chapterTransitionStarted so the Sasayaki player pauses, while goToChapterAt
+// loads a cue's destination without that signal because its caller has already
+// paused. Every programmatic load flushes statistics at the old position,
+// writes the destination bookmark before the restore and resets the statistics
+// baseline at the destination: the reset happens at the restore through
+// jump_pending.
 
 #include "reader_view_model.h"
 
@@ -38,8 +32,8 @@ double clamp_progress(double progress) {
     return std::min(std::max(progress, 0.0), 1.0);
 }
 
-// NativeReaderModel.characterProgress: the chapter prefix plus the truncated
-// chapter size times progress, only when the spine item has chapter info.
+// The chapter prefix plus the truncated chapter size times progress, only when
+// the spine item has chapter info.
 template <typename State>
 std::optional<int> character_progress(const State& state, const HistoryPosition& position) {
     if (!state.session.has_value() || position.first < 0 ||
@@ -86,8 +80,8 @@ template <typename State> bool clear_forward(State& state) {
     return true;
 }
 
-// NativeReaderView.jumpToLink's normalizedTarget: the container path of a
-// reader:// URL with query and fragment removed and dot segments resolved.
+// The container path of a reader:// URL with query and fragment removed and
+// dot segments resolved.
 std::optional<QString> normalized_resource_path(const QUrl& url) {
     QStringList segments;
     for (const QString& segment :
@@ -313,8 +307,8 @@ void ReaderViewModel::syncBookmarkToProgress(int index, double progress) {
         return;
     }
     const double clamped = clamp_progress(progress);
-    // establishProgrammaticDestination: store the destination and reset the
-    // statistics baseline there, so the jump is not credited as read.
+    // Store the destination and reset the statistics baseline there, so the jump
+    // is not credited as read.
     const bool same_chapter = index == state_->chapter_index;
     if (!same_chapter) {
         save_statistics();
@@ -346,8 +340,8 @@ void ReaderViewModel::handlePageTurnResult(bool forward, const QVariant& result)
     if (!state_->session.has_value()) {
         return;
     }
-    // NativeReaderView's onPageTurn: Page Turn mode starts here, before the
-    // result moves the position, and a manual turn invalidates forward history.
+    // Page Turn mode starts here, before the result moves the position, and a
+    // manual turn invalidates forward history.
     start_tracking_on_navigation();
     if (clear_forward(*state_)) {
         emit historyChanged();

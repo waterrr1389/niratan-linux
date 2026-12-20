@@ -1,9 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The Today card of the statistics dashboard, following `todaySection` in
-// Features/Bookshelf/StatisticsDashboardView.swift: the goal ring beside the
-// day's duration, characters, speed and streak. The values are
-// StatisticsViewModel.today.
 
 pragma ComponentBehavior: Bound
 

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// VideoMiningHistorySidebar.swift transcriptToolbar's "Align to Current Time"
-// row. The toolbar appears from the unfiltered transcript rows and each button
+// The toolbar appears from the unfiltered transcript rows and each button
 // follows its own cue-direction availability.
 
 import QtQuick

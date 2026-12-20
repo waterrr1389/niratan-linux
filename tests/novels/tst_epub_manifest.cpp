@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// EPUBKit document.manifest.items and Linux's existing first-id resolution.
 
 #include "fakes/ttu_converter_fixture.h"
 #include "services/novels/epub_book.h"

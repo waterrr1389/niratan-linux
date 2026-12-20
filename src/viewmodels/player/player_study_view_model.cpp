@@ -26,7 +26,7 @@ constexpr double kFoundationEpoch = 978307200.0;
 constexpr int kWindowSize = 80;
 constexpr int kWindowExtension = 40;
 
-// SubtitleFormat raw values, as the mining history stores them.
+// Format names as the mining history stores them.
 QString subtitle_format_value(player::SubtitleFormat format) {
     switch (format) {
         case player::SubtitleFormat::srt:
@@ -54,10 +54,9 @@ QUrl local_url(const std::string& path) {
     return QUrl::fromLocalFile(QString::fromStdString(path));
 }
 
-// URL.standardizedFileURL for a video path, the normalisation the resolver
-// reports, so two spellings of one file compare equal. A pathless probe makes
-// the resolver return the standardized current video without this layer
-// touching the filesystem.
+// The normalisation the resolver reports, so two spellings of one file compare
+// equal. A pathless probe makes the resolver return the standardized current
+// video without this layer touching the filesystem.
 QString standardized_video_path(const QString& path) {
     if (path.isEmpty()) {
         return {};
@@ -73,10 +72,9 @@ QString standardized_video_path(const QString& path) {
     return QUrl::fromLocalFile(path).adjusted(QUrl::NormalizePathSegments).toLocalFile();
 }
 
-// VideoMiningHistorySidebar.historySections: newest first, filtered by the
-// trimmed history query against subtitle text or video title, then grouped into
-// consecutive runs of the same title. Rows carry the match ranges into their
-// own subtitle text.
+// Newest first, filtered by the trimmed history query against subtitle text or
+// video title, then grouped into consecutive runs of the same title. Rows carry
+// the match ranges into their own subtitle text.
 QVariantList history_sections_from(const std::vector<MiningHistoryItem>& items,
                                    const QString& history_search) {
     const QString query = player::normalized_study_query(history_search);
@@ -343,8 +341,7 @@ void PlayerStudyViewModel::setSubtitleDocument(const QUrl& file, const QByteArra
         if (!readable) {
             state_->transcript_error = tr("Could not read the subtitle file.");
         } else {
-            // The source path's extension decides the format
-            // (SubtitleParser.format(for:)), so no hint is passed.
+            // The source path's extension decides the format, so no hint is passed.
             const auto parsed = player::parse_subtitle_document(bytes, file);
             if (parsed.document) {
                 state_->cues = cues_from_document(*parsed.document);
@@ -537,8 +534,8 @@ void PlayerStudyViewModel::playChapter(int index) {
 void PlayerStudyViewModel::update_can_mine() {
     // Mining uses every cue covering adjusted time, so an ended overlapping row
     // must not hide an earlier cue that still runs (SubtitleCueStore.cues_at).
-    // canMineCurrentSubtitle does not consult the subtitle visibility: hiding
-    // the overlay keeps the loaded document and its cues mineable.
+    // Subtitle visibility is not consulted: hiding the overlay keeps the loaded
+    // document and its cues mineable.
     const bool has_active_cue =
         state_->alignment_store && !state_->alignment_store->cues_at(adjusted_time()).isEmpty();
     const bool can_mine = state_->ready && state_->snapshot.limit > 0 && !state_->video.isEmpty() &&
@@ -572,8 +569,8 @@ void PlayerStudyViewModel::mineCurrentSubtitle() {
         });
     } else {
         Cue cue = state_->native;
-        // Older builds and some tracks do not provide an end time. Follow
-        // HSMpvClient's fallback cue duration without inventing a start.
+        // Older mpv builds and some tracks omit the end time. Use the fallback
+        // duration without inventing a start.
         if (cue.end < cue.start) {
             cue.end = cue.start + 10.0;
         }
@@ -587,8 +584,8 @@ void PlayerStudyViewModel::mineCurrentSubtitle() {
     MiningHistoryItem item;
     item.id = QUuid::createUuid().toString(QUuid::WithoutBraces).toUpper().toStdString();
     item.created_at = QDateTime::currentMSecsSinceEpoch() / 1000.0 - kFoundationEpoch;
-    // VideoPlaybackSource.title: deletingPathExtension keeps a name with no dot
-    // and a name whose only dot is its first character.
+    // The title drops the extension but keeps a name with no dot and a name whose
+    // only dot is its first character.
     const QString video_name = state_->video.fileName();
     const qsizetype dot = video_name.lastIndexOf(QLatin1Char('.'));
     item.video_file_name = (dot > 0 ? video_name.left(dot) : video_name).toStdString();

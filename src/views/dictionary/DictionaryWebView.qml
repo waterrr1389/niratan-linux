@@ -1,14 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The web view that shows a generated dictionary document, shared by the
-// reader and video lookup popups and the dictionary page. It follows
-// Features/Popup/PopupWebView.swift: only the generated shell may load and own
-// the bridge, and a loaded shell receives the popup scale, the mining request
-// base and options, and the popup bridge script.
-//
-// Placement and size stay with the caller. A popup that sizes the view
-// subtracts `heightStep` from its height, so the page gets the current size
-// when the view shows.
+// The web view that shows a generated dictionary document. Placement and size
+// stay with the caller. A popup that sizes the view subtracts `heightStep` from
+// its height, so the page gets the current size when the view shows.
 
 import QtQuick
 import QtWebChannel

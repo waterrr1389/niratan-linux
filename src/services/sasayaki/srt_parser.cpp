@@ -26,12 +26,12 @@ namespace {
 constexpr double kTimestampCap = 359999999.0;
 constexpr double kMinimumDuration = 0.001;
 
-// Foundation's .whitespaces is U+0009 plus the Zs category.
+// Horizontal whitespace: U+0009 plus the Zs category.
 bool is_space_character(QChar character) {
     return character == QChar(u'\t') || character.category() == QChar::Separator_Space;
 }
 
-// Foundation's .newlines is U+000A..U+000D, U+0085, U+2028 and U+2029.
+// Newlines: U+000A..U+000D, U+0085, U+2028 and U+2029.
 bool is_newline_character(QChar character) {
     switch (character.unicode()) {
         case 0x000A:
@@ -76,7 +76,7 @@ QString trim_whitespace_and_newlines(QStringView value) {
 }
 
 // Replaces every line break with one space, dropping the empty parts between
-// adjacent breaks, following String.split(whereSeparator:).
+// adjacent breaks.
 QString flatten_newlines(QStringView value) {
     QString flattened;
     flattened.reserve(value.size());
@@ -106,9 +106,9 @@ QString flatten_newlines(QStringView value) {
     return flattened;
 }
 
-// SasayakiParser collapses a blank line that holds only spaces or tabs, not
-// several consecutive newlines; the differences decide which empty blocks the
-// split produces and therefore the cue ids.
+// Collapses a blank line that holds only spaces or tabs, not several
+// consecutive newlines; the difference decides which empty blocks the split
+// produces and therefore the cue ids.
 QString collapse_blank_lines(const QString& value) {
     QString collapsed;
     collapsed.reserve(value.size());
@@ -130,9 +130,9 @@ QString collapse_blank_lines(const QString& value) {
     return collapsed;
 }
 
-// Swift's Double(String) reads the whole token as a decimal number, in any
-// locale, with an optional sign, fraction and exponent. Hex spellings and the
-// words for infinity and NaN are not read; the caller rejects non-finite sums.
+// Reads the whole token as a decimal number, in any locale, with an optional
+// sign, fraction and exponent. Hex spellings and the words for infinity and NaN
+// are not read; the caller rejects non-finite sums.
 std::optional<double> parse_number(QStringView value) {
     qsizetype index = 0;
     if (index < value.size() && (value[index] == u'+' || value[index] == u'-')) {
@@ -236,8 +236,7 @@ QString timestamp(double seconds) {
 }  // namespace
 
 std::vector<SasayakiCue> parse_cues(std::string_view text) {
-    // String(decoding:as: UTF8.self) substitutes U+FFFD for an invalid sequence,
-    // which is what QString::fromUtf8 does as well.
+    // fromUtf8 substitutes U+FFFD for an invalid sequence.
     QString normalized = QString::fromUtf8(text.data(), static_cast<qsizetype>(text.size()));
     normalized.remove(QChar(0xFEFF));
     normalized.replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
@@ -299,7 +298,7 @@ std::string encode_cues(const std::vector<SasayakiCue>& cues) {
         }
         ordered.push_back(&cue);
     }
-    // Swift leaves cues with equal starts in an unspecified order.
+    // Cues with equal starts keep their input order.
     std::stable_sort(ordered.begin(), ordered.end(),
                      [](const SasayakiCue* left, const SasayakiCue* right) {
                          return left->start_time < right->start_time;

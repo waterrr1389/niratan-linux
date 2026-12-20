@@ -1,20 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// One form row: an optional glyph in a fixed column, a label with an optional
-// subtitle, and one trailing column of controls. Follows
-// NativeMac/NativeReuseViews.swift NativeSettingsRow and
-// NativeSettingsSubtitledLabel (cards) and Features/Video/VideoInspectorView.swift
-// labeledRow and rowLabel (compact).
-//
-// The density follows the enclosing FormSection unless `compact` is set.
-// Cards: a body medium label, minimum height 48, padding 16. Compact: a
-// callout label of up to two lines, minimum height 42, padding 12. The
+// The density follows the enclosing FormSection unless `compact` is set. The
 // trailing items form one column whose right edge is the row's right padding,
 // centred vertically; the label takes the remaining width and wraps rather
 // than pushing that column out, and the row grows to keep the label clear of
-// its edges. Swift lets a wrapped inspector label reach the row's edges; here
-// the label keeps the subtitled label's 8 px vertical padding so text never
-// touches a divider.
+// its edges, so text never touches a divider.
 //
 // Kit rows built on this one set `accessoryItem` to the visible control the
 // row aligns; `fillsRow` lets the trailing items span the row instead, for a

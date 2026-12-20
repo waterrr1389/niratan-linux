@@ -1,12 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// One subtitle offset editor of Subtitle Timing, following
-// VideoInspectorView.swift `subtitleTimingSection` and
-// `VideoInspectorStepperDisplay`: the Back/Forward 50 and 1000 ms steps
-// around the signed value, the -10000...10000 ms slider and the offset field
-// with its keyboard glyph. The page uses it for the primary offset and for
-// the secondary subtitle's offset (Linux extension); the values and every
-// change belong to the Inspector model.
+// One subtitle offset editor, used for the primary and the secondary offset.
+// The values and every change belong to the Inspector model.
 //
 // Object names: `namePrefix` followed by Back1000, Back50, Forward50,
 // Forward1000, Value, Slider and OffsetField.

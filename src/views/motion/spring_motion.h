@@ -27,10 +27,8 @@
 // - reset(from) puts the property at `from` with no velocity and springs to
 //   `to` (an entrance); snap() ends the motion at `to`; impulse(velocity)
 //   adds velocity in units per second (a flick or a bump).
-// - The motion factor, NIRATAN_MOTION_SCALE (0.1 to 50, read once) divided by
-//   the user's interface animation speed (0.5 to 2, set at run time), scales
-//   every spring and every Theme duration together; a speed change applies to
-//   running springs from their next frame.
+// - motion_scale() scales every spring and every Theme duration together; a
+//   speed change applies to running springs from their next frame.
 
 #pragma once
 

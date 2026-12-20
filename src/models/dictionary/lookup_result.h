@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// One lookup result as the popup needs it, following the fields of
-// hoshidicts LookupResult (lookup.hpp, query.hpp, language.hpp) and the entry
-// shape built by Features/Popup/PopupView.swift (buildLookupEntries).
+// Popup fields drawn from the hoshidicts LookupResult.
 //
 // The values are the library's raw data: traces keep the candidate order and
 // the innermost-first step order, rules stay a space-separated string, and

@@ -7,9 +7,6 @@
 using niratan::anki::strip_dictionary_name;
 using niratan::anki::strip_glossary_headers;
 
-// Core/AnkiManager.swift (stripGlossaryHeaders, stripDictionaryName) has no
-// test script of its own, so the cases follow its two regular expressions and
-// the replacement closure directly.
 class GlossaryMarkupTest : public QObject {
     Q_OBJECT
 

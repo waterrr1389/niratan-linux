@@ -14,8 +14,6 @@ using niratan::profiles::profile_index_from_json;
 using niratan::profiles::profile_index_to_json;
 using niratan::profiles::ProfileIndex;
 
-// Models/Profile.swift (Codable shapes) and Core/ProfileRepository.swift
-// (persistIndex) define the document; the cases follow that shape.
 namespace {
 
 ProfileIndex custom_index() {

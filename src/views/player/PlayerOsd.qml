@@ -1,12 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The player's on-screen display, following
-// Features/Video/VideoPlayerScreen+OSD.swift: inset from the top and leading
-// edge of the video stage, a title with an optional value and a meter under
-// them, fading out with the page's OSD timer. The panel behind it is the
-// floating theme surface so the text stays readable over any frame; the text
-// uses the kit's headline and callout roles and the meter is the kit's
-// progress track.
 pragma ComponentBehavior: Bound
 
 import QtQuick

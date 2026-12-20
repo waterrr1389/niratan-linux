@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The Animation Speed setting, which has no Swift counterpart, reaching the
-// motion it controls: ThemeState
+// The Animation Speed setting reaching the motion it controls: ThemeState
 // applies the stored interface animation speed to the process-wide motion
 // factor at construction and on each change, Theme's durations follow it
 // live, and the Appearance form's Theme card ends with the Animation Speed

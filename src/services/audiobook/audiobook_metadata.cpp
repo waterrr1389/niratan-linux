@@ -20,13 +20,11 @@ namespace {
 using niratan::sasayaki::SasayakiAudiobookChapter;
 using niratan::sasayaki::SasayakiAudiobookMetadata;
 
-// MP4MetadataReader.maxMetadataDataBytes: larger artwork is treated as absent
-// rather than loaded.
+// Larger metadata payloads (artwork) are treated as absent rather than loaded.
 constexpr quint64 kMaximumMetadataDataBytes = 20ULL * 1024ULL * 1024ULL;
 
-// QFile wrapper with SequentialAccess semantics: every read is exact, and a
-// short read is remembered as a failure of the whole parse, which is how the
-// Swift reader's throw propagates out of parse().
+// Sequential QFile wrapper: every read is exact, and a short read is remembered
+// as a failure of the whole parse.
 class Mp4File {
    public:
     explicit Mp4File(const QString& path) : file_(path) {
@@ -105,9 +103,9 @@ struct RawChapter {
     double start_time = 0.0;
 };
 
-// MP4MetadataReader.readBox: size 0 runs to the parent end, size 1 reads the
-// 64-bit largesize after the type, any other value is the size. A size below
-// the header or past the parent end is malformed and is not a read failure.
+// Size 0 runs to the parent end, size 1 reads the 64-bit largesize after the
+// type, any other value is the size. A size below the header or past the parent
+// end is malformed and is not a read failure.
 std::optional<Mp4Box> read_box(const Mp4File& file, quint64 offset, quint64 parent_end) {
     if (offset + 8 > parent_end) {
         return std::nullopt;
@@ -186,9 +184,7 @@ std::vector<Mp4Box> child_boxes(const Mp4File& file, quint64 start, quint64 end)
     return boxes;
 }
 
-// MP4MetadataReader.normalizedText and SasayakiAudiobookMetadataLoader.normalized:
-// decode UTF-8 with replacement and trim Foundation's whitespace and newlines,
-// which is the same set QString::trimmed removes.
+// Decodes UTF-8 with replacement and trims Unicode whitespace and newlines.
 std::optional<std::string> normalized_text(const QByteArray& data) {
     const QString value = QString::fromUtf8(data).trimmed();
     if (value.isEmpty()) {
@@ -197,8 +193,8 @@ std::optional<std::string> normalized_text(const QByteArray& data) {
     return value.toStdString();
 }
 
-// MP4MetadataReader.metadataData: the item's first data child only, after its
-// 8-byte version and flags, with a payload in 1..20 MiB.
+// The item's first data child only, after its 8-byte version and flags, with a
+// payload in 1..20 MiB.
 std::optional<QByteArray> metadata_data(const Mp4File& file, const Mp4Box& item) {
     const std::optional<Mp4Box> data_box = child_box(file, item, QByteArrayLiteral("data"));
     if (!data_box.has_value() || data_box->content_start() + 8 > data_box->end()) {
@@ -275,7 +271,7 @@ SasayakiAudiobookMetadata read_metadata(const Mp4File& file) {
     return metadata;
 }
 
-// MP4ChapterReader.seconds: no duration without a positive timescale.
+// No duration without a positive timescale.
 std::optional<double> seconds(quint64 duration, quint64 timescale) {
     if (timescale == 0) {
         return std::nullopt;
@@ -283,10 +279,9 @@ std::optional<double> seconds(quint64 duration, quint64 timescale) {
     return static_cast<double>(duration) / static_cast<double>(timescale);
 }
 
-// MP4ChapterReader.readMovieDuration. The fixed offsets are read straight from
-// the file handle, not bounded by the mvhd box, so only a read past the end of
-// the file fails the parse; a box that is short but not last takes the bytes
-// that follow it.
+// The fixed offsets are read straight from the file, not bounded by the mvhd
+// box, so only a read past the end of the file fails the parse; a box that is
+// short but not last takes the bytes that follow it.
 std::optional<double> read_movie_duration(const Mp4File& file, const Mp4Box& box) {
     const std::optional<quint8> version = file.read_u8(box.content_start());
     if (!version.has_value()) {
@@ -320,9 +315,8 @@ std::optional<double> read_movie_duration(const Mp4File& file, const Mp4Box& box
     }
 }
 
-// MP4ChapterReader.readChapterList: a count byte, then 100 ns starts with a
-// one-byte title length. A truncated entry ends the loop and keeps the chapters
-// before it.
+// A count byte, then 100 ns starts with a one-byte title length. A truncated
+// entry ends the loop and keeps the chapters before it.
 std::vector<RawChapter> read_chapter_list(const Mp4File& file, const Mp4Box& box) {
     std::vector<RawChapter> chapters;
     if (box.content_start() + 9 > box.end()) {
@@ -394,8 +388,7 @@ std::vector<SasayakiAudiobookChapter> read_chapters(const Mp4File& file) {
     if (file.failed()) {
         return {};
     }
-    // Swift's sorted result is unspecified for equal starts; a stable sort
-    // keeps the input order so the post-sort ids are deterministic.
+    // A stable sort keeps the input order of equal starts, so ids are deterministic.
     std::stable_sort(raw.begin(), raw.end(), [](const RawChapter& left, const RawChapter& right) {
         return left.start_time < right.start_time;
     });

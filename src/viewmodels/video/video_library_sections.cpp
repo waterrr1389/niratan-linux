@@ -1,9 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Sections, mode badge counts, source summaries and smart-collection preview
-// for the video library, following VideoLibraryViewModel.swift `sections`,
-// `queriedRows`, `groupedSections`, `modeCounts`, `sourceSummaries` and
-// `smartCollectionPreviewRows`.
 
 #include "viewmodels/video/video_library_view_model.h"
 
@@ -263,9 +258,8 @@ QVariantList VideoLibraryViewModel::continueWatchingRows(int limit) const {
     if (limit <= 0) {
         return {};
     }
-    // Presorted by the default sort option, as sectionsData presorts by the
-    // page's, so rows the recent-playback order leaves tied keep one order
-    // whatever the page shows.
+    // Presorted by the default sort option, so rows the recent-playback order
+    // leaves tied keep one order whatever the page shows.
     const QList<Row> rows = continue_watching(
         detail::sorted_rows(detail::build_rows(store_.catalog(), playback_states_),
                             detail::comparator_for(QStringLiteral("title"))));

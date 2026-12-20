@@ -1,15 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Publisher CSS cleanup, following Niratan Util/CSSSanitizer.swift
-// (CSSSanitizer.calibreRule, writingModeProperties, sanitizeCSS,
-// sanitizeDeclaration, propertyName). NativeReaderView.loadDocument runs
-// sanitizeDirectory over the extracted book; Linux keeps the EPUB zipped, so
-// BookSession::resource applies sanitize_css to the bytes it serves for an
-// entry whose last extension is exactly "css" (".CSS" is served raw, as Swift's
-// case-sensitive pathExtension skips it), whatever its MIME type. Bytes that
-// are not valid UTF-8 are served unchanged, as Swift's UTF-8 read fails and
-// skips the file; a Shift_JIS stylesheet therefore stays raw. The EPUB file is
-// never changed.
+// Publisher CSS cleanup. BookSession::resource applies sanitize_css to the
+// bytes it serves for an entry whose last extension is exactly "css" (".CSS" is
+// served raw), whatever its MIME type. Bytes that are not valid UTF-8 are
+// served unchanged, so a Shift_JIS stylesheet stays raw. The EPUB file is never
+// changed.
 //
 // sanitize_css rewrites each calibre-style class rule: at the start of the
 // text or of a line, optional whitespace, exactly one selector .calibre,
@@ -27,23 +22,21 @@
 //     it becomes " text-indent: 0".
 // Text outside matched rules is untouched.
 //
-// A second pass (Hoshi Reader 6403ae3 ruleBody and contentLimit) then runs
+// A second pass (the content limits of Hoshi Reader, commit 6403ae3) then runs
 // over that result, before the line-height append: every "{...}" holding no
 // "{" or "}" whose text lacks "--hoshi-content-" is split on ";" (empty pieces
 // dropped). When its first writing-mode property (any of the three above) has
 // a value, after the first ":" trimmed and lowercased, starting "horizontal"
 // or "vertical", and the first declaration named "width" (horizontal) or
 // "height" (vertical) has a value ending in "%" whose number, trimmed of
-// spaces, parses as a Double, the body becomes
+// spaces, parses as a double, the body becomes
 // "{<body>;max-<size>:calc(var(--hoshi-content-<size>) * <percent / 100>)}",
-// the factor printed as Swift's Double description (1.0, 0.5, 0.125). The
-// reader stylesheet defines --hoshi-content-width and --hoshi-content-height.
+// the factor printed with at least one decimal (1.0, 0.5, 0.125). The reader
+// stylesheet defines --hoshi-content-width and --hoshi-content-height.
 //
-// Swift's regex works on Unicode: "\s" is Unicode whitespace and "^" follows
-// any line break. Here "\s" and trimming use Unicode whitespace (U+3000
-// included) and "^" follows LF (so CRLF too); "\d" matches ASCII digits only
-// and a CR-only line break does not start a line, which normal stylesheets do
-// not rely on.
+// "\s" and trimming use Unicode whitespace (U+3000 included) and "^" follows
+// LF (so CRLF too); "\d" matches ASCII digits only and a CR-only line break
+// does not start a line, which normal stylesheets do not rely on.
 
 #pragma once
 

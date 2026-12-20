@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The engine side of subtitle gap fast-forward: VideoPlayerViewModel.swift
-// `updateSubtitleGapPlayback`, `setSpeed`, `adjustSpeed` and the restore
-// points before seek, opening media and shutdown. The policy itself is
+// The engine side of subtitle gap fast-forward. The policy is
 // player::SubtitleGapPlayback; this file feeds it the primary transcript the
 // study model parsed and applies the effective speed it returns, so a manual
 // speed change during acceleration only moves the base.

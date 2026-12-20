@@ -1,11 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The reader's ッツ auto sync, following NativeMac/NativeReaderView.swift
-// (configure's autoSyncEnabled, syncOnOpenIfNeeded, didSyncOnOpen,
-// reloadBookmark, scheduleAutoExport, flushAutoSync and runAutoExport) and
-// Features/Sync/SyncManager.swift (syncBook(importOnly:)). The sync view model
-// owns the commands; the reader exposes the bookmark it wrote and the reload
-// the page runs after an imported open sync.
+// The reader's ッツ auto sync. The sync view model owns the commands; the reader
+// exposes the bookmark it wrote and the reload the page runs after an imported
+// open sync.
 //
 // The book "book" has a ten-character first chapter and a 1000-character
 // second one, so the fixture's 250-character remote progress resolves to
@@ -448,8 +445,8 @@ void ReaderOpenSyncTest::close_failure_sets_the_sync_error() {
     QVERIFY(uploads(server).empty());
 }
 
-// flushAutoSync after runAutoExport awaits the export in flight: a close
-// during a running sync waits for it and then sends the session's bookmark.
+// A close during a running sync waits for it and then sends the session's
+// bookmark.
 void ReaderOpenSyncTest::close_while_syncing_runs_after_it() {
     FakeDriveServer server;
     QVERIFY(server.start());
@@ -482,9 +479,9 @@ void ReaderOpenSyncTest::close_while_syncing_runs_after_it() {
     QVERIFY(sync->syncError().isEmpty());
 }
 
-// A page turned while the open sync's import waits on Drive survives: the
-// import writes nothing, reports no import, and the reader keeps its page.
-// Swift's SyncManager.syncBookOnce would overwrite it (see ttu_sync.h).
+// A page turned while the open sync's import waits on Drive survives: the import
+// writes nothing, reports no import, and the reader keeps its page (see
+// ttu_sync.h).
 void ReaderOpenSyncTest::page_turned_during_the_open_import_survives() {
     FakeDriveServer server;
     QVERIFY(server.start());
@@ -521,8 +518,8 @@ void ReaderOpenSyncTest::page_turned_during_the_open_import_survives() {
     QVERIFY(uploads(server).empty());
 }
 
-// persistBookmark ends in scheduleAutoExport: every bookmark write is
-// reported, and a reload of a synced bookmark writes nothing.
+// Every bookmark write is reported for auto export; reloading a synced bookmark
+// writes nothing.
 void ReaderOpenSyncTest::bookmark_writes_are_reported() {
     QVERIFY(write_bookmark(1, 0.125, kFirstCharacters + 125, ttu_fixture::remote_ms));
     QVERIFY(reader_->openBook(kFolder));

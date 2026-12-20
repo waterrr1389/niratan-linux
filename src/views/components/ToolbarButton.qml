@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// A toolbar item after Mac Niratan's window toolbar buttons
-// (NativeMac/NativeReuseViews.swift NativeBookshelfReuseView.toolbarContent):
-// the style's ToolButton drawing an SF Symbol from the icon table, with the
-// item's `.help` text as tool tip and accessible name.
+// A toolbar button drawing a symbol from the icon table, with `help` as tool
+// tip and accessible name.
 import QtQuick
 import QtQuick.Controls
 import Niratan

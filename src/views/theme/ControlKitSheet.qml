@@ -1,11 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Local verification sheet for the control kit in src/views/components:
-// every kit component in its typical states, a cards form on the left and a
-// compact inspector panel on the right, after Mac Niratan's settings and
-// video inspector. Shown with NIRATAN_THEME_PREVIEW=kit,
-// or kit-end to show both panels scrolled to their end; it is not part of any
-// user flow and keeps its demo state locally.
+// Local verification sheet for the control kit in src/views/components. Shown
+// with NIRATAN_THEME_PREVIEW=kit, or kit-end to show both panels scrolled to
+// their end; it is not part of any user flow and keeps its demo state locally.
 import QtQuick
 import QtQuick.Controls
 import Niratan
@@ -13,7 +10,7 @@ import Niratan
 Item {
     id: sheet
 
-    // Both panels scrolled to their end, to check the bottom padding.
+    // Checks the bottom padding.
     property bool scrolledToEnd: false
     property int themeIndex: 0
     property bool furigana: true
@@ -277,7 +274,6 @@ Item {
             }
         }
 
-        // The tab strips of the video inspector and the reader side panels.
         Column {
             width: Theme.inspectorWidth
             spacing: Theme.spacingMd

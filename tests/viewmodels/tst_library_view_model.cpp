@@ -1,16 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The bookshelf view model's shelf-column counts, following
-// Features/Bookshelf/LibraryShelfSidebar.swift (LibraryShelfSmartRow.count,
-// drawn as each row's badge) and NativeMac/NativeReuseViews.swift
-// (NativeBookshelfReuseView.shelfSmartRows: All Books, Currently Reading and
-// Unshelved, each counted with BookshelfViewModel.bookCount(for:)).
-// Reordering follows ShelfView.reorderBook and BookshelfViewModel.moveBook,
-// moveShelves, persistManualBookOrder and saveShelves.
-// The search and the selection title follow the LibraryPage.qml properties
-// they replace (searchQuery, trimmedQuery, isFiltered, displayedBooks,
-// selectionTitle), which follow NativeMac/NativeReuseViews.swift
-// displayedSection and shelfTitle.
 #include "models/books/book.h"
 #include "services/books/book_storage.h"
 #include "services/storage/app_paths.h"
@@ -161,8 +149,7 @@ void LibraryViewModelTest::smart_counts_change_with_shelf_membership() {
     QCOMPARE(counts.value(QStringLiteral("unshelved")).toInt(), 1);
 }
 
-// shelfForBook names the first shelf holding the book, as
-// BookshelfViewModel.shelfName(containing:) does, and follows moves; None and
+// shelfForBook names the first shelf holding the book and follows moves; None and
 // an unknown folder give an empty name.
 void LibraryViewModelTest::shelf_for_book_follows_moves() {
     niratan::test::TempDataRoot root;
@@ -208,8 +195,8 @@ void LibraryViewModelTest::smart_counts_drop_a_book_marked_read() {
     QCOMPARE(model.property("smartCounts").toMap().value(QStringLiteral("all")).toInt(), 1);
 }
 
-// BookshelfFileDropTarget.accepts accepts a mixed drag when at least one file
-// is an EPUB, whatever the case of its extension.
+// A mixed drag is accepted when at least one file is an EPUB, whatever the case of
+// its extension.
 void LibraryViewModelTest::drop_accepts_a_mixed_epub_drag() {
     niratan::test::TempDataRoot root;
     QVERIFY(root.isValid());
@@ -221,8 +208,7 @@ void LibraryViewModelTest::drop_accepts_a_mixed_epub_drag() {
     QVERIFY(!model.acceptsDrop({QUrl::fromLocalFile(QStringLiteral("/tmp/plain-epub"))}));
 }
 
-// importDroppedEPUBs keeps the EPUB URLs in dropped order and does nothing
-// when none remain.
+// A drop imports the EPUB URLs in dropped order and does nothing when none remain.
 void LibraryViewModelTest::drop_imports_only_epub_files() {
     niratan::test::TempDataRoot root;
     QVERIFY(root.isValid());
@@ -247,8 +233,8 @@ void LibraryViewModelTest::drop_imports_only_epub_files() {
     QCOMPARE(errors.count(), 0);
 }
 
-// processImport skips an existing title silently; a real failure is reported
-// by file name after the other files were attempted.
+// Import skips an existing title silently; a real failure is reported by file name
+// after the other files were attempted.
 void LibraryViewModelTest::drop_skips_duplicates_and_reports_failures_by_name() {
     niratan::test::TempDataRoot root;
     QVERIFY(root.isValid());
@@ -273,8 +259,8 @@ void LibraryViewModelTest::drop_skips_duplicates_and_reports_failures_by_name() 
     QVERIFY(model.isImportError());
 }
 
-// ExportNovelAsync names the file from the display title, copies the EPUB and
-// reports success; a refused destination reports an error and changes nothing.
+// Export names the file from the display title, copies the EPUB and reports
+// success; a refused destination reports an error and changes nothing.
 void LibraryViewModelTest::export_commands_copy_and_report() {
     niratan::test::TempDataRoot root;
     QVERIFY(root.isValid());
@@ -418,9 +404,8 @@ void LibraryViewModelTest::shelf_drag_persists_order_without_changing_selection(
     QCOMPARE(selection_changed.count(), 0);
 }
 
-// BookshelfViewModel's save call sites report a failed write through the
-// existing banner. The in-memory change and createShelf's name stay as Swift
-// writes them.
+// A failed save is reported through the banner. The in-memory change and the new
+// shelf's name are still applied.
 void LibraryViewModelTest::a_failed_book_order_write_is_reported() {
     niratan::test::TempDataRoot root;
     QVERIFY(root.isValid());
@@ -631,8 +616,8 @@ void LibraryViewModelTest::displayed_books_follow_the_books_while_filtered() {
     QCOMPARE(shown.count(), 1);
 }
 
-// shelfTitle: the smart selections by name, a user shelf by its own name, and
-// an unknown shelf through the fallback to All Books.
+// The selection title: smart selections by name, a user shelf by its own name, and
+// an unknown shelf falls back to All Books.
 void LibraryViewModelTest::selection_title_names_the_selected_shelf() {
     niratan::test::TempDataRoot root;
     QVERIFY(root.isValid());

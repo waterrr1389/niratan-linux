@@ -1,11 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// One book's live reading statistics, following the statistics tracking of
-// NativeReaderModel in NativeMac/NativeReaderView.swift (loadStatistics,
-// startTracking, updateStats, resetTrackingBaseline, saveStats and their
-// helpers), Models/Statistics.swift (ReadingSession, ReadingTotal,
-// ReadingSessionLog) and
-// Features/Reader/ReaderStatisticsPersistencePolicy.swift.
+// One book's live reading statistics.
 //
 // The tracker owns the live session (one mutable ReadingSession and its record
 // id), the book's persisted records and the totals derived from them. It never
@@ -21,7 +16,8 @@
 // Off or still waiting for a page turn. A changed reset minute re-groups the
 // loaded history at once, including while statistics is disabled; the live
 // session and its tracking baseline are left to the next timestamped call,
-// because configure() has no instant.
+// because configure() has no instant, and the live session is not first saved
+// under the old boundary.
 //
 // start() begins tracking only when statistics is enabled and the autostart
 // mode is On. Page Turn starts on the first on_manual_navigation(); Off never
@@ -30,12 +26,11 @@
 // it); otherwise it starts at the given instant. Tracking starts paused when
 // the context is inactive. A position reported before tracking starts or while
 // paused is retained without being credited; start() and a resume anchor the
-// character baseline there, as startTracking and reconcileStatisticsFocus call
-// resetTrackingBaseline, which reads the current character. When no position
-// has been reported, the first update_position() after start or resume
-// establishes the baseline and credits the elapsed time without characters.
+// character baseline there. When no position has been reported, the first
+// update_position() after start or resume establishes the baseline and credits
+// the elapsed time without characters.
 //
-// set_context_active() receives the result of the model's predicate
+// set_context_active() receives the result of the predicate
 //     statistics_sheet_active || (reader_window_active && !reader_content_covered)
 // so the statistics sheet keeps time running and a covered reader window
 // pauses it. Becoming active resets the instant baseline and resumes; becoming
@@ -51,10 +46,10 @@
 // While paused, not tracking or disabled, nothing is credited, but the
 // reported position is retained as the baseline for the next start or resume.
 // The caller must not report a position while a synced bookmark is being
-// restored.
-// flush()
-// credits the time since the last baseline with no characters (the last known
-// position is unchanged) and refuses while paused; it never persists by
+// restored. A jump or a restore calls reset_position and always anchors at the
+// reader's own character offset.
+// flush() credits the time since the last baseline with no characters (the last
+// known position is unchanged) and refuses while paused; it never persists by
 // itself.
 //
 // Day boundary
@@ -62,28 +57,26 @@
 // Before crediting, a live session with activity whose reporting-day key
 // differs from the reporting day of now is saved, its record id is replaced, a
 // new session starts at now and the tracking baseline is reset, so the
-// interval that spans the boundary is not credited. The reporting day is
-// StatisticsDayBoundary of Models/Statistics.swift: the reset minute of
-// statisticsResetTime shifts the local calendar day back one day.
+// interval that spans the boundary is not credited to either session. A time of
+// day before the reset minute reports as the previous calendar day.
 //
 // Persistence
 // -----------
 // save() reloads the stored records first, applies an external edit to the
-// live session as applyStatisticsHistory does (a newer record for this id
-// replaces the live values once; a tombstone starts a fresh session with a new
-// id), and then writes only when the live session has activity and its stored
-// value differs. It does nothing when statistics is disabled. The record's
-// modification time is max(now_ms, last_saved_modified + 1). A reload that
-// replaces the live session (a newer external value or a tombstone)
-// re-anchors the tracking baseline at the retained position and the call
-// instant, as reloadStatisticsAfterExternalMutation does after
-// loadStatistics; a reload that keeps the live session leaves the baseline
-// alone, as saveStats does, so the interval before a plain save is still
-// credited by the next update. The caller's title is used for the derived
+// live session (a newer record for this id replaces the live values once; a
+// tombstone starts a fresh session with a new id), and then writes only when
+// the live session has activity and its stored value differs. It does nothing
+// when statistics is disabled. The record's modification time is
+// max(now_ms, last_saved_modified + 1). A reload that replaces the live session
+// (a newer external value or a tombstone) re-anchors the tracking baseline at
+// the retained position and the call instant; a reload that keeps the live
+// session leaves the baseline alone, so the interval before a plain save is
+// still credited by the next update. The caller's title is used for the derived
 // daily rows and retained so a day-rotation save can write without one; an
-// empty title keeps the retained one. A failed write
-// does not add the live record to the in-memory history, so a later save
-// retries it.
+// empty title keeps the retained one. A failed write does not add the live
+// record to the in-memory history, so a later save retries it. save() has no
+// stale-bookmark guard: it receives no position snapshot, so the caller must
+// not save on behalf of a model whose position is known to be stale.
 //
 // Totals
 // ------
@@ -92,22 +85,6 @@
 // now. all_time_total() is every loaded session plus the live session. The live
 // session is never counted twice after a save, because it is excluded from the
 // loaded history by its record id.
-//
-// Differences from the Swift model
-// --------------------------------
-// * save() applies no stale-bookmark guard (ReaderStatisticsPersistencePolicy):
-//   it receives no position snapshot, so the caller must not save on behalf of
-//   a model whose position is known to be stale.
-// * The day rotation resets the tracking baseline before crediting, so no
-//   interval is split across the boundary; Swift credits that interval to the
-//   new session.
-// * There is no bookmark sync and no shared sync coordinates: a jump or a
-//   restore calls reset_position and always anchors at the reader's own
-//   character offset.
-// * configure() applies a reset-minute change without first crediting and
-//   saving the live session under the old boundary, because it has no instant.
-// * save() takes its title from the caller instead of deriving it from the
-//   stored daily rows and metadata.
 
 #pragma once
 
@@ -195,8 +172,7 @@ class ReadingTracker {
     // happened. The title is retained for later day-rotation saves.
     bool save(std::int64_t now_ms, std::string_view title);
 
-    // NativeReaderView.loadStatistics followed by resetTrackingBaseline:
-    // re-reads the persisted records, applies an external edit to the live
+    // Re-reads the persisted records, applies an external edit to the live
     // session as save() does, and anchors the baseline at the retained position
     // and this instant. Writes nothing; a no-op when statistics is disabled.
     void reload(std::int64_t now_ms);

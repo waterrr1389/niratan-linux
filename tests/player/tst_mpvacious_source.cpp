@@ -1,14 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Tests for the mpvacious MiscInfo text of a video card, following the
-// mpvacious fork at subs2srs b926c18: helpers.lua (remove_extension,
-// remove_common_resolutions, get_episode_number, remove_text_in_brackets,
-// remove_leading_trailing_spaces, remove_leading_trailing_dashes,
-// human_readable_time) and anki/note_exporter.lua (substitute_fmt and its
-// tag_format) under the subs2srs.conf options the module reproduces. The
-// expected values were computed by running those Lua functions under LuaJIT,
-// the Lua mpv links; the bracket fallback is this module's own rule on top
-// of the Lua title.
+// The expected values follow the mpvacious fork at subs2srs b926c18 (helpers.lua
+// and anki/note_exporter.lua) under the subs2srs.conf options the module
+// reproduces. They were computed by running those Lua functions under LuaJIT,
+// the Lua mpv links; the bracket fallback is this module's own rule on top of
+// the Lua title.
 
 #include "services/player/mpvacious_source.h"
 

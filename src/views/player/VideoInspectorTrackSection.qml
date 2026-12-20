@@ -1,15 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// One track card, following VideoInspectorView.swift `trackSection`: the
-// model's rows for one track type (Off first where the model adds it), a
-// divider between rows, and `No tracks` when the list is empty. A row click
-// asks for that track.
-//
 // A row whose `enabled` is false is drawn disabled (the secondary list's
 // current primary track).
-//
-// Object names: inspectorChoiceRow (repeated, with rowType, rowId, title,
-// detail and selected).
 
 pragma ComponentBehavior: Bound
 

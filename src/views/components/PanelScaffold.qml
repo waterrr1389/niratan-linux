@@ -1,19 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// A vertically scrolling column of sections. Follows
-// NativeMac/NativeReuseViews.swift NativeSettingsForm.cardsBody (cards: the
-// content min(width - 48, 840) wide and centred, padding 24 by 18, sections
-// 22 apart) and Features/Video/VideoInspectorView.swift body (compact:
-// padding 14 at the sides and top and 18 at the bottom, sections 20 apart,
-// with an optional `header` such as PanelHeader above the scroll area and a
-// divider under it).
-//
-// Content taller than the viewport scrolls, and scrolled to the end the last
-// section keeps the bottom padding. Content never scrolls sideways: the
-// column is as wide as the padding leaves and its sections fill it. The
-// scroll bar shows only while the content is taller than the viewport. A
-// persistent scroll bar gets its own gutter: the column narrows by the bar's
-// width plus a small gap so trailing controls never sit under it.
+// A vertically scrolling column of sections, with an optional `header` above
+// the scroll area in compact panels. Content never scrolls sideways. A
+// persistent scroll bar gets its own gutter, so trailing controls never sit
+// under it.
 import QtQuick
 import QtQuick.Controls
 import Niratan
@@ -34,7 +24,7 @@ Item {
     readonly property Item column: columnItem
     readonly property ScrollBar scrollBar: bar
 
-    // A reader side panel overrides these with its own Swift insets.
+    // A reader side panel overrides these insets.
     property real topPadding: compact ? Theme.panelPaddingTop : Theme.formPaddingVertical
     property real bottomPadding: compact ? Theme.panelPaddingBottom : Theme.formPaddingVertical
     property real horizontalPadding: compact ? Theme.panelPaddingHorizontal

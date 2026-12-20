@@ -1,20 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// State and commands for the local video library page, following
-// Features/Video/VideoLibraryViewModel.swift: its display, sort and layout
-// modes, rows, sections, source summaries and the view model's source,
-// selection, playback, metadata and collection commands. Read-only playback
-// state comes from `services/player/playback_history.h`.
+// State and commands for the local video library page: its display, sort and
+// layout modes, rows, sections, source summaries and the source, selection,
+// playback, metadata and collection commands. Read-only playback state comes
+// from `services/player/playback_history.h`.
 //
-// Mode, sort and layout are the Swift case names as strings:
+// The page binds to these mode, sort and layout strings:
 // displayMode one of continueWatching, favorites, unwatched, finished,
 // missing, recent, all, needsReview, series, folders, collections; sortOption
 // one of recentPlayback, title, modifiedDate, folder; layoutMode "list" or
-// "posters". The page binds to these strings.
+// "posters".
 //
-// `id` is the item's absolute path everywhere. Rows are QVariantMaps with the
-// camelCase members of VideoLibraryRow; `sections` holds {id, title, rows,
-// collectionId, showsHeader}, `modeCounts` is keyed by the Swift case names and leaves
+// `id` is the item's absolute path everywhere. Rows are QVariantMaps with
+// camelCase members; `sections` holds {id, title, rows, collectionId,
+// showsHeader}, `modeCounts` is keyed by the display mode names and leaves
 // needsReview out, and `sourceSummaries` holds {id, name, path, itemCount,
 // inProgressCount, missingCount, lastScannedAt, lastError}. Absent optionals
 // are invalid QVariants, dates are ISO 8601 strings and UUIDs are uppercase.

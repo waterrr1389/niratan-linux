@@ -1,19 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Reader mining metadata from NativeReaderView.swift (NativeReaderModel.title,
-// coverURL), EPUBDocument.swift (title), Book.swift (BookMetadata.displayTitle),
-// and Extensions.swift (BookMetadata.coverURL). A nonempty EPUB title wins over
-// the library display title. Linux uses the display title for both missing and
-// explicitly empty EPUB titles.
+// Reader mining metadata. A nonempty EPUB title wins over the library display
+// title; the display title is used for both missing and explicitly empty EPUB
+// titles.
 //
 // A cover reference starting with '/' is absolute; all others are relative to
-// the app directory. Path resolution does not require a readable file.
-// LocalFileServer.swift (setCover, port) and AnkiManager.swift (handlebarToValue,
-// addNoteAnkiConnect) use the same file for the served cover and the attachment.
-// The URL formatter uses the path extension as-is, including an empty extension.
-// By default the reader serves both covers and gallery images on port
-// 18765. If it cannot bind there, the gallery uses an ephemeral port, the
-// cover URL is empty, and the attachment path is still available.
+// the app directory. Path resolution does not require a readable file. The
+// served cover and the card attachment use the same file. The URL formatter
+// uses the path extension as-is, including an empty extension. By default the
+// reader serves both covers and gallery images on port 18765. If it cannot bind
+// there, the gallery uses an ephemeral port, the cover URL is empty, and the
+// attachment path is still available.
 
 #pragma once
 

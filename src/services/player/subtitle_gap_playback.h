@@ -1,15 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Fast-forward over subtitle gaps, following VideoPlayerViewModel.swift
-// (`updateSubtitleGapPlayback`, `shouldFastForwardSubtitleGap`,
-// `restoreSubtitleGapFastForwardSpeedIfNeeded`, `setSpeed`, `adjustSpeed`,
-// `currentUserSpeed`, `snapshotForPersistence`,
-// `setSubtitleGapFastForwardEnabled`, `setSubtitleGapFastForwardSpeed`,
-// `normalizedSubtitleGapFastForwardSpeed`, `seek`, `openPlaylistItem`,
-// `shutdown`), VideoPlayerScreen.swift (`updateSubtitleGapPlayback`),
-// SubtitleCueStore.swift (`slice`), PlaybackEngine.swift
-// (`VideoPlaybackSpeed.normalized`) and Core/UserConfig.swift
-// (`videoSubtitleGapFastForwardEnabled`, `videoSubtitleGapFastForwardSpeed`).
+// Fast-forward over subtitle gaps.
 //
 // The policy holds the durable preference values and the speed that was in use
 // when acceleration began. It never calls an engine: every method that may
@@ -49,28 +40,22 @@ class SubtitleGapPlayback {
     // Whether a base speed is captured, i.e. the effective speed is temporary.
     bool accelerating() const;
 
-    // setSubtitleGapFastForwardEnabled: an unchanged flag does nothing, and
-    // disabling restores the captured base.
+    // An unchanged flag does nothing, and disabling restores the captured base.
     std::optional<double> set_enabled(bool enabled, double engine_speed);
-    // setSubtitleGapFastForwardSpeed.
     std::optional<double> set_configured_speed(double speed, double engine_speed);
 
-    // VideoPlayerViewModel.updateSubtitleGapPlayback.
     std::optional<double> update(const SubtitleCueStore& store, double playback_time,
                                  double subtitle_delay, bool playing, double engine_speed);
-    // setSpeed and adjustSpeed; relative steps use the base, not the temporary
-    // effective speed.
+    // Relative steps use the base, not the temporary effective speed.
     std::optional<double> set_user_speed(double speed, double engine_speed);
     std::optional<double> adjust_user_speed(double delta, double engine_speed);
-    // restoreSubtitleGapFastForwardSpeedIfNeeded before seek, opening media and
-    // shutdown.
+    // Call before seek, opening media and shutdown.
     std::optional<double> restore(double engine_speed);
 
-    // currentUserSpeed and the speed snapshotForPersistence stores.
+    // The speed the user chose, and the one to persist.
     double user_speed(double engine_speed) const;
     double persistence_speed(double engine_speed) const;
 
-    // SubtitleCueStore.slice plus shouldFastForwardSubtitleGap.
     bool in_eligible_gap(const SubtitleCueStore& store, double playback_time,
                          double subtitle_delay) const;
 

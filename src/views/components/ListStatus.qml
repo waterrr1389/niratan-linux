@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// ReaderGoToView.swift searchResultsContent, chaptersTab and highlightsTab,
-// and GalleryView.swift body: a centered unavailable state or progress cue.
+
 import QtQuick
 import QtQuick.Controls
 import Niratan

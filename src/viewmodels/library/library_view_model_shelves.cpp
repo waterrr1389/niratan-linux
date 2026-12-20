@@ -1,9 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The bookshelf's shelf commands: create, rename and delete a shelf, the shelf
-// holding a book, and moving books between shelves. The state and property
-// side stays in library_view_model.cpp.
-
 #include "viewmodels/library/library_view_model.h"
 #include "viewmodels/library/library_view_model_state.h"
 

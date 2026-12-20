@@ -1,10 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The term dictionary list the popup's mining add uses, following
-// Core/DictionaryManager.swift (applyActiveProfileDictionaryConfiguration,
-// collectDictionaries, loadDictionaryConfig, getDictionariesFromStorage),
-// Models/Dictionary.swift (DictionaryConfig, DictionaryEntry,
-// DictionaryCategory) and Core/AnkiManager.swift (categoryGlossary).
+// The term dictionary list the popup's mining add uses.
 
 #include "services/dictionary/term_dictionaries.h"
 
@@ -97,8 +93,8 @@ class TermDictionariesTest : public QObject {
     void active_profile_orders_the_shared_term_dictionaries();
 };
 
-// collectDictionaries sorts by order, matches fileName to the
-// directory name, skips unmatched entries and keeps disabled dictionaries.
+// Entries sort by order and match fileName to the directory name; unmatched
+// ones are skipped and disabled dictionaries are kept.
 void TermDictionariesTest::configured_entries_follow_order_and_keep_disabled_ones() {
     QTemporaryDir root;
     QVERIFY(root.isValid());
@@ -128,7 +124,7 @@ void TermDictionariesTest::configured_entries_follow_order_and_keep_disabled_one
     QCOMPARE(entries.at(3).category, DictionaryCategory::none);
 }
 
-// Equal orders keep their config file order; Swift's order is undefined.
+// Equal orders keep their config file order.
 void TermDictionariesTest::equal_orders_keep_the_config_file_order() {
     QTemporaryDir root;
     QVERIFY(root.isValid());
@@ -184,8 +180,8 @@ void TermDictionariesTest::the_title_is_the_installed_directory_name() {
     QCOMPARE(entries.at(0).category, DictionaryCategory::exclude);
 }
 
-// A directory whose index.json is missing or unreadable is omitted,
-// as getDictionariesFromStorage does, and a config entry naming it is skipped.
+// A directory whose index.json is missing or unreadable is omitted, and a config
+// entry naming it is skipped.
 void TermDictionariesTest::an_unreadable_index_is_left_out() {
     QTemporaryDir root;
     QVERIFY(root.isValid());
@@ -267,8 +263,6 @@ void TermDictionariesTest::an_invalid_config_lists_installed_directories() {
     }
 }
 
-// DictionaryManager.applyActiveProfileDictionaryConfiguration and
-// collectDictionaries use the active profile's dictionary config.
 void TermDictionariesTest::active_profile_orders_the_shared_term_dictionaries() {
     niratan::test::TempDataRoot data;
     QVERIFY(data.isValid());

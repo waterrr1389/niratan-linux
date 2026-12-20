@@ -1,17 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Plain geometry tokens that Theme extends. The reader's trailing inspector
-// width rule; the video playback chrome of
-// Features/Video/VideoControlsView.swift (floating and compact bar, round
-// buttons, timeline, speed pill and panel), the OSD of
-// VideoPlayerScreen+OSD.swift and the player's empty state; the statistics
-// dashboard of Features/Bookshelf/StatisticsDashboardView.swift (breakpoints,
-// goal ring, week chips, ranking rows, shelf table, reading calendar, trend
-// chart and the book details editor) and the minimumScaleFactor values of
-// Features/Reader/StatisticsView.swift and the dashboard metrics. Views never
-// use this type directly; they read every token through the Theme singleton.
-// Tokens derived from colours or from the shared spacing scale stay in
-// Theme.qml.
+// Geometry tokens that Theme extends; views read them through the Theme
+// singleton, never from this type. Tokens derived from colours or from the
+// shared spacing scale stay in Theme.qml.
 
 import QtQml
 
@@ -75,7 +66,7 @@ ThemeControlMetrics {
     // The share of its slot a bar fills when the plot is too narrow for the
     // grain's bar width.
     readonly property real trendBarFill: 0.7
-    // trendSection's filter row: 8 between controls, 5 from caption to picker.
+    // Filter row: between controls, and from caption to picker.
     readonly property int trendControlSpacing: 8
     readonly property int trendControlLabelSpacing: 5
     readonly property int trendChartHeight: 224
@@ -105,8 +96,8 @@ ThemeControlMetrics {
     readonly property real calendarRangeOpacity: 0.45
     readonly property int calendarScrollBarRoom: 18
 
-    // StatisticsView.swift minimumScaleFactor: the session count, the hero
-    // metrics and the history cells shrink to fit before they would be cut.
+    // The session count, hero metrics and history cells shrink to fit before they
+    // would be cut.
     readonly property real statisticsHeroMinimumScale: 0.6
     readonly property real metricMinimumScale: 0.7
     readonly property real statisticsHistoryMinimumScale: 0.75
@@ -184,8 +175,7 @@ ThemeControlMetrics {
     readonly property int studyLoopMarkerSize: 20
     readonly property int videoWindowMinimumWidth: 285
     readonly property int videoWindowMinimumHeight: 120
-    // ReaderWindowPresenter.makeWindow opens the reader at 1100x760;
-    // ReaderWindowGeometry.minimumSize keeps it at least 720x520.
+    // Reader window default and minimum size.
     readonly property int readerWindowWidth: 1100
     readonly property int readerWindowHeight: 760
     readonly property int readerWindowMinimumWidth: 720
@@ -194,9 +184,8 @@ ThemeControlMetrics {
     // header and tabs, a scrolling viewport and the playback bar below it.
     readonly property int videoWindowInspectorMinimumHeight: 360
 
-    // The trailing reader inspector scales with the window, after the
-    // playerPanelWidth clamp of NativeReaderView.swift, so it stays usable in
-    // ordinary Linux window sizes; NativeReaderSidePanel's fixed 440 is the cap.
+    // The trailing reader inspector scales with the window, so it stays usable in
+    // ordinary window sizes.
     readonly property real readerSidePanelWidthFraction: 0.32
     readonly property int readerSidePanelMinWidth: 320
     readonly property int readerSidePanelMaxWidth: 440
@@ -219,9 +208,8 @@ ThemeControlMetrics {
     // panel's rounded bottom edge.
     readonly property int inspectorScrollInset: 10
 
-    // The video library, following VideoLibraryView.swift: poster cards
-    // (VideoLibraryPosterCardView, VideoLibraryPosterArtworkView) and list
-    // rows (VideoLibraryRowView) share one 16:9 thumbnail and overlay roles.
+    // Video library: poster cards and list rows share one 16:9 thumbnail and
+    // overlay roles.
     readonly property real videoThumbnailAspect: 16 / 9
     readonly property int videoPosterDefaultWidth: 160
     readonly property int videoPosterRadius: 10
@@ -253,18 +241,18 @@ ThemeControlMetrics {
     // The width below which a row drops its folder and date.
     readonly property int videoRowDetailWidth: 520
     readonly property int videoMetaSpacing: 5
-    // VideoLibraryPosterGridView: the gap between cards and rows, and how far
-    // a card may grow past the chosen width to fill a row.
+    // The gap between cards and rows, and how far a card may grow past the chosen
+    // width to fill a row.
     readonly property int videoPosterSpacing: 20
     readonly property real videoPosterGrowth: 1.5
     readonly property int videoListSideInset: 10
-    // VideoLibraryContentHeader: 14 above, a 22 line and 10 below.
+    // Content header of the video library.
     readonly property int videoContentHeaderHeight: 46
-    // ContentUnavailableView's glyph and the width its text wraps at.
+    // The unavailable-content glyph and the width its text wraps at.
     readonly property int unavailableGlyph: 40
     readonly property int unavailableWidth: 360
-    // VideoLibraryCollapsibleSectionHeader: its height, the plain header's,
-    // the disclosure chevron and the collection actions button.
+    // Collapsible section header, the plain header's height, the disclosure chevron
+    // and the collection actions button.
     readonly property int videoSectionHeaderHeight: 28
     readonly property int videoSectionTitleHeight: 22
     readonly property int videoSectionChevron: 11
@@ -280,7 +268,7 @@ ThemeControlMetrics {
     readonly property int sourceListSectionGap: 14
     readonly property int sourceListFooterPadding: 10
 
-    // LibraryCoverSizeButton's popover and the library toolbar it hangs from.
+    // The cover size popover and the library toolbar it hangs from.
     readonly property int coverSizeSpacing: 10
     readonly property int coverSizeSmallGlyph: 11
     readonly property int coverSizeLargeGlyph: 17
@@ -294,17 +282,16 @@ ThemeControlMetrics {
     readonly property int popoverPadding: 16
     readonly property int popoverOffset: 6
     readonly property int libraryToolbarInset: 12
-    // Every item of a window toolbar row (button groups, the search field,
-    // text items such as Done) shares this height, as macOS toolbar items do.
+    // Every item of a window toolbar row (button groups, the search field, text
+    // items such as Done) shares this height.
     readonly property int toolbarItemHeight: 39
     readonly property int toolbarTextPadding: 12
     readonly property int librarySearchMinimumWidth: 140
     readonly property int librarySearchMaximumWidth: 260
     readonly property real librarySearchShare: 0.32
 
-    // The bookshelf card (BookView.swift ShelfBookCard, ShelfCoverFrame,
-    // ShelfProgressStrip): a 3 px frame around the portrait cover, the
-    // progress strip under it and a two-line title box.
+    // The bookshelf card: a frame around the portrait cover, the progress strip
+    // under it and a two-line title box.
     readonly property int bookCoverDefaultWidth: 160
     readonly property int bookFrameInset: 3
     readonly property real bookCoverAspect: 0.709
@@ -327,9 +314,8 @@ ThemeControlMetrics {
     function bookStripWidth(coverImageWidth) {
         return coverImageWidth - 2 * (bookStripInset - bookFrameInset)
     }
-    // ShelfBookCard's .shadow(radius: 3, y: 2) and shelfDragAppearance's
-    // radius 12, y 5, both centred here: a drop reads as a cover sitting off
-    // centre and as a lit object in an otherwise flat page. The colours are
+    // Card shadows are centred: an offset drop reads as a cover sitting off centre
+    // and as a lit object in an otherwise flat page. The colours are
     // Theme.bookShadow and Theme.bookDragShadow.
     readonly property int bookShadowBlur: 3
     // Covers narrower than this use the small title style.
@@ -337,12 +323,12 @@ ThemeControlMetrics {
     readonly property int bookTitleLineHeight: 19
     readonly property int bookCompactTitleLineHeight: 16
     readonly property int checkBadgeSize: 22
-    // NativeBookshelfReuseView's shelf column and ShelfView's grid.
+    // The shelf column and grid.
     readonly property int shelfColumnMinimumWidth: 176
     readonly property int shelfColumnMaximumWidth: 230
     readonly property real shelfColumnShare: 0.24
     readonly property int shelfGridSpacing: 20
-    // ShelfView's expanded targets and BookView's source treatment.
+    // Drag targets and the look of the drag source.
     readonly property int bookDragHitInset: 8
     readonly property int bookDragLift: 3
     readonly property real bookDragSourceScale: 1.035
@@ -352,21 +338,18 @@ ThemeControlMetrics {
     readonly property int shelfEmptyMinimumHeight: 280
     readonly property int checkBadgeKnob: 16
 
-    // The app shell (NativeMacSidebarView): the sidebar width and the
-    // section list's trailing inset.
+    // The app shell: the sidebar width and the section list's trailing inset.
     readonly property int shellSidebarWidth: 240
     readonly property int shellSectionTrailing: 10
 
-    // nativeTopInfoOverlay: 96 clear of each side, 10 below the top.
+    // The reader's top info: clearance at each side and from the top.
     readonly property int readerInfoSideInset: 96
     // Both sides' insets, which the info capsule's maximum width gives up.
     readonly property int readerInfoSideInsets: 2 * readerInfoSideInset
     readonly property int readerInfoTopInset: 10
 
-    // The lookup surfaces: their corner, the 48 high control bar and its
-    // 52x32 controls with 16 pt glyphs. PopupView draws an 8 px corner; here
-    // the popup takes the 20 px of the speed panel and the reader's side
-    // panel, so it matches the other floating panels it sits beside.
+    // The lookup surfaces: corner, control bar and controls. The radius matches the
+    // other floating panels they sit beside.
     readonly property int lookupRadius: 20
     // The popup's content stays this far inside its rounded border, so the
     // rectangular web view leaves the corners round: a corner of an inset
@@ -377,8 +360,8 @@ ThemeControlMetrics {
     readonly property int lookupContentInsets: 2 * lookupContentInset
     // A cramped popup keeps a 1 px card rather than none.
     readonly property int lookupMinimumExtent: 1
-    // PopupLayout.screenBorderPadding: the popup stays this far inside the
-    // reader or the video; both sides' insets are what its size gives up.
+    // The popup stays this far inside the reader or the video; both sides' insets
+    // are what its size gives up.
     readonly property int lookupBorderInset: 6
     readonly property int lookupBorderInsets: 2 * lookupBorderInset
     readonly property int lookupControlBarHeight: 48
@@ -388,9 +371,7 @@ ThemeControlMetrics {
     readonly property int lookupControlSpacing: 20
     readonly property int lookupCloseInset: 16
 
-    // AnkiMiningToastView: 18 from the edges and the leading side, 14
-    // vertical, a 42 tinted badge with a 24 glyph, 13 to the text, 3 between
-    // its lines, a 420 cap and the 28 corner.
+    // The mining toast.
     readonly property int toastInset: 18
     readonly property int toastPaddingTrailing: 22
     readonly property int toastPaddingVertical: 14
@@ -401,8 +382,7 @@ ThemeControlMetrics {
     readonly property int toastMaximumWidth: 420
     readonly property int toastRadius: 28
 
-    // The reader's floating side panels: 12 from the window edges, the Go To
-    // panel at a fixed 440.
+    // The reader's floating side panels.
     readonly property int readerPanelInset: 12
     readonly property int readerGoToPanelWidth: 440
 
@@ -410,24 +390,21 @@ ThemeControlMetrics {
     readonly property int messageDialogWidth: 420
 
     // Window chrome: the frameless windows' title bar, buttons and frame.
-    // The reader's and video's title strip is Mac's 28 point title bar a
-    // little larger, as rows are here; the resize band runs along every edge
-    // and its corners reach further along each adjoining edge.
+    // The resize band runs along every edge and its corners reach further along each
+    // adjoining edge.
     readonly property int windowTitleBarHeight: 32
     readonly property int windowResizeBand: 6
     readonly property int windowResizeCorner: 16
-    // The window buttons: thin 14 glyphs, a little under the toolbar
-    // buttons' so the three read as lightly as the one sidebar toggle, on
-    // tint rectangles of a toolbar group's buttons, 2 apart; in the reader
-    // and video windows their capsule sits 8 from the top and trailing edges.
+    // The window buttons are a little lighter than the toolbar buttons; in the
+    // reader and video windows their capsule is inset from the top and trailing
+    // edges.
     readonly property int windowButtonGlyph: 14
     readonly property int windowButtonWidth: 34
     readonly property int windowButtonHeight: 31
     readonly property int windowButtonSpacing: 2
     readonly property int windowButtonsInset: 8
-    // The windowed frame: continuous corners of 18, the cards' and sections'
-    // radius, and KWin's shadow around it in the shadow
-    // colour, blurred over 24 and 6 lower, stronger on the active window.
+    // The windowed frame: corners matching the cards, and KWin's shadow, stronger
+    // on the active window.
     readonly property int windowRadius: 18
     readonly property int windowShadowBlur: 24
     readonly property int windowShadowOffset: 6

@@ -1,7 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// DictionaryView.swift: RecommendedDictionarySelectionSheet,
-// DictionaryBehaviorSettingsSections and CollapsedDictionariesSheet.
 
 #include <QFile>
 #include <QGuiApplication>

@@ -1,11 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Features/Sasayaki/SasayakiAudiobookMetadata.swift (MP4MetadataReader,
-// MP4ChapterReader, the two parsers) and Models/Sasayaki.swift
-// (SasayakiAudiobookChapter, SasayakiAudiobookMetadata) are the specification.
-// The fixture of script/test_sasayaki_audiobook_metadata.swift is reproduced
-// byte for byte in fixture_metadata() and fixture_chapters(); every other case
-// names the Swift branch it exercises in its message.
 
 #include <QByteArray>
 #include <QChar>
@@ -172,7 +165,6 @@ class AudiobookMetadataTest : public QObject {
     void current_chapter();
 };
 
-// The exact fixture and values of script/test_sasayaki_audiobook_metadata.swift.
 void AudiobookMetadataTest::fixture_metadata() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
@@ -336,7 +328,7 @@ void AudiobookMetadataTest::metadata_keys_and_first_valid_item() {
                     QStringLiteral("first.m4b"));
     QCOMPARE(text_of(read_audiobook_metadata(first_wins).title), QStringLiteral("First"));
 
-    // An empty ©ART leaves artist nil, so aART supplies the artist.
+    // An empty ©ART leaves the artist absent, so aART supplies it.
     const QString empty_artist_falls_back =
         write_bytes(directory,
                     audio_file(meta_box(metadata_item(type_artist(), QByteArrayLiteral(" \t ")) +
@@ -750,7 +742,6 @@ void AudiobookMetadataTest::movie_duration_versions() {
     QVERIFY(read_audiobook_chapters(truncated).empty());
 }
 
-// SasayakiPlayer.currentAudiobookChapterID.
 void AudiobookMetadataTest::current_chapter() {
     std::vector<SasayakiAudiobookChapter> closed = {chapter(0, 0.0, 10.0), chapter(1, 10.0, 20.0),
                                                     chapter(2, 20.0, 30.0)};

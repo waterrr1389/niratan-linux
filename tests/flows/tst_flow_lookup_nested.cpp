@@ -6,19 +6,12 @@
 // The real ReaderPage runs with the real popup documents; the reader's
 // textSelected message and a real mouse click inside the card drive the
 // lookups, and the card's own mining script posts each note to a loopback
-// AnkiConnect stub. Followed:
+// AnkiConnect stub.
 //
-// - Unlike Features/Popup/PopupPresentationCoordinator.swift (present), a
-//   selection inside the card looks the text up in the same card as one more
-//   history step, and Back and
-//   Forward move through the steps (PopupView.actionBar, popup.js navigate).
-// - Features/Popup/PopupView.swift (mineEntry and its document context) and
-//   Features/Popup/PopupWebView.swift (Coordinator.didReceive textSelected,
-//   userContentController): each step mines with the context the child popup
-//   it replaces had, so a nested step's note carries the selection's sentence
-//   and entry, and the root step's note the reader's.
-// - Core/AnkiManager.swift (mineAnkiEntry, addNoteAnkiConnect) and Models/
-//   Anki.swift (MiningContext).
+// A selection inside the card looks the text up in the same card as one more
+// history step, and Back and Forward move through the steps. A nested step's
+// note carries the selection's sentence and entry, the root step's note the
+// reader's.
 
 #include "views/dictionary/audio_scheme_handler.h"
 #include "views/reader/reader_scheme_handler.h"
@@ -388,10 +381,10 @@ void FlowLookupNestedTest::look_up_a_word_inside_the_card_and_mine_each_step() {
     QTRY_COMPARE(stack().size(), qsizetype(0));
 }
 
-// PopupView.mineEntry goes on to mineAnkiEntry after its preflight whether or
-// not the popup is still shown: closing the card while the nested step's mine
-// waits for canAddNotesWithErrorDetail still adds exactly one note, and its
-// result reaches the page's toast.
+// A mine goes on after its preflight whether or not the popup is still shown:
+// closing the card while the nested step's mine waits for
+// canAddNotesWithErrorDetail still adds exactly one note, and its result
+// reaches the page's toast.
 void FlowLookupNestedTest::closing_the_card_keeps_a_nested_mine_in_its_duplicate_check() {
     anki_.responses["addNote"] = {{"result", niratan::test::added_id}};
     NIRATAN_SETUP(open_reader_page());
@@ -501,10 +494,10 @@ QString FlowLookupNestedTest::page_toast() {
     return toast != nullptr ? toast->property("status").toString() : QStringLiteral("no toast");
 }
 
-// PopupView.mineEntry mines with the context of the popup the command came
-// from. A selection inside the card while the mine's word audio loads shows a
-// nested step; the root step's mine still carries the reader's sentence and
-// answers through the root step's model and the page's toast.
+// A mine uses the context of the popup the command came from. A selection
+// inside the card while the mine's word audio loads shows a nested step; the
+// root step's mine still carries the reader's sentence and answers through the
+// root step's model and the page's toast.
 void FlowLookupNestedTest::a_selection_while_word_audio_loads_keeps_the_mine_on_its_step() {
     anki_.responses["addNote"] = {{"result", niratan::test::added_id}};
     QQuickItem* card = nullptr;

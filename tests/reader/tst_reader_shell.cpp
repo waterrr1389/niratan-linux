@@ -18,9 +18,6 @@ using niratan::reader::ReaderScripts;
 using niratan::reader::ShellInput;
 using niratan::test::scripts;
 
-// Cases follow NativeReaderView.injectReader: the injected script, the
-// viewport, the page size variables, the reader selection and the restore
-// call.
 namespace {
 
 ShellInput input() {
@@ -172,8 +169,7 @@ void ReaderShellTest::the_restore_runs_after_the_fonts_are_ready() {
     QVERIFY(!has(reader_script_block(empty, scripts()), "setTimeout(revealFallback"));
 }
 
-// NativeReaderView.injectReader hides the web view until the restore reports;
-// here the chapter's own stylesheet hides its root until the page marks it.
+// The chapter's own stylesheet hides its root until the page marks it.
 void ReaderShellTest::the_unrestored_chapter_is_hidden() {
     const std::string rule = ":root:not([data-niratan-restored]) { opacity: 0 !important; }";
     QVERIFY(has(reader_style_block(input()), rule));
@@ -244,10 +240,10 @@ void ReaderShellTest::the_language_and_lookup_settings_are_passed() {
     QVERIFY(has(block, "scanNonJapaneseText = true;"));
 }
 
-// NativeReaderView.injectReader: every svg loses preserveAspectRatio="none",
-// and an img that is not gaiji and larger than 256 px in either natural
-// dimension is promoted to block-img so the stylesheet keeps its ratio. Blur
-// Images only adds the blurred class and the wrapper.
+// Every svg loses preserveAspectRatio="none", and an img that is not gaiji and
+// larger than 256 px in either natural dimension is promoted to block-img so the
+// stylesheet keeps its ratio. Blur Images only adds the blurred class and the
+// wrapper.
 void ReaderShellTest::illustrations_are_promoted_regardless_of_blur() {
     const std::string block = reader_script_block(input(), scripts());
 

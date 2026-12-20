@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Features/Settings/AudioView.swift: the source URL identifies a row. Adding
-// trims both fields, refuses duplicate URLs and otherwise accepts any text.
-// Local and default entries can be toggled or moved, but not deleted.
+// The source URL identifies a row. Adding trims both fields, refuses duplicate
+// URLs and otherwise accepts any text. Local and default entries can be
+// toggled or moved, but not deleted.
 
 #pragma once
 

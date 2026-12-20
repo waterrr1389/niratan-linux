@@ -1,10 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Transport, cue display, cue following and position persistence of
-// SasayakiViewModel, following Features/Sasayaki/SasayakiPlayer.swift
-// (transport, seeking, cue navigation and display, persistence and the rate
-// and delay observers) and the pure decisions in sasayaki_player_policy.h.
-//
 // A position tick applies the landing options of the seek in flight, then the
 // stop time, the whole-second write and the cue lookup, in that order. A seek
 // persists its target before moving the player; the timer only drops a target
@@ -13,9 +8,9 @@
 //
 // A cue in another chapter is remembered as the pending cue, the reader loads
 // that chapter at the cue's progress and restoreCompleted() displays it, with
-// the reveal and resume rules of handleRestoreCompleted. The displayed cue is
-// only replaced when the cue belongs to the open chapter or the following
-// rules allow a chapter load.
+// the restore's reveal and resume rules. The displayed cue is only replaced
+// when the cue belongs to the open chapter or the following rules allow a
+// chapter load.
 
 #include "sasayaki_view_model.h"
 
@@ -297,8 +292,7 @@ void SasayakiViewModel::update_cue(bool refresh_highlight) {
             display_cue(*cue, decision.reveal);
             break;
         case CueFollowAction::follow:
-            // The restore displays the pending cue with the reveal and resume
-            // rules of handleRestoreCompleted.
+            // The restore displays the pending cue with its reveal and resume rules.
             state_->pending_cue = *match;
             prepareTransition();
             reader->goToChapterAt(match->chapter_index,

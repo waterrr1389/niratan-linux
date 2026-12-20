@@ -1,12 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The tab strip of the reader side panels, following
-// NativeMac/NativeReaderInspector.swift `NativeReaderInspectorTabBar`:
-// equal-width tabs, each a Label (glyph beside a callout title on one line)
-// over a 2 px capsule underline 7 below. The selected tab is semibold in the
-// primary colour with the accent underline, the others regular and
-// secondary. The strip is inset 12 horizontally and a divider at 0.6 runs
-// under it. A small top padding widens the click target.
+// The tab strip of the reader side panels, with equal-width tabs.
 //
 // `tabs` lists { text, icon } with SF Symbol icons. Each tab is an
 // `inspectorTab` item exposing `text`, `icon`, `selected` and a clicked()

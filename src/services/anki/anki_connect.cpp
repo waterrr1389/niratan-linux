@@ -22,8 +22,8 @@ AnkiConnectResult parse_reply(QNetworkReply* reply) {
     const QByteArray data = reply->isOpen() ? reply->readAll() : QByteArray();
     const QVariant status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute);
 
-    // URLSession has no error for an HTTP status; only a reply without any
-    // HTTP response is a transport failure.
+    // An HTTP error status is not a transport failure; only a reply without any
+    // HTTP response is.
     if (!status.isValid() && reply->error() != QNetworkReply::NoError) {
         result.error = reply->errorString().toStdString();
         result.unreachable = true;
@@ -38,8 +38,7 @@ AnkiConnectResult parse_reply(QNetworkReply* reply) {
         return result;
     }
     if (!document.isObject()) {
-        // JSONSerialization's [String: Any] cast would have produced an empty
-        // dictionary, whose result is nil.
+        // Treated as an empty object, which has no result.
         result.ok = true;
         return result;
     }

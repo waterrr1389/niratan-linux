@@ -18,9 +18,6 @@ using niratan::dictionary::PopupConfig;
 using niratan::dictionary::PopupDisplaySettings;
 using niratan::dictionary::PopupTheme;
 
-// Features/Popup/PopupView.swift (buildContent), PopupWebView.swift
-// (constructHtml) and PopupHtmlGenerator.cs define the shell; popup.js
-// consumes the globals and selection.js supplies window.hoshiSelection.
 namespace {
 
 // The JSON value of a `window.<name> = <value>;` assignment.
@@ -205,8 +202,8 @@ void PopupHtmlTest::stylesheet_and_script_are_inserted() {
     QVERIFY(html.find("//JS") > html.find("window.lookupEntries"));
 }
 
-// PopupWebView.constructHtml puts the globals, selection.js, the language
-// assignment and popup.js in one nonced script sequence.
+// The globals, selection.js, the language assignment and the popup bundle form one
+// nonced script sequence.
 void PopupHtmlTest::only_shell_scripts_can_use_the_web_channel() {
     const auto html =
         QString::fromStdString(popup_shell_html({}, {}, PopupConfig{}, "", "//selection", "//JS"));
@@ -223,8 +220,6 @@ void PopupHtmlTest::empty_entries_are_an_empty_array() {
     QVERIFY(html.find("window.entryCount = 0;") != std::string::npos);
 }
 
-// PopupView.buildContent and DictionaryManager.collapsedDictionaries /
-// excludedDictionaries; PopupWebView.constructHtml's scan globals.
 void PopupHtmlTest::profile_dictionary_sets_are_embedded() {
     PopupConfig config;
     config.display.scan_non_japanese_text = false;
@@ -269,7 +264,7 @@ void PopupHtmlTest::dictionary_titles_keep_their_json_escaping() {
 }
 
 // The selection script runs before the language assignment, which runs
-// before popup.js.
+// before the popup bundle.
 void PopupHtmlTest::selection_script_runs_before_the_popup_script() {
     PopupConfig config;
     config.display.content_language_id = "en";
@@ -289,8 +284,8 @@ void PopupHtmlTest::selection_script_runs_before_the_popup_script() {
     QVERIFY(html.find("window.scanNonJapaneseText") < selection_at);
 }
 
-// DictionarySearchView.buildPopupPayload writes the query heading and its
-// divider as the first children of #entries-container, sized by searchTextSize.
+// The query heading and its divider are the first children of #entries-container,
+// sized by searchTextSize.
 void PopupHtmlTest::query_source_heading_is_sized_and_precedes_the_entries_script() {
     PopupConfig config = dark_config();
     config.display.query_source = "猫";
@@ -328,7 +323,7 @@ void PopupHtmlTest::query_source_heading_is_sized_and_precedes_the_entries_scrip
     QVERIFY(html.find("window.dictionaryQuerySource = \"猫\";") != std::string::npos);
 }
 
-// The query reaches popup.js as a JSON string and cannot close the script.
+// The query reaches the popup as a JSON string and cannot close the script.
 void PopupHtmlTest::query_source_global_is_json_escaped() {
     PopupConfig config;
     config.display.query_source = "a\"b</script>";
@@ -344,8 +339,7 @@ void PopupHtmlTest::query_source_global_is_json_escaped() {
     QCOMPARE(decoded.at(0).toString(), QStringLiteral("a\"b</script>"));
 }
 
-// PopupView.buildContent has no query source, so reader and video
-// documents keep neither the heading nor the global.
+// Reader and video documents have no query source.
 void PopupHtmlTest::no_query_source_writes_no_heading_or_global() {
     const std::string html = popup_shell_html({}, {}, PopupConfig{}, "", "", "");
 

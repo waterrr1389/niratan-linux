@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// AnkiConnect duplicate options, matching Models/Anki.swift
-// (DuplicateScope.ankiConnectOptions).
+// AnkiConnect duplicate options.
 //
 // AnkiConnect has no deck-root scope, so deck root is sent as a deck scope
 // whose deck is the first non-empty piece between "::" separators and whose

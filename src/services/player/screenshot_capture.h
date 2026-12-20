@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The file half of VideoPlayerScreen.saveCleanScreenshot: mpv captures the
-// picture into a temporary PNG, the save panel picks the destination, and the
-// capture is then moved into place atomically. The capture lives under the
-// platform temporary directory; discarding it removes the file.
+// mpv captures the picture into a temporary PNG, the save panel picks the
+// destination, and the capture is then moved into place atomically. The capture
+// lives under the platform temporary directory; discarding it removes the file.
 
 #pragma once
 

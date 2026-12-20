@@ -21,10 +21,6 @@ using niratan::anki::parse_string_array_result;
 using niratan::anki::Request;
 using niratan::anki::request_succeeded;
 
-// Core/AnkiManager.swift (ankiConnectRequest(action:params:) and its call
-// sites) has no test script for the wire, so the cases follow the request and
-// result handling directly. Models/Anki.swift supplies DuplicateScope,
-// AnkiConnectConfig, AnkiNoteType and AnkiDuplicateLookupResult.
 namespace {
 
 AnkiConnectResult ok_result(QJsonValue value) {
@@ -64,64 +60,46 @@ class AnkiRequestsTest : public QObject {
     Q_OBJECT
 
    private slots:
-    // AnkiManager.swift ankiConnectRequest call sites.
     void b1_action_strings_are_exact();
 
-    // refreshAnkiConnectStatus, getMediaDirPath, fetchAnkiConnect,
-    // syncAnkiConnect.
     void b2_paramless_actions_send_no_params();
 
-    // fetchAnkiConnect (modelFieldNames).
     void b3_model_field_names_params_are_the_model_name();
 
-    // duplicateNoteIDs (findNotes).
     void b4_find_notes_params_are_the_query();
 
-    // addNoteAnkiConnect (addNote).
     void b5_add_note_params_are_the_note_unchanged();
 
-    // addNoteAnkiConnect (storeMediaFile).
     void b6_store_media_file_params_are_name_and_base64();
 
-    // duplicateLookup (canAddNotesWithErrorDetail note shape).
     void b7_can_add_note_has_exactly_four_members();
     void b7_names_and_word_pass_through_unchanged();
 
-    // duplicateLookup and Models/Anki.swift
-    // DuplicateScope.ankiConnectOptions.
     void b8_duplicate_options_follow_the_scope();
     void b8_duplicate_options_never_carry_allow_duplicate();
 
-    // openNotesInAnki.
     void b9_gui_browse_query_keeps_positive_distinct_ids();
     void b9_gui_browse_sends_nothing_without_a_valid_id();
 
-    // addNoteAnkiConnect.
     void b10_add_note_returns_a_positive_number_id();
     void b10_add_note_unusable_results_carry_no_id();
     void b10_add_note_request_error_is_distinguishable();
 
-    // duplicateNoteIDs.
     void b11_find_notes_reads_numbers_and_decimal_strings();
     void b11_find_notes_drops_invalid_and_non_positive_ids();
     void b11_find_notes_failure_is_distinct_from_an_empty_list();
 
     void note_ids_above_double_precision_remain_exact();
 
-    // duplicateLookup (canAddNotesWithErrorDetail result).
     void b12_can_add_reads_the_first_boolean();
     void b12_can_add_indeterminate_shapes();
 
-    // fetchAnkiConnect (deckNames, modelNames).
     void b17_deck_and_model_names_need_a_string_array();
 
-    // fetchAnkiConnect (modelFieldNames).
     void b18_model_field_names_need_a_string_array();
 
-    // getMediaDirPath.
     void b19_media_dir_path_needs_a_string();
 
-    // refreshAnkiConnectStatus, syncAnkiConnect, openNotesInAnki.
     void b20_ignored_results_only_need_the_request_to_succeed();
 };
 
@@ -282,7 +260,7 @@ void AnkiRequestsTest::b10_add_note_returns_a_positive_number_id() {
     QVERIFY(!outcome.request_failed);
     QVERIFY(outcome.error.empty());
 
-    // NSNumber.int64Value truncates a fractional number toward zero.
+    // A fractional ID truncates toward zero.
     const AddNoteOutcome fractional = parse_add_note_result(ok_result(QJsonValue(9.9)));
     QVERIFY(fractional.note_id.has_value());
     QCOMPARE(*fractional.note_id, std::int64_t{9});
@@ -296,7 +274,7 @@ void AnkiRequestsTest::b10_add_note_unusable_results_carry_no_id() {
         QJsonValue(-5),                      // negative
         QJsonValue(-0.5),                    // truncates to zero
         QJsonValue(QString("123")),          // string
-        QJsonValue(true),                    // boolean, which Swift reads as 1
+        QJsonValue(true),                    // boolean
         QJsonValue(QJsonObject{{"id", 1}}),  // object
     };
     for (const QJsonValue& value : unusable) {

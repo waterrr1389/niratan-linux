@@ -1,10 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Follows Features/Popup/AnkiMining.swift (preflightAnkiMining, mineAnkiEntry,
-// webPayload), Core/AnkiManager.swift (getMediaDirPath, writeDirectMedia,
-// addNoteAnkiConnect, syncAnkiConnect) and script/test_video_anime_mining_contract.swift.
-// The offline queue cases follow Hoshi Reader 3faf24c (AnkiManager
-// addNoteAnkiConnect, sendQueuedNotes, checkDuplicates, isAnkiConnectReachable).
 
 #include "services/anki/mining.h"
 
@@ -443,9 +437,8 @@ void MiningTest::decode_is_all_or_nothing() {
     QCOMPARE(f.saved_words(), std::set<std::string>{""});
 }
 
-// Hoshi Reader b087375: the note's fields resolve {popup-selection-text}
-// through the active settings' popupSelectionTextFallback when the popup
-// selection is empty.
+// The note's fields resolve {popup-selection-text} through the profile's
+// fallback when the popup selection is empty.
 void MiningTest::popup_selection_text_uses_the_profile_fallback() {
     Fixture f;
     f.settings.popup_selection_text_fallback = "{glossary-first}";
@@ -979,8 +972,7 @@ void MiningTest::add_failure_does_not_keep_old_error() {
              (QJsonObject{{"status", "failed"}, {"message", "Failed to add card."}}));
 }
 
-// Hoshi Reader 3faf24c isAnkiConnectReachable: the mining service's requests
-// and its duplicate lookup's requests all update the one shared state.
+// The mining service and its duplicate lookup share one reachability state.
 void MiningTest::every_reply_updates_the_shared_reachability() {
     Fixture f;
     QVERIFY(f.reachability.reachable());
@@ -1013,8 +1005,8 @@ void MiningTest::every_reply_updates_the_shared_reachability() {
     QVERIFY(!f.reachability.reachable());
 }
 
-// addNoteAnkiConnect queues the note without a request and answers "added"
-// with the waiting message; the word is saved only once the note reaches Anki.
+// An unreachable add queues the note without a request and answers "added" with
+// the waiting message; the word is saved only once the note reaches Anki.
 void MiningTest::an_unreachable_mine_is_queued_without_requests() {
     Fixture f;
     f.reachability.record(unreachable_reply());
@@ -1153,8 +1145,8 @@ void MiningTest::queued_video_captures_survive_their_source_files() {
     QCOMPARE(f.queued_file(clip_name), QByteArray("def"));
 }
 
-// checkDuplicates answers from the queue without a request while
-// AnkiConnect is unreachable, and the saved words still count.
+// While AnkiConnect is unreachable, duplicates come from the queue without a
+// request, and the saved words still count.
 void MiningTest::a_queue_match_is_a_duplicate_while_unreachable() {
     Fixture f;
     f.reachability.record(unreachable_reply());
@@ -1179,7 +1171,7 @@ void MiningTest::a_queue_match_is_a_duplicate_while_unreachable() {
     QVERIFY(f.params.empty());
 }
 
-// `results[index] || !canAdd`: a can-add verdict keeps a queue match.
+// A can-add verdict keeps a queue match.
 void MiningTest::a_queue_match_survives_a_can_add_verdict() {
     Fixture f;
     f.queue.add({{"word", "Model", "Reading::Child", 1.0}, {}, {}, {}});
@@ -1220,8 +1212,7 @@ void MiningTest::a_queue_entry_outside_the_scope_is_not_a_duplicate() {
     f.expect(AnkiMiningStatus::duplicate, "Already exists in Anki.");
 }
 
-// addNoteAnkiConnect's follow-up sendQueuedNotes after AnkiConnect
-// answered.
+// An answered add is followed by sending the queue.
 void MiningTest::a_successful_add_sends_the_queue() {
     Fixture f;
     f.queue.add({{"queued", "Model", "Reading::Child", 1.0}, {{"Front", "queued"}}, {}, {}});

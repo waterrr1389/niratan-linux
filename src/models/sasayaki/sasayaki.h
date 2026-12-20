@@ -1,35 +1,27 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Audiobook data, following Models/Sasayaki.swift (SasayakiCue, SasayakiMatch,
-// SasayakiMatchData, SasayakiPlaybackData, SasayakiAudiobookChapter,
-// SasayakiAudiobookMetadata) and the files Core/BookStorage.swift
-// reads and writes next to a book: sasayaki_match.json holds SasayakiMatchData
-// and sasayaki_playback.json holds SasayakiPlaybackData.
+// Audiobook data and the files stored next to a book: sasayaki_match.json holds
+// SasayakiMatchData and sasayaki_playback.json holds SasayakiPlaybackData.
 //
-// The match codecs follow synthesized Codable: id, startTime, endTime, text,
-// chapterIndex, start and length are required with the type the Swift property
-// has, and matches and unmatched are required on the document. contextInferred
-// is optional in JSON, absent or null reads as false, and the encoder writes it
-// only when it is true, which is the only value SasayakiMatcher produces.
-// Integer properties decode only from numbers without a fractional part that
-// fit int. A null in a required key, a missing key or a value of another type
-// rejects the whole document; extra keys are ignored.
+// In the match codecs id, startTime, endTime, text, chapterIndex, start and
+// length are required, and matches and unmatched are required on the document.
+// contextInferred is optional, absent or null reads as false, and the encoder
+// writes it only when it is true, which is the only value the matcher
+// produces. Integer properties decode only from numbers without a fractional
+// part that fit int. A null in a required key, a missing key or a value of
+// another type rejects the whole document; extra keys are ignored.
 //
-// Playback follows SasayakiPlaybackData's custom init(from:): lastPosition is
-// required, delay defaults to 0 and rate to 1 when absent or null. audioBookmark
-// is Data in Swift and JSONEncoder's default data strategy writes Base64, so in
-// JSON it is a Base64 string; it is decoded with QByteArray::fromBase64 and
-// written with toBase64, the standard alphabet with padding. Qt's decoder
-// ignores characters outside the alphabet instead of rejecting the document as
-// Foundation does for malformed Base64. rate is stored as a JSON number and
-// narrowed to float, as JSONDecoder does when it decodes a Float.
+// For playback lastPosition is required, delay defaults to 0 and rate to 1 when
+// absent or null. audioBookmark is a Base64 string (standard alphabet with
+// padding), the format shared with the Apple application. Qt's decoder ignores
+// characters outside the alphabet instead of rejecting malformed Base64. rate
+// is stored as a JSON number and narrowed to float.
 //
 // A document whose root is not an object is rejected. Encoding omits an absent
-// optional key rather than writing null, matching synthesized Codable.
+// optional key rather than writing null.
 //
-// reader_progress is SasayakiMatch.readerProgress: the cue's character offset
-// over the chapter's character count, clamped to 0...1, and 0 for a chapter
-// with no characters.
+// reader_progress is the cue's character offset over the chapter's character
+// count, clamped to 0...1, and 0 for a chapter with no characters.
 
 #pragma once
 
@@ -82,8 +74,7 @@ struct SasayakiPlaybackData {
     bool operator==(const SasayakiPlaybackData&) const = default;
 };
 
-// SasayakiAudiobookChapter: endTime is optional in Swift, so a chapter whose
-// end is unknown has no value instead of a sentinel.
+// A chapter whose end is unknown has no value instead of a sentinel.
 struct SasayakiAudiobookChapter {
     int id = 0;
     std::string title;
@@ -93,8 +84,8 @@ struct SasayakiAudiobookChapter {
     bool operator==(const SasayakiAudiobookChapter&) const = default;
 };
 
-// SasayakiAudiobookMetadata: every value is optional, and artworkData is the
-// item payload exactly as stored (no image decoding).
+// Every value is optional, and artworkData is the item payload exactly as
+// stored (no image decoding).
 struct SasayakiAudiobookMetadata {
     std::optional<std::string> title;
     std::optional<std::string> artist;
@@ -103,9 +94,8 @@ struct SasayakiAudiobookMetadata {
     bool operator==(const SasayakiAudiobookMetadata&) const = default;
 };
 
-// SasayakiMatch.readerProgress(chapterCharacterCount:): start over the
-// chapter's character count, clamped to 0...1; an unknown count (zero or
-// negative) reads as 0.
+// The match's start over the chapter's character count, clamped to 0...1; an
+// unknown count (zero or negative) reads as 0.
 double reader_progress(const SasayakiMatch& match, int chapter_character_count);
 
 // sasayaki_match.json

@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The appearance the theme tokens switch on, following
-// Core/UserConfig.swift (preferredColorScheme) and
-// NativeMac/HoshiNativeMacApp.swift (the system appearance fallback). The
-// palette lives in Theme.qml.
+// The appearance the theme tokens switch on. The palette lives in Theme.qml.
 
 #pragma once
 

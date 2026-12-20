@@ -1,16 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The profile page's view model as the page runs it: creation copies the
-// active profile's owned files and activates the result, rename keeps the id
-// and language, delete refuses the built-in profile and falls back to it, and
-// activation autofills the new profile's Anki field mappings.
-//
-// Follows Core/ProfileRepository.swift (createProfile, copyProfileOwnedFiles,
-// renameProfile, deleteProfile, setGlobalActiveProfile),
-// Core/ProfileActivationCoordinator.swift (activateGlobal) and
-// Core/AnkiManager.swift (activateProfile, autofillFieldMappings). Every test
-// method points the data root at a temporary directory, so the user's
-// profiles are never read.
+// The profile page's view model as the page runs it: creation copies the active
+// profile's owned files and activates the result, rename keeps the id and
+// language, delete refuses the built-in profile and falls back to it, and
+// activation autofills the new profile's Anki field mappings. Every test method
+// points the data root at a temporary directory, so the user's profiles are never
+// read.
 
 #include "data_root.h"
 #include "setup_step.h"
@@ -43,7 +38,7 @@ using niratan::viewmodels::ProfilesViewModel;
 
 namespace {
 
-// Every profile-owned file copyProfileOwnedFiles copies.
+// Every profile-owned file that creation copies.
 QStringList owned_files() {
     return {QStringLiteral("dictionary_config.json"), QStringLiteral("collapsed.json"),
             QStringLiteral("dictionary_settings.json"), QStringLiteral("anki_config.json"),
@@ -123,8 +118,7 @@ class ProfilesViewModelTest : public QObject {
     void activating_the_active_profile_does_not_autofill();
 };
 
-// ProfileRepository.createProfile and copyProfileOwnedFiles, as the create
-// sheet and ProfilesView.activate run them.
+// Creating a profile copies the owned files and activates it.
 void ProfilesViewModelTest::create_profile_copies_the_active_profiles_files_and_activates() {
     TempDataRoot root;
     QVERIFY(root.isValid());
@@ -182,7 +176,7 @@ void ProfilesViewModelTest::create_profile_copies_the_active_profiles_files_and_
     QCOMPARE(unchanged.index().profiles.size(), std::size_t(2));
 }
 
-// createProfile(copyFromProfileID:) copies only files that exist.
+// Creating from a profile copies only files that exist.
 void ProfilesViewModelTest::create_profile_copies_only_existing_files() {
     TempDataRoot root;
     QVERIFY(root.isValid());
@@ -196,7 +190,7 @@ void ProfilesViewModelTest::create_profile_copies_only_existing_files() {
     QVERIFY(std::filesystem::is_empty(directory));
 }
 
-// ProfileRepository.renameProfile; ProfilesView.profileEditor(locksLanguage:).
+// Renaming from the profile editor, where the language is locked.
 void ProfilesViewModelTest::rename_profile_keeps_the_id_and_language() {
     TempDataRoot root;
     QVERIFY(root.isValid());
@@ -225,7 +219,7 @@ void ProfilesViewModelTest::rename_profile_keeps_the_id_and_language() {
     QCOMPARE(model.error(), QStringLiteral("The selected profile no longer exists."));
 }
 
-// ProfileRepository.deleteProfile and ProfilesView's delete confirmation.
+// Deleting a profile after the delete confirmation.
 void ProfilesViewModelTest::delete_profile_refuses_the_builtin_and_falls_back_to_default() {
     TempDataRoot root;
     QVERIFY(root.isValid());
@@ -255,8 +249,8 @@ void ProfilesViewModelTest::delete_profile_refuses_the_builtin_and_falls_back_to
     QCOMPARE(model.error(), QStringLiteral("The selected profile no longer exists."));
 }
 
-// AnkiManager.activateProfile with autofillFieldMappings and save; the
-// template keeps an explicitly empty mapping and adds the missing default.
+// Activation autofills and saves; the template keeps an explicitly empty mapping
+// and adds the missing default.
 void ProfilesViewModelTest::activating_a_profile_autofills_its_field_mappings() {
     TempDataRoot root;
     QVERIFY(root.isValid());
@@ -298,8 +292,7 @@ void ProfilesViewModelTest::activating_does_not_rewrite_unchanged_mappings() {
     QCOMPARE(read_bytes(anki_file(other)), padded);
 }
 
-// activateProfile's guard leaves the already active profile, and its file,
-// untouched.
+// Activating the already active profile leaves it, and its file, untouched.
 void ProfilesViewModelTest::activating_the_active_profile_does_not_autofill() {
     TempDataRoot root;
     QVERIFY(root.isValid());

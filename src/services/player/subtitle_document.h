@@ -1,14 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Subtitle text documents and their cue lookup, following Models/Subtitle.swift
-// (SubtitleFormat, SubtitleCue, SubtitleDocument) and
-// Features/Video/Subtitles/SubtitleParser.swift (parse, format(for:), decode,
-// parseBlock, cleanedWebVTTText, parseTimestamp, timestampMilliseconds,
-// SubtitleParserError.unsupportedFormat, .noValidCues) plus
-// Features/Video/Subtitles/SubtitleCueStore.swift.
-//
-// SRT, WebVTT, ASS and SSA text documents are parsed here; no ASS render plan
-// is built, so callers get plain cue text and timing only.
+// Subtitle text documents and their cue lookup. SRT, WebVTT, ASS and SSA text
+// documents are parsed here; no ASS render plan is built, so callers get plain
+// cue text and timing only.
 //
 // Parsing:
 //   - The format is the hint when one is given, otherwise the source URL's
@@ -18,15 +12,12 @@
 //   - Decoding tries strict UTF-8 first, then UTF-16 when the bytes start with
 //     a UTF-16 BOM (FF FE little endian, FE FF big endian), and otherwise
 //     decodes as UTF-8 with U+FFFD for invalid sequences. After a successful
-//     UTF-8 or UTF-16 decode every U+FEFF is removed, which is what Swift's
-//     replacingOccurrences(of: "\u{feff}") does, so a byte-order mark never
-//     reaches cue text. BOM-less UTF-16 and other encodings are not
-//     recognised; Swift's String(data:encoding:.utf16) may accept some of
-//     them, and this port intentionally does not.
+//     UTF-8 or UTF-16 decode every U+FEFF is removed, so a byte-order mark
+//     never reaches cue text. BOM-less UTF-16 and other encodings are
+//     intentionally not recognised.
 //   - CRLF becomes LF, then bare CR becomes LF. SRT and WebVTT then collapse
 //     each run of two or more LF to exactly two and split on LF LF; ASS/SSA
-//     split the normalised text on LF without collapsing, because Swift
-//     dispatches to its ASS parser before the block normalisation.
+//     split the normalised text on LF without collapsing.
 //   - Per block: leading blank lines are dropped; in WebVTT one leading line
 //     starting with "WEBVTT" is dropped; the first line containing "-->" is
 //     the timing line, which must split into exactly two "-->" parts. The end
@@ -37,7 +28,7 @@
 //     end < start makes the block invalid.
 //   - A timestamp is whitespace-trimmed, commas become dots, and it splits on
 //     ":" into minutes:seconds or hours:minutes:seconds (empty fields are
-//     dropped, as Swift's split does). Each field parses as a decimal double;
+//     dropped). Each field parses as a decimal double;
 //     the resulting time must be finite and non-negative once rounded to
 //     milliseconds, and that rounded value must also be finite, non-negative
 //     and below Int64::max.
@@ -54,8 +45,8 @@
 //     is exactly "[events]" are read, and a later [Events] header is read
 //     again. There an anchored, case-insensitive "Format:" line replaces the
 //     dialogue field names only when its comma parts, trimmed and lowercased,
-//     contain start, end and text; the defaults are Swift's Layer (Marked for
-//     SSA), Start, End, Style, Name, MarginL, MarginR, MarginV, Effect and
+//     contain start, end and text; the defaults are Layer (Marked for SSA),
+//     Start, End, Style, Name, MarginL, MarginR, MarginV, Effect and
 //     Text. An anchored, case-insensitive "Dialogue:" line (no space before
 //     the colon) has its remainder trimmed and split on commas without
 //     trimming: surplus pieces join into the text field and later fields shift
@@ -75,8 +66,7 @@
 //     empty; a document with no cue is no_valid_cues like the other formats.
 //     No render plan, style alignment, effects split or display-time dedupe is
 //     produced.
-//   - Cues sort by start time, then end time. Swift's sort leaves equal start
-//     and end unordered; this port keeps document order for such ties and no
+//   - Cues sort by start time, then end time. Ties keep document order, but no
 //     caller may rely on it.
 //   - A block that fails to parse and is not empty, exactly "WEBVTT" or
 //     starting with "NOTE" (case-sensitive) adds "Skipped subtitle block N."

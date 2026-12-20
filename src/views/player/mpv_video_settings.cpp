@@ -102,7 +102,6 @@ void MpvItem::apply_video_settings() {
     set_property("sub-border-size", edges.outline);
     set_property("sub-shadow-offset", edges.shadow);
     apply_secondary_appearance();
-    // VideoPlayerScreen's preference handlers apply the gap settings, then
-    // reevaluate the current position.
+    // Apply the gap settings, then reevaluate the current position.
     apply_gap_settings();
 }

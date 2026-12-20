@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// PlaybackEngine.swift (VideoPlaybackSpeed) and VideoControlsView.swift
-// (commitSpeedInput): 0.25 is a distinct preset, custom values round to
-// tenths, non-finite numeric input means normal speed, and unparseable text
-// leaves speed unchanged.
+// Speed: 0.25 is a distinct preset, custom values round to tenths, non-finite
+// numeric input means normal speed, and unparseable text leaves speed unchanged.
 //
-// VideoPlayerViewModel.swift (setABLoopStart, setABLoopEnd, clearABLoop):
-// endpoints clamp to the media bounds, A remains pending until a valid B,
-// and replacing B keeps the existing A. Non-finite endpoints are rejected.
+// A-B loop: endpoints clamp to the media bounds, A remains pending until a
+// valid B, and replacing B keeps the existing A. Non-finite endpoints are
+// rejected.
 
 #pragma once
 

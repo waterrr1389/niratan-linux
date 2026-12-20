@@ -206,7 +206,6 @@ class NoteBuilder : public std::enable_shared_from_this<NoteBuilder> {
                 fields, audio ? direct_audio_markup(*filename) : direct_image_markup(*filename));
         } else if (path) {
             if (const auto data = read_media(*path)) {
-                // AnkiAudioCompressionFormat.fileExtension in Models/Anki.swift.
                 const auto audio_ext =
                     config_.audio_compression_format == AudioCompressionFormat::aac ? "m4a" : "mp3";
                 const auto ext = path_extension(*path, audio ? audio_ext : "png");
@@ -235,10 +234,10 @@ class NoteBuilder : public std::enable_shared_from_this<NoteBuilder> {
         }
     }
 
-    // AnkiManager.addNoteAnkiConnect: a non-video context's Sasayaki clip is
-    // named from its bytes and the context's extension, written directly when
-    // a media directory is usable and uploaded otherwise. Video keeps its
-    // video-audio bucket, so its sasayaki fields are never here.
+    // A non-video context's Sasayaki clip is named from its bytes and the
+    // context's extension, written directly when a media directory is usable and
+    // uploaded otherwise. Video keeps its video-audio bucket, so its sasayaki
+    // fields are never here.
     void append_sasayaki_audio() {
         if (sasayaki_audio_.isEmpty() || !attempt_.context.sasayaki_audio_data.has_value()) {
             return;
@@ -279,8 +278,7 @@ class NoteBuilder : public std::enable_shared_from_this<NoteBuilder> {
             const auto direct = write_direct_media(directory_, name, bytes);
             const auto replacement = QString::fromStdString(direct ? *direct : name);
             if (!item.filename.isEmpty()) {
-                // Literal replacement, as Foundation's replacingOccurrences
-                // matches the filename.
+                // Literal replacement of the filename.
                 for (auto it = fields_.begin(); it != fields_.end(); ++it) {
                     it.value() = it.value().toString().replace(item.filename, replacement);
                 }

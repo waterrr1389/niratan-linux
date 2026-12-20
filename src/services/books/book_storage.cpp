@@ -41,9 +41,8 @@ constexpr auto kCoverWidth = "coverWidth";
 // Foundation's reference date, 2001-01-01T00:00:00Z.
 constexpr double kReferenceDateOffset = 978307200.0;
 
-// macOS forbids these characters in a file name; the Swift sanitizer also
-// splits on every newline and control character. Only the file name component
-// is sanitized, so a sanitized value never contains a separator.
+// Match Niratan's folder names across platforms. Replace separators, newlines
+// and control characters within each file name component.
 bool is_forbidden_character(QChar character) {
     static const QString forbidden = QStringLiteral("\\/:*?\"<>|");
     return forbidden.contains(character) || character.category() == QChar::Other_Control ||
@@ -142,8 +141,8 @@ std::string export_base_name(std::string_view title) {
     while (value.endsWith(suffix, Qt::CaseInsensitive)) {
         value.chop(suffix.size());
     }
-    // Windows' invalid file-name characters and the control range are what
-    // Path.GetInvalidFileNameChars returns, which is what Niratan-win uses.
+    // Windows' invalid file-name characters (plus the control range), so export
+    // names match Niratan-win.
     static const QString forbidden = QStringLiteral("\"<>|:*?\\/");
     QString sanitized;
     sanitized.reserve(value.size());
@@ -381,8 +380,8 @@ std::optional<std::filesystem::path> BookStorage::cover_path(const BookMetadata&
     if (!book.cover.has_value()) {
         return std::nullopt;
     }
-    // A cover outside the app directory is stored as an absolute path, as the
-    // library does for a downloaded Google Drive thumbnail.
+    // A cover outside the app directory is stored as an absolute path (a
+    // downloaded Google Drive thumbnail).
     if (book.cover->starts_with('/')) {
         return std::filesystem::path(*book.cover);
     }
@@ -518,8 +517,8 @@ ExportResult BookStorage::export_epub(const BookMetadata& book,
         return {ExportOutcome::missing_source, "The private EPUB file no longer exists."};
     }
 
-    // Path.GetFullPath makes both sides absolute; the comparison is
-    // case-insensitive, as on Windows.
+    // Both sides are made absolute; the comparison is case-insensitive, as on
+    // Windows.
     error.clear();
     const std::filesystem::path absolute_source =
         std::filesystem::absolute(*source, error).lexically_normal();

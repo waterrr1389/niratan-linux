@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Dictionary types, the per-profile dictionary configuration and the resolved
-// dictionary list, following Models/Dictionary.swift (DictionaryType,
-// DictionaryConfig, DictionaryConfig.DictionaryEntry, DictionaryCategory,
-// DictionaryInfo) and Core/DictionaryManager.swift (collectDictionaries,
-// applyActiveProfileDictionaryConfiguration, loadDictionaryConfig,
-// saveDictionaryConfig).
+// dictionary list.
 //
 // DictionaryType maps to the directories "Term", "Frequency", "Pitch" and
 // "Kanji" below the dictionaries root.
@@ -18,26 +14,24 @@
 // "bilingual" or "exclude", with an absent or null value meaning none. Extra
 // keys are ignored at every level. A document that is not an object, a missing
 // required array, a wrongly typed value or an unknown category rejects the
-// whole document, as synthesized Codable decoding does.
+// whole document.
 //
 // encode_dictionary_config writes the arrays in declaration order. Every entry
 // carries fileName, isEnabled and order; category is written only when it is
 // not none, and a kanji entry never carries one. An absent kanji array is
-// omitted, as Codable omits a nil optional. Orders are written as given, not
-// renumbered; callers that reorder the list set them first.
+// omitted. Orders are written as given, not renumbered; callers that reorder
+// the list set them first.
 //
-// collect_dictionaries mirrors collectDictionaries(storedDicts:configDicts:):
-// configured entries come first, sorted by order ascending, and keep ties in
-// config order. An entry is matched to an installed dictionary by directory
-// name; an unmatched entry is skipped. The installed dictionary supplies the
-// path, and the config supplies isEnabled, order and category. Installed
-// dictionaries not named by the config follow in scan order with
-// isEnabled = enable_unconfigured, category none and order = the number of
-// entries already collected. Duplicate config entries naming one installed
-// dictionary therefore produce one result per entry.
+// collect_dictionaries puts configured entries first, sorted by order
+// ascending, and keeps ties in config order. An entry is matched to an
+// installed dictionary by directory name; an unmatched entry is skipped. The
+// installed dictionary supplies the path, and the config supplies isEnabled,
+// order and category. Installed dictionaries not named by the config follow in
+// scan order with isEnabled = enable_unconfigured, category none and order =
+// the number of entries already collected. Duplicate config entries naming one
+// installed dictionary therefore produce one result per entry.
 //
-// resolved_dictionary_list is the per-type branch of
-// applyActiveProfileDictionaryConfiguration: with a usable config it is
+// resolved_dictionary_list resolves one type: with a usable config it is
 // collect_dictionaries(stored, config's array for type, false), where an
 // absent kanji array behaves like an empty one; without one (missing or
 // damaged file) every installed dictionary of that type is listed in scan
@@ -66,7 +60,7 @@ namespace niratan::dictionary {
 
 enum class DictionaryType { term, frequency, pitch, kanji };
 
-// DictionaryType.rawValue: "Term", "Frequency", "Pitch" or "Kanji".
+// "Term", "Frequency", "Pitch" or "Kanji".
 std::string_view dictionary_type_name(DictionaryType type);
 
 struct DictionaryEntry {

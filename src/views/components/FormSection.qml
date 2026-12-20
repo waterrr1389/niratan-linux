@@ -1,18 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// A grouped section: header, a surface holding stacked rows, footer.
-// Follows NativeMac/NativeReuseViews.swift NativeSettingsSectionCard.cardsBody
-// (cards) and Features/Video/VideoInspectorView.swift inspectorSection with
-// VideoInspectorSectionGlassSurface (compact).
-//
-// Cards: a secondary subheadline semibold header inset 12, the card surface
-// at radius 18, a footnote footer inset 12. Compact: a primary subheadline
-// semibold header inset 4 with headerAccessory trailing on its line, the
-// inspector surface at radius 14, a caption footer inset 4. Header and footer
-// take no space when empty. Rows are stacked without spacing and take the
-// section's density; a page places FormDivider between them. Rows draw no
-// backgrounds of their own, so the surface clips them to its bounds rather
-// than to its rounded shape, which needs a shader the software renderer lacks.
+// Header and footer take no space when empty. Rows are stacked without
+// spacing and take the section's density; a page places FormDivider between
+// them. Rows draw no backgrounds of their own, so the surface clips them to
+// its bounds rather than to its rounded shape, which needs a shader the
+// software renderer lacks.
 import QtQuick
 import Niratan
 
@@ -43,8 +35,7 @@ Item {
         width: section.width
         spacing: section.compact ? Theme.compactSectionHeaderSpacing : Theme.sectionHeaderSpacing
 
-        // An accessory with text sits on the title's first baseline, as
-        // inspectorSection's HStack(alignment: .firstTextBaseline); a glyph
+        // An accessory with text sits on the title's first baseline; a glyph
         // without text is centred on the title.
         Item {
             id: header

@@ -1,19 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The video lookup layer: the subtitle overlay, the lookup popup surface and
-// the wiring between them, following Features/Video/VideoPlayerScreen.swift
-// (popupView: the overlay instance, popupView's miningContextProvider,
-// areSubtitlesVisible and configureSubtitleRendering),
-// Features/Video/VideoLookupCoordinator.swift (present, closeAll,
-// resumePlaybackAfterPopupIfNeeded) and
-// Features/Video/Playback/PlaybackEngine.swift (VideoPlaybackSource.title).
-//
+// The subtitle overlay, the lookup popup surface and the wiring between them.
 // The layer owns one PlayerLookupViewModel for the lookup card. A selection
-// inside the card is looked up in the same card as one more history step
-// instead of a child popup; such a step gets its own MiningViewModel and
-// leaves playback alone. Pause and play requests pause and resume mpv. The
-// stored videoAutoPauseOnLookup and desktopLookupHoverDelayMs settings are
-// pushed on creation and whenever the video settings change.
+// inside the card is looked up in the same card as one more history step, with
+// its own MiningViewModel, and leaves playback alone.
 //
 // Text subtitles: a readable external SRT/WebVTT/ASS/SSA document or a
 // non-empty extracted embedded SRT becomes the lookup document and turns
@@ -23,19 +13,13 @@
 // losing the selected track because native rendering stays off while a text
 // document is loaded.
 //
-// A lookup: the overlay's click or Shift-hover calls lookupAt, remembers the
-// cue, the anchor rectangle and the highlight result, and the view model
-// opens the card; a selection inside the card becomes a step through
-// stepMining. The popup's generated HTML is loaded from the model's
-// htmlChanged, and the theme colours are bound to the model. A no-result
-// lookup or any close clears the highlight. The mining context is set when
-// the popup opens, again when the active cue changes and immediately before
-// each mine command, and closing clears it so a later dictionary mine never
-// carries video fields. The mining context always carries the active cue: a
-// nested step's own selection sentence is not the card's sentence, as
-// VideoPlayerScreen.swift's provider ignores it. Each step's screenshot
-// request is routed to the engine and answered through that step's own mining
-// model, which outlives a released step until its capture finishes.
+// The mining context is set when the popup opens, again when the active cue
+// changes and immediately before each mine command, and closing clears it so a
+// later dictionary mine never carries video fields. It always carries the
+// active cue: a nested step's own selection sentence is not the card's
+// sentence. Each step's screenshot request is routed to the engine and
+// answered through that step's own mining model, which outlives a released
+// step until its capture finishes.
 
 pragma ComponentBehavior: Bound
 
@@ -73,12 +57,10 @@ Item {
     property var lookupHighlight: null
     property rect lookupAnchor
     // The mining screenshot mpv is writing, by file URL, so every step is
-    // answered through its own model (VideoPlayerScreen.popupView keeps one
-    // miningContextProvider per popup).
+    // answered through its own model.
     property var pendingScreenshots: ({})
-    // Mining models with a mine in flight, by the page's request ids: the
-    // command owns its capture until replyReady, as PopupView.mineEntry's task
-    // does, not just until the screenshot answer.
+    // Mining models with a mine in flight, by the page's request ids: the command
+    // owns its capture until replyReady, not just until the screenshot answer.
     property var liveMinings: []
     // Mining models whose step left the history while a mine was still in
     // flight; the reply destroys them.
@@ -145,13 +127,12 @@ Item {
     }
 
     // A nested step's mining model: the selection's sentence and the video's
-    // title, as Swift's child popup has, and the active cue as video context.
+    // title, and the active cue as video context.
     function stepMining(sentence) {
         const mining = miningComponent.createObject(lookupLayer) as MiningViewModel
         mining.setContext(sentence, lookupLayer.videoTitle(lookupLayer.localPath(lookupLayer.videoFile)),
                           "", "")
-        // The provider ignores the popup's selection sentence (`_` in
-        // VideoPlayerScreen.swift) and mines the active cue.
+        // Mines the active cue, not the popup's selection sentence.
         lookupLayer.updateVideoMiningContext(mining)
         // One answer per step: this model's own capture is routed to the
         // engine and answered through it, and the connection outlives the
@@ -162,10 +143,9 @@ Item {
         return mining
     }
 
-    // A step may leave the history while its mine is still in flight; that
-    // model lives until the reply, as mineEntry's task does in Swift.
-    // Its final feedback goes to the root model, whose toast shows; the
-    // reply still ends the mine on this model.
+    // A step may leave the history while its mine is still in flight; that model
+    // lives until the reply. Its final feedback goes to the root model, whose
+    // toast shows; the reply still ends the mine on this model.
     function releaseMining(mining) {
         if (lookupLayer.toastMining === mining)
             lookupLayer.toastMining = lookupLayer.miningModel
@@ -209,8 +189,7 @@ Item {
             playerLookup.cancelShiftHover()
     }
 
-    // PlaybackEngine.swift VideoPlaybackSource.title: the last path component
-    // without its final extension.
+    // The last path component without its final extension.
     function videoTitle(path) {
         const name = path.substring(path.lastIndexOf("/") + 1)
         const dot = name.lastIndexOf(".")
@@ -245,9 +224,8 @@ Item {
         return -1
     }
 
-    // The popup's model gets the active cue; VideoPlayerScreen.swift's
-    // miningContextProvider ignores the popup's own sentence (`_`) and
-    // VideoMiningSelectionResolution.resolve uses the cue text instead.
+    // The popup's model mines the active cue's text, not the popup's own
+    // sentence.
     function updateVideoMiningContext(target) {
         const model = target ? target : lookupLayer.miningModel
         const selection = playerLookup.miningSelection()
@@ -314,8 +292,8 @@ Item {
         }
     }
 
-    // ReaderPage.qml gives its DictionaryPopupModel the theme colours; the
-    // video popup model is created by the view model, so bind them here.
+    // The video popup model is created by the view model, so bind the theme
+    // colours here.
     Binding {
         target: lookupLayer.popupSurfaceModel
         property: "dark"
@@ -419,10 +397,8 @@ Item {
         }
     }
 
-    // VideoPlayerScreen.swift shouldShowVideoDismissLayer and
-    // dismissVideoOverlaysFromCanvas: while a popup is open, the canvas above
-    // the subtitle overlay and below the popup closes it instead of toggling
-    // pause or starting another lookup.
+    // While a popup is open, the canvas above the subtitle overlay and below the
+    // popup closes it instead of toggling pause or starting another lookup.
     MouseArea {
         anchors.fill: parent
         enabled: playerLookup.hasPopup

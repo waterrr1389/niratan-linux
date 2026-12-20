@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // The decisions the Sasayaki player makes, kept pure so they can be tested
-// without QMediaPlayer. Follows Features/Sasayaki/SasayakiPlayer.swift
-// (playback, seeking, cue navigation and following, findCue) and
-// NativeMac/NativeReaderView.swift (pushPopups and
-// closePopup(resumePausedPlayback:)).
+// without QMediaPlayer.
 //
 // Paths that touch the player or the web view stay in the view model; these
 // functions hold only the arithmetic and conditions, so the caller applies
@@ -12,17 +9,16 @@
 // a flush writes a pending target before it samples the player, and a seek
 // persists its target before moving the player.
 //
-// Cue following: navigateToCue seeks inside the open chapter and loads another
-// chapter otherwise; prepareTransition resumes only when playback was running;
-// a restore chooses the pending cue of the restored chapter before the
-// timeline cue, and updateCue follows a cue into another chapter only with
+// Cue following: navigating to a cue seeks inside the open chapter and loads
+// another chapter otherwise; a chapter transition resumes only when playback
+// was running; a restore chooses the pending cue of the restored chapter before
+// the timeline cue, and a cue update follows into another chapter only with
 // auto-scroll on and playback started. The restore and follow decisions name
 // the current reader chapter, not the chapter of the cue on display.
 //
-// Constants: skipInterval is 15 s and seekLandingTolerance 0.75 s from
-// SasayakiPlayer; the speed slider range is 0.5...2.5
-// (SasayakiPlaybackLimits.speedRange) and the delay slider range -2...2, both
-// with a 0.05 step (Features/Sasayaki/SasayakiSheet.swift).
+// Constants: the skip interval is 15 s and the seek landing tolerance 0.75 s;
+// the speed slider range is 0.5...2.5 and the delay slider range -2...2, both
+// with a 0.05 step.
 //
 // A zero or negative duration means the duration is not known yet; the
 // player keeps duration 0 until a finite positive value arrives.
@@ -79,19 +75,19 @@ double clamped_seek_target(double seconds, double duration);
 double clamp_rate(double rate);
 double clamp_delay(double delay);
 
-// navigateToCue loads a chapter only when the cue is outside the open one.
+// A chapter load is needed only when the cue is outside the open one.
 bool cue_needs_chapter_load(int cue_chapter, int current_chapter);
 
 // A cross-chapter cue jump starts playback after the restore when it was
 // playing or asked to start.
 bool starts_after_restore(bool playing, bool start_playback);
 
-// prepareTransition resumes playback only when it was playing.
+// A chapter transition resumes playback only when it was playing.
 bool transition_resumes(bool playing);
 
-// handleRestoreCompleted(currentIndex:). handled is false without match
-// data, which leaves every flag untouched. cue_id has no value when no
-// cue is displayed; reveal and resume are the display and start decisions.
+// The restore decision. handled is false without match data, which leaves
+// every flag untouched. cue_id has no value when no cue is displayed; reveal
+// and resume are the display and start decisions.
 struct RestoreCueDecision {
     bool handled = false;
     std::optional<std::string> cue_id;
@@ -108,7 +104,7 @@ RestoreCueDecision restore_cue_decision(bool has_match, bool chapter_transition,
                                         const std::optional<std::string>& timeline_id,
                                         int timeline_chapter);
 
-// updateCue(for:).
+// What a cue change does to the reader.
 enum class CueFollowAction {
     none,
     clear,
@@ -129,9 +125,9 @@ CueFollowDecision cue_follow_decision(bool has_audio, bool has_match, bool chapt
                                       const std::string& current_id, int current_chapter,
                                       bool auto_scroll, bool has_played_once);
 
-// SasayakiPlayer.findCue(chapterIndex:offset:): the first match of the
-// chapter whose stored range start..<start + length> contains the offset, or
-// no value for a gap, another chapter or an offset past the range.
+// The first match of the chapter whose stored range
+// start..<start + length> contains the offset, or no value for a gap, another
+// chapter or an offset past the range.
 std::optional<std::size_t> cue_index_at_offset(const std::vector<sasayaki::SasayakiMatch>& matches,
                                                int chapter, int offset);
 

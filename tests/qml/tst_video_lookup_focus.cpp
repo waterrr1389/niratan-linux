@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Features/Video/VideoPlayerScreen+Shortcuts.swift: Space and T reach the
-// player whenever no text field is editing. A click in the subtitle lookup
-// popup gives its web view the keyboard, so closing the popup must hand the
-// keyboard back to the player page; otherwise the shortcuts stop working.
+// Space and T reach the player whenever no text field is editing. A click in
+// the subtitle lookup popup gives its web view the keyboard, so closing the
+// popup must hand the keyboard back to the player page; otherwise the
+// shortcuts stop working.
 
 #include "viewmodels/player/player_lookup_view_model.h"
 

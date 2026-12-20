@@ -1,13 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Tests for viewmodels/statistics/statistics_format. Each case follows the
-// JavaScript function the object replaces, as it stood in
-// src/views/pages/StatisticsPage.qml (formatCharacters, formatDuration,
-// formatSpeed, dailyTargetText, rangeTitle),
-// src/views/statistics/StatisticsTrendCard.qml (trendValue, trendMaximum,
-// compactNumber, formatAxis), StatisticsSpeedCard.qml (formatSpeedDay,
-// formatSignedPercent) and StatisticsRankingCard.qml (valueText). QML's
-// Qt.locale() is the default QLocale, pinned to en_US here.
+// Tests for viewmodels/statistics/statistics_format. Qt.locale() in QML is the
+// default QLocale, pinned to en_US here.
 
 #include <QDate>
 #include <QJSEngine>
@@ -39,7 +33,7 @@ class TestStatisticsFormat : public QObject {
    private slots:
     void initTestCase() { QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedStates)); }
 
-    // formatCharacters: Number(value).toLocaleString(Qt.locale(), "f", 0).
+    // As Number(value).toLocaleString(Qt.locale(), "f", 0).
     void characters_data() {
         QTest::addColumn<double>("value");
         QTest::addColumn<QString>("expected");
@@ -52,7 +46,7 @@ class TestStatisticsFormat : public QObject {
         QCOMPARE(StatisticsFormat().characters(value), expected);
     }
 
-    // formatDuration: Math.max(Math.round(seconds / 60), 0) minutes.
+    // Whole minutes: Math.max(Math.round(seconds / 60), 0).
     void duration_data() {
         QTest::addColumn<double>("seconds");
         QTest::addColumn<QString>("expected");
@@ -78,7 +72,6 @@ class TestStatisticsFormat : public QObject {
         QCOMPARE(StatisticsFormat().duration(seconds), expected);
     }
 
-    // formatSpeed.
     void speed_data() {
         QTest::addColumn<double>("value");
         QTest::addColumn<QString>("expected");
@@ -92,7 +85,6 @@ class TestStatisticsFormat : public QObject {
         QCOMPARE(StatisticsFormat().speed(value), expected);
     }
 
-    // dailyTargetText.
     void daily_target_data() {
         QTest::addColumn<int>("target_type");
         QTest::addColumn<QString>("expected");
@@ -106,7 +98,6 @@ class TestStatisticsFormat : public QObject {
         QCOMPARE(StatisticsFormat().dailyTarget(target_type, 90, 5000), expected);
     }
 
-    // rangeTitle.
     void range_title_data() {
         QTest::addColumn<int>("mode");
         QTest::addColumn<QString>("expected");
@@ -122,7 +113,7 @@ class TestStatisticsFormat : public QObject {
                  expected);
     }
 
-    // trendValue: QML null for a speed below zero, as the QML callers see it.
+    // A speed below zero is null to QML.
     void trend_value_data() {
         QTest::addColumn<int>("metric");
         QTest::addColumn<double>("speed");
@@ -148,7 +139,7 @@ class TestStatisticsFormat : public QObject {
         }
     }
 
-    // trendMaximum: Math.max(largest value * 1.1, 1).
+    // Math.max(largest value * 1.1, 1).
     void trend_maximum_empty() { QCOMPARE(StatisticsFormat().trendMaximum(0, {}), 1.0); }
     void trend_maximum_largest() {
         const QVariantList points{trend_point(100, 0, -1), trend_point(200, 0, -1)};
@@ -183,7 +174,6 @@ class TestStatisticsFormat : public QObject {
         QCOMPARE(StatisticsFormat().compactNumber(value), expected);
     }
 
-    // formatAxis.
     void axis_data() {
         QTest::addColumn<int>("metric");
         QTest::addColumn<double>("value");
@@ -201,7 +191,6 @@ class TestStatisticsFormat : public QObject {
         QCOMPARE(StatisticsFormat().axis(metric, value), expected);
     }
 
-    // formatSpeedDay.
     void speed_day_data() {
         QTest::addColumn<QString>("key");
         QTest::addColumn<double>("speed");
@@ -220,7 +209,6 @@ class TestStatisticsFormat : public QObject {
         QCOMPARE(StatisticsFormat().speedDay(key, speed), expected);
     }
 
-    // formatSignedPercent.
     void signed_percent_data() {
         QTest::addColumn<int>("value");
         QTest::addColumn<QString>("expected");
@@ -234,7 +222,6 @@ class TestStatisticsFormat : public QObject {
         QCOMPARE(StatisticsFormat().signedPercent(value), expected);
     }
 
-    // valueText.
     void ranking_value_data() {
         QTest::addColumn<int>("metric");
         QTest::addColumn<QString>("expected");

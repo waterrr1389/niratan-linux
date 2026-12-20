@@ -3,13 +3,8 @@
 // Flow, offline: mine from the reader popup while AnkiConnect is down, then
 // send the queued card when Anki is back and the application becomes active.
 //
-// Follows Hoshi Reader 3faf24c: Core/Anki/AnkiManager.swift
-// (addNoteAnkiConnect queueing and its ping, pingAnkiConnect,
-// sendQueuedNotes, send(_:), checkDuplicates), Core/Anki/AnkiQueue.swift
-// (AnkiQueue.shared) and App/HoshiReader.swift (the scenePhase .active ping),
-// with Niratan's handleAppBecameActive as the trigger. The reader, popup and
-// bridge are driven as tst_flow_reader_mining.cpp drives them; main's start of
-// the queue owner is mirrored by calling AnkiQueueBackend::start.
+// main's start of the queue owner is mirrored by calling
+// AnkiQueueBackend::start.
 
 #include "viewmodels/anki/anki_queue_backend.h"
 #include "viewmodels/anki/mining_view_model.h"

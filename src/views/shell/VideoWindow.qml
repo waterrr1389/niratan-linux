@@ -1,43 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The dedicated Video window, following NativeMac/VideoWindowPresenter.swift,
-// Features/Video/VideoWindowCoordinator.swift and
-// Features/Video/VideoPlayerScreen.swift `body`.
-//
 // MainWindow creates one window, after its first frame or at the first open,
-// whichever comes first, and keeps it, as it does ReaderWindow.
-// Opening shows or raises it and hands the absolute path, bound subtitle and
-// from-beginning flag to PlayerPage; while it is open another open replaces the
-// media in the same window. Closing hides it, unloads and resets the player and
-// reports `videoClosed` so the library refreshes its playback history. The
-// next open drops a full-screen state and applies the default frame again
-// before showing the window, except that a window that was maximized when it
-// closed opens maximized again over that default frame, also after a restart,
-// through settings.json's videoWindowMaximized. Full screen is not
-// remembered; a window closed in full screen keeps the state it entered full
-// screen from.
+// and keeps it; another open replaces the media in the same window. Closing
+// hides it, unloads the player and reports `videoClosed`. The next open leaves
+// full screen and applies the default frame, then maximizes if it was maximized
+// when closed, also after a restart (videoWindowMaximized in settings.json).
+// Full screen is not remembered.
 //
-// Geometry: default 1132x637 scaled down on both axes together when the
-// screen is smaller than that, centred on the available area of the main
-// window's screen, minimum 285x120 and no maximum. QML's Screen only reports
-// the whole virtual desktop's available size, so the per-screen area comes
-// from VideoWindowAspect.availableGeometry. While the Inspector is open the
-// minimum height is 360 and a shorter window grows, keeping its fixed
-// controls and a scrolling viewport above the playback bar; closing the
-// Inspector restores the 120 minimum without shrinking the window.
+// Geometry: default 1132x637 scaled down on both axes together on a smaller
+// screen, centred on the main window's screen, minimum 285x120. QML's Screen
+// only reports the whole virtual desktop's available size, so the per-screen
+// area comes from VideoWindowAspect.availableGeometry. The open Inspector raises
+// the minimum height to 360; closing it does not shrink the window.
 //
-// In windowed mode the window follows the video aspect ratio: the video
-// height is the current height clamped by the screen, and the width is that
-// height times the ratio plus the requested study sidebar width. The window
-// fits on video load, aspect or sidebar requests, and after restoring from
-// maximized or full screen. Desktop resizes preserve the frame and letterbox
-// the video.
-//
-// The window is a frameless ChromeWindow: PlayerPage's top strip over the
-// stage moves it while windowed; full screen has no strip and no resize band.
-// The window buttons sit in the top trailing corner, over the stage or the
-// open study sidebar, and while a video plays they show with the playback
-// chrome on the control bar's motion.
+// The window fits the video aspect ratio plus the requested study sidebar width
+// on video load, aspect or sidebar requests, and after restoring from maximized
+// or full screen. Desktop resizes preserve the frame and letterbox the video.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -63,15 +41,12 @@ ChromeWindow {
     readonly property bool videoSessionActive: player.videoSessionActive
 
     // The first show places the frame. openVideo applies the default frame
-    // again to a closed window, as VideoWindowPresenter makes a fresh window
-    // after windowWillClose.
+    // again to a closed window.
     property bool placed: false
-    // VideoWindowPresenter uses NSApp.keyWindow?.screen; the shell hands in
-    // the main window so the frame lands on its display.
+    // The shell hands in the main window so the frame lands on its display.
     property Window ownerWindow
 
-    // VideoPlayerScreen.videoWindowAspectRatio and the sidebar width the fit
-    // reserves.
+    // The aspect ratio, and the sidebar width the fit reserves.
     readonly property real videoAspectRatio: player.videoAspectRatio
     readonly property real studySidebarWidth: player.studySidebarFitWidth
     property bool fitOnRestore: false
@@ -159,10 +134,9 @@ ChromeWindow {
     }
 
     // The area the content may fill with the frame on the window's own screen;
-    // the window may have moved away from the screen it was opened on.
-    // VideoWindowAspectLayout.clampedFrame keeps the whole frame on the
-    // visible frame, so the title bar is taken off when the platform reports
-    // one.
+    // the window may have moved away from the screen it was opened on. The
+    // whole frame stays on the visible area, so the title bar is taken off when
+    // the platform reports one.
     function availableArea() {
         const area = VideoWindowAspect.availableContentGeometry(videoWindow)
         if (area.width > 0 && area.height > 0)
@@ -170,8 +144,7 @@ ChromeWindow {
         return videoWindow.screenArea(videoWindow.ownerWindow)
     }
 
-    // VideoWindowAspectLayout.fittedContentSize applied to the content area:
-    // keep the current height within the screen, derive the width from the
+    // Keep the current height within the screen, derive the width from the
     // ratio plus the visible sidebar, clamp to the screen, keep the top edge
     // and respect the minimum frame.
     function fitVideoWindow(ratio, sidebarWidth) {
@@ -206,10 +179,9 @@ ChromeWindow {
         VideoWindowAspect.storeWindowMaximized(maximized)
     }
 
-    // VideoWindowPresenter.open: reuse the window for every request.
-    // A closed window comes back as a fresh window: normal state and the
-    // default frame, set before it is shown, then maximized
-    // over that frame when it closed maximized.
+    // The window is reused for every request. A closed window comes back with
+    // normal state and the default frame, set before it is shown, then
+    // maximized over that frame when it closed maximized.
     function openVideo(url, subtitleUrl, fromBeginning) {
         player.openRequest(url, subtitleUrl, fromBeginning)
         // show() is showNormal() on Linux, so a shown window is only restored
@@ -237,9 +209,8 @@ ChromeWindow {
         player.reloadVideoSettings()
     }
 
-    // VideoWindowPresenter.defaultVideoWindowFrame: scale both axes together
-    // to fit the main window's screen, or the given screen area, and centre
-    // the frame on it.
+    // Scale both axes together to fit the main window's screen, or the given
+    // screen area, and centre the frame on it.
     function applyDefaultGeometry(targetArea) {
         if (videoWindow.visible && videoWindow.visibility !== Window.Windowed)
             return

@@ -1,8 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The single-concurrency poster scheduler. Follows
-// Features/Video/VideoThumbnailStore.swift (`VideoThumbnailScheduler`) as
-// stated in thumbnail_scheduler.h.
 
 #include "services/video/thumbnail_scheduler.h"
 

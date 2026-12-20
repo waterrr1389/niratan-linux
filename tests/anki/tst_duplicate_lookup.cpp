@@ -36,11 +36,6 @@ using niratan::anki::DuplicateLookupService;
 using niratan::anki::DuplicateScope;
 using niratan::anki::Request;
 
-// Core/AnkiManager.swift (duplicateLookup(word:), duplicateNoteIDs(matching:),
-// duplicateSearchQuery, loadWords, addWord, saveWords, the ankiWords constant
-// and AnkiDuplicateLookupResult) and Models/Anki.swift (DuplicateScope) define
-// these cases. script/test_popup_duplicate_button_rendering.swift only asserts
-// the signatures, which anki_requests and this module cover.
 namespace {
 
 constexpr std::string_view kWord = "決定";
@@ -69,7 +64,7 @@ AnkiConnectResult failed_result() {
     return result;
 }
 
-// The shape duplicateLookup reads: the first element's canAdd Boolean.
+// Only the first element's canAdd Boolean is read.
 AnkiConnectResult can_add(bool value) {
     return ok_result(QJsonArray{QJsonObject{{"canAdd", value}, {"error", ""}}});
 }
@@ -126,36 +121,29 @@ class DuplicateLookupTest : public QObject {
     Q_OBJECT
 
    private slots:
-    // duplicateLookup (the guard before any request).
     void b9_missing_note_type_answers_the_saved_words();
     void b9_note_type_must_exist_in_the_available_note_types();
     void b9_note_type_needs_a_field();
     void b9_missing_deck_answers_the_saved_words();
     void b9_empty_selected_strings_count_as_selected();
 
-    // duplicateLookup (canAddNotesWithErrorDetail).
     void b10_request_is_can_add_for_the_selected_values();
     void b10_request_follows_the_duplicate_scope_setting();
     void b10_first_field_is_the_note_types_first_field();
     void b10_reads_the_verdict_only();
 
-    // duplicateLookup (can_add).
     void b11_can_add_is_not_a_duplicate_for_a_saved_word();
 
-    // duplicateLookup and duplicateNoteIDs(matching:).
     void b12_cannot_add_records_the_word_and_reports_the_found_ids();
     void b12_find_notes_query_follows_duplicate_search_query();
     void b12_empty_find_notes_result_is_a_duplicate_without_ids();
 
-    // duplicateLookup (indeterminate verdict and failed request).
     void b13_indeterminate_verdicts_answer_the_saved_words();
 
-    // duplicateLookup and duplicateNoteIDs(matching:) (unusable findNotes).
     void b14_failed_find_notes_is_a_duplicate_without_ids();
     void b14_non_array_find_notes_result_is_a_duplicate_without_ids();
     void b14_failed_find_notes_keeps_the_in_memory_word_when_the_save_failed();
 
-    // loadWords, addWord, saveWords and the ankiWords constant.
     void b15_saved_words_path_is_anki_words_json();
     void b15_missing_file_is_an_empty_set();
     void b15_reads_a_json_string_array();
@@ -310,7 +298,7 @@ void DuplicateLookupTest::b10_request_follows_the_duplicate_scope_setting() {
              niratan::anki::can_add_notes_request(kDeck, kNoteType, kFirstField, kWord,
                                                   DuplicateScope::collection, true));
 
-    // Swift's nil ankiConnectConfig sends the deck scope here.
+    // An unset transport sends the deck scope.
     AnkiSettings unset = base_settings();
     unset.transport = std::nullopt;
     FakeAnki unset_anki;
@@ -420,7 +408,7 @@ void DuplicateLookupTest::b12_find_notes_query_follows_duplicate_search_query() 
     QVERIFY(anki.requests.size() == 2);
     QCOMPARE(anki.requests.at(1), niratan::anki::find_notes_request(expected));
 
-    // Swift's nil ankiConnectConfig uses the collection scope for the query.
+    // An unset transport uses the collection scope for the query.
     AnkiSettings unset = base_settings();
     unset.transport = std::nullopt;
     FakeAnki unset_anki;

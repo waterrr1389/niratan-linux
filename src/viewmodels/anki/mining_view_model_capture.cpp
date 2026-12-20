@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The video capture a mining attempt runs between preflight and the add,
-// following Features/Popup/PopupView.swift (mineEntry, miningContextProvider)
-// and Features/Video/VideoMiningCoordinator.swift (context and the media
-// directory). The request carries the video's document state and the saved
-// settings; the capture keeps the still/clip naming and failure messages in
-// viewmodels/anki/video_mining_capture.cpp.
+// The video capture a mining attempt runs between preflight and the add. The
+// request carries the video's document state and the saved settings.
 //
 // The capture is stored in State before start, because start may complete
 // inline. setContext (a reader context) drops the pending capture and the

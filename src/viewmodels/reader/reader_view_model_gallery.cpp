@@ -69,7 +69,7 @@ void ReaderViewModel::scan_gallery_chapter(int index, std::size_t revision, cons
         return;
     }
 
-    // Match quoted attributes in spine order, as ReaderImageGalleryIndex.imageEntries does.
+    // Match quoted attributes in spine order.
     static const QRegularExpression tag_expression(
         QStringLiteral(
             R"re(<!--.*?-->|<script\b[^>]*>.*?</script\s*>|<img(?=\s|/?>)(?:[^'">]|"[^"]*"|'[^']*')*>)re"),
@@ -96,8 +96,7 @@ void ReaderViewModel::scan_gallery_chapter(int index, std::size_t revision, cons
         if (!tag.startsWith(QStringLiteral("<img"), Qt::CaseInsensitive)) {
             continue;
         }
-        // ReaderImageGalleryIndex: the readable characters before the tag place
-        // the image in the chapter.
+        // The readable characters before the tag place the image in the chapter.
         const int offset =
             reader::readable_character_count(document.left(match.capturedStart()).toStdString());
         const int position = chapter_start + std::min(offset, chapter_count);

@@ -1,9 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The Selected Range card of the statistics dashboard, following
-// `selectedRangeSection` in Features/Bookshelf/StatisticsDashboardView.swift:
-// its own card between the calendar and the speed summary, carrying the range
-// title and the duration, characters, speed and progress metrics.
 
 pragma ComponentBehavior: Bound
 

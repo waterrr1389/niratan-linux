@@ -1,7 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// GoogleDriveAuth.swift, GoogleDriveAuthorizationPolicy.swift, TokenStorage.swift,
-// GoogleDriveLoopbackAuthorization.swift and script/test_google_drive_{auth_scope,
-// loopback_authorization,credentials}.swift.
 
 #include "fakes/oauth_fixture.h"
 #include "services/sync/oauth_credentials.h"

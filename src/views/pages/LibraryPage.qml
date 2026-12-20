@@ -1,38 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The bookshelf section, following NativeMac/NativeReuseViews.swift
-// `NativeBookshelfReuseView` (`bookshelfContent`, `shelfDetail`,
-// `toolbarContent`, `shelfTitle`), Features/Bookshelf/LibraryShelfSidebar.swift
-// (`LibraryShelfLayout`, `LibraryShelfDetailHeader`, `LibraryShelfEmptyView`,
-// `LibraryCoverSizeButton`), Features/Bookshelf/ShelfView.swift (the adaptive
-// grid) and Features/Bookshelf/BookCell.swift (the context menu, rename sheet
-// and confirmations).
-//
-// The shelf column takes 24% of the width, clamped to 176..230, and the
-// detail the rest. The detail's top row is the window toolbar: the search
-// field (prompt "Search Books") at its leading edge, then the primary group
-// with Sort (a menu of Recent, Title and Manual), Select Books, Cover Size (a
-// popover slider from 110 to 240 in steps of 10), Statistics (while statistics
-// are enabled) and Import EPUB. While selecting, Done leads the row and the
-// group holds Move to Shelf and Delete; the search field hides but keeps its
-// query and filter, so Done returns to them. Below, the selection's title in
-// title2 semibold with its count, then the grid: columns exactly `coverWidth`
-// wide, 20 apart, with 20 between rows and 16 of side padding, aligned to the
-// leading edge. An empty library shows "No Books"; an empty selection shows
-// the empty-shelf copy for its kind.
-//
-// Search follows NativeReuseViews.displayedSection: the query is trimmed and
-// matched case-insensitively against the display title and the stored title,
-// after the shelf's sort, so matches keep the sorted order. A filtered shelf
-// allows no cover reordering, and no matches replace the shelf's empty message
-// with "No Results" naming the query.
-//
-// BookshelfFileDropTarget wraps the shelf: a drag with at least one EPUB is
-// accepted as a copy and its files are imported, while other drags are
-// refused. importBooksProgress follows BookshelfViewModel.importBooks: a
-// blocking overlay shows "Importing k / n..." during a multi-file batch.
-//
-// Out of scope: Google Drive rows and refresh, Z-Library and sync actions.
+// While selecting, the search field hides but keeps its query and filter, so
+// Done returns to them. Search matches the display and stored titles after the
+// shelf's sort; a filtered shelf allows no cover reordering.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -64,8 +34,8 @@ Item {
     property var selectedFolders: ({})
     readonly property int selectedCount: Object.keys(page.selectedFolders).length
 
-    // The view model's search result (NativeReuseViews.displayedSection), read
-    // once for the grid, its header count, the empty state and drag hits.
+    // The view model's search result, read once for the grid, its header count,
+    // the empty state and drag hits.
     readonly property var displayedBooks: library.displayedBooks
 
     function clearSelection() {
@@ -178,14 +148,13 @@ Item {
                 ToolbarButton {
                     objectName: "selectionDoneButton"
                     text: qsTr("Done")
-                    // NativeBookshelfReuseView.toolbarContent sets Done semibold.
                     font.weight: Theme.weightSemibold
                     onClicked: page.clearSelection()
                 }
             }
 
-            // .searchable(placement: .toolbar): the query stays while selecting
-            // even though the field is not part of the selection toolbar.
+            // The query stays while selecting even though the field is not part
+            // of the selection toolbar.
             SearchBar {
                 id: searchBar
 
@@ -320,7 +289,6 @@ Item {
             }
         }
 
-        // LibraryCoverSizeButton's popover, the kit's CoverSizeSlider.
         Popup {
             id: coverSizePopup
 
@@ -376,11 +344,11 @@ Item {
                 if (!reorderEnabled || dragSource.length === 0)
                     return
                 const next = bookAt(position, Theme.bookDragHitInset, dragSource)
-                // ShelfView skips the target it just moved before, so that
-                // the edge of a swap does not flip back and forth; but then
-                // a book cannot be swapped back in the same gesture. Off every
-                // other book, such as over the dragged book's new place, the
-                // gesture may move before that target again.
+                // The target just moved before is skipped, so that the edge of
+                // a swap does not flip back and forth; but then a book cannot
+                // be swapped back in the same gesture. Off every other book,
+                // such as over the dragged book's new place, the gesture may
+                // move before that target again.
                 if (next.length === 0) {
                     dragTarget = ""
                     return
@@ -450,14 +418,11 @@ Item {
                 }
             }
 
-            // LibraryShelfDetailHeader, 14 above the grid, and under it
-            // LibraryShelfEmptyView, at least 280 tall, when the selection
-            // has no books.
+            // The detail header, 14 above the grid, and under it the empty state, at
+            // least 280 tall, when the selection has no books.
             header: Column {
                 width: grid.width - 2 * Theme.spacingLg
 
-                // LibraryShelfDetailHeader, styled as the video library's
-                // content header: title2 semibold and the secondary count.
                 Row {
                     width: parent.width
                     height: Theme.shelfHeaderHeight
@@ -487,8 +452,6 @@ Item {
                     height: Theme.shelfEmptyMinimumHeight
                     visible: page.displayedBooks.length === 0
 
-                    // ContentUnavailableView.search(text:) while filtered;
-                    // LibraryShelfEmptyView otherwise.
                     UnavailableView {
                         objectName: "libraryShelfEmptyView"
                         anchors.centerIn: parent
@@ -568,8 +531,8 @@ Item {
         }
     }
 
-    // BookshelfFileDropTarget: at least one EPUB in the drag makes it a copy;
-    // otherwise the drop is refused and no import runs.
+    // At least one EPUB in the drag makes it a copy; otherwise the drop is
+    // refused and no import runs.
     DropArea {
         objectName: "libraryDropArea"
 
@@ -587,7 +550,6 @@ Item {
         }
     }
 
-    // BookshelfView's LoadingOverlay(importBooksProgress).
     LoadingOverlay {
         objectName: "libraryImportOverlay"
         messageObjectName: "libraryImportProgress"

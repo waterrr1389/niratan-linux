@@ -1,8 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// PlaybackEngine.swift: VideoPlaybackSpeed.
-// VideoControlsView.swift: commitSpeedInput.
-// VideoPlayerViewModel.swift: setABLoopStart, setABLoopEnd, clearABLoop.
 
 #include "services/player/playback_controls.h"
 

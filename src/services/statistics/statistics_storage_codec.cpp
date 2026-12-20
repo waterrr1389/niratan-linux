@@ -66,8 +66,8 @@ bool decode_session(const QJsonValue& value, ReadingSession& session) {
     return true;
 }
 
-// Timestamped<ReadingSession?>: the synthesized decoding asks for "value" even
-// when it is optional, so the key must be present; null is the tombstone.
+// The "value" key must be present even though the session is optional; null is
+// the tombstone.
 bool decode_record(const QJsonValue& value, TimestampedSession& record) {
     if (!value.isObject()) {
         return false;
@@ -155,8 +155,8 @@ QJsonObject encode_statistics(const Statistics& row) {
     return object;
 }
 
-// StatisticsStorage.encode: Data.write(options: .atomic) replaces the target
-// wholesale, so even bytes that are not a JSON document are overwritten.
+// Replaces the target wholesale, so even bytes that are not a JSON document are
+// overwritten.
 bool write_document(const std::filesystem::path& target, const QJsonDocument& document,
                     std::string* error) {
     QSaveFile file(QString::fromStdString(target.string()));

@@ -1,32 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The reader's Gallery, following Features/Reader/Gallery/GalleryView.swift
-// (body, imageCountText, sectionHeader, thumbnail, GalleryImagePreview) and
-// NativeMac/NativeReaderView.swift (the .gallery overlay). It covers the whole
-// reader above the side panels: a Gallery header whose subtitle is absent with
-// no images, else "<count> images", scrolling chapter sections with pinned
-// headers and an adaptive grid of 250...380 px columns with 16 px gaps.
+// Covers the whole reader above the side panels. An image at or before the
+// reading position is read; an unread one stays blurred until revealed. Escape
+// dismisses the preview first, then the gallery, and browsing never moves the
+// chapter.
 //
-// ReaderImageGalleryIndex places each image at a character; an image at or
-// before the reading position is read. Until the user reveals it, an unread
-// thumbnail is blurred by 18 with an eye-slash badge and is labelled "Unread
-// Image"; its preview is blurred by 36 and a click on the preview reveals only
-// that image. The preview covers the gallery including the header; its 38 px
-// xmark closes only the preview, and Previous and Next (44 px, 32 px inset)
-// stay disabled at the ends. Escape dismisses the preview first, then the
-// gallery, and browsing never moves the chapter.
-//
-// Thumbnails are flat like the other glass surfaces, without a shadow; the
-// unread state comes from the reader model rather than a separate indexer.
-//
-// Motion: the gallery fades in and
-// out on one Smooth spring and takes no input from the moment it closes. When
-// it opens with its images, or they finish loading while it is open, the
-// thumbnails in view rise in staggered; those created by scrolling stay at
-// rest. Opening a preview zooms the image from its thumbnail's picture to its
-// own (a FLIP on Smooth) while the backdrop and controls fade; closing zooms
-// it back into the thumbnail of the image it shows, or fades it in place when
-// that thumbnail is out of view. Previous and Next swap without motion.
+// Motion: thumbnails in view rise in staggered when the gallery opens with its
+// images or they finish loading; those created by scrolling stay at rest. A
+// preview zooms from its thumbnail (FLIP) and back into the thumbnail of the image
+// it shows, or fades in place when that one is out of view.
 
 import QtQuick
 import QtQuick.Controls
@@ -506,14 +488,13 @@ Item {
             }
         }
 
-        // NativeFullscreenImageView.onReveal: a click reveals this image only.
+        // A click reveals this image only.
         TapHandler {
             gesturePolicy: TapHandler.ReleaseWithinBounds
             onTapped: gallery.revealCurrent()
         }
 
-        // GalleryImagePreview's unread cue: a large-title eye-slash in a circle.
-        // It carries no input handling, so a tap reaches the reveal above.
+        // The unread cue carries no input handling, so a tap reaches the reveal above.
         MediaCue {
             anchors.centerIn: parent
             opacity: Math.min(1, gallery.backdrop)

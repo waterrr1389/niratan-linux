@@ -1,11 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// A 16:9 media thumbnail, following Features/Video/VideoLibraryView.swift
-// `VideoLibraryPosterArtworkView`, `VideoThumbnailPlaceholderView` and
-// `VideoThumbnailImageView`: a film glyph on the inactive fill stays under the
-// cached frame while it decodes, the frame fills the rounded shape cropped,
-// and a hairline stroke rims it. Callers lay overlays (badges, progress) as
-// children; they draw above the frame. The height follows the width.
+// A 16:9 media thumbnail whose height follows its width. The placeholder
+// stays under the cached frame while it decodes. Children (badges, progress)
+// draw above the frame.
 pragma ComponentBehavior: Bound
 
 import QtQuick

@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The interface appearance follows Core/UserConfig.swift
-// `preferredColorScheme`, which NativeMac/HoshiNativeMacApp.swift applies to
-// the main window with the system appearance as the fallback: the Light and
-// Dark reader themes force their scheme, Custom takes the Interface picker's
-// (`uiTheme`), and System and Sepia follow the desktop.
+// The Light and Dark reader themes force their scheme, Custom takes the
+// Interface picker's (`uiTheme`), and System and Sepia follow the desktop.
 //
 // The main window binds ThemeState to the reader model, which watches the
 // active profile's settings file, so the settings are written through a

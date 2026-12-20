@@ -1,12 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The reader window's ッツ auto sync wiring, following
-// NativeMac/NativeReaderView.swift (syncOnOpenIfNeeded, reloadBookmark,
-// scheduleAutoExport, flushAutoSync and the lifecycle onDisappear) and
-// Features/Sync/SyncManager.swift (syncBook(importOnly:)). The sync view model
-// owns both commands; the reader exposes the bookmark it wrote, the reload an
-// imported open sync needs and the close preparation; ReaderWindow and
-// ReaderPage join the two.
+// The reader window's ッツ auto sync wiring. The sync view model owns both
+// commands; the reader exposes the bookmark it wrote, the reload an imported
+// open sync needs and the close preparation; ReaderWindow and ReaderPage join
+// the two.
 //
 // No credentials exist in this data root, so every sync command fails with the
 // "Not authenticated" message. That failure is what proves a call happened:

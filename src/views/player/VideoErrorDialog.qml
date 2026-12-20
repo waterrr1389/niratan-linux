@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The player's error alert, following Features/Video/VideoPlayerScreen.swift's
-// "Video Error" alert. The page's load, subtitle and playback failures all
-// reach this one alert; it stays closed until showError receives a non-empty
-// message, and closing returns focus to the page so the player's shortcuts
-// keep working. It is the kit's alert with a single OK button.
+// The alert stays closed until showError receives a non-empty message, and
+// closing returns focus to the page so the player's shortcuts keep working.
 pragma ComponentBehavior: Bound
 
 import QtQuick

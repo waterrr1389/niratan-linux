@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// GoogleDriveAuth.swift: authenticate (loopback branch), exchangeCode,
-// refreshAccessToken, credentials, storeCredentials, signOut and cancellation.
 // One sign-in at a time. The application supplies the browser opener.
 // The configurable token endpoint defaults to Google's; form-urlencoded POSTs
 // time out after 10 s. Exchange accepts 2xx and sends the exact redirect and

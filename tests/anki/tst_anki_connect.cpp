@@ -19,13 +19,8 @@ using niratan::anki::AnkiConnectClient;
 using niratan::anki::AnkiConnectConfig;
 using niratan::anki::AnkiConnectResult;
 
-// Core/AnkiManager.swift (ankiConnectRequest(action:params:),
-// AnkiConnectConfig, AnkiConnectError) has no test script of its own, so the
-// cases follow the request and response handling directly against a stub
-// AnkiConnect server on loopback. AnkiConnectResult::unreachable follows
-// Hoshi Reader 3faf24c: only AnkiConnectError.ankiconnectError is an
-// AnkiConnect error, everything else in sendQueuedNotes' generic catch is
-// AnkiConnect being unreachable.
+// Runs against a stub AnkiConnect server on loopback. Only an error reported by
+// AnkiConnect is an AnkiConnect error; any other failure means it is unreachable.
 namespace {
 
 struct StubServer {
@@ -252,8 +247,7 @@ void AnkiConnectTest::a_non_json_body_fails() {
     QTRY_VERIFY(result.has_value());
     QVERIFY(!result->ok);
     QVERIFY(!result->error.empty());
-    // Hoshi Reader 3faf24c: a JSONSerialization failure is not an
-    // AnkiConnectError, so sendQueuedNotes treats it as unreachable.
+    // Unparseable JSON is not an AnkiConnect error.
     QVERIFY(result->unreachable);
 }
 
@@ -298,7 +292,7 @@ void AnkiConnectTest::an_invalid_url_fails_without_a_request() {
     QVERIFY(result.has_value());
     QVERIFY(!result->ok);
     QCOMPARE(result->error, std::string("Invalid URL specified"));
-    // AnkiConnectError.invalidUrl reaches sendQueuedNotes' generic catch.
+    // An invalid URL counts as unreachable.
     QVERIFY(result->unreachable);
 }
 

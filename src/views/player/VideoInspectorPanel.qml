@@ -1,25 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The video Inspector panel, following Features/Video/VideoInspectorView.swift
-// (`body`, `header`, `VideoInspectorTabBar`, `inspectorSection`,
-// `VideoInspectorGlassSurface`) and Features/Video/VideoPlayerScreen.swift
-// (`inspectorOverlay`, `inspectorOverlayTrailingInset`,
-// `inspectorOverlayVerticalInset`, `selectedInspectorTab`, `toggleInspector`).
-//
-// The panel floats at the trailing edge of the video stage; the page owns
-// `inspectorOpen` and supplies the mpv engine and the Inspector model. One
-// 26 px rounded surface holds a now-playing header, the icon tab strip and the
-// scrolling tab content. Tab content lives in VideoInspectorEpisodesTab,
-// VideoInspectorVideoTab, VideoInspectorAudioTab and
-// VideoInspectorSubtitlesTab; the panel keeps the selected tab (default
-// Subtitles) and forwards their intents as its own signals.
-//
-// Signals: closeRequested hides the panel and returns focus to the player;
-// the rest mirror the model's requests, except openSubtitleFileRequested,
-// which asks the page to show the subtitle file dialog and load the file.
-//
-// Object names: videoInspectorPanel, inspectorHeaderIcon, inspectorTitle,
-// inspectorCaption, inspectorCloseButton, inspectorTab (in the tab strip).
+// The video Inspector panel. The page owns `inspectorOpen` and supplies the
+// mpv engine and the Inspector model. The panel forwards the tabs' intents as
+// its own signals: closeRequested hides the panel and returns focus to the
+// player; openSubtitleFileRequested asks the page to show the subtitle file
+// dialog and load the file; the rest mirror the model's requests.
 
 pragma ComponentBehavior: Bound
 
@@ -50,8 +35,7 @@ ContinuousRectangle {
     signal openSubtitleFileRequested(var file)
     signal openTranscriptRequested()
 
-    // VideoPlayerScreen moves the Inspector in from the trailing edge with a
-    // fade; a closing panel keeps its content and takes no input.
+    // A closing panel keeps its content while it fades and takes no input.
     visible: open || opacity > 0
     enabled: open
     opacity: open ? 1 : 0

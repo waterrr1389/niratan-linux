@@ -1,12 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The Video settings page, following Features/Settings/VideoSettingsView.swift
-// body and Core/UserConfig.swift: the Playback, Video Enhancement, Mining and
-// Subtitle Mask cards, their labels, values, ranges, footers and stored keys;
-// the Video rail entry from NativeMac/NativeReuseViews.swift
-// NativeSettingsReuseView.settingsSidebar; and the live reload chain from an
-// open Settings page to an open PlayerPage (VideoPlayerScreen reading
-// UserConfig live, MpvItem.reloadVideoSettings).
+// The Video settings page: the Playback, Video Enhancement, Mining and
+// Subtitle Mask cards with their stored keys, the Video rail entry, and the
+// live reload chain from an open Settings page to an open PlayerPage.
 //
 // Runs offscreen like tests/qml/tst_settings_appearance.cpp, with a fresh
 // data root per test because every case writes settings.json.
@@ -121,8 +117,6 @@ class SettingsVideoTest : public QObject {
     void video_edits_reach_an_open_player();
 };
 
-// The Playback card's toggles, speed row, layout picker and seek
-// interval write their keys and show Swift's values and footer.
 void SettingsVideoTest::playback_card_follows_swift() {
     niratan::test::TempDataRoot data;
     QVERIFY(data.isValid());
@@ -228,8 +222,8 @@ void SettingsVideoTest::playback_card_follows_swift() {
     QCOMPARE(seek->property("valueText").toString(), QStringLiteral("30 s"));
 }
 
-// The enhancement toggles, five equalizer rows with their reset controls
-// and Swift's footer; no Anime4K row.
+// The enhancement toggles, five equalizer rows with their reset controls and
+// the footer; no Anime4K row.
 void SettingsVideoTest::enhancement_and_equalizer_follow_swift() {
     niratan::test::TempDataRoot data;
     QVERIFY(data.isValid());
@@ -304,8 +298,6 @@ void SettingsVideoTest::enhancement_and_equalizer_follow_swift() {
     }
 }
 
-// The Mining stepper and footer, and the mask toggle, mode and the one
-// mode-dependent slider with its own footer.
 void SettingsVideoTest::mining_and_mask_follow_swift() {
     niratan::test::TempDataRoot data;
     QVERIFY(data.isValid());

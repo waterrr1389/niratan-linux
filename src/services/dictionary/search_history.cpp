@@ -22,8 +22,7 @@ QString file_name(const std::filesystem::path& path) {
     return QString::fromStdString(path.string());
 }
 
-// [SearchHistoryEntry] Decodable: any entry that does not decode fails the
-// whole array.
+// Any entry that does not decode fails the whole array.
 std::optional<std::vector<SearchHistoryEntry>> decode(const QByteArray& bytes) {
     QJsonParseError error;
     const QJsonDocument document = QJsonDocument::fromJson(bytes, &error);
@@ -87,8 +86,8 @@ void SearchHistory::clear() {
     save();
 }
 
-// BookStorage.save: the whole array, indented, replaced atomically; a failed
-// write leaves the previous file, as Swift's try? does.
+// The whole array, indented, replaced atomically; a failed write leaves the
+// previous file.
 void SearchHistory::save() const {
     QJsonArray array;
     for (const SearchHistoryEntry& entry : entries_) {

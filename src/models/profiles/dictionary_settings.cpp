@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Synthesized Codable conformance for DictionaryProfileSettings in
-// Models/Profile.swift: every non-optional key is required and a value of the
-// wrong JSON type rejects the whole document. Optional keys follow
-// decodeIfPresent, so a missing or null value decodes as nil while a wrongly
-// typed one still fails. Extra keys are ignored. Values pass through without
-// trimming, clamping or range checks.
+// Every non-optional key is required and a value of the wrong JSON type rejects
+// the whole document. A missing or null optional key decodes as empty while a
+// wrongly typed one still fails. Extra keys are ignored. Values pass through
+// without trimming, clamping or range checks.
 
 #include "dictionary_settings.h"
 
@@ -30,12 +28,12 @@ using json::read_optional_int;
 using json::read_optional_string;
 using json::text;
 
-// The raw values of CollapseMode in Core/UserConfig.swift.
+// The stored values of the collapse mode.
 bool is_collapse_mode(std::string_view value) {
     return value == "Expand All" || value == "Collapse All" || value == "Custom";
 }
 
-// The raw values of LookupFrequencySortOrder in Core/LookupEngine.swift.
+// The stored values of the frequency sort order.
 bool is_frequency_sort_order(std::string_view value) {
     return value == "Auto" || value == "Ascending" || value == "Descending";
 }
@@ -43,9 +41,8 @@ bool is_frequency_sort_order(std::string_view value) {
 }  // namespace
 
 DictionaryProfileSettings default_dictionary_settings() {
-    // DictionaryProfileSettings.defaults fills the optional properties
-    // explicitly; an empty optional only means the key was absent from a stored
-    // document.
+    // The defaults fill the optional properties explicitly; an empty optional
+    // only means the key was absent from a stored document.
     DictionaryProfileSettings settings;
     settings.dictionary_tab_default = false;
     settings.scan_non_japanese_text = true;
@@ -67,9 +64,8 @@ DictionaryProfileSettings default_dictionary_settings() {
 }
 
 DictionaryProfileSettings resolved_dictionary_settings(const DictionaryProfileSettings& settings) {
-    // UserConfig.apply(dictionaryProfileSettings:): every optional is replaced
-    // by its default when nil, and both raw strings are mapped through an enum
-    // whose initializer fails for an unknown value in favour of the default.
+    // Every empty optional is replaced by its default, and an unrecognised mode
+    // or sort order string falls back to the default.
     DictionaryProfileSettings resolved = settings;
     if (!is_collapse_mode(resolved.collapse_mode)) {
         resolved.collapse_mode = "Expand All";

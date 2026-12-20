@@ -1,8 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The video library's commands: scanning, playback actions, metadata and
-// collection writes, opening and selection cleanup. The state and property
-// side lives in video_library_view_model.cpp.
 
 #include "viewmodels/video/video_library_view_model.h"
 #include "viewmodels/video/video_library_rows.h"

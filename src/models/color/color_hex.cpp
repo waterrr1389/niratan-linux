@@ -1,7 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// ColorHexCodec.swift. See color_hex.h for the accepted input and the stored
-// form.
 
 #include "color_hex.h"
 

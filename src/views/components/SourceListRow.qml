@@ -1,23 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// One row of a macOS sidebar-style List, as Mac Niratan's section sidebar
-// (NativeMac/NativeMacSidebarView.swift) and inner columns
-// (Features/Bookshelf/LibraryShelfSidebar.swift) draw them: a 16 px glyph,
-// the title, an optional caption line and an optional trailing count badge.
-// The selected row is filled with the accent (`emphasized`), with a light
-// accent tint (`tinted`) in a list beside the section sidebar, or with the
-// grey inactive selection otherwise. The colour does not follow keyboard
-// focus as on macOS, so each list always shows what is selected in it: the
-// section sidebar is emphasized and the lists beside it are tinted. The fill
-// is the list's one SourceListSelection, which the row finds among the
-// children of its ancestors and reports itself to while selected, so the
+// One row of a source list. The selected row is filled with the accent
+// (`emphasized`), with a light accent tint (`tinted`) in a list beside the
+// section sidebar, or with the grey inactive selection otherwise. The colour
+// does not follow keyboard focus, so each list always shows what is selected in
+// it. The fill is the list's one SourceListSelection, which the row finds among
+// the children of its ancestors and reports itself to while selected, so the
 // fill slides between rows; the row's text turns white as far as the accent
-// covers it. A zero badge is hidden, as SwiftUI's `.badge(Int)` hides 0.
+// covers it. A zero badge is hidden.
 //
-// `editing` replaces the title with a plain text field for an inline rename,
-// as LibraryShelfSidebar.shelfRow draws its TextField: the glyph stays, the
-// badge hides, and the field takes focus when it appears. Accepted, cancelled
-// and focus-lost are reported to the owner, which decides what to commit.
+// `editing` replaces the title with a plain text field for an inline rename:
+// the glyph stays, the badge hides, and the field takes focus when it appears.
+// Accepted, cancelled and focus-lost are reported to the owner, which decides
+// what to commit.
 import QtQuick
 import QtQuick.Controls
 import Niratan
@@ -145,9 +140,8 @@ Item {
     }
 
     // One handler for the left button, since two cannot share the grab of one
-    // press. LibraryShelfSidebar's primaryAction: a double click starts the
-    // rename, while every click still selects at once (tapped is not held
-    // back for a possible second click).
+    // press. A double click starts the rename, while every click still selects at
+    // once (tapped is not held back for a possible second click).
     TapHandler {
         gesturePolicy: TapHandler.ReleaseWithinBounds
         onTapped: row.clicked()

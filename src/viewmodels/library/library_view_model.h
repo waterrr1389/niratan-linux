@@ -1,13 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// State and commands for the bookshelf, following
-// Features/Bookshelf/BookshelfViewModel.swift (loadBooks, sortBooks,
-// shelfSections, shelf naming, import, delete, mark read, importDroppedEPUBs),
-// Features/Bookshelf/BookshelfDropSupport.swift (BookshelfFileDropTarget),
-// Features/Bookshelf/BookCell.swift (bookExportURL) and, for the save dialog,
-// Niratan-win's NovelLibraryPageViewModel.ExportNovelAsync with
-// NovelExportFileName.CreateBaseName and NovelLibraryService.ExportEpubAsync.
-// Features/Bookshelf/BookView.swift supplies BookshelfLayout.
+// State and commands for the bookshelf.
 //
 // The model lists the books under Books/ with their cover, progress and shelf
 // membership. Progress is the bookmark's character count over bookinfo.json's
@@ -23,12 +16,11 @@
 // back to all.
 //
 // The class never exposes QML types beyond QVariantList, and never opens the
-// reader: it emits bookOpened(folder) and the window decides. After a successful
-// open, recordBookAccess follows NativeReaderView.swift (loadBook) by updating
-// the latest stored metadata without changing the rest of the book record.
+// reader: it emits bookOpened(folder) and the window decides. After a
+// successful open, recordBookAccess updates the latest stored metadata without
+// changing the rest of the book record.
 //
-// The search field filters the books the grid shows, following
-// NativeMac/NativeReuseViews.swift displayedSection: searchQuery is the
+// The search field filters the books the grid shows: searchQuery is the
 // field's raw text, trimmedSearchQuery drops leading and trailing white
 // space (QString::trimmed, which keeps U+FEFF and a few rare separators that
 // JavaScript's trim strips; a typed query does not contain them), and
@@ -37,9 +29,8 @@
 // ("title") or stored title ("storedTitle") contains the trimmed query, both
 // lower-cased with QLocale().toLower. displayedBooksChanged is emitted with
 // booksChanged and when the trimmed query changes, not for a change of the
-// surrounding white space alone. selectionTitle names the selected
-// shelf as shelfTitle does: "All Books", "Currently Reading", "Unshelved" or
-// the user shelf's name.
+// surrounding white space alone. selectionTitle names the selected shelf:
+// "All Books", "Currently Reading", "Unshelved" or the user shelf's name.
 
 #pragma once
 
@@ -65,13 +56,12 @@ class LibraryViewModel : public QObject {
     Q_PROPERTY(int coverWidth READ cover_width WRITE setCoverWidth NOTIFY layoutChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
     Q_PROPERTY(bool importError READ isImportError NOTIFY errorChanged)
-    // BookshelfViewModel.importBooksProgress: "Importing k / n..." while a
-    // batch imports, empty for a single file and after the batch.
+    // "Importing k / n..." while a batch imports, empty for a single file and
+    // after the batch.
     Q_PROPERTY(QString importProgress READ import_progress NOTIFY importProgressChanged)
     Q_PROPERTY(int bookCount READ book_count NOTIFY booksChanged)
-    // The badges of the shelf column's smart rows, LibraryShelfSidebar's
-    // LibraryShelfSmartRow.count: "all", "reading" and "unshelved", each the
-    // book count of that selection.
+    // The badges of the shelf column's smart rows: "all", "reading" and
+    // "unshelved", each the book count of that selection.
     Q_PROPERTY(QVariantMap smartCounts READ smart_counts NOTIFY booksChanged)
     Q_PROPERTY(QString searchQuery READ search_query WRITE setSearchQuery NOTIFY searchQueryChanged)
     Q_PROPERTY(QString trimmedSearchQuery READ trimmed_search_query NOTIFY searchQueryChanged)
@@ -118,36 +108,34 @@ class LibraryViewModel : public QObject {
     Q_INVOKABLE void deleteBook(const QString& folder);
     Q_INVOKABLE bool isLocalBook(const QString& folder) const;
     Q_INVOKABLE void markRead(const QString& folder);
-    // BookshelfFileDropTarget.accepts: at least one URL ends in ".epub",
-    // case-insensitively. A mixed drop is accepted.
+    // At least one URL ends in ".epub", case-insensitively. A mixed drop is
+    // accepted.
     Q_INVOKABLE bool acceptsDrop(const QList<QUrl>& files) const;
-    // BookshelfViewModel.importDroppedEPUBs: keep only ".epub" URLs and
-    // import them in order; false when none remain.
+    // Keeps only ".epub" URLs and imports them in order; false when none
+    // remain.
     Q_INVOKABLE bool importDroppedEPUBs(const QList<QUrl>& files);
-    // BookCell.bookExportURL: true only when the book stores an EPUB name.
+    // True only when the book stores an EPUB name.
     Q_INVOKABLE bool canExportBook(const QString& folder) const;
-    // NovelExportFileName.CreateBaseName for the book's display title.
+    // The default export file name for the book's display title.
     Q_INVOKABLE QString exportBaseName(const QString& folder) const;
-    // NovelLibraryService.ExportEpubAsync after the save dialog. Success
-    // reports bookExported; a refusal sets error without changing the library.
+    // Runs after the save dialog. Success reports bookExported; a refusal sets
+    // error without changing the library.
     Q_INVOKABLE void exportBook(const QString& folder, const QUrl& destination);
 
     Q_INVOKABLE QString createShelf(const QString& name);
     Q_INVOKABLE bool renameShelf(const QString& from, const QString& to);
     Q_INVOKABLE void deleteShelf(const QString& name);
-    // The first shelf holding the book, following
-    // BookshelfViewModel.shelfName(containing:); empty when it is on none or
-    // unknown.
+    // The first shelf holding the book; empty when it is on none or unknown.
     Q_INVOKABLE QString shelfForBook(const QString& folder) const;
     Q_INVOKABLE void moveBookToShelf(const QString& folder, const QString& shelf);
     Q_INVOKABLE void moveBooksToShelf(const QStringList& folders, const QString& shelf);
 
-    // ShelfView.reorderBook: require two distinct cards in the current full
-    // section, then switch to Manual before persisting the order. The grid
-    // sends only eligible drag hits, not filtered results or repeat hits.
+    // Requires two distinct cards in the current full section, then switches to
+    // Manual before persisting the order. The grid sends only eligible drag
+    // hits, not filtered results or repeat hits.
     Q_INVOKABLE bool reorderBook(const QString& source, const QString& target);
-    // LibraryShelfSidebar.onMove: custom rows only, with an insertion offset
-    // in the original custom list. The sidebar disables this during rename.
+    // Custom rows only, with an insertion offset in the original custom list.
+    // The sidebar disables this during rename.
     Q_INVOKABLE bool moveShelves(const QList<int>& source, int destination);
 
    signals:

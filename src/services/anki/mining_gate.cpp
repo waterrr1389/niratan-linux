@@ -12,8 +12,7 @@
 
 namespace niratan::anki {
 
-// AnkiMining.swift preflightAnkiMining: content["expression"] ?? "Entry".
-// A present empty value is kept; only a missing key falls back.
+// A present empty value is kept; only a missing key falls back to "Entry".
 std::string duplicate_expression(const Strings& content) {
     const auto expression = content.find("expression");
     if (expression == content.end()) {
@@ -22,23 +21,23 @@ std::string duplicate_expression(const Strings& content) {
     return expression->second;
 }
 
-// AnkiManager.swift needsVideoScreenshot: an exact match of either handlebar as
-// a whole mapped value. The value is not trimmed or normalised.
+// An exact match of either handlebar as a whole mapped value. The value is not
+// trimmed or normalised.
 bool needs_video_screenshot(const FieldMappings& mappings) {
     return std::ranges::any_of(mappings, [](const auto& mapping) {
         return mapping.second == "{book-cover}" || mapping.second == "{video-screenshot}";
     });
 }
 
-// AnkiManager.swift needsVideoAudioClip, with the same exact-value rule.
+// Same exact-value rule as the screenshot check.
 bool needs_video_audio_clip(const FieldMappings& mappings) {
     return std::ranges::any_of(mappings, [](const auto& mapping) {
         return mapping.second == "{sasayaki-audio}" || mapping.second == "{video-audio-clip}";
     });
 }
 
-// AnkiManager.swift needsSasayakiAudio: an exact match of the whole mapped
-// value. Field names and other fields do not matter.
+// An exact match of the whole mapped value. Field names and other fields do not
+// matter.
 bool needs_sasayaki_audio(const FieldMappings& mappings) {
     return std::ranges::any_of(
         mappings, [](const auto& mapping) { return mapping.second == "{sasayaki-audio}"; });
@@ -48,8 +47,8 @@ std::optional<MiningResult> gate_anki_mining(const MiningSettings& settings, con
                                              const MiningContext& context,
                                              const DuplicateLookup& duplicate_lookup,
                                              bool preflight_passed) {
-    // mineAnkiEntry runs preflightAnkiMining only when the caller has not
-    // already done so. An empty string is a selected deck or note type.
+    // The preflight checks are skipped when the caller already ran them. An
+    // empty string is a selected deck or note type.
     if (!preflight_passed) {
         if (!settings.selected_deck.has_value() || !settings.selected_note_type.has_value()) {
             return MiningResult{
@@ -78,7 +77,7 @@ std::optional<MiningResult> gate_anki_mining(const MiningSettings& settings, con
         }
     }
 
-    // mineAnkiEntry: the audio clip check comes before the screenshot check.
+    // The audio clip check comes before the screenshot check.
     // Both file name and path absent means the clip was not captured; a
     // present empty file name is a value, as for the rendered field.
     if (settings.needs_video_audio_clip && context.video.has_value()) {

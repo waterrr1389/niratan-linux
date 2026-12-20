@@ -30,9 +30,8 @@ std::string lower_extension(std::string_view file_name) {
     return extension;
 }
 
-// Foundation's .urlPathAllowed for a file name: the RFC 3986 path characters
-// stay as they are, every other byte, including each UTF-8 byte of a
-// non-ASCII name, becomes an uppercase %XX escape.
+// RFC 3986 path characters stay as they are; every other byte, including each
+// UTF-8 byte of a non-ASCII name, becomes an uppercase %XX escape.
 std::string percent_encode(std::string_view value) {
     constexpr char kHex[] = "0123456789ABCDEF";
     std::string encoded;

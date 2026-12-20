@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SyncManager.swift: parseProgressTimestamp, parseAudioBookTimestamp,
-// determineSyncDirection, shouldImportAudioBook and mergeStatistics.
 // Timestamps come from the millisecond filename field, not Drive metadata.
 // An absent local or remote progress date loses to a present one; equal dates
 // are synced. Statistics replace returns the incoming rows as given; merge
@@ -8,8 +6,7 @@
 //
 // Progress conflicts
 // ------------------
-// Swift's ttu sync has no prompt and lets the newer timestamp win
-// (determineSyncDirection), which loses a position when both devices read
+// Letting the newer timestamp win loses a position when both devices read
 // since they last agreed. resolve_progress instead decides a sync that names
 // no direction from three timestamps, all Unix milliseconds:
 //   local    the local bookmark's lastModified,
@@ -34,8 +31,7 @@
 //      exploredCharCount; an import copies it unchanged), so the comparison
 //      needs no percentage. The one-character allowance covers the reader
 //      re-deriving characterCount from a floating chapter progress when it
-//      saves an imported position (ReaderViewModel::persist_bookmark), the
-//      same rounding Swift's SyncBookmarkProjection.isUnchanged allows.
+//      saves an imported position (ReaderViewModel::persist_bookmark).
 //      Without remote_characters a both-moved case is a conflict; the caller
 //      reads the progress file and asks again before reporting it.
 // A conflict is never resolved here: the caller writes nothing on either side

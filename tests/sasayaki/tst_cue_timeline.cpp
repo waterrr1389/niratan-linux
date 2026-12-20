@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Features/Sasayaki/SasayakiPlayer.swift (CueTimeline) is the specification.
 // The 0.01 second window is tested with starts of 0.01 and 0.02 because those
 // are exact multiples of the double nearest 0.01, so a difference of exactly
 // 0.01 is representable in that range; the window is inclusive at both ends.

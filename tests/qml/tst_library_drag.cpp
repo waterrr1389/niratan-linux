@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Drag reordering wiring for the bookshelf, following ShelfView.reorderBook,
-// beginDragIfNeeded, endDrag and bookDragVisualState, and
-// LibraryShelfSidebar.body with NativeMac/NativeReuseViews.swift's onMove.
-// Real pointer input drives the page: a click still opens a book, a drag moves
-// a card and clears its source/target state, Reading and filtered gestures do
-// nothing, and custom shelf rows move while smart rows and rename mode do not.
+// Drag reordering wiring for the bookshelf. Real pointer input drives the
+// page: a click still opens a book, a drag moves a card and clears its
+// source/target state, Reading and filtered gestures do nothing, and custom
+// shelf rows move while smart rows and rename mode do not.
 
 #include "models/books/book.h"
 #include "services/books/book_storage.h"
@@ -90,8 +88,8 @@ void LibraryDragTest::initTestCase() {
     g_previous_handler = qInstallMessageHandler(collect_qml_messages);
 }
 
-// ShelfView.reorderBook runs during the drag; the sidebar onMove only sends
-// custom shelf offsets and leaves the selected identity alone.
+// Books reorder during the drag; a sidebar move sends only custom shelf
+// offsets and leaves the selected identity alone.
 void LibraryDragTest::library_drag_wires_books_and_custom_shelves() {
     using niratan::books::BookShelf;
     using niratan::books::BookStorage;
@@ -148,7 +146,7 @@ void LibraryDragTest::library_drag_wires_books_and_custom_shelves() {
     QTest::mousePress(&window, Qt::LeftButton, Qt::NoModifier, alpha);
     QTest::mouseMove(&window, alpha + QPoint(20, 0));
     QCOMPARE(model->sort_option(), 1);
-    // Just outside the target card, within ShelfView's expanded hit area.
+    // Just outside the target card, within its expanded hit area.
     const auto* beta_card = card(QStringLiteral("Beta"));
     QVERIFY(beta_card);
     const QPoint beta_edge = beta_card->mapToScene(QPointF(-1, beta_card->height() / 2)).toPoint();
@@ -183,8 +181,7 @@ void LibraryDragTest::library_drag_wires_books_and_custom_shelves() {
     const std::vector<BookShelf> original_shelves{first, second};
     QCOMPARE(storage.load_shelves(), original_shelves);
 
-    // An open inline editor turns shelf dragging off, and cancelling restores
-    // it (LibraryShelfSidebar's .onMove gate).
+    // An open inline editor turns shelf dragging off, and cancelling restores it.
     auto* column = page->findChild<QObject*>(QStringLiteral("libraryShelfColumn"));
     QVERIFY(column);
     QVERIFY(
@@ -204,9 +201,9 @@ void LibraryDragTest::library_drag_wires_books_and_custom_shelves() {
     QVERIFY2(g_warnings.isEmpty(), qPrintable(g_warnings.join('\n')));
 }
 
-// LibraryShelfSidebar's onMove with a real pointer: a press on a custom shelf
-// row dragged in small steps past the next row moves that shelf there, without
-// selecting or renaming anything; a click on a row still selects it.
+// A press on a custom shelf row dragged in small steps past the next row moves
+// that shelf there, without selecting or renaming anything; a click on a row
+// still selects it.
 void LibraryDragTest::a_shelf_row_drags_in_small_steps() {
     using niratan::books::BookShelf;
     using niratan::books::BookStorage;
@@ -275,8 +272,7 @@ void LibraryDragTest::a_shelf_row_drags_in_small_steps() {
 
 // In the app the page sits in MainWindow; a drag there moves the book in the
 // many small steps a real pointer sends. On Wayland a laptop's touchpad
-// reports itself as a touchpad rather than a mouse, and drags the same way,
-// as a Mac trackpad drags a book.
+// reports itself as a touchpad rather than a mouse, and drags the same way.
 void LibraryDragTest::a_book_drags_in_the_main_window_data() {
     QTest::addColumn<int>("type");
     QTest::newRow("mouse") << int(QInputDevice::DeviceType::Mouse);

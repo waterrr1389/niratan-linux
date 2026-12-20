@@ -1,25 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The video subtitle overlay, following Features/Video/Subtitles/
-// SubtitleOverlayView.swift (SubtitleOverlayView.body, SubtitleCueMaskRow),
-// SubtitleVerticalPositionLayout.swift (placeSubviews),
-// Core/VideoSubtitlePositionPolicy.swift (normalized, originY),
-// InteractiveSubtitleTextView.swift (ClickableSubtitleTextView and its hit
-// testing), VideoPlayerScreen.swift (the overlay instance: frame, position,
-// zIndex 2) and the appearance keys of Core/UserConfig.swift.
-//
-// Rows: one VideoSubtitleText per current cue in cue order, 8 px between
-// rows and 24 px at both sides of the picture area. The block's top is
-// max(0, viewportHeight - blockHeight) * clamp(verticalPositionFraction,
-// 0, 1); a non-finite or negative height yields 0. While the playback bar
-// covers `bottomObstruction` at the bottom, the block is kept above it. With no cues the column is
-// empty and takes no clicks; the page hides the overlay when subtitles are
-// hidden or no text document is loaded.
-//
-// Mask: with the mask enabled, the Blur style applies the clamped blur radius
-// and Transparent applies the clamped hidden opacity while no row is hovered,
-// no popup is open and playback is running; otherwise the rows are sharp and
-// fully opaque.
+// One VideoSubtitleText per current cue, in cue order. The block's top is
+// max(0, viewportHeight - blockHeight) * clamp(verticalPositionFraction, 0, 1),
+// kept above `bottomObstruction` while the playback bar covers it. The mask
+// lifts while a row is hovered, a popup is open or playback is paused.
 //
 // Lookup: a row click or Shift-hover emits lookupRequested with the cue id,
 // the UTF-16 offset and the clicked text rectangle in overlay coordinates;

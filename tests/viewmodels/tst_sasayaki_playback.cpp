@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The Sasayaki audiobook position across lifecycle changes, following
-// Features/Sasayaki/SasayakiPlayer.swift: teardown (flush the current time,
-// pause and replace the item; it never resets the position to zero) and
-// importAudio (teardown then setupPlayer, which seeks the new item to the
-// flushed position).
+// The Sasayaki audiobook position across lifecycle changes: teardown keeps the
+// position, and importing audio seeks the new item to it.
 //
 // The media is a silent 8 kHz 16-bit mono WAV, which the ffmpeg backend the
 // application links reports and seeks headlessly. The Cue fixture from
@@ -130,8 +127,8 @@ QString SasayakiPlaybackTest::write_audio(const QString& name, int seconds) {
     return write_wav(path, seconds) ? path : QString();
 }
 
-// SasayakiPlayer.teardown flushes the current time and never reports zero,
-// so destroying the model keeps the sidecar position.
+// Teardown flushes the current time and never reports zero, so destroying the
+// model keeps the sidecar position.
 void SasayakiPlaybackTest::teardown_keeps_the_flushed_position() {
     const QString wav = write_audio(QStringLiteral("clip.wav"), 12);
     QVERIFY(!wav.isEmpty());
@@ -152,9 +149,8 @@ void SasayakiPlaybackTest::teardown_keeps_the_flushed_position() {
     QCOMPARE(after->last_position, 5.0);
 }
 
-// SasayakiPlayer.importAudio tears the old item down and setupPlayer seeks
-// the new one to the flushed position; a pending seek, the stop time and the
-// old cue do not carry over.
+// Importing audio replaces the item and seeks the new one to the flushed
+// position; a pending seek, the stop time and the old cue do not carry over.
 void SasayakiPlaybackTest::opening_audio_keeps_the_position() {
     const QString wav = write_audio(QStringLiteral("clip.wav"), 12);
     const QString other = write_audio(QStringLiteral("other.wav"), 12);
@@ -182,8 +178,8 @@ void SasayakiPlaybackTest::opening_audio_keeps_the_position() {
     QCOMPARE(model.position(), 5.0);
 }
 
-// SasayakiPlayer calls onPlayback after saving the position (tick, seek,
-// flush), not after a rate or delay change.
+// playbackSaved follows a saved position (tick, seek, flush), not a rate or delay
+// change.
 void SasayakiPlaybackTest::position_saves_report_playback_saved() {
     const QString wav = write_audio(QStringLiteral("clip.wav"), 12);
     QVERIFY(!wav.isEmpty());

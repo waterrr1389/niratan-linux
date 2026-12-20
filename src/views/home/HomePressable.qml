@@ -1,13 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Something on the Home page that opens what it shows: a card or one entry of
-// a card. It moves as a book card does (CardLift with the book card's hover
-// lift, hover scale and press scale; no shadow, as the posters), drawn by a
-// transform of its content, so its geometry stays where the layout put it.
-// While not `interactive` it neither lifts nor reports clicks.
-//
-// `entranceOffset` and `entranceOpacity` let a card add its entrance to the
-// same transform.
+// Motion is a transform of the content, so the geometry stays where the layout
+// put it. `entranceOffset` and `entranceOpacity` let a card add its entrance to
+// the same transform.
 import QtQuick
 import Niratan
 

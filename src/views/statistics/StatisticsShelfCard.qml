@@ -1,10 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The Shelf Comparison card of the statistics dashboard, following
-// `shelfComparisonSection` in Features/Bookshelf/StatisticsDashboardView.swift:
-// one row per shelf with book count, total and recorded characters, duration
-// and average speed. The table scrolls horizontally rather than shrinking its
-// cells.
+// The table scrolls horizontally rather than shrinking its cells.
 
 pragma ComponentBehavior: Bound
 
@@ -101,8 +97,6 @@ StatisticsCard {
         }
     }
 
-    // One table line: the first column leading, the numbers trailing. The
-    // header is a caption semibold secondary, the rows callout tabular digits.
     component TableRow: Row {
         id: tableRow
 

@@ -1,11 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The per-profile dictionary configuration, following Models/Dictionary.swift
-// (DictionaryConfig, DictionaryConfig.DictionaryEntry, DictionaryCategory,
-// DictionaryInfo) and Core/DictionaryManager.swift (collectDictionaries,
-// applyActiveProfileDictionaryConfiguration, loadDictionaryConfig,
-// saveDictionaryConfig, loadCollapsedDictionaries, saveCollapsedDictionaries,
-// toggleCollapsedDictionary).
 
 #include "models/dictionary/dictionary_config.h"
 #include "services/dictionary/dictionary_config_store.h"
@@ -134,7 +127,7 @@ void DictionaryConfigTest::category_values_decode() {
     QCOMPARE(config->term_dictionaries.front().category, expected);
 }
 
-// A bad document rejects the whole config, as Codable decoding does.
+// A bad document rejects the whole config.
 void DictionaryConfigTest::invalid_documents_are_rejected_data() {
     QTest::addColumn<QByteArray>("document");
     QTest::newRow("bad json") << QByteArray("{");

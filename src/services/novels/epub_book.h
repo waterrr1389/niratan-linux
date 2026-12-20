@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// An opened EPUB container, following the metadata, spine and table of
-// contents that Core/BookStorage.swift and the reader consume through
-// EPUBKit, using the system libzip.
+// An opened EPUB container: metadata, spine and table of contents, read with
+// the system libzip. Author selection, XML whitespace trimming, XHTML
+// spine fallback and navigation titles follow Hoshi Reader.
 //
 // open() reads META-INF/container.xml, the first rootfile package, the OPF
 // metadata, manifest, spine and guide, then the table of contents. The EPUB 3
@@ -13,43 +13,37 @@
 //
 // A spine item keeps the manifest item's inputs as written (raw href and
 // properties) beside the resolved href, and the linear attribute's reading
-// ((item.attributes["linear"] ?? "yes") == "yes"). The guide keeps the direct
-// <guide><reference> children in document order, with raw type and href and no
-// title.
+// (absent means "yes"). The guide keeps the direct <guide><reference> children
+// in document order, with raw type and href and no title.
 //
 // A repeated manifest id resolves to the first item, and references from every
-// <guide> element are kept; Swift's manifest keeps the last item for a repeated
-// id and reads only the first guide. EPUB requires unique ids and a single
-// guide, so valid packages are unaffected.
+// <guide> element are kept. EPUB requires unique ids and a single guide, so
+// valid packages are unaffected.
 //
 // Leading tab, LF, CR and space bytes are dropped before container.xml, the
-// OPF, the nav document and the NCX are parsed (Hoshi Reader
-// AEXMLDocument.init(trimming:)); nothing else is stripped, a BOM stays.
+// OPF, the nav document and the NCX are parsed; nothing else is stripped, a
+// BOM stays.
 //
-// Metadata keeps the first dc:title text as written. The author follows Hoshi
-// Reader EPUBMetadataParser.parse: the first dc:creator in document order whose
-// opf:role attribute (that qualified name) is exactly "aut", or that a direct
-// <meta property="role"> child of <metadata> refines with "#" + (its id, or
-// empty without one) and trimmed text "aut", wherever the meta stands; without
-// such a creator the first dc:creator. The chosen creator's text, children
-// included, is the author, and an empty text leaves it unset rather than
-// falling through to a later creator.
+// Metadata keeps the first dc:title text as written. The author is the first
+// dc:creator in document order whose opf:role attribute (that qualified name)
+// is exactly "aut", or that a direct <meta property="role"> child of <metadata>
+// refines with "#" + (its id, or empty without one) and trimmed text "aut",
+// wherever the meta stands; without such a creator the first dc:creator. The
+// chosen creator's text, children included, is the author, and an empty text
+// leaves it unset rather than falling through to a later creator.
 //
 // The cover is the first manifest item with the "cover-image" property whose
 // media-type is not exactly image/svg+xml, else the item named by
-// <meta name="cover"> whatever its media type (BookshelfViewModel
-// findCoverInManifest).
+// <meta name="cover"> whatever its media type.
 //
 // A spine itemref whose manifest item is not application/xhtml+xml and names
 // a fallback item that is application/xhtml+xml reads as that fallback item:
 // its id, hrefs, media type and properties, with the itemref's linear. Only
-// one level is followed (EPUBSpineParser.parse).
+// one level is followed.
 //
 // A nav TOC title is the document-order text of the <a> without <rt> and <rp>
 // subtrees, trimmed at both ends (U+3000 included), interior whitespace kept;
-// an empty title reads "Unknown" and the entry stays. Hoshi's text(of:) puts an
-// element's last direct text run before its children's text; document order
-// is kept here, which agrees whenever the label sits in one element.
+// an empty title reads "Unknown" and the entry stays.
 //
 // Hrefs in the results are container paths (relative to the zip root),
 // percent-decoded once and resolved against the package directory; a path
@@ -98,7 +92,7 @@ struct EpubSpineItem {
     std::string manifest_href;
     // The manifest item's raw properties attribute, empty when absent.
     std::string properties;
-    // (item.attributes["linear"] ?? "yes") == "yes"
+    // The linear attribute; absent means "yes".
     bool linear = true;
 
     bool operator==(const EpubSpineItem&) const = default;

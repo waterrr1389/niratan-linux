@@ -1,13 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Follows Hoshi Reader 3faf24c: Core/Anki/AnkiQueue.swift (init, add, remove,
-// setError, save), Models/Anki.swift (AnkiQueuedNote, AnkiPendingNote),
-// Core/Anki/AnkiManager.swift (sendQueuedNotes, removeQueued, send(_:),
-// mediaFiles(of:), discardMedia(of:), ankiConnectAction, duplicateOptions,
-// isAnkiConnectReachable), Core/Anki/AnkiSyncManager+Notes.swift (matches,
-// wordKey, deckMatches), AnkiSyncManager+MediaQueue.swift (queueMedia) and
-// Core/BookStorage.swift (save, load). Hoshi has no test script for the
-// queue, so the cases follow those branches directly.
 
 #include "services/anki/note_queue.h"
 
@@ -190,8 +181,7 @@ class NoteQueueTest : public QObject {
     void a_pass_that_sent_syncs_when_forced();
 };
 
-// AnkiQueuedNote/AnkiPendingNote Codable with JSONEncoder defaults and
-// BookStorage.save (.prettyPrinted, .atomic).
+// The persisted queue format: an indented JSON array, written atomically.
 void NoteQueueTest::the_file_is_an_indented_array_of_entries() {
     QTemporaryDir data;
     QVERIFY(data.isValid());
@@ -224,7 +214,7 @@ void NoteQueueTest::the_file_is_an_indented_array_of_entries() {
     QCOMPARE(document.array(), expected);
 }
 
-// Date() encodes as seconds since the reference date, with fractions.
+// Dates are stored as seconds since the 2001-01-01 reference date, with fractions.
 void NoteQueueTest::added_is_now_in_reference_date_seconds() {
     constexpr double reference_offset = 978307200.0;
     const double before = QDateTime::currentMSecsSinceEpoch() / 1000.0 - reference_offset;
@@ -233,7 +223,6 @@ void NoteQueueTest::added_is_now_in_reference_date_seconds() {
     QVERIFY2(now >= before - 0.001 && now <= after + 0.001, QByteArray::number(now, 'f', 3));
 }
 
-// AnkiQueue.init, BookStorage.load `?? []`.
 void NoteQueueTest::a_missing_or_undecodable_file_is_an_empty_queue_data() {
     QTest::addColumn<QByteArray>("bytes");
     QTest::newRow("missing") << QByteArray();
@@ -282,7 +271,7 @@ void NoteQueueTest::a_stored_file_loads_in_order() {
     QCOMPARE(queue.notes(), expected);
 }
 
-// Swift's atomic write replaces whatever the file held.
+// The atomic write replaces whatever the file held.
 void NoteQueueTest::a_damaged_file_is_replaced_on_the_next_change() {
     QTemporaryDir data;
     QVERIFY(data.isValid());
@@ -297,7 +286,7 @@ void NoteQueueTest::a_damaged_file_is_replaced_on_the_next_change() {
     QCOMPARE(reloaded.notes(), std::vector<QueuedNote>{note("a", 1.0)});
 }
 
-// AnkiQueue.remove compares the whole AnkiPendingNote.
+// Removal compares the whole pending note.
 void NoteQueueTest::remove_drops_every_entry_with_that_pending_note() {
     QTemporaryDir data;
     QVERIFY(data.isValid());
@@ -317,7 +306,6 @@ void NoteQueueTest::remove_drops_every_entry_with_that_pending_note() {
     QCOMPARE(NoteQueue(root).notes(), expected);
 }
 
-// AnkiQueue.setError.
 void NoteQueueTest::set_error_marks_the_first_match_only() {
     QTemporaryDir data;
     QVERIFY(data.isValid());
@@ -337,7 +325,7 @@ void NoteQueueTest::set_error_marks_the_first_match_only() {
     QCOMPARE(read_file(note_queue_path(root)), before);
 }
 
-// AnkiSyncManager.mediaDirectory and queueMedia (write only when absent).
+// Queued media is written only when absent.
 void NoteQueueTest::store_media_keeps_the_first_bytes() {
     QTemporaryDir data;
     QVERIFY(data.isValid());
@@ -350,7 +338,7 @@ void NoteQueueTest::store_media_keeps_the_first_bytes() {
     QCOMPARE(read_file(root / "anki_media_queue" / "hoshi_audio_1.mp3"), QByteArray("first"));
 }
 
-// mediaFiles(of:) keeps the files a field value contains by name.
+// A field's media files are the ones its value names.
 void NoteQueueTest::media_files_are_the_files_a_field_names() {
     QTemporaryDir data;
     QVERIFY(data.isValid());
@@ -369,7 +357,6 @@ void NoteQueueTest::media_files_are_the_files_a_field_names() {
     QVERIFY(queue.media_files(note("b", 1.0, {{"F", "none"}})).empty());
 }
 
-// removeQueued and discardMedia(of:).
 void NoteQueueTest::remove_queued_keeps_media_another_entry_names() {
     QTemporaryDir data;
     QVERIFY(data.isValid());
@@ -392,8 +379,7 @@ void NoteQueueTest::remove_queued_keeps_media_another_entry_names() {
     QVERIFY(!std::filesystem::exists(root / "anki_media_queue" / "shared.mp3"));
 }
 
-// AnkiQueue is @Observable, so AnkiView and AnkiQueueView follow notes from
-// any writer. Each change is heard once, with the stored
+// Views follow notes from any writer. Each change is heard once, with the stored
 // file and the media already matching notes().
 void NoteQueueTest::every_change_notifies_once_after_it_is_stored() {
     QTemporaryDir data;
@@ -434,7 +420,7 @@ void NoteQueueTest::every_change_notifies_once_after_it_is_stored() {
     QCOMPARE(stored.back(), qsizetype(0));
 }
 
-// AnkiSyncManager.matches, wordKey (NFC) and deckMatches.
+// Words compare in NFC.
 void NoteQueueTest::matching_follows_word_model_and_scope_data() {
     QTest::addColumn<QString>("entry_word");
     QTest::addColumn<QString>("entry_type");
@@ -501,9 +487,8 @@ void NoteQueueTest::matching_follows_word_model_and_scope() {
              expected);
 }
 
-// isAnkiConnectReachable starts true here (unknown is tried); an
-// unreachable failure clears it, any reply sets it, and the wrapper records
-// before the callback runs.
+// Reachability starts true (unknown is tried); an unreachable failure clears it,
+// any reply sets it, and it is recorded before the callback runs.
 void NoteQueueTest::reachability_follows_every_reply() {
     AnkiReachability reachability;
     QVERIFY(reachability.reachable());
@@ -531,7 +516,6 @@ void NoteQueueTest::reachability_follows_every_reply() {
     QCOMPARE(seen, (std::vector<bool>{false, true}));
 }
 
-// sendQueuedNotes guard `isAnkiConnectReachable`.
 void NoteQueueTest::sending_does_nothing_while_unreachable() {
     SenderFixture f;
     QVERIFY(f.data.isValid());
@@ -548,7 +532,6 @@ void NoteQueueTest::sending_does_nothing_while_unreachable() {
     QVERIFY(f.queue.notes().empty());
 }
 
-// The `!queue.isSending` guard and `defer { isSending = false }`.
 void NoteQueueTest::a_pass_runs_once_at_a_time_and_reports_it() {
     SenderFixture f;
     QVERIFY(f.data.isValid());
@@ -569,7 +552,7 @@ void NoteQueueTest::a_pass_runs_once_at_a_time_and_reports_it() {
     QVERIFY(f.queue.notes().empty());
 }
 
-// The `tried` loop takes the first untried entry each time.
+// Each step takes the first untried entry.
 void NoteQueueTest::a_pass_sends_entries_added_during_it_and_tries_each_once() {
     SenderFixture f;
     QVERIFY(f.data.isValid());
@@ -590,7 +573,6 @@ void NoteQueueTest::a_pass_sends_entries_added_during_it_and_tries_each_once() {
     QVERIFY(!f.sender.is_sending());
 }
 
-// send(_:), ankiConnectAction and duplicateOptions with allowDupes.
 void NoteQueueTest::an_entry_is_one_multi_request_data() {
     QTest::addColumn<bool>("full");
     QTest::newRow("key, tags, deck root, all models") << true;
@@ -647,8 +629,8 @@ void NoteQueueTest::an_entry_is_one_multi_request() {
     QCOMPARE(*f.params.front(), expected);
 }
 
-// send(_:) reads `as? [[String: Any]] ?? []` and the first string error;
-// ankiConnectRequest throws on a top-level error string.
+// A non-array result reads as empty and the first string error wins; a
+// top-level error string fails the request.
 void NoteQueueTest::reply_errors_follow_the_multi_results_data() {
     QTest::addColumn<bool>("ok");
     QTest::addColumn<QJsonValue>("result");
@@ -693,8 +675,7 @@ void NoteQueueTest::reply_errors_follow_the_multi_results() {
     QVERIFY(f.reachability.reachable());
 }
 
-// Success removes the entry and its files (send(_:) removes every file
-// it uploaded), and the word joins the saved words as Niratan's addWord.
+// Success removes the entry and every file it uploaded, and saves the word.
 void NoteQueueTest::a_sent_entry_is_removed_with_its_media_and_its_word_saved() {
     SenderFixture f;
     QVERIFY(f.data.isValid());
@@ -709,7 +690,7 @@ void NoteQueueTest::a_sent_entry_is_removed_with_its_media_and_its_word_saved() 
     QCOMPARE(load_saved_words(f.root), std::set<std::string>{"決定"});
 }
 
-// The "duplicate" catch calls removeQueued; another error only marks.
+// A duplicate error discards the entry; another error only marks it.
 void NoteQueueTest::a_duplicate_error_discards_the_entry() {
     SenderFixture f;
     QVERIFY(f.data.isValid());
@@ -733,7 +714,7 @@ void NoteQueueTest::a_duplicate_error_discards_the_entry() {
     QCOMPARE(load_saved_words(f.root), std::set<std::string>{"c"});
 }
 
-// The generic catch marks AnkiConnect unreachable and breaks.
+// An unreachable failure marks AnkiConnect unreachable and ends the pass.
 void NoteQueueTest::an_unreachable_failure_stops_the_pass() {
     SenderFixture f;
     QVERIFY(f.data.isValid());
@@ -750,7 +731,7 @@ void NoteQueueTest::an_unreachable_failure_stops_the_pass() {
     QCOMPARE(f.sending_changes, (std::vector<bool>{true, false}));
 }
 
-// `guard hasSent`, then syncAnkiConnect when forceSync.
+// Sync runs only if something was sent and forceSync is set.
 void NoteQueueTest::a_pass_that_sent_syncs_when_forced_data() {
     QTest::addColumn<bool>("force_sync");
     QTest::addColumn<bool>("sent");

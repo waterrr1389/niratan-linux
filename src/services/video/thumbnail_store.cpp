@@ -1,8 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The video poster cache: key, path, atomic write and invalidation. Follows
-// Features/Video/VideoThumbnailStore.swift (`VideoThumbnailStore`) as stated
-// in thumbnail_store.h.
 
 #include "services/video/thumbnail_store.h"
 
@@ -21,9 +17,8 @@ namespace {
 constexpr quint64 kFnvOffset = 0xcbf29ce484222325ULL;
 constexpr quint64 kFnvPrime = 0x100000001b3ULL;
 
-// Swift interpolates the Double seconds of the modified date: a whole second
-// keeps one fractional digit and a millisecond fraction drops trailing zeros.
-// A Qt date is millisecond precise, so this matches every representable date.
+// The modified date in seconds as hashed into the cache key: a whole second
+// keeps one fractional digit and a fraction drops trailing zeros.
 QString modified_identity(const std::optional<QDateTime>& modified_at) {
     if (!modified_at) {
         return QStringLiteral("0.0");

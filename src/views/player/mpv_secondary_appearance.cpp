@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The secondary subtitle's size and position (Linux extension): the mapping
-// and its mpv and
+// The secondary subtitle's size and position: the mapping and its mpv and
 // libass sources are in services/player/secondary_subtitle_layout.h; the
 // rules a caller needs are in mpv_item.h.
 

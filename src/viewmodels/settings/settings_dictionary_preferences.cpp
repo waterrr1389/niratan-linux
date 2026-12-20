@@ -1,17 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The Dictionary section's frequency sort and search text preferences of
-// SettingsViewModel. Nothing outside src/viewmodels/settings/ includes the
-// state header.
-//
-// The getters follow UserConfig.init and UserConfig.apply(dictionaryProfileSettings:):
-// a missing or unknown frequency sort order reads Auto, a missing dictionary
+// A missing or unknown frequency sort order reads Auto, a missing dictionary
 // name reads empty and a missing text size reads 26. Setters write the active
 // profile's dictionary_settings.json through the same save path as the other
 // dictionary keys, which keeps unrelated keys intact. Only the setter applies
-// a rule: the order must be one of LookupFrequencySortOrder's raw values and
-// the size is clamped to the Search Text Stepper's 12...48. A stored value is
-// never rewritten on load.
+// a rule: the order must be one of the persisted raw values and the size is
+// clamped to 12...48. A stored value is never rewritten on load.
 
 #include "settings_view_model.h"
 
@@ -26,7 +20,7 @@
 namespace niratan::viewmodels {
 namespace {
 
-// The raw values of LookupFrequencySortOrder in Core/LookupEngine.swift.
+// The persisted raw values of the frequency sort order.
 bool is_frequency_sort_order(std::string_view value) {
     return value == "Auto" || value == "Ascending" || value == "Descending";
 }

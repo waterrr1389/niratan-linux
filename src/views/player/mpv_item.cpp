@@ -758,6 +758,5 @@ void MpvItem::poll() {
         }
     }
 
-    // VideoPlayerScreen's currentTime, subtitleDelay and isPlaying handlers.
     update_gap_playback();
 }

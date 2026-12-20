@@ -1,7 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// HoshiNativeMacApp onAppear/onChange and LocalFileServer.swift
-// setAudioServer(enabled:) and getAudioSources.
 
 #include "viewmodels/reader/reader_view_model.h"
 

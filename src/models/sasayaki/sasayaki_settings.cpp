@@ -1,7 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Colour normalization goes through the shared codec in
-// models/color/color_hex.h, which documents the accepted input.
 
 #include "sasayaki_settings.h"
 

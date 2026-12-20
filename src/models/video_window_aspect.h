@@ -1,16 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Window aspect arithmetic for the Video window, following
-// Features/Video/VideoWindowChromeController.swift
-// `VideoWindowAspectLayout.videoAspectRatio`, `fittedContentSize`,
-// `aspectFittingSidebarWidth`, `resizeDriver` and `constrainedFrameSize`, and
-// the cases in script/test_video_window_aspect_layout.swift.
+// Window aspect arithmetic for the Video window.
 //
-// The helpers are pure and take the Linux window's content size: the desktop
-// title bar lives outside the QML window and is never counted as decoration.
-// Sizes are logical pixels; a ratio is width / height. Every function returns
-// its input unchanged (or an empty optional) when an argument is not finite or
-// not positive, mirroring the guards in Swift.
+// The helpers are pure and take the window's content size: the desktop title
+// bar lives outside the QML window and is never counted as decoration. Sizes
+// are logical pixels; a ratio is width / height. Every function returns its
+// input unchanged (or an empty optional) when an argument is not finite or not
+// positive.
 //
 // `video_aspect_ratio` prefers the Inspector's aspect override over the
 // media's display size and inverts the result for a quarter-turn rotation.
@@ -33,8 +29,8 @@
 
 namespace niratan::video {
 
-// VideoAspectRatio.numericValue: "-1" automatic, otherwise 16:9, 4:3, 1:1 or
-// 21:9. Unknown spellings count as automatic.
+// "-1" is automatic, otherwise 16:9, 4:3, 1:1 or 21:9. Unknown spellings count
+// as automatic.
 std::optional<qreal> aspect_override_ratio(const QString& rawValue);
 
 std::optional<qreal> video_aspect_ratio(const QSizeF& displaySize,

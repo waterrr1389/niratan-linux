@@ -22,8 +22,8 @@ using css_units::kSpreadColumnGap;
 using css_units::number;
 
 // Escapes the characters that would terminate or corrupt a single-quoted
-// JavaScript string. injectReader uses a JSON literal, which escapes control
-// characters too; reader tokens and expressions are plain text.
+// JavaScript string. Other control characters are not escaped; reader tokens
+// and expressions are plain text.
 std::string js_string(const std::string& value) {
     std::string escaped;
     escaped.reserve(value.size());
@@ -144,8 +144,8 @@ std::string expand_empty_text_elements(const std::string& chapter) {
     return expanded.toStdString();
 }
 
-// window.webkit.messageHandlers as the upstream scripts know it from WKWebView.
-// Each handler forwards the JSON text of its payload to the QWebChannel bridge.
+// window.webkit.messageHandlers as the upstream scripts expect it. Each handler
+// forwards the JSON text of its payload to the QWebChannel bridge.
 // progressChanged is posted by the continuous progress block below.
 constexpr const char* kBridgeShim = R"js(window.__hoshiPendingMessages = [];
 window.__hoshiBridge = null;
@@ -191,8 +191,7 @@ new QWebChannel(qt.webChannelTransport, function(channel) {
 });
 )js";
 
-// Posts reading progress while scrolling; NativeReaderView.injectReader emits it
-// only in continuous mode.
+// Posts reading progress while scrolling; emitted only in continuous mode.
 constexpr const char* kScrollProgress = R"js(    if (!window.hoshiNativeProgressRegistered) {
         window.hoshiNativeProgressRegistered = true;
         var hoshiNativeProgressFrame = null;
@@ -301,9 +300,9 @@ std::string reader_script_block(const ShellInput& input, const ReaderScripts& sc
 
     script += "    window.hoshiReaderRestoreToken = '" + js_string(input.restore_token) + "';\n";
 
-    // injectReader's restoreFallback, armed before any other script so one
-    // that throws still reveals the chapter. Without the reader script or the
-    // message shim the page only reveals itself.
+    // The restore fallback is armed before any other script so one that throws
+    // still reveals the chapter. Without the reader script or the message shim
+    // the page only reveals itself.
     if (!input.initial_restore_expression.empty()) {
         script += R"js(    window.hoshiRestoreFailed = false;
     const revealFallback = () => {
@@ -401,11 +400,11 @@ std::string reader_script_block(const ShellInput& input, const ReaderScripts& sc
         }
     }
 
-    // NativeReaderView.injectReader: pictures are sized by the stylesheet, not
-    // by the publisher. A large non-gaiji img becomes block-img, which the CSS
-    // caps while keeping its ratio; Blur Images only adds the class and the
-    // wrapper. Clicking a blurred illustration reveals it; any other
-    // illustration reports its URL through imageTapped.
+    // Pictures are sized by the stylesheet, not by the publisher. A large
+    // non-gaiji img becomes block-img, which the CSS caps while keeping its
+    // ratio; Blur Images only adds the class and the wrapper. Clicking a
+    // blurred illustration reveals it; any other illustration reports its URL
+    // through imageTapped.
     script += "    function setupImage(element, src, wrap, blurElement = element) {\n";
     script += "        var target = element;\n";
     script += appearance.blur_images ? "        if (true) {\n" : "        if (false) {\n";
@@ -490,9 +489,9 @@ std::string reader_script_block(const ShellInput& input, const ReaderScripts& sc
     }
 
     if (!input.initial_restore_expression.empty()) {
-        // injectReader's restoreFallback does not wait for the chain: fonts or
-        // images that become ready later still run the restore, whose report
-        // then arrives after the restore has ended.
+        // The restore fallback does not wait for the chain: fonts or images
+        // that become ready later still run the restore, whose report then
+        // arrives after the restore has ended.
         script += R"js(    const readyImages = Array.from(document.images, image =>
         image.complete ? Promise.resolve() : image.decode().catch(() => {}));
     Promise.all([document.fonts.ready, ...readyImages]).then(() => {

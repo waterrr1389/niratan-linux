@@ -141,7 +141,7 @@ void ReaderViewModel::handle_text_selected(const QJsonObject& data) {
         return;
     }
 
-    // SelectionData.normalizedOffset is an Int; another JSON type has none.
+    // The offset is an integer; another JSON type has none.
     int lookup_offset = -1;
     const QJsonValue normalized = data.value(QStringLiteral("normalizedOffset"));
     if (normalized.isDouble()) {

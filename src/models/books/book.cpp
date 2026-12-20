@@ -171,8 +171,9 @@ void insert_optional_images(QJsonObject& object, QLatin1StringView key,
 }
 
 // QUuid::fromString reports a malformed string and the all-zero identifier as
-// the same null value, while Foundation parses the latter. Text spelling the
-// null UUID is recognized here; braces and hyphens are formatting only.
+// the same null value, but the latter is a valid stored identifier. Text
+// spelling the null UUID is recognized here; braces and hyphens are formatting
+// only.
 bool is_spelled_null_uuid(std::string_view text) {
     std::size_t digits = 0;
     for (const char character : text) {
@@ -238,9 +239,8 @@ std::optional<std::string> reorder_book_id(std::string_view payload) {
     }
     const QString identifier_text =
         QString::fromUtf8(identifier.data(), static_cast<qsizetype>(identifier.size()));
-    // QUuid::fromString accepts the brace and hyphen forms Foundation does, but
-    // reports a malformed string and the all-zero identifier as the same null
-    // value; Foundation parses the latter, so text spelling it is kept.
+    // QUuid::fromString reports a malformed string and the all-zero identifier
+    // as the same null value, so text spelling the latter is checked separately.
     const QUuid parsed = QUuid::fromString(identifier_text);
     if (parsed.isNull() && !is_spelled_null_uuid(identifier)) {
         return std::nullopt;
@@ -333,8 +333,7 @@ std::optional<std::pair<int, double>> BookInfo::resolve_character_position(int c
         if (clamped < start || clamped >= end) {
             continue;
         }
-        // Swift iterates a dictionary, so overlapping ranges resolve
-        // arbitrarily; the lowest start wins here for a stable result.
+        // Overlapping ranges resolve to the lowest start for a stable result.
         if (match == nullptr || chapter.current_total < match->current_total) {
             match = &chapter;
         }

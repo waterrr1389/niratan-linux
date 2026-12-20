@@ -1,16 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// QML access to models/video_window_aspect.h. The pure arithmetic lives in
-// the model; this class only maps QML's strings and numbers onto it, so the
-// Video window and the player page can share one implementation with the C++
-// tests. A ratio of zero (or NaN) means that no ratio is known.
+// QML access to models/video_window_aspect.h, shared by the Video window and
+// the player page. A ratio of zero (or NaN) means that no ratio is known.
 //
-// It also hands the Video window what QML's Screen attached type lacks: the
-// available area of one screen (Screen only reports the whole virtual
-// desktop's), and a way to drop a maximized or full-screen state while the
-// window is hidden, so a reopened window starts normal before it is shown.
-// It reads and stores whether the window was maximized when it last closed,
-// settings.json's videoWindowMaximized through services/player/video_settings.
+// It also provides what QML's Screen attached type lacks: the available area
+// of one screen (Screen only reports the whole virtual desktop's), and a way
+// to drop a maximized or full-screen state while the window is hidden, so a
+// reopened window starts normal before it is shown. It reads and stores
+// whether the window was maximized when it last closed, settings.json's
+// videoWindowMaximized through services/player/video_settings.
 //
 // QML name: VideoWindowAspect, a singleton in the Niratan module.
 

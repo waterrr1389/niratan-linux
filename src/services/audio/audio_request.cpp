@@ -19,7 +19,7 @@ std::optional<AudioRequest> parse_audio_request(std::string_view request_url) {
     }
 
     // The target is the first "url" item, decoded once; later items and other
-    // names are ignored, as URLComponents.queryItems?.first(where:) does.
+    // names are ignored.
     const QList<QPair<QString, QString>> items = QUrlQuery(request).queryItems(QUrl::FullyDecoded);
     QString target_text;
     bool found = false;

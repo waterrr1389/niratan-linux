@@ -1,21 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The playback-speed popup, following Features/Video/VideoControlsView.swift
-// `speedControlPanel`, `speedPresetRows`, `setSpeed`, `synchronizeSpeedInput`
-// and `commitSpeedInput`, and Features/Video/Playback/PlaybackEngine.swift
-// `VideoPlaybackSpeed`.
-//
-// A floating card in the kit's roles: header "Playback Speed" with the current label, the eight presets
-// 0.25, 0.5, 1, 1.5, 2, 3, 4, 5 in two rows of four, the 0.3...5 slider in 0.1
-// steps and a custom field. The field is trimmed, a comma becomes a dot, and a
-// value that is not a number resets to the current label; otherwise
-// `VideoPlaybackSpeed.normalized` applies: at most 0.25 stays 0.25, else round
-// to 0.1 and clamp to 0.3...5. The label is 0.25, a whole number without
-// decimals, or one decimal otherwise. Committing emits `speedChangeRequested`.
-// A preset button has objectName speedPreset, exposes `speedValue` and
-// `selected`, and prints the speed label with "x"; `inputText` is the custom
-// field's contents and `commitInput()` applies it. The slider is speedSlider,
-// from 0.3 to 5 in 0.1 steps.
+// The playback-speed popup. A custom value accepts a comma as the decimal
+// separator; a value that is not a number resets to the current label.
+// Committing emits `speedChangeRequested`.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -48,7 +35,6 @@ ContinuousRectangle {
 
     onSpeedChanged: inputText = panel.label(panel.speed)
 
-    // VideoPlaybackSpeed.normalized and label, in PlayerSpeed.
     function normalized(value) {
         return PlayerSpeed.normalized(value)
     }
@@ -132,8 +118,7 @@ ContinuousRectangle {
                     objectName: "speedPreset"
                     readonly property real speedValue: preset.modelData
 
-                    // .frame(maxWidth: .infinity): the row is shared equally,
-                    // whatever the label's width.
+                    // The row is shared equally, whatever the label's width.
                     Layout.fillWidth: true
                     Layout.preferredWidth: 0
                     focusPolicy: Qt.NoFocus

@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// A row whose trailing control is a MenuPicker. Follows
-// NativeMac/NativeReuseViews.swift NativeGlassMenuPicker as a NativeSettingsRow
-// accessory (Features/Settings/AppearanceView.swift Font row). activated is
-// forwarded from the picker on a user choice only.
+// activated is forwarded from the picker on a user choice only.
 import QtQuick
 import Niratan
 

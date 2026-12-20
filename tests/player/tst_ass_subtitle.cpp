@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Tests for the ASS/SSA plain-text cue path of SubtitleParser, following
-// script/test_video_subtitles.swift (the ass, invalidTimestampASS and
-// hybridASS fixtures) and the ASSSubtitleTextSanitizer cases of
-// script/test_video_embedded_subtitle_payload.swift. The render plan, style
-// alignment and effects split are not covered here.
+// ASS/SSA plain-text cues. The render plan, style alignment and effects split
+// are not covered here.
 
 #include "services/player/subtitle_document.h"
 

@@ -1,8 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The ffmpeg poster generator. Follows Features/Video/Playback/HSMpvClient.mm
-// (`HSMpvRenderThumbnailPNGData`, `HSMpvPNGDataByLimitingMaximumDimension`)
-// with the ffmpeg command stated in thumbnail_store.h.
 
 #include "services/video/thumbnail_store.h"
 
@@ -55,8 +51,7 @@ QByteArray FfmpegThumbnailGenerator::run(const QString& path, int maximum_dimens
     if (is_cancelled && is_cancelled()) {
         return {};
     }
-    // HSMpvRenderThumbnailPNGData returns nil unless the render produced PNG
-    // data: a failed or non-PNG ffmpeg run supplies no poster.
+    // A failed or non-PNG ffmpeg run supplies no poster.
     const QByteArray output = process.readAllStandardOutput();
     if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0 ||
         !output.startsWith(QByteArrayLiteral("\x89PNG\r\n\x1a\n"))) {

@@ -1,18 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The dictionary lookup settings stored per profile, following
-// DictionaryProfileSettings in Models/Profile.swift, the JSON persistence in
-// Core/ProfileSettingsStore.swift (dictionary_settings.json) and the fallbacks
-// applied by UserConfig.apply(dictionaryProfileSettings:) in Core/UserConfig.swift.
+// The dictionary lookup settings stored per profile in
+// dictionary_settings.json, and the fallbacks applied to them.
 //
-// The struct mirrors the Swift property names and defaults exactly. Properties
-// that are optional in Swift stay optional here: documents written before a
-// setting existed omit them, and the applied value then falls back in
+// Optional properties stay optional: documents written before a setting
+// existed omit them, and the applied value then falls back in
 // resolved_dictionary_settings(). The codec requires the non-optional keys and
-// accepts a missing optional key as empty, which is what synthesized Codable
-// does.
+// accepts a missing optional key as empty.
 //
-// Keys and JSON types, in Swift declaration order:
+// Keys and JSON types, in stored declaration order:
 //
 //   dictionaryTabDefault        Bool
 //   scanNonJapaneseText         Bool
@@ -33,14 +29,8 @@
 //   frequencySortDictionary     String, optional
 //   searchTextSize              Int, optional
 //
-// The default values are DictionaryProfileSettings.defaults: the dictionary
-// tab not the default tab, non-Japanese text scanned, 16 results over a 16
-// character scan, "Expand All", the first dictionary not expanded, one column,
-// compact glossaries, no expression tags, plain frequency ordering, dedupe and
-// compact pitch accents off, empty custom CSS. defaults also fills the optional
-// properties it sets explicitly (twoColumnLayout false, frequencySortOrder
-// "Auto", frequencySortDictionary "", searchTextSize 26), so an empty optional
-// here means the key was absent from a stored document, not that the default is
+// The defaults fill some optional properties explicitly, so an empty optional
+// means the key was absent from a stored document, not that the default is
 // empty. The view's stepper ranges are not part of the stored shape. An Int
 // key must be a whole JSON number representable as int; otherwise the codec
 // rejects the document.
@@ -75,17 +65,15 @@ struct DictionaryProfileSettings {
     bool operator==(const DictionaryProfileSettings&) const = default;
 };
 
-// DictionaryProfileSettings.defaults, which the store writes when a profile has
-// no dictionary_settings.json yet. The optional properties defaults sets are
-// engaged here.
+// What the store writes when a profile has no dictionary_settings.json yet. The
+// optional properties the defaults set are engaged here.
 DictionaryProfileSettings default_dictionary_settings();
 
-// The settings as UserConfig.apply(dictionaryProfileSettings:) leaves them: every
-// optional filled, and an unrecognised collapseMode or frequencySortOrder
-// replaced by its default because both are enums in UserConfig. A present
+// The settings as applied: every optional filled, and an unrecognised
+// collapseMode or frequencySortOrder replaced by its default. A present
 // optional keeps its value even when false, 0 or empty; only an empty one is
-// replaced, matching the ?? operator in apply. The stored document is unchanged;
-// only the applied value is derived.
+// replaced. The stored document is unchanged; only the applied value is
+// derived.
 DictionaryProfileSettings resolved_dictionary_settings(const DictionaryProfileSettings& settings);
 
 // nullopt when a required key is missing or wrongly typed, or when the document

@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Pointer input on the video canvas, following
-// Features/Video/VideoPlayerScreen.swift `VideoSurfaceScrollMonitorView` (the
-// wheel sets the volume except over the bar or Inspector),
-// `dismissVideoOverlaysFromCanvas` (a tap closes the Inspector, otherwise it
-// toggles pause) and the double click that toggles full screen.
+// Pointer input on the video canvas: the wheel sets the volume, a tap closes
+// the Inspector or else toggles pause, and a double click toggles full screen.
 //
 // The handlers sit on `surface`, the stage itself: a handler makes its parent
 // take every button, so on an item in the hover area it would eat the

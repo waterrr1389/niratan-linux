@@ -1,21 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The previous/play/next group and, when shown, the volume cluster, following
-// Features/Video/VideoControlsView.swift `episodeControls` and `volumeControl`,
-// and Features/Video/Playback/PlaybackEngine.swift `VideoPlaybackSpeed` for the
-// pill label.
-//
-// Previous and next follow `previousEnabled` and `nextEnabled` from the bar;
-// they are enabled only when the episode list has a neighbour in that
-// direction. Play is the filled pause while playing and the filled play while
-// paused. The bar draws volume through VideoVolumeControl in the floating
-// layout and hides the cluster here through `showVolume`; the compact row
-// keeps both here.
-//
-// Object names: previousButton, playButton, nextButton, volumeButton,
-// volumeTrack; the play glyph is playIcon. Each button carries a `tip` string
-// for the tooltip and its accessibility name. `volumeLeads` orders the two
-// clusters so the compact row can put the episode group first.
+// The previous/play/next group and, when shown, the volume cluster. Each
+// button's `tip` is both its tooltip and its accessibility name.
+// `volumeLeads` orders the two clusters.
 pragma ComponentBehavior: Bound
 
 import QtQuick

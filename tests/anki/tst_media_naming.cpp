@@ -9,9 +9,6 @@ using niratan::anki::direct_image_markup;
 using niratan::anki::safe_media_extension;
 using niratan::anki::safe_media_filename;
 
-// Core/AnkiManager.swift (safeAnkiMediaFilename, safeMediaExtension,
-// directAudioMarkup, directImageMarkup) has no test script of its own, so the
-// cases follow those functions directly.
 class MediaNamingTest : public QObject {
     Q_OBJECT
 

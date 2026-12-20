@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The popup's cue audio, following Features/Sasayaki/SasayakiPlayer.swift
-// (cueSentenceAudio and expandCue) and Features/Popup/PopupView.swift
-// (mineEntry's sasayakiCue). requestCueAudio expands the cue with the
-// selection's sentence, applies the playback delay to the cut range, exports
-// the clip at the stored rate through services/sasayaki/cue_audio and answers
+// The popup's cue audio. requestCueAudio expands the cue with the selection's
+// sentence, applies the playback delay to the cut range, exports the clip at
+// the stored rate through services/sasayaki/cue_audio and answers
 // cueAudioReady once, in request order. Missing audio, an unknown cue and a
 // failed export answer empty bytes; the card is still added without audio.
 // The exporter's cache lives until the audio source changes or the book

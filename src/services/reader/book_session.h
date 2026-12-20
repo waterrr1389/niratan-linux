@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// An EPUB opened for reading, following Util/BookProcessor.swift (process),
-// Core/BookStorage.swift and the reader's chapter accounting.
+// An EPUB opened for reading.
 //
 // open() parses the container with services/novels/epub_book.h and counts each
 // spine item's readable characters with services/reader/character_normalizer.h,
@@ -9,7 +8,7 @@
 // index, the running character total before the chapter, the chapter's own
 // count and, when the table of contents points inside the chapter, the
 // fragment offsets. Chapters that cannot be read are skipped, which also keeps
-// their spine index unused, as Swift does when the manifest item is missing.
+// their spine index unused.
 //
 // The session keeps the archive open and serves chapter documents (injected
 // with services/reader/reader_shell.h) and raw container entries (images,
@@ -20,9 +19,9 @@
 // chapter_title() prefers the first table of contents entry that points at the
 // chapter path without a fragment, else the chapter's own path. This is the
 // label the chapter list shows when the table of contents has no entry.
-// contents() preserves navigation order and nesting, following
-// ChapterListViewModel's TOC-to-spine mapping. Unmapped entries are omitted;
-// only a missing TOC falls back to the spine. Fragment IDs are decoded for the DOM.
+// contents() preserves navigation order and nesting. Unmapped entries are
+// omitted; only a missing TOC falls back to the spine. Fragment IDs are decoded
+// for the DOM.
 
 #pragma once
 
@@ -64,8 +63,8 @@ class BookSession {
     std::string spine_path(int spine_index) const;
     std::string chapter_title(int spine_index) const;
     const std::vector<ContentsEntry>& contents() const;
-    // ReaderChapterIndex.chapterStart: unknown fragments use the spine start;
-    // a missing chapter count means the entry has no character position.
+    // Unknown fragments use the spine start; a missing chapter count means the
+    // entry has no character position.
     std::optional<int> contents_character_start(const ContentsEntry& entry) const;
 
     // The chapter with the stylesheet and script inserted, or an empty string
@@ -85,16 +84,14 @@ class BookSession {
     std::optional<std::pair<int, double>> position_for_character(int characters) const;
 
     // The characters left in the table-of-contents chapter that holds
-    // character_offset(spine_index, progress), following
-    // NativeReaderView.displayedChapterCharactersRemaining
-    // (displayedProgressChapterRange and ReaderChapterIndex.ChapterRange):
-    // chapter starts are 0 plus every contents entry, shifted by that
-    // entry's fragment offset, and a range ends at the next start or the book
-    // end. The lookup is kept inside the spine item, so the end of a chapter
-    // reports zero rather than the next chapter's count. A book without
-    // characters, or a position with no chapter, has nothing remaining.
+    // character_offset(spine_index, progress): chapter starts are 0 plus every
+    // contents entry, shifted by that entry's fragment offset, and a range ends
+    // at the next start or the book end. The lookup is kept inside the spine
+    // item, so the end of a chapter reports zero rather than the next chapter's
+    // count. A book without characters, or a position with no chapter, has
+    // nothing remaining.
     int chapter_characters_remaining(int spine_index, double progress) const;
-    // NativeReaderView.progressString uses the same range for its chapter line.
+    // The progress through that range, for the chapter progress line.
     double logical_chapter_progress(int spine_index, double progress) const;
     // The position inside that range and the range's character count.
     std::pair<int, int> logical_chapter_position(int spine_index, double progress) const;

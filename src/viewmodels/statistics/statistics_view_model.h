@@ -1,15 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The state and projections behind the statistics dashboard, following
-// Features/Bookshelf/StatisticsDashboardView.swift (the state the view derives
-// from UserConfig and the snapshot) and
-// StatisticsDashboardRepository.loadSnapshot in
-// Features/Bookshelf/StatisticsDashboardModels.swift.
+// The state and projections behind the statistics dashboard.
 //
 // The aggregation itself lives in models/statistics/dashboard_models.h. This
 // class only loads the snapshot input, keeps the view state and projects the
-// audited results into QML values; it never re-derives a percent, a streak, a
-// speed sample, a trend bucket or a ranking order.
+// results into QML values; it never re-derives a percent, a streak, a speed
+// sample, a trend bucket or a ranking order.
 //
 // Loading
 // -------
@@ -26,8 +22,8 @@
 //
 // Settings
 // --------
-// Target settings live in <data root>/settings.json under the Swift
-// UserDefaults key names:
+// Target settings live in <data root>/settings.json under the persisted key
+// names:
 //   dailyStatisticsTargetType              "characters" | "duration"
 //   dailyStatisticsCharacterTarget         500..50000, step 500
 //   dailyStatisticsDurationTargetMinutes   5..240, step 5

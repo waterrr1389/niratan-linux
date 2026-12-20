@@ -1,16 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The reader overlays' text, following NativeMac/NativeReaderView.swift
-// (NativeReaderView.showsPageCount, progressString, progressLine and
-// statisticsString), Features/Reader/Search/ReaderGoToView.swift
-// (progressText and the Jump to alert's Go action: Int(jumpInput), count >= 0,
-// rawCharacters(forDisplayCount:)) and Models/Profile.swift
-// (ContentLanguageProfile.displayCount and rawCharacters).
+// The reader overlays' text.
 //
-// The pure functions run under a German default locale, so a decimal comma
-// or a grouping dot in the output means host formatting leaked in; Swift
-// writes plain Int interpolation, String(format:) percentages and grouping
-// .never.
+// The pure functions run under a German default locale, so a decimal comma or a
+// grouping dot in the output means host formatting leaked in: plain integers and
+// percentages are written without grouping.
 //
 // The view model half opens a two-chapter book whose navigation document
 // lists both chapters, so the table-of-contents chapter ranges are the ten
@@ -212,7 +206,7 @@ void ReaderPresentationTextTest::send_page(int index, int count) {
                                            .toJson(QJsonDocument::Compact)));
 }
 
-// ContentLanguageProfile.displayCount and rawCharacters.
+// Display counts and raw character counts per content language.
 void ReaderPresentationTextTest::display_counts() {
     QCOMPARE(presentation::display_count(0, false), 0);
     QCOMPARE(presentation::display_count(7, false), 7);
@@ -229,7 +223,7 @@ void ReaderPresentationTextTest::display_counts() {
     QCOMPARE(presentation::raw_characters(-2, true), 0);
 }
 
-// progressLine: "current / total" in display units, then "%.2f%%".
+// Progress line: "current / total" in display units, then "%.2f%%".
 void ReaderPresentationTextTest::progress_line_counts_characters() {
     const ProgressLineOptions characters{false, false, true, false};
     QCOMPARE(presentation::progress_line(5, 18, std::nullopt, characters),
@@ -246,7 +240,7 @@ void ReaderPresentationTextTest::progress_line_counts_characters() {
              QStringLiteral("3 / 4 66.67%"));
 }
 
-// showsPageCount writes "current of total", or "…" before measurement.
+// The page count reads "current of total", or "…" before measurement.
 void ReaderPresentationTextTest::progress_line_counts_pages() {
     const ProgressLineOptions pages{true, false, true, false};
     QCOMPARE(presentation::progress_line(5, 18, PageCount{3, 10}, pages),
@@ -267,8 +261,8 @@ void ReaderPresentationTextTest::progress_line_omits_disabled_parts() {
              QStringLiteral("5 / 18"));
 }
 
-// progressString: book line, then "(chapter line)", space at the top and
-// newline at the bottom, empty lines skipped.
+// Progress string: book line, then "(chapter line)", space at the top and newline
+// at the bottom, empty lines skipped.
 void ReaderPresentationTextTest::progress_string_joins_book_and_chapter_lines() {
     ProgressInput input;
     input.line = {false, false, true, false};
@@ -309,8 +303,8 @@ void ReaderPresentationTextTest::progress_string_joins_book_and_chapter_lines() 
     QCOMPARE(presentation::progress_string(input), QStringLiteral("… 27.78% (… 50.00%)"));
 }
 
-// statisticsString: "<speed> / h" with grouping .never, then the hourMinute
-// session time; nothing when statistics are disabled.
+// Statistics string: "<speed> / h" without grouping, then the hour:minute session
+// time; nothing when statistics are disabled.
 void ReaderPresentationTextTest::statistics_string_formats_speed_and_time() {
     QCOMPARE(presentation::statistics_string(false, true, true, 12345, 600, false), QString());
     QCOMPARE(presentation::statistics_string(true, false, false, 12345, 600, false), QString());
@@ -335,7 +329,7 @@ void ReaderPresentationTextTest::statistics_string_formats_speed_and_time() {
              QStringLiteral("12:05"));
 }
 
-// ReaderGoToView.progressText.
+// Go-to progress text.
 void ReaderPresentationTextTest::position_text_uses_one_decimal() {
     QCOMPARE(presentation::position_text(0, 18, false), QStringLiteral("0 / 18 (0.0%)"));
     QCOMPARE(presentation::position_text(5, 18, false), QStringLiteral("5 / 18 (27.8%)"));
@@ -345,7 +339,7 @@ void ReaderPresentationTextTest::position_text_uses_one_decimal() {
              QStringLiteral("1234567 / 2345678 (52.6%)"));
 }
 
-// The Jump to alert: Int(jumpInput) and count >= 0.
+// The Jump to alert accepts an integer count >= 0.
 void ReaderPresentationTextTest::parse_jump_count_follows_swift_int() {
     QCOMPARE(presentation::parse_jump_count(QStringLiteral("12")), std::optional<int>(12));
     QCOMPARE(presentation::parse_jump_count(QStringLiteral("0")), std::optional<int>(0));
@@ -401,10 +395,10 @@ void ReaderPresentationTextTest::view_model_progress_text_before_pages_are_measu
     QCOMPARE(reader_->progress_text(), QStringLiteral("12 / 18 66.67% (2 / 8 25.00%)"));
 }
 
-// NativeReaderModel.pageProgress: both lines map one ReaderPageIndex.Progress
-// built from measured pages only. The first spine reports page 2 of 3, then
-// the second page 2 of 2: the book has five measured pages and the chapter
-// lines follow the table-of-contents ranges, which here match the spines.
+// Both page progress lines come from measured pages only. The first spine reports
+// page 2 of 3, then the second page 2 of 2: the book has five measured pages and
+// the chapter lines follow the table-of-contents ranges, which here match the
+// spines.
 void ReaderPresentationTextTest::view_model_progress_text_counts_measured_pages() {
     auto settings = base_settings();
     settings.progress_count = "Pages";
@@ -421,8 +415,8 @@ void ReaderPresentationTextTest::view_model_progress_text_counts_measured_pages(
     QCOMPARE(reader_->progress_text(), QStringLiteral("5 of 5 66.67% (2 of 2 25.00%)"));
 }
 
-// statisticsString is gated by enableStatistics and the two show settings,
-// not by tracking: the On autostart is off, so nothing is tracked here.
+// The statistics line depends on statistics being enabled and the two show
+// settings, not on tracking: the On autostart is off, so nothing is tracked here.
 void ReaderPresentationTextTest::view_model_statistics_text_ignores_tracking() {
     QVERIFY(save_reader(base_settings()));
     QVERIFY(!reader_->tracking());
@@ -480,8 +474,8 @@ void ReaderPresentationTextTest::view_model_statistics_text_is_empty_when_disabl
     QVERIFY(!reader_->progress_text().isEmpty());
 }
 
-// Go converts the entered word count with rawCharacters(forDisplayCount:):
-// under an English profile two words are ten raw characters.
+// Go converts the entered word count to raw characters: under an English profile
+// two words are ten raw characters.
 void ReaderPresentationTextTest::view_model_english_jump_uses_raw_characters() {
     auto repository = niratan::profiles::ProfileRepository::at_data_root();
     QVERIFY(repository.has_value());

@@ -1,13 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Playback Speed, following VideoInspectorView.swift `videoTab`'s speed block
-// and `VideoInspectorChipButtonStyle`: the current `Nx` label, two rows of
-// preset chips, the tortoise/hare slider and the custom field with its `x`.
-// Presets, slider and field go through the Inspector model; its
-// `speedRequested` reaches the page through the panel.
-//
-// Object names: inspectorSpeedPreset (repeated; `speedValue`, `selected`),
-// inspectorSpeedSlider, inspectorSpeedField.
 
 pragma ComponentBehavior: Bound
 

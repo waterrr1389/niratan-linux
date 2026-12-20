@@ -1,14 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Features/Popup/PopupView.swift (topToast, showMiningToast and
-// AnkiMiningToastView): status tint, sizing, and move plus fade, on a themed
-// floating surface with desktop icons.
-//
-// Motion: the toast drops in from
-// above the window edge on Spring.Bouncy and leaves upward on Spring.Snappy;
-// a new mine while it leaves turns it around where it is. A status change
-// while shown keeps it in place: the tint crossfades and, for "added", the
-// status glyph pops.
+// A new mine while the toast leaves turns it around where it is; a status change
+// while shown keeps it in place.
 
 pragma ComponentBehavior: Bound
 

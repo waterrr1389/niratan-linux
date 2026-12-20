@@ -1,15 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Flow test: reading statistics end to end, following
-// NativeMac/NativeReaderView.swift (loadBook's On autostart, startTracking,
-// updateStats, nextChapter's flushStats, saveStats, stopTracking,
-// sessionStatistics, todaysStatistics, allTimeStatistics,
-// reconcileStatisticsFocus), Core/StatisticsStorage.swift (save and
-// StatisticsStorage.dailyStatistics), Models/Statistics.swift
-// (ReadingSession.track, ReadingSessionLog.days, StatisticsDayBoundary),
-// Features/Reader/StatisticsView.swift (ReaderStatisticsContentView) and
-// Features/Bookshelf/StatisticsDashboardModels.swift
-// (StatisticsDashboardRepository.loadSnapshot, StatisticsDashboardCalculator).
+// Flow test: reading statistics end to end.
 //
 // The test drives the reader view model with the page messages
 // tests/viewmodels/tst_reader_mining_context.cpp uses, then reads the stored
@@ -147,13 +138,6 @@ void FlowStatisticsTest::initTestCase() {
     reader_ = ReaderViewModel::instance();
 }
 
-// loadBook's On autostart, startTracking,
-// updateStats, nextChapter (flushStats), saveStats, stopTracking;
-// StatisticsStorage.save and ReadingSessionLog.dailyStatistics;
-// StatisticsDashboardRepository.loadSnapshot and
-// StatisticsDashboardCalculator.todaySummary/.weekSummary/.bookRankingRows;
-// StatisticsDayAggregate, StatisticsBookDetailPanel.daysList;
-// StatisticsEditor.deleting.
 void FlowStatisticsTest::reports_the_reading_session() {
     QVERIFY(write_settings(true, QStringLiteral("On")));
     const QString source = data_root_.path() + "/statistics.epub";
@@ -334,8 +318,6 @@ void FlowStatisticsTest::reports_the_reading_session() {
     QVERIFY(dashboard->has_books());
 }
 
-// NativeReaderModel.startTracking, startTrackingOnPageTurnIfNeeded and
-// handleManualNavigation.
 void FlowStatisticsTest::statistics_settings_gate_tracking() {
     QVERIFY(write_settings(false, QStringLiteral("On")));
     const QString source = data_root_.path() + "/gate.epub";
@@ -374,8 +356,6 @@ void FlowStatisticsTest::statistics_settings_gate_tracking() {
     reader_->closeBook();
 }
 
-// NativeReaderModel.reconcileStatisticsFocus and isStatisticsContextActive
-// through ReaderViewModel.setReaderActive.
 void FlowStatisticsTest::hidden_reader_page_pauses_tracking() {
     QVERIFY(write_settings(true, QStringLiteral("On")));
     const QString source = data_root_.path() + "/paused.epub";

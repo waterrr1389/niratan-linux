@@ -1,7 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Overlay scroll bar in the Niratan control style, after macOS overlay
-// scrollers: a thin rounded thumb that appears while scrolling and fades out.
 import QtQuick
 import QtQuick.Templates as T
 import Niratan

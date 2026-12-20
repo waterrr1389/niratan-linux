@@ -1,32 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The frame MainWindow, ReaderWindow and VideoWindow share, in place of the
-// title bar AppKit draws for the Mac windows.
+// The frame MainWindow, ReaderWindow and VideoWindow share.
 //
-// The window is frameless unless WindowChrome.systemTitleBar, the escape hatch
-// that restores the desktop's title bar. Each window says
-// where its title bar is with a TitleBarArea; the title bar moves the window
-// and toggles maximised through the functions below, and the resize band
-// along the window's edges resizes it, both through the window manager so
-// KWin keeps snapping, tiling and moving between screens. The band lies above
-// all content, only while the window is windowed (not maximised, not full
-// screen); its corners reach windowResizeCorner along each adjoining edge so
-// they are easy to grab. systemMoveRequested and systemResizeRequested are
-// emitted just before the window manager is asked, so a test can observe a
-// request the offscreen platform cannot carry out.
+// The window is frameless unless WindowChrome.systemTitleBar. Each window says
+// where its title bar is with a TitleBarArea. Moving and resizing go through the
+// window manager so KWin keeps snapping, tiling and moving between screens.
+// systemMoveRequested and systemResizeRequested are emitted just before the
+// window manager is asked, so a test can observe a request the offscreen
+// platform cannot carry out.
 //
-// While windowed and not tiled (WindowFrame.framed), the window draws its
-// frame: KWin's shadow (WindowFrame), corners rounded to Theme.windowRadius
-// (square on the video window) and a hairline in the card stroke along the
-// edge. Its colour is then transparent and its surface a rounded rectangle
-// the content lies in, clipped to the corners through a layer only while
-// they are rounded. Maximised, tiled, full screen and in the escape hatch the
-// window is square, without hairline or shadow.
-//
-// Shown from hidden, the window's surface and hairline are there from the
-// first frame and its content fades in and rises Theme.chromeOpenRise into
-// place on a Smooth spring: short and on the content only, so it does not
-// double KWin's own open effect on the whole window.
+// While framed (WindowFrame.framed: windowed and not tiled), the window draws
+// its shadow, rounded corners (square on the video window) and hairline;
+// otherwise it is square without them.
 
 pragma ComponentBehavior: Bound
 
@@ -123,9 +108,8 @@ ApplicationWindow {
             maskSpreadAtMin: 1.0
         }
 
-        // The content fades in and rises into place on one progress, 0 to
-        // 1, over the surface, which is full from the first frame. Pixels
-        // only: input and focus are live at once.
+        // Animate only the content, briefly, to avoid doubling KWin's window
+        // opening effect. The surface, input and focus are ready immediately.
         Item {
             id: frameContent
 

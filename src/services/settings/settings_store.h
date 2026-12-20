@@ -1,47 +1,32 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The per-profile settings store, following Core/ProfileSettingsStore.swift
-// (bootstrap, activate, persistCurrent, dictionarySettings(for:fallback:) and
-// the private load/save pair) for reader_settings.json and
-// dictionary_settings.json. The global settings.json belongs to
-// services/settings/global_settings.h.
+// The per-profile settings store: reader_settings.json and
+// dictionary_settings.json in each profile's directory. The global
+// settings.json belongs to services/settings/global_settings.h.
 //
-// The store mirrors ProfileSettingsStore: a profile owns
-// reader_settings.json and dictionary_settings.json in its own directory.
 // The active profile is resolved from the profile index on every call, so a
-// store kept across a profile switch (ProfileRepository.setGlobalActiveProfile)
-// reads and writes the newly active profile, as ProfileSettingsStore.activate
-// does in Swift. Resolving the active profile never writes profiles.json.
-// dictionarySettings(for:fallback:) returns the stored settings of a profile
-// that is not the applied one, or the fallback. The
-// store does not hold the applied settings in memory; the caller owns the
-// values and calls save or load. This differs from Swift, where the store
-// mutates a shared UserConfig.
+// store kept across a profile switch reads and writes the newly active
+// profile. Resolving it never writes profiles.json. The store holds no settings
+// in memory; the caller owns the values and calls save or load.
 //
-// Callers must treat profile IDs as opaque strings from ProfileRepository;
-// the store only checks that the ID is a safe directory name.
+// Profile IDs are opaque strings from ProfileRepository; the store only checks
+// that an ID is a safe directory name.
 //
-// shared() follows ProfileSettingsStore.shared: every production consumer in
-// the process gets the same store for the current data root while any of them
-// holds it. A different data root (another HOME or XDG_DATA_HOME) gets its own
-// store, and the store is released with its last holder, so nothing outlives
-// the consumers or carries state from one root to another.
+// shared() gives every production consumer the same store for the current data
+// root while any of them holds it. Another HOME or XDG_DATA_HOME gets its own
+// store, released with its last holder, so no state carries between roots.
 //
-// update_active_reader follows persistReaderSettings for one edit: it reads
-// the active profile's current reader_settings.json, applies the edit, and
-// writes the result, so an edit from one consumer never restores another
-// consumer's stale copy of an unrelated field. A missing file starts from the
-// defaults; a file that does not decode is left untouched and the call
-// returns io_error.
+// update_active_reader reads the active profile's current file, applies one
+// edit and writes the result, so an edit from one consumer never restores
+// another consumer's stale copy of an unrelated field. A missing file starts
+// from the defaults; an undecodable file is left untouched and returns
+// io_error.
 //
-// subscribe registers a callback run by refresh(), which a consumer calls when
-// the active profile may have changed (the Settings page appearing); every
-// other consumer of the store then re-reads. unsubscribe removes it.
+// refresh() runs the subscribed callbacks. A consumer calls it when the active
+// profile may have changed (the Settings page appearing).
 //
-// create() returns an unshared store: it calls storage::data_root() and
-// returns nullopt when the data root is unusable. The explicit-path
-// constructor is for tests. A view model that calls create() never touches
-// std::filesystem itself, so file access stays in the service layer.
+// View models use create() or shared() so file access stays in the service
+// layer. The explicit-path constructor is for tests.
 
 #pragma once
 
@@ -116,9 +101,8 @@ class SettingsStore {
     StoreError save_dictionary(std::string_view profile_id,
                                const profiles::DictionaryProfileSettings& settings);
 
-    // ProfileSettingsStore.dictionarySettings(for:fallback:): the stored
-    // dictionary settings of a profile that is not the applied one, or the
-    // fallback. An unsafe or missing profile returns the fallback.
+    // The stored dictionary settings of a profile that is not the applied one.
+    // An unsafe or missing profile returns the fallback.
     profiles::DictionaryProfileSettings
     dictionary_settings_for(std::string_view profile_id,
                             const profiles::DictionaryProfileSettings& fallback) const;

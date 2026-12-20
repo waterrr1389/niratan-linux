@@ -1,15 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Audio source values and the drag payloads of the audio source list, matching
-// Models/Dictionary.swift (AudioSource, AudioSourceReorder.payload(for:),
-// AudioSourceReorder.audioSourceID(from:),
-// AudioSourceReorder.destinationOffset(sourceIndex:targetIndex:) and
-// AudioSourceReorder.synchronizingLocalSource(_:enabled:canonicalSource:
-// legacyURLs:)), and the built-in sources of Core/UserConfig.swift
-// (defaultAudioSource, localAudioSource, legacyLocalAudioURLs).
+// Audio source values, the built-in sources and the drag payloads of the audio
+// source list.
 //
-// AudioSource mirrors the stored Swift value. Swift's computed id is the url,
-// so it has no member of its own.
+// AudioSource mirrors the stored value. Its identifier is the url.
 //
 // payload() prefixes the identifier with "hoshi-audio-source:" and validates
 // nothing. audio_source_id() returns the text after that prefix and nullopt
@@ -21,8 +15,7 @@
 // after the target row (target_index + 1); moving up inserts before it
 // (target_index). Dropping on the same row gives nullopt. The indices come
 // from a list view and are not validated: negative and out-of-range values run
-// the same arithmetic, except that results outside the range of int are not
-// reproduced.
+// the same arithmetic, for results inside the range of int.
 //
 // synchronizing_local_source() treats legacy_urls plus canonical_source.url as
 // the local URLs and compares only urls, never names. The first source, in
@@ -35,9 +28,8 @@
 // from canonical_source and is_enabled from the first local source, or keeps
 // canonical_source.is_enabled when there is none. It is inserted at that
 // source's index in the filtered list, or at 0 when no local source exists.
-// The entries before the first local source are never local and stay, so the
-// index never exceeds the filtered size; Swift's min with that size keeps the
-// empty case and a local source at the end well defined, and is mirrored here.
+// All entries preceding the first local source survive filtering, so its
+// index is still a valid insertion point.
 
 #pragma once
 
@@ -69,9 +61,7 @@ std::vector<AudioSource> synchronizing_local_source(const std::vector<AudioSourc
                                                     const AudioSource& canonical_source,
                                                     const std::set<std::string>& legacy_urls);
 
-// Core/UserConfig.swift's static let defaultAudioSource and
-// static let localAudioSource, and its private static let
-// legacyLocalAudioURLs. The URLs keep the {term} and {reading} placeholders.
+// The built-in sources. The URLs keep the {term} and {reading} placeholders.
 AudioSource default_audio_source();
 AudioSource local_audio_source();
 std::vector<std::string> legacy_local_audio_urls();

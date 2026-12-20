@@ -23,8 +23,7 @@ using niratan::novels::EpubTocEntry;
 using niratan::test::container_xml;
 using niratan::test::ZipWriter;
 
-// Core/BookStorage.swift and EPUBKit define what the reader needs; the
-// fixture is a minimal container built with the same libzip the parser uses.
+// The fixture is a minimal container built with the same libzip the parser uses.
 namespace {
 
 std::string nav_xhtml() {
@@ -397,8 +396,8 @@ void EpubBookTest::hrefs_are_percent_decoded() {
     QVERIFY(content->find("Spaced") != std::string::npos);
 }
 
-// Hoshi Reader 2d5968f EPUBMetadataParser.parse: the first creator whose
-// opf:role, or a <meta property="role" refines="#id">, is aut; else the first.
+// Hoshi Reader 2d5968f: the first creator whose opf:role, or a
+// <meta property="role" refines="#id">, is aut; else the first.
 void EpubBookTest::the_author_follows_the_creator_role_data() {
     QTest::addColumn<QString>("metadata");
     QTest::addColumn<bool>("has_author");
@@ -464,8 +463,8 @@ void EpubBookTest::the_author_follows_the_creator_role() {
     QCOMPARE(book->metadata().author, optional_text(has_author, author));
 }
 
-// Hoshi Reader ffe77b1 BookshelfViewModel.findCoverInManifest: a cover-image
-// item of media type image/svg+xml is skipped; the meta-named item is not.
+// Hoshi Reader ffe77b1: a cover-image item of media type image/svg+xml is
+// skipped; the meta-named item is not.
 void EpubBookTest::svg_cover_images_are_skipped_data() {
     QTest::addColumn<QString>("metadata");
     QTest::addColumn<QString>("manifest");
@@ -505,8 +504,8 @@ void EpubBookTest::svg_cover_images_are_skipped() {
     QCOMPARE(book->metadata().cover_href, optional_text(has_cover, cover));
 }
 
-// Hoshi Reader ffe77b1 EPUBSpineParser.parse and EPUBManifestParser: a
-// non-XHTML item with an XHTML fallback is replaced by it, one level only.
+// Hoshi Reader ffe77b1: a non-XHTML item with an XHTML fallback is replaced by
+// it, one level only.
 void EpubBookTest::svg_spine_items_use_their_xhtml_fallback() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
@@ -541,8 +540,7 @@ void EpubBookTest::svg_spine_items_use_their_xhtml_fallback() {
     QCOMPARE(book->spine(), expected);
 }
 
-// Hoshi Reader ffe77b1 EPUBTableOfContentsParser.parseOL and text(of:), in
-// document order.
+// Hoshi Reader ffe77b1: table-of-contents list text, in document order.
 void EpubBookTest::nav_titles_are_the_link_text_without_ruby_readings() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
@@ -567,7 +565,7 @@ void EpubBookTest::nav_titles_are_the_link_text_without_ruby_readings() {
     QCOMPARE(book->toc(), expected);
 }
 
-// Hoshi Reader ffe77b1 parseOL: title.isEmpty ? "Unknown" : title.
+// Hoshi Reader ffe77b1: an empty entry title reads "Unknown".
 void EpubBookTest::an_empty_nav_title_reads_unknown() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
@@ -585,8 +583,8 @@ void EpubBookTest::an_empty_nav_title_reads_unknown() {
     QCOMPARE(book->toc(), expected);
 }
 
-// Hoshi Reader 961bcfe AEXMLDocument.init(trimming:): leading tab, LF, CR and
-// space bytes are dropped before container.xml, the OPF and the TOC parse.
+// Hoshi Reader 961bcfe: leading tab, LF, CR and space bytes are dropped before
+// container.xml, the OPF and the TOC parse.
 void EpubBookTest::leading_whitespace_before_each_document_is_dropped_data() {
     QTest::addColumn<QString>("document");
     QTest::newRow("B10-container") << QString("container");

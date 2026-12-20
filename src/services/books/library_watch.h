@@ -1,11 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The library directory watch StatisticsViewModel uses. It has no upstream
-// Swift source because Swift uses in-memory observation for the
-// corresponding library changes.
-//
-// The watch observes <data root>/Books, or the nearest existing directory
-// when Books does not exist yet. An empty data root watches nothing.
+// The library directory watch for statistics. It observes <data root>/Books, or
+// the nearest existing directory when Books does not exist yet. An empty data
+// root watches nothing.
 
 #pragma once
 

@@ -1,7 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SyncManager.swift: syncBook, syncBookOnce, importGoogleDriveBook and the
-// bookmark, statistics and audiobook import/export helpers.
-//
 // What the ttu_* files under services/sync write to Google Drive, and the
 // local book files they mirror (progress, bookmarks, statistics, audiobook
 // positions, file and folder names), is the ttu format that Hoshi Reader and
@@ -30,25 +27,22 @@
 // sync leaves it unchanged.
 //
 // A push_only sync whose decision is synced (neither side's progress moved,
-// as when the reader only listened) still sends what Swift's forced export
-// would: the merged statistics, and the audiobook position
-// when the local playback file is newer than Drive's audioBook file or Drive
-// has none. The progress file and the bookmark are not written; the baseline
-// is rewritten with the dates both sides already hold, as for any synced
-// result. The result stays synced.
+// as when the reader only listened) still sends the merged statistics, and the
+// audiobook position when the local playback file is newer than Drive's
+// audioBook file or Drive has none. The progress file and the bookmark are not
+// written; the baseline is rewritten with the dates both sides already hold,
+// as for any synced result. The result stays synced.
 //
 // A pull, chosen or requested, reads the local bookmark again just before
 // writing; when it differs from the one the sync started with (the open
 // reader saved a page meanwhile), nothing is imported and the result is
 // skipped, so the reader's newer position stays and its own upload carries
-// it. Swift overwrites it (SyncManager.syncBookOnce loads the bookmark once
-// and importProgress saves over it).
+// it.
 //
 // An export likewise saves the stamped bookmark only while the stored one is
 // still the bookmark it uploaded. A page saved during the upload stays; the
 // baseline then pairs the uploaded bookmark's own date with Drive's new date,
 // so the next sync sees only the local side moved and pushes that page.
-// Swift's exportProgress saves over it.
 //
 // A pull the decision chose (no requested direction) keeps what a skipped
 // close left on this device: statistics import with Merge
@@ -56,8 +50,8 @@
 // the next upload, and the audiobook position is imported only when Drive's
 // audioBook file is newer than the local playback file (should_import_audio_book,
 // the rule the import-only synced path already uses). A requested import, the
-// manual Import entry and "use the other device", keeps Swift's behaviour:
-// the stored statistics mode and Drive's audiobook position.
+// manual Import entry and "use the other device", uses the stored statistics
+// mode and Drive's audiobook position.
 
 #pragma once
 

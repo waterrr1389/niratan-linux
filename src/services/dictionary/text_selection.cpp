@@ -11,14 +11,13 @@
 namespace niratan::dictionary {
 namespace {
 
-// Mirrors Core/SelectionLookup/TextSelectionResolver.swift.
 constexpr std::u16string_view kEnglishScanDelimiters = u"\"“”„‟'‘’‚‛«»‹›!?—–-‐‑‒/\\|@#$%^&*_+=~`<>";
 constexpr std::u16string_view kEnglishWordInternalDelimiters = u"'’`-‐‑";
 constexpr std::u16string_view kSharedScanDelimiters =
     u"。、！？…‥「」『』（）()【】〈〉《》〔〕｛｝{}［］[]・：；:;，,.─\n\r";
 
 bool is_whitespace_or_newline(char16_t unit) {
-    // CharacterSet.whitespacesAndNewlines: tab, newlines, and Unicode Zs.
+    // Tab, newlines, and Unicode Zs.
     return (unit >= 0x0009 && unit <= 0x000D) || unit == 0x0020 || unit == 0x0085 ||
         unit == 0x00A0 || unit == 0x1680 || (unit >= 0x2000 && unit <= 0x200A) || unit == 0x2028 ||
         unit == 0x2029 || unit == 0x202F || unit == 0x205F || unit == 0x3000;

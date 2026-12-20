@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Synthesized Codable conformance for ReaderProfileSettings in
-// Models/Profile.swift: every non-optional key is required and a value of the
-// wrong JSON type rejects the whole document. Optional keys follow
-// decodeIfPresent, so a missing or null value decodes as nil while a wrongly
-// typed one still fails. Linux-only settings default when absent. Extra keys
-// are ignored. Numeric popup values are clamped to AppearanceView bounds.
+// Every non-optional key is required and a value of the wrong JSON type rejects
+// the whole document. A missing or null optional key decodes as empty while a
+// wrongly typed one still fails. Linux-only settings default when absent.
+// Extra keys are ignored. Numeric popup values are clamped to the bounds of the
+// appearance controls.
 
 #include "reader_settings.h"
 
@@ -33,8 +32,8 @@ using json::text;
 }  // namespace
 
 ReaderProfileSettings default_reader_settings() {
-    // ReaderProfileSettings.defaults fills the optional properties explicitly;
-    // an empty optional only means the key was absent from a stored document.
+    // The defaults fill the optional properties explicitly; an empty optional
+    // only means the key was absent from a stored document.
     ReaderProfileSettings settings;
     settings.furigana_mode = "Off";
     settings.two_column_horizontal_pages = false;

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Core/AnkiManager.swift (applyFetchedAnkiMetadata, pruneFieldMappings,
-// autofillFieldMappings): discard models with no fields and reject an empty
-// deck list or no usable models. Keep exact selections where possible;
+// Validates fetched Anki metadata: discard models with no fields and reject an
+// empty deck list or no usable models. Keep exact selections where possible;
 // otherwise pick the first non-Default deck (case-insensitive test), or the
 // first deck, and the first usable model. Prune against the selected model
 // even if it has no template defaults. Optionally autofill whitespace-only

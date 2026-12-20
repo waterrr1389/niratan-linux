@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The Sasayaki preferences in the global settings document, following the
-// sasayaki properties of Core/UserConfig.swift and the Sasayaki colours of
-// NativeMac/NativeReaderView.swift (sasayakiTextColor,
-// sasayakiBackgroundColor, effectiveReaderColorScheme).
+// The Sasayaki preferences in the global settings document.
 //
 // A colour is stored as the normalized hex string of models/color/color_hex.h.
 // Text that does not decode has no normalized value, and the caller applies
@@ -43,8 +40,7 @@ struct SasayakiColors {
     bool operator==(const SasayakiColors&) const = default;
 };
 
-// ColorHexCodec.components + hexString: the normalized value, or nullopt when
-// the text does not decode.
+// The normalized value, or nullopt when the text does not decode.
 std::optional<std::string> sasayaki_color_hex(std::string_view value);
 
 // The pair for the resolved appearance.

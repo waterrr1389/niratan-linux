@@ -1,11 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Tests for viewmodels/player/player_key_commands.h: the player's key
-// decisions, time and delay formatting, volume scroll adjustment and the volume
-// and delay clamps, following VideoPlayerScreen+Shortcuts.swift,
-// VideoShortcutActions.swift, PlaybackEngine.swift `VideoTimeFormatter`,
-// VideoPlayerScreen.swift `VideoVolumeScrollDelta.adjustment` and
-// VideoPlayerScreen+OSD.swift `delayOSDValue`.
+// Tests for viewmodels/player/player_key_commands.h: the player's key decisions,
+// time and delay formatting, volume scroll adjustment and the volume and delay
+// clamps.
 
 #include "viewmodels/player/player_key_commands.h"
 

@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Motion tokens: durations, easing curves and the distances and scales things
-// travel by. ThemeControlMetrics extends this type, so views read every token
-// through the Theme singleton and never use this type directly.
+// travel by. Views read every token through the Theme singleton.
 //
 // Springs (src/views/motion/spring_motion.h) are named by preset on the
 // `Spring` itself; the tokens here say how far and how much, the preset how.
-// Each area keeps its tokens in its own group below.
 
 import QtQuick
 import Niratan

@@ -63,8 +63,7 @@ struct AnkiSettingsViewModel::State {
         return found == models.end() ? nullptr : &*found;
     }
 
-    // AnkiManager.autofillFieldMappings, shared with profile activation
-    // through the store; the callers save only when it returns true.
+    // Callers save only when this returns true.
     bool autofill() { return config.has_value() && config->autofill_field_mappings(); }
 
     void set_error(QString message) {
@@ -157,13 +156,13 @@ struct AnkiSettingsViewModel::State {
         repair_address(save_before_ping);
         set_busy(true);
         request(anki::version_request(), [this, fetch](anki::AnkiConnectResult result) {
-            // pingAnkiConnect also sets the queue's reachability.
+            // The reply also sets the queue's reachability.
             queue->reachability().record(result);
             set_connected(anki::request_succeeded(result));
             if (connected) {
                 record_save(config->save());
-                // pingAnkiConnect sends the queue once AnkiConnect answers;
-                // the save above gives the queue this page's transport.
+                // The queue is sent once AnkiConnect answers; the save above
+                // gives the queue this page's transport.
                 queue->anki_connect_answered();
                 if (fetch) {
                     fetch_decks();
@@ -371,7 +370,7 @@ QString AnkiSettingsViewModel::popup_selection_text_fallback() const {
 }
 
 QStringList AnkiSettingsViewModel::popup_selection_text_fallback_options() const {
-    // AnkiAdvancedView.fallbackOptions; the menu's None item is "".
+    // The menu's None item is "".
     return {QStringLiteral("{glossary-first}"), QStringLiteral("{monolingual-definition}"),
             QStringLiteral("{bilingual-definition}"),
             QStringLiteral("{monolingual-definition-fallback}"),
@@ -395,7 +394,7 @@ int AnkiSettingsViewModel::queued_count() const {
 }
 
 QVariantList AnkiSettingsViewModel::queued_notes() const {
-    // Swift's reference date, 2001-01-01T00:00:00Z, in Unix seconds.
+    // The stored reference date, 2001-01-01T00:00:00Z, in Unix seconds.
     constexpr double reference_offset = 978307200;
     QVariantList rows;
     for (const auto& note : state_->queue->queue().notes()) {

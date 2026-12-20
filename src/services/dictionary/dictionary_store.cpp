@@ -26,8 +26,8 @@ namespace niratan::dictionary {
 
 namespace {
 
-// DictionaryManager.dictionaryCatalogGeneration: shared by every window, so a
-// publish or remove in the settings window reaches a lookup already running.
+// Shared by every window, so a publish or remove in the settings window reaches
+// a lookup already running.
 std::atomic<std::uint64_t> generation{0};
 
 std::filesystem::path hidden_sibling(const std::filesystem::path& root, const char* prefix) {
@@ -49,7 +49,7 @@ std::filesystem::path temporary_sibling(const std::filesystem::path& root) {
     return hidden_sibling(root, ".import-");
 }
 
-// BookStorage.load(DictionaryIndex.self, from:) requires every field.
+// Every field is required.
 std::optional<DictionaryIndex> read_installed_index(const std::filesystem::path& directory) {
     QFile file(QString::fromStdString((directory / "index.json").string()));
     if (!file.open(QIODevice::ReadOnly)) {
@@ -107,8 +107,8 @@ std::size_t meta_count(const ::SummaryMetaCount& counts, const std::string& mode
     return it == counts.end() ? 0 : it->second;
 }
 
-// The importer counts term meta per mode; Niratan's pitch count covers both
-// the pitch and the ipa modes.
+// The importer counts term meta per mode; the pitch count here covers both the
+// pitch and the ipa modes.
 struct ImportedCounts {
     std::size_t terms = 0;
     std::size_t frequencies = 0;
@@ -214,10 +214,9 @@ ImportOutcome DictionaryStore::import(const std::filesystem::path& zip,
             outcome.error = "the new dictionary title is already installed";
             return outcome;
         }
-        // DictionaryManager.updateDictionaries publishes with moveItem: the
-        // copy lands in a hidden sibling and is renamed onto the destination,
-        // so a concurrent type scan never sees a half-written dictionary and
-        // a failed copy leaves the previous revision installed.
+        // The copy lands in a hidden sibling and is renamed onto the
+        // destination, so a concurrent type scan never sees a half-written
+        // dictionary and a failed copy leaves the previous revision installed.
         const auto publish = hidden_sibling(destination.parent_path(), ".publish-");
         std::filesystem::remove_all(publish, error);
         if (!error) {

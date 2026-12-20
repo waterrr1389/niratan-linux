@@ -1,12 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // The player page's keyboard decisions and the small value rules its
-// commands share. Behaviour follows Features/Video/VideoPlayerScreen+Shortcuts.swift
-// and VideoShortcutActions.swift for the keys, PlaybackEngine.swift
-// `VideoTimeFormatter`, VideoPlayerScreen.swift `VideoVolumeScrollDelta.adjustment`
-// and VideoPlayerScreen+OSD.swift `delayOSDValue` for the values. The page
-// keeps every command, its guard and its OSD text, and only asks here which
-// command a key runs.
+// commands share. The page keeps every command, its guard and its OSD text,
+// and only asks here which command a key runs.
 //
 // Key press decision order (decide_player_key_press):
 //   1. Shift: SetShiftPressed(1), accepted, in every state.
@@ -16,10 +12,9 @@
 //   3. Playback not ready or a text field focused: nothing, not accepted.
 //   4. Control+Shift+Z without Alt or Meta: accepted; MineCurrentSubtitle
 //      unless repeated.
-//   5. Control+Shift+Left/Right without Alt or Meta (Niratan-win's mapping of
-//      Swift's Command+Shift arrows): a repeat runs nothing and is not
-//      accepted; otherwise Play{Previous,Next}Episode, accepted with its
-//      result.
+//   5. Control+Shift+Left/Right without Alt or Meta (Niratan-win's mapping):
+//      a repeat runs nothing and is not accepted; otherwise
+//      Play{Previous,Next}Episode, accepted with its result.
 //   6. Any other key with Control or Meta: nothing, not accepted.
 //   7. Shift+F / Shift+V without Alt: ToggleSubtitleGapFastForward /
 //      ToggleSecondarySubtitles, accepted; a repeat runs nothing and is not
@@ -49,11 +44,11 @@
 // Keys handler, unaccepted.
 //
 // Values:
-// - format_playback_time: non-finite or <= 0 gives "0:00"; otherwise whole seconds,
-//   "m:ss" below an hour and "h:mm:ss" from one hour on.
-// - format_playback_delay: "0.00s" when |v| < 0.005, else the sign ("+" when v > 0)
-//   and |v| with two decimals, rounded from the exact binary value with a
-//   true tie rounding up (JavaScript toFixed), then "s". A non-finite value
+// - format_playback_time: non-finite or <= 0 gives "0:00"; otherwise whole
+//   seconds, "m:ss" below an hour and "h:mm:ss" from one hour on.
+// - format_playback_delay: "0.00s" when |v| < 0.005, else the sign ("+" when
+//   v > 0) and |v| with two decimals, rounded from the exact binary value with
+//   a true tie rounding up (JavaScript toFixed), then "s". A non-finite value
 //   is spelled out ("-NaNs", "+Infinitys"); no normal input reaches one.
 // - volume_scroll_adjustment: none for a non-finite dy, |dy| < 0.01 or
 //   |dy| < |dx|; a wheel step is +5 or -5 by the sign of dy; a precise

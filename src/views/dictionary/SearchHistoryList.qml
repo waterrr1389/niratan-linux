@@ -1,15 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The dictionary page's search history, following Hoshi Reader d7bdfdc
-// Features/Dictionary/DictionarySearchView.swift SearchHistoryView.body: a
-// plain list of day sections, each headed by the day in footnote semibold
-// secondary text, the first with a Clear button; each row a secondary
-// magnifying glass and the term, the whole row choosing it. 185bcf5's swipe
-// action Delete becomes, on the desktop, a visible Remove control at the
-// row's trailing edge and a context menu item Remove.
-//
-// The page says whether the list shows (`shown`); it fades in and out on one
-// Smooth spring, and a row's hover tint fades.
 
 pragma ComponentBehavior: Bound
 

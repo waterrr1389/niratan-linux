@@ -1,12 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Tests for the video mining values, following script/test_video_media_mining.swift
-// (the deterministic names, their quality and bitrate tokens, the audio clip
-// range), script/test_video_screenshot_compression.swift (the JPEG extension,
-// the AVIF tokens, the delayed range and the direct-media claim/wait/finish
-// cases), script/test_video_mining_selection_resolution.swift (the adjacent
-// cues of the no-context branch) and the media-ready wait of
-// script/test_video_mining_io_coordination.swift.
 
 #include "services/player/video_mining.h"
 #include "services/player/video_mining_store.h"
@@ -498,9 +490,9 @@ void VideoMiningTest::directMediaStore_replacesOnlyAnAbsentDestination() {
     QVERIFY(!file_exists(missing));
 }
 
-// replaceMediaItem moves with FileManager, which copies across volumes. The
-// captures are written to the temporary location, often a tmpfs, while the
-// Anki media directory lives on disk; rename alone fails there with EXDEV.
+// Replacing a media item must work across volumes. The captures are written to
+// the temporary location, often a tmpfs, while the Anki media directory lives on
+// disk; rename alone fails there with EXDEV.
 void VideoMiningTest::directMediaStore_movesATemporaryFileFromAnotherFilesystem() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());

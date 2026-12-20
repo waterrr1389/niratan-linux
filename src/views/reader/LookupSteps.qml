@@ -1,19 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The nested steps of a lookup card. A selection inside the card's document
-// (PopupWebView.Coordinator.didReceive textSelected) is looked up in the same
-// card as one more history step (DictionaryPopupModel.lookupSelection)
-// instead of a child popup on top. A step mines with its own MiningViewModel
-// the host creates for the selection's sentence (stepMining) and disposes of
-// once the step leaves the history (releaseMining, or destroy). activeMining
-// is the model of the step shown: the card's own (rootMining) at the root
-// step.
+// The nested steps of a lookup card. A selection inside the card's document is
+// looked up in the same card as one more history step instead of a child popup.
+// A step mines with its own MiningViewModel that the host creates for the
+// selection's sentence (stepMining) and disposes of once the step leaves the
+// history (releaseMining, or destroy). activeMining is the model of the step
+// shown: rootMining at the root step.
 //
-// A lookup with entries renders them in place as popup.js redirect does
-// (bridge.js hoshiShowSelectionStep); one without entries changes nothing.
-// Every step model's mine replies reach the document, whichever step shows,
-// so each pending promise settles; a note button goes to the document only
-// while its step shows, because the entry index belongs to that step.
+// A lookup without entries changes nothing. Every step model's mine replies reach
+// the document, whichever step shows, so each pending promise settles; a note
+// button goes to the document only while its step shows, because the entry index
+// belongs to that step.
 pragma ComponentBehavior: Bound
 
 import QtQuick

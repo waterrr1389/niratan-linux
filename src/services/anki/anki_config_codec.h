@@ -1,19 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The JSON codec for services/anki/anki_config.h, following Models/Anki.swift
-// (AnkiProfileConfig, AnkiConfig, AnkiConnectConfig) and the effective getters
-// of AnkiProfileConfig and AnkiAnimatedAVIFConfiguration.
+// Private JSON codec of AnkiConfigStore. An absent or null optional member is
+// empty, a required member or a wrong type fails the whole document, and stored
+// enum values must match exactly. Encoding omits empty optional members and
+// writes no members beyond these.
 //
-// This header is private to the module: the public header and its callers see
-// only AnkiConfigStore. Decoding mirrors synthesized Codable: an absent or null
-// optional member is nil, a required member or a wrong type fails the whole
-// document, and stored enum raw values must match exactly. Encoding omits nil
-// optional members and keeps only the members the Swift structs have.
-//
-// Known difference: integer members decode as 32-bit, while Swift's Int is
-// 64-bit, so a value beyond the 32-bit range makes the document undecodable
-// here where Swift would decode and clamp it. Real configuration values stay
-// far inside that range.
+// Integer members decode as 32-bit, so a value beyond that range makes the
+// document undecodable. Hoshi Reader's format allows 64-bit integers, but real
+// configuration values stay far inside 32 bits.
 
 #pragma once
 
@@ -31,7 +25,7 @@
 
 namespace niratan::anki::detail {
 
-// Compression members shared by AnkiProfileConfig and AnkiConfig.
+// Compression members shared by both files.
 struct CompressionFields {
     std::optional<bool> compress_video_screenshots;
     std::optional<bool> compress_images;
@@ -51,19 +45,17 @@ struct CommonFields {
     std::optional<bool> embed_media;
     std::map<std::string, std::string, std::less<>> field_mappings;
     std::optional<std::string> tags;
-    // Hoshi Reader b087375 AnkiConfig.popupSelectionTextFallback; this port
-    // also stores it in AnkiProfileConfig.
     std::optional<std::string> popup_selection_text_fallback;
     CompressionFields compression;
 };
 
-// AnkiProfileConfig: the per-profile file.
+// The per-profile file.
 struct ProfileDocument : CommonFields {
     DuplicateScope duplicate_scope = DuplicateScope::collection;
     bool check_all_models = false;
 };
 
-// AnkiConnectConfig as stored in the global file.
+// The transport object in the global file.
 struct TransportDocument {
     std::optional<std::string> url;
     int timeout = 10;
@@ -73,7 +65,7 @@ struct TransportDocument {
     std::optional<std::string> api_key;
 };
 
-// AnkiConfig: the global file.
+// The global file.
 struct GlobalDocument : CommonFields {
     std::vector<std::string> available_decks;
     std::vector<NoteType> available_note_types;
@@ -87,11 +79,11 @@ std::optional<GlobalDocument> decode_global(const QJsonDocument& document);
 QJsonObject encode_profile(const ProfileDocument& profile);
 QJsonObject encode_global(const GlobalDocument& global);
 
-// AnkiProfileConfig.effective* and AnkiAnimatedAVIFConfiguration.clamped*.
+// Defaults for absent values and clamping of out-of-range ones.
 CompressionFields effective_compression(const CompressionFields& compression);
 
-// AnkiManager.apply(_:) and the defaults of loadProfile's missing and
-// fallthrough branches.
+// apply_profile copies a decoded profile into settings; reset_profile restores
+// the defaults for a missing or undecodable one.
 void apply_profile(const ProfileDocument& profile, AnkiSettings& settings);
 void reset_profile(AnkiSettings& settings);
 

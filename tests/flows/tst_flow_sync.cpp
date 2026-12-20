@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Features/Sync/GoogleDriveHandler.swift: ensureBookFolder, getStatisticsFileName.
-// Also follows findRootFolder, performRequest and DriveFileList.
-// GoogleDriveAuth.swift and GoogleDriveLoopbackAuthorization.swift: sign-in and refresh.
-// SyncView.swift, BookshelfViewModel.syncBook and SyncManager.syncBookOnce:
-// two app directories have separate settings, credentials, Books and book records,
-// but share a fake Drive and token endpoint. The production settings view model
-// writes settings and uses the real converter and sidecar storage. Reading state
-// is written through storage rather than opening the process-singleton reader.
-// Reader-open import-only audio is covered by import_only_audio_or_skip_before_ordinary_sync.
+//
+// Two app directories have separate settings, credentials, Books and book
+// records, but share a fake Drive and token endpoint. The production settings
+// view model writes settings and uses the real converter and sidecar storage.
+// Reading state is written through storage rather than opening the
+// process-singleton reader. Reader-open import-only audio is covered by
+// import_only_audio_or_skip_before_ordinary_sync.
 
 #include "epub_fixture.h"
 #include "fakes/fake_drive_server.h"
@@ -495,9 +493,9 @@ class SyncFlowTest : public QObject {
                  "1200.0_7200.0_7200.0_na.json");
     }
 
-    // Upload while reading (NativeReaderView.scheduleAutoExport): this device
-    // keeps the book open and reads on; once the delay passes, Drive holds
-    // the new position and the other device takes it, with no close.
+    // Upload while reading: this device keeps the book open and reads on; once
+    // the delay passes, Drive holds the new position and the other device takes
+    // it, with no close.
     void reading_uploads_without_closing_the_reader() {
         oauth_fixture::AuthFixture fixture;
         QVERIFY(fixture.start());

@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The geometry of the Niratan control style in src/views/style: one group per
-// control, after the macOS controls each one draws. It extends ThemeMotion;
-// ThemeMetrics extends this type and Theme extends ThemeMetrics; views never
-// use it directly and read every token through Theme. Paddings, spacings and
-// sizes are in pixels; a ratio or a divisor says so in its name.
+// Geometry of the control style in src/views/style. Views read every token
+// through Theme, never from this type. Sizes are in pixels; a ratio or a divisor
+// says so in its name.
 
 import QtQml
 

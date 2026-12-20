@@ -2,9 +2,7 @@
 //
 // Runs publisher CSS, sanitized as services/reader/css_sanitizer serves it,
 // inside the document services/reader/reader_shell generates, and reads the
-// computed styles in Chromium. Follows Hoshi Reader 6403ae3 (CSSSanitizer
-// contentLimit with ReaderWebView's --hoshi-content-width/height and the paged
-// max-width/max-height reset) and 22333aa (transparent html, body backgrounds).
+// computed styles in Chromium.
 
 #include "services/reader/css_sanitizer.h"
 #include "services/reader/reader_shell.h"

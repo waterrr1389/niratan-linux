@@ -1,9 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The Speed Summary card of the statistics dashboard, following
-// `speedSummarySection` in Features/Bookshelf/StatisticsDashboardView.swift:
-// the weighted, typical and recent speeds, the change against the first
-// fourteen days and the fastest and slowest recorded days.
 
 pragma ComponentBehavior: Bound
 

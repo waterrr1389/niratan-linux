@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// A Home card's caption: a glyph and a short label in the accent colour.
 import QtQuick
 import Niratan
 

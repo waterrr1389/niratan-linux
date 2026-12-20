@@ -1,10 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The statistics dashboard aggregation, following the types and
-// StatisticsDashboardCalculator in
-// Features/Bookshelf/StatisticsDashboardModels.swift, and the heatmap scale
-// of StatisticsDashboardView.heatColor in
-// Features/Bookshelf/StatisticsDashboardView.swift.
+// The statistics dashboard aggregation and the heatmap scale.
 //
 // This module is pure: a caller reads book folders, book totals and daily
 // rows, passes them in, and gets values back. Nothing opens a file, reads a
@@ -21,35 +17,30 @@
 // --------
 // Titles, shelf names and breakdown titles compare by Unicode code point,
 // which is UTF-8 byte order, as the bookshelf model does; this is not
-// locale-aware, so "Vol 10" sorts before "Vol 2". Every tie Swift leaves to
-// dictionary order gets a deterministic break here, noted per function.
+// locale-aware, so "Vol 10" sorts before "Vol 2". Ties are broken
+// deterministically, noted per function.
 //
-// Inputs that Swift's repository cannot produce
-// --------------------------------------------
+// Irregular input
+// ---------------
 // * Two rows of one book with the same date key: the row with the greater
 //   last_modified wins and an equal modification time keeps the first row,
-//   the rule deduplicated_statistics() applies. A Swift snapshot comes from
-//   a dictionary keyed by day and would trap instead.
-// * A date key that is not exactly "yyyy-MM-dd" is skipped. Swift splits the
-//   key on '-' and drops non-numeric components, so it also accepts unpadded
-//   components such as "2026-2-3"; date_key() never writes those.
-// * A row without characters and without reading time is skipped, as the
-//   repository skips it. Its last_modified is kept by deduplication only.
+//   the rule deduplicated_statistics() applies.
+// * A date key that is not exactly "yyyy-MM-dd" is skipped.
+// * A row without characters and without reading time is skipped. Its
+//   last_modified is kept by deduplication only.
 // * The input row carries no title, so a contribution always uses the book's
-//   title. Swift falls back to the daily row's title only when the book title
-//   is empty.
-// * Day totals and speeds sum machine integers and doubles without checks;
-//   Swift traps on an overflowing Int, values that cannot reach a card.
+//   title.
+// * Day totals and speeds sum machine integers and doubles without overflow
+//   checks; real values cannot reach the limits.
 //
 // Range and target rules a caller must rely on
 // --------------------------------------------
 // * Speed samples need characters > 0 and at least 60 seconds. A day with
 //   book contributions is sampled per contribution only; the day total is
-//   used only when the day has no contributions at all, as in Swift.
+//   used only when the day has no contributions at all.
 // * week_summary().met_target_days counts every day of the week whose target
-//   ratio reaches 1, including a day later than today; Swift's weekSummary
-//   filters the same seven aggregates and does not exclude future days, while
-//   its per-day rows do.
+//   ratio reaches 1, including a day later than today, unlike its per-day
+//   rows.
 // * calendar_heat_factor is 0 for a day without characters (the view draws
 //   those in the secondary color) and otherwise 0.18 + 0.72 * the ratio
 //   clamped to 0.18..1, so an active day lies in 0.3096..0.9, not 0.18..0.9.

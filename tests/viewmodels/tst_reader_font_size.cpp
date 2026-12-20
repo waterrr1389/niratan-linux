@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Reader zoom gestures use the profile-backed Font Size setting from
-// AppearanceView.nativeAppearanceContent instead of a separate page zoom.
+// Reader zoom gestures change the profile-backed Font Size setting instead of a
+// separate page zoom.
 
 #include "viewmodels/settings/settings_view_model.h"
 

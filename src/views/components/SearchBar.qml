@@ -1,20 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The dictionary search bar, following Features/Dictionary/DictionarySearchView.swift
-// `DictionarySearchBar.body` and Features/Dictionary/CustomSearchField.swift
-// `CustomSearchField`. One row inside the capsule: a secondary magnifier, a
-// borderless text field that fills the row, and a clear control shown while
-// the text is not empty. Return submits and drops focus; the caller reads
-// `text`.
+// A search field in a capsule. Return submits and, without a submit button,
+// drops focus; the caller reads `text`.
 //
-// Every page puts the bar in its toolbar row (`inToolbar`), the dictionary
-// page included, so the rows read alike; the reader's
-// Go To panel uses it with a submit button.
-//
-// The field is objectName "field" and the clear control objectName
-// "clearButton", so the QML load test can reach them. `placeholderText` is
-// empty by default, as CustomSearchField's TextField("") is; the video library
-// passes "Search Videos".
+// The field is objectName "field" by default and the clear control
+// "clearButton", so the QML load test can reach them.
 
 import QtQuick
 import QtQuick.Controls
@@ -26,7 +16,6 @@ Item {
 
     property alias text: field.text
     property alias placeholderText: field.placeholderText
-    // ReaderGoToView.swift searchTab uses a trailing submit button instead.
     property bool showSubmitButton: false
     property bool submitEnabled: true
     property string fieldObjectName: "field"

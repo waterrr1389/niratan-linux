@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// VideoPlaybackHistoryStore.swift: VideoPlaybackResumeOptions and VideoAudioTrackIdentity;
-// script/test_video_playback_model.swift: per-video options restoration.
 
 #include "services/player/resume_options.h"
 
@@ -107,7 +105,7 @@ class ResumeOptionsTest : public QObject {
         QVERIFY(!encode_resume_options(ResumeOptions{{}, 0.45, {}, {}})
                      .contains(QStringLiteral("secondarySubtitleDelay")));
 
-        // Swift ignores the key, so a damaged value never invalidates the options.
+        // The key is ignored on decode, so a damaged value never invalidates the options.
         const QJsonObject damaged{{"subtitleDelay", 0.45}, {"secondarySubtitleDelay", "x"}};
         QCOMPARE(decode_resume_options(damaged), std::optional(ResumeOptions{{}, 0.45, {}, {}}));
         QCOMPARE(decode_resume_options({{"secondarySubtitleDelay", QJsonValue::Null}}),

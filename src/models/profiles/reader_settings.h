@@ -1,28 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The reader appearance settings stored per profile, following
-// ReaderProfileSettings in Models/Profile.swift and the JSON persistence in
-// Core/ProfileSettingsStore.swift (reader_settings.json).
+// The reader appearance settings stored per profile in reader_settings.json.
 //
-// The struct mirrors the Swift property names and defaults exactly. Properties
-// that are optional in Swift stay optional here: a document written by an
-// older build may omit them, and the applied value then falls back to the
-// default only where UserConfig does so. The codec requires the non-optional
-// keys and accepts a missing optional key as empty, which is what synthesized
-// Codable does.
+// Optional properties stay optional: a document written by an older build may
+// omit them. The codec requires the non-optional keys and accepts a missing
+// optional key as empty.
 //
-// The default values are ReaderProfileSettings.defaults: vertical Japanese
-// writing, 22pt, continuous scrolling off, two column horizontal pages off,
-// line height 1.65, no letter or paragraph spacing, the title and character
-// count shown, top progress with a percentage. Colours are "#RRGGBBAA"
-// strings and pass through unvalidated. defaults also fills the optional
-// properties that Swift's defaults set explicitly (furigana mode Off, text
-// speed 35, progress shown as a character count), so an empty optional here
-// means the key was absent from a stored document, not that the default is
-// empty.
-// Linux also stores the popup preferences from Core/UserConfig.swift here.
-// Missing or invalid values use those defaults; numeric values are bounded
-// by the AppearanceView popup controls without rounding to slider increments.
+// Colours are "#RRGGBBAA" strings and pass through unvalidated. The defaults
+// fill some optional properties explicitly, so an empty optional means the key
+// was absent from a stored document, not that the default is empty.
+//
+// Linux also stores the popup preferences here. Missing or invalid values use
+// their defaults; numeric values are bounded by the popup appearance controls
+// without rounding to slider increments.
 
 #pragma once
 
@@ -47,9 +37,9 @@ struct ReaderProfileSettings {
     bool hide_furigana = false;
     std::optional<std::string> furigana_mode;
     bool continuous_mode = false;
-    // Linux stores UserConfig.readerWheelPageTurnEnabled with reader appearance.
+    // Linux stores the wheel page turn preference with reader appearance.
     bool wheel_page_turn = true;
-    // Core/UserConfig.swift: desktopLookupHoverDelayMs, in milliseconds (0–250).
+    // In milliseconds (0–250).
     int desktop_lookup_hover_delay_ms = 45;
     bool popup_action_bar = false;
     bool popup_disable_transparency = false;
@@ -87,8 +77,7 @@ struct ReaderProfileSettings {
     bool operator==(const ReaderProfileSettings&) const = default;
 };
 
-// ReaderProfileSettings.defaults, which the store writes when a profile has no
-// reader_settings.json yet.
+// What the store writes when a profile has no reader_settings.json yet.
 ReaderProfileSettings default_reader_settings();
 
 // nullopt when a required key is missing or wrongly typed, or when the

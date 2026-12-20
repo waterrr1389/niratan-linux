@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// AudioView.swift: Add Source and the row's enable toggle.
 
 #include <QFile>
 #include <QGuiApplication>
@@ -53,8 +51,7 @@ std::unique_ptr<QObject> settings_window(QQmlComponent& component) {
         component.createWithInitialProperties({{QStringLiteral("sectionIndex"), 4}}));
 }
 
-// MainWindow on the settings section, resized and exposed, checked as each
-// case did.
+// MainWindow on the settings section, resized and exposed.
 void open_settings(QQmlComponent& component, std::unique_ptr<QObject>& object,
                    QQuickWindow*& window) {
     object = settings_window(component);

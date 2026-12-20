@@ -1,9 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The video output controls of MpvItem: the aspect override (VideoAspectRatio
-// raw values written to mpv's video-aspect-override), the clockwise rotation,
-// and the video-only screenshot capture with the save-panel copy. Splitting
-// them out keeps the property-polling half of the item in mpv_item.cpp.
 
 #include "mpv_item.h"
 

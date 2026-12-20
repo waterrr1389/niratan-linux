@@ -1,15 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The global settings document, <data root>/settings.json, following the
-// UserDefaults reads and writes in Core/UserConfig.swift (UserConfig.init and
-// the didSet observers of the keys listed below) and
-// StatisticsResetTimePreference.load/save in Models/Statistics.swift.
+// The global settings document, <data root>/settings.json.
 //
 // This is the only code that reads or writes the statistics keys of
 // settings.json; the video keys in the same document belong to
 // player/video_settings.h, which follows the same merge and damaged-document
-// rules. Each key is decoded here once, with UserConfig.init's fallback, so
-// every caller sees the same value:
+// rules. Each key is decoded here once, so every caller sees the same value:
 //
 //   enableStatistics                      bool, default false
 //   statisticsAutostartMode               "Off" | "Page Turn" | "On", default
@@ -42,18 +38,15 @@
 // decode. A colour save writes the normalized value of its input, not the
 // input string; an input that does not decode writes nothing and fails.
 //
-// A key holding the wrong JSON type reads as absent, as `as? Int` and
-// `as? Bool` do. A missing document reads as the defaults. A damaged document,
-// or one that is not a JSON object, reads as the defaults with status invalid
-// and is never rewritten: every write fails until the user repairs it. A
-// write replaces only the keys it names and keeps every other key; the whole
-// document is written atomically.
+// A key holding the wrong JSON type reads as absent. A missing document reads
+// as the defaults. A damaged document, or one that is not a JSON object, reads
+// as the defaults with status invalid and is never rewritten: every write
+// fails until the user repairs it. A write replaces only the keys it names and
+// keeps every other key; the whole document is written atomically.
 //
-// Reads never write: a reset time is never rewritten on load, and an
-// unflagged value is read as minutes rather than migrated from hours, since
-// this document has only ever stored minutes. Saving the reset time still
-// sets statisticsResetTimeMigratedToMinutes, as
-// StatisticsResetTimePreference.save does.
+// Reads never write. statisticsResetTime is always read as minutes, never
+// migrated from hours. Saving it also sets
+// statisticsResetTimeMigratedToMinutes, for compatibility with the macOS app.
 
 #pragma once
 
@@ -73,11 +66,10 @@ class QJsonObject;
 
 namespace niratan::settings {
 
-// Core/UserConfig.swift (audioSources, syncLocalAudioSource, AudioPlaybackMode)
-// and Models/Dictionary.swift (AudioSource): the URL is the ID, and an invalid
-// entry invalidates the entire stored list. Only an absent list permits legacy
-// migration. Reads normalize the Local row without writing; changing its
-// enable flag saves the normalized list and the flag together.
+// The URL is the ID, and an invalid entry invalidates the entire stored list.
+// Only an absent list permits legacy migration. Reads normalize the Local row
+// without writing; changing its enable flag saves the normalized list and the
+// flag together.
 struct AudioSettings {
     std::vector<dictionary::AudioSource> sources{dictionary::default_audio_source()};
     bool enable_local_audio = false;
@@ -102,8 +94,7 @@ struct StatisticsPreferencesLoad {
     std::string error;
 };
 
-// The persisted autostart raw value; an unknown value is off, as
-// `StatisticsAutostartMode(rawValue:) ?? .off`.
+// The persisted autostart value; an unknown value is off.
 statistics::StatisticsAutostartMode autostart_mode_from_id(std::string_view id);
 
 // Clamps to 0.5..2, then rounds to the nearest 0.25 step, ties away from
@@ -115,7 +106,6 @@ enum class SyncProvider { gdrive, ttu };
 std::string_view sync_mode_id(SyncMode mode);
 std::string_view sync_provider_id(SyncProvider provider);
 
-// UserConfig.init and its sync-key didSet observers.
 struct SyncPreferences {
     bool enabled = false;
     SyncMode mode = SyncMode::automatic;
@@ -170,7 +160,7 @@ class GlobalSettings {
     StoreError save_enable_local_audio(bool enabled);
     StoreError save_audio_autoplay(bool enabled);
     StoreError save_audio_playback_mode(std::string_view mode);
-    // UserConfig.lastDictionaryUpdate: absent until an update run succeeds.
+    // Absent until an update run succeeds.
     std::optional<std::int64_t> last_dictionary_update() const;
     StoreError save_last_dictionary_update(std::int64_t epoch_seconds);
     SyncPreferences sync_preferences() const;

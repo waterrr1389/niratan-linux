@@ -1,11 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Hoshi Reader 3faf24c Features/Settings/Anki/AnkiQueueView.swift body: the
-// queued notes, each the word over its last error in red caption or else the
-// added date (.dateTime.month().day().hour().minute()) in secondary caption;
-// Send Now while the queue is not empty, disabled with a progress indicator
-// while sending; "No Queued Cards" with a tray when empty; titled "Queued
-// Cards". Swipe-to-delete becomes a visible Remove control and a context menu
-// item, both disabled while sending, as desktop lists remove rows here.
 
 pragma ComponentBehavior: Bound
 

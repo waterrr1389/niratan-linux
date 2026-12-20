@@ -1,10 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Today: the characters and reading time of the statistics day as the
-// dashboard's counting metric tiles, the daily goal's progress and target,
-// and the cards mined today with the reading streak (HomeViewModel.today,
-// todayMinedCards). A click opens Statistics. With reading statistics off
-// the card says so and links to the setting instead, and opens nothing.
 import QtQuick
 import QtQuick.Layouts
 import Niratan

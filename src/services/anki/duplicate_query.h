@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Anki search query that finds the notes a duplicate check collided with,
-// matching Core/AnkiManager.swift (duplicateSearchQuery, quotedAnkiSearchTerm).
+// Anki search query that finds the notes a duplicate check collided with.
 //
 // Terms are joined by single spaces in this order: deck, note type, field. A
 // query with no term is empty.

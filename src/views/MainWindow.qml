@@ -1,36 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The application shell: a 240-wide section sidebar beside the selected
-// detail, following NativeMac/NativeMacRootView.swift `rootContent` and
-// NativeMac/NativeMacDetailView.swift `body`. The window opens at 960x640
-// (minimum 900x620) and its title is the selected section's title.
-//
-// The window is a frameless ChromeWindow whose toolbar row is the title bar:
-// the row's empty space moves the window and a double click toggles
-// maximised; a TitleBarArea beneath the pages takes the presses no control in
-// the row takes. The window buttons sit at the row's trailing end and the
-// pages' trailing toolbar content leaves room for them
-// (`toolbarTrailingInset`). NIRATAN_SYSTEM_TITLEBAR restores the desktop's
-// title bar.
-// The sidebar runs the full height with the sidebar toggle in its top row; the
-// toggle collapses the sidebar to width 0 and restores it to 240. While it is
-// collapsed the toggle floats at the detail's leading edge, and every page,
-// which draws its own toolbar row, leaves room for it (`toolbarInset`).
-// Collapse and expand move on a spring (the column's width, the sidebar
-// sliding with its edge, the toolbar inset), and a section change fades the
-// new page in with a small rise; the state behind both changes at once.
-//
-// Sections: Home (the dashboard the window opens on), Bookshelf, Dictionary,
-// Video and Settings. Home shows HomePage and Bookshelf LibraryPage, each in
-// a SectionStack that pushes the statistics page with a back that returns to
-// the section. Home's link to the statistics setting opens Settings on its
-// Statistics form. Dictionary hides its back control. Settings draws its own
-// toolbar and source list. Video shows VideoLibraryPage only; opening a video
-// shows or raises the single VideoWindow, which holds PlayerPage. The main
-// window draws no player controls and stays independent of that window.
-//
-// The reader is not a section: opening a book opens or raises the single
-// ReaderWindow after ReaderViewModel.openBook succeeds.
+// The frameless window's toolbar row is the title bar: its empty space moves the
+// window and a double click toggles maximised. NIRATAN_SYSTEM_TITLEBAR restores
+// the desktop's title bar. Each page draws its own toolbar row and leaves room for
+// the floating sidebar toggle (`toolbarInset`) and the window buttons
+// (`toolbarTrailingInset`).
 //
 // Start-up order: ReaderWindow and VideoWindow hold web views, and the first
 // web view or web profile access starts Chromium, which costs more than the
@@ -73,8 +47,7 @@ ChromeWindow {
     property int sectionIndex: window.homeSection
     property bool sidebarVisible: true
     property int bookshelfDepth: 1
-    // Counts reader window closes, so the bookshelf reloads its progress the
-    // way Swift's readerWindowProgressDidChange makes it call loadBooks().
+    // Counts reader window closes, so the bookshelf reloads its progress.
     property int readerCloses: 0
 
     readonly property int toolbarHeight: Theme.sourceListToolbarHeight
@@ -102,7 +75,7 @@ ChromeWindow {
     ]
 
     // The reader model loads and watches the active profile's settings and
-    // resolves UserConfig.preferredColorScheme from them.
+    // resolves the preferred colour scheme from them.
     Binding {
         target: ThemeState
         property: "uiTheme"

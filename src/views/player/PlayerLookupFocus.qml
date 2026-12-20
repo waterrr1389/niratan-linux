@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Gives the player page its keyboard back when the video lookup popup hides
-// (a Linux focus rule; macOS returns first responder on its own). A click in the popup gives its web view the keyboard; once it hides,
-// the player's shortcuts (Space, T) must work again. Hiding may already have
+// Gives the player page its keyboard back when the video lookup popup hides.
+// A click in the popup gives its web view the keyboard; once it hides, the
+// player's shortcuts (Space, T) must work again. Hiding may already have
 // dropped the focus, so the last item that held it decides; focus elsewhere is
 // left alone. The page keeps its chrome rules through popupShown and
 // popupHidden, which follow the focus handling.

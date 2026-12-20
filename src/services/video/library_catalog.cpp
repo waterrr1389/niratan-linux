@@ -16,7 +16,7 @@
 namespace niratan::video {
 namespace {
 
-// standardizedFileURL: lexical absolute form, no symlink resolution.
+// Lexical absolute form, no symlink resolution.
 QString standardized_path(const QString& path) {
     if (path.isEmpty()) {
         return {};
@@ -85,9 +85,9 @@ void LibraryStore::save() {
     if (file_url_.empty()) {
         return;
     }
-    // Swift replaces the document atomically whatever it held before. The
-    // port's writer refuses a damaged target, so the damaged regular file is
-    // removed first; a directory in the target's place still fails the write.
+    // The document is replaced whatever it held before, but the writer refuses a
+    // damaged target, so a damaged regular file is removed first; a directory in
+    // the target's place still fails the write.
     if (storage::read_json_file(file_url_).status == storage::JsonReadStatus::invalid) {
         std::error_code ignored;
         if (std::filesystem::is_regular_file(file_url_, ignored)) {

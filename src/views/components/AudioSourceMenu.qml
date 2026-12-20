@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The audio source menu of Features/Popup/PopupWebView.swift
-// (showAudioSourceMenu, audioSourceSelected): a right click on a word's audio
-// button lists the recordings the page found, the playing one checked, and
-// choosing one plays it through popup.js playEntryAudio. PopupWebView serves
-// the reader, the video player and the dictionary page alike, so every lookup
-// surface hosts this menu over its popup document.
+// A right click on a word's audio button lists the recordings the page found,
+// the playing one checked; choosing one calls playEntryAudio.
+// Every lookup surface hosts this menu over its popup
+// document.
 
 pragma ComponentBehavior: Bound
 

@@ -5,23 +5,16 @@
 //
 // The test drives the same view models and services the player page binds,
 // without loading mpv or QML, with a loopback AnkiConnect stub and a headless
-// QWebEnginePage for the popup bridge. Behaviour follows Hoshi Reader's
-// Features/Video (VideoLibraryViewModel, VideoPlaybackHistoryStore,
-// VideoPlayerScreen and its Mining, Opening and Subtitles extensions,
-// VideoMiningHistoryStore, VideoMiningCoordinator, Playback/PlaybackEngine,
-// Subtitles/SubtitleParser and SubtitleCueStore), Core/SelectionLookup/
-// TextSelectionResolver, Features/Popup (PopupView, popup.js),
-// Core/AnkiManager.swift and Models/Anki.swift (VideoMiningContext). The
-// mining-history record names the video by its filename stem.
+// QWebEnginePage for the popup bridge. The mining-history record names the
+// video by its filename stem.
 //
 // The player page's wiring is mirrored where the views are not loaded:
 // VideoLookupLayer.updateVideoMiningContext builds the context map from
 // miningSelection and the loaded video, sets it on MiningViewModel, and
 // VideoLookupSurface.prepareMining repeats it before mineEntry and
 // duplicateCheck. The overlay's lookup click maps to lookupAt(cueId,
-// utf16Offset); the view model only knows the cue after that lookup, as
-// Swift's lookup.activeCue does, so the mining selection is read after the
-// lookup click.
+// utf16Offset); the view model only knows the cue after that lookup, so the
+// mining selection is read after the lookup click.
 //
 // The media fixture is generated into the temporary data root: a short PCM
 // WAV named Show 01.mkv (never decoded; the frame comes from the test and the
@@ -225,8 +218,6 @@ class FlowVideoMiningTest : public QObject {
     int screenshot_requests_ = 0;
 };
 
-// VideoLibraryView.open / VideoLibraryViewModel.openURL,
-// openFromBeginningURL and subtitleURLForOpening.
 void FlowVideoMiningTest::library_resolves_the_row_clip_and_subtitle() {
     const LibraryFixture fixture = make_library(QStringLiteral("Library One"));
     QVERIFY(!fixture.video.isEmpty());
@@ -259,7 +250,6 @@ void FlowVideoMiningTest::library_resolves_the_row_clip_and_subtitle() {
              QStringLiteral("The saved video file is no longer available."));
 }
 
-// VideoPlaybackState.isResumable and VideoPlaybackHistoryStore.prepareOpen.
 void FlowVideoMiningTest::resume_restores_the_saved_playback_state() {
     PlaybackHistory history(niratan::storage::data_root() / "resume_flow.json");
     const QString key = QStringLiteral("/videos/Show 01.mkv");
@@ -296,8 +286,7 @@ void FlowVideoMiningTest::resume_restores_the_saved_playback_state() {
     QVERIFY(!near_end->resumable());
 }
 
-// VideoPlayerScreen+Mining.mineCurrentSubtitle and
-// VideoMiningHistoryStore.record (videoFileName is the filename stem).
+// The record's videoFileName is the filename stem.
 void FlowVideoMiningTest::study_sidebar_records_the_mined_subtitle() {
     const std::filesystem::path data_root = niratan::storage::data_root();
     QVERIFY(!data_root.empty());
@@ -329,8 +318,6 @@ void FlowVideoMiningTest::study_sidebar_records_the_mined_subtitle() {
     QCOMPARE(QString::fromStdString(item.video_path.value_or("")), video);
 }
 
-// VideoPlayerViewModel.saveCurrentPosition, the history change and the
-// library refresh (VideoLibraryView's didChange notification).
 void FlowVideoMiningTest::closing_saves_and_the_library_refreshes() {
     const LibraryFixture fixture = make_library(QStringLiteral("Library Two"));
     VideoLibraryViewModel library;
@@ -450,8 +437,7 @@ void FlowVideoMiningTest::open_lookup_and_add_the_card() {
     QVERIFY(!video_path_.isEmpty());
     QVERIFY(subtitle_url.isLocalFile());
 
-    // VideoPlayerScreen+Opening openVideo / autoloadSubtitleIfAvailable: the
-    // sidecar bytes become the lookup document, and playback at 3.5 s shows
+    // The sidecar bytes become the lookup document, and playback at 3.5 s shows
     // cue b.
     const std::optional<QByteArray> subtitle =
         niratan::player::read_subtitle_document(subtitle_url.toLocalFile());
@@ -485,8 +471,8 @@ void FlowVideoMiningTest::open_lookup_and_add_the_card() {
     QVERIFY(popup->error().isEmpty());
     QCOMPARE(popup->matched_text(), QStringLiteral("現在"));
 
-    // The mining selection the mine will carry. The view model, like
-    // Swift's lookup.activeCue, learns the cue from the lookup above.
+    // The mining selection the mine will carry. The view model learns the cue
+    // from the lookup above.
     const QVariantMap selection = lookup_->miningSelection();
     QCOMPARE(selection.value("cueText").toString(), QString::fromUtf8(kCueCurrent));
     QCOMPARE(selection.value("sentence").toString(), QString::fromUtf8(kCueCurrent));
@@ -616,8 +602,8 @@ void FlowVideoMiningTest::open_lookup_and_add_the_card() {
     QCOMPARE(note.value("modelName").toString(), QStringLiteral("Lapis"));
     const auto fields = note.value("fields").toObject();
     QCOMPARE(fields.value("Word").toString(), QStringLiteral("現在"));
-    // buildContent's {sentence} bolds every matched occurrence, as Swift's
-    // replacingOccurrences does; {video-subtitle} keeps the plain cue text.
+    // {sentence} bolds every matched occurrence; {video-subtitle} keeps the
+    // plain cue text.
     QCOMPARE(fields.value("Sentence").toString(), QStringLiteral("<b>現在</b>。"));
     QCOMPARE(fields.value("File").toString(), QStringLiteral("Show 01"));
     // A video card names its source like mpvacious (mpvacious_source.h).

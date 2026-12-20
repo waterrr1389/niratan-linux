@@ -1,20 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The reader's bottom overlay, following NativeMac/NativeReaderView.swift
-// `nativeBottomInfoOverlay` and `nativeBottomControls`: the statistics line
-// then the progress when it is shown at the bottom, both centred in caption
-// with tabular digits, and a trailing row of 34 px glass icon buttons with 16 px
-// symbols, 8 apart, inset 32 from the trailing edge and 18 from the bottom.
-//
-// Order: Back on the leading side, then on the trailing side Forward before
-// the tracking toggle, the lookup-aware playback toggle, Go to, Appearance,
-// Statistics, Gallery and Sasayaki. Each history capsule appears only when
-// its target resolves. There is no Lyrics Mode button.
-//
-// The page says whether it shows (`shown`); the whole overlay fades and
-// slides down toward the bottom edge as it hides, and takes no click from the
-// moment it starts hiding. The
-// capsules inside appear and go at once.
 
 pragma ComponentBehavior: Bound
 

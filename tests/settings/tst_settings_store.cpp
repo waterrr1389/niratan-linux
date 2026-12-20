@@ -1,8 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Tests for SettingsStore, following Core/ProfileSettingsStore.swift
-// (shared, bootstrap, activate, persistCurrent, persistReaderSettings,
-// dictionarySettings(for:fallback:)) and ProfileRepository.setGlobalActiveProfile.
 
 #include "services/settings/settings_store.h"
 
@@ -196,7 +192,7 @@ class SettingsStoreTest : public QObject {
         QCOMPARE(result.max_results, 7);
     }
 
-    // --- active profile (ProfileRepository writes initial index on first use) ---
+    // --- active profile (the initial index is written on first use) ---
 
     void activeProfileId_freshRoot_isDefaultJa() {
         QTemporaryDir dir;
@@ -260,7 +256,7 @@ class SettingsStoreTest : public QObject {
         QCOMPARE(result.settings.max_results, 10);
     }
 
-    // --- shared store (ProfileSettingsStore.shared) ---
+    // --- shared store ---
 
     void shared_sameRoot_returnsOneStore() {
         QTemporaryDir dir;
@@ -314,7 +310,7 @@ class SettingsStoreTest : public QObject {
         QVERIFY(!store.load_reader("default-ja").has_value());
     }
 
-    // --- update_active_reader (persistReaderSettings for one edit) ---
+    // --- update_active_reader (one edit) ---
 
     void updateActiveReader_keepsFieldsWrittenElsewhere() {
         QTemporaryDir dir;

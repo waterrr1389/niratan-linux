@@ -6,9 +6,6 @@
 
 namespace niratan::novels::detail {
 
-// Turns an href from the package into a container path: percent-decoded once,
-// resolved against the package directory and normalized. A path that would
-// leave the container is unusable, as is an href that names no document.
 std::optional<std::string> resolve_href(std::string_view href, std::string_view package_dir) {
     const std::size_t fragment_at = href.find('#');
     const std::string_view path = href.substr(0, fragment_at);

@@ -1,49 +1,43 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Follows AppearanceView.nativeAppearanceContent, DictionaryBehaviorSettingsSections
-// and StatisticsSettingsView.resetTimeBinding in Features/Settings, and
-// UserConfig.init/apply/profile snapshots in Core/UserConfig.swift. Reader and
-// dictionary settings belong to the active profile; the three statistics keys
-// are global. The model uses SettingsStore::shared(), the store the Sasayaki
-// settings model also uses (ProfileSettingsStore.shared). A reader edit writes
-// only the edited field over the file's current contents, so it never restores
-// a value another consumer changed; edits always target the profile active
-// at the time of the edit. reload() re-reads the active profile's reader and
-// dictionary settings, emits readerChanged and dictionaryChanged, and asks the
-// store to refresh its other consumers; the Settings page calls it whenever
-// the Appearance form appears. Older optional reader fields use Swift's
-// legacy furigana and count flags or the corresponding defaults. Enum values
-// are the untranslated Swift raw strings; only the UI labels are translated.
-// The text reveal speed defaults to 35. Bounded reader setters clamp to the
-// range and round to the step of their AppearanceView control, so a stored
-// value is always one the control can show; a value read from a file is not
-// re-bounded.
-// Changes are saved on edit; this model does not notify running consumers.
-// The reader watches its settings file, and the statistics dashboard reads
-// the reset minute on refresh.
+// Reader and dictionary settings belong to the active profile; the three
+// statistics keys are global. The model uses SettingsStore::shared(), the
+// store the Sasayaki settings model also uses. A reader edit writes only the
+// edited field over the file's current contents, so it never restores a value
+// another consumer changed; edits always target the profile active at the time
+// of the edit. reload() re-reads the active profile's reader and dictionary
+// settings, emits readerChanged and dictionaryChanged, and asks the store to
+// refresh its other consumers; the Settings page calls it whenever the
+// Appearance form appears. Missing optional reader fields use the legacy
+// furigana and count flags or the corresponding defaults. Enum values are the
+// untranslated persisted raw strings; only the UI labels are translated. The
+// text reveal speed defaults to 35. Bounded reader setters clamp to the range
+// and round to the step of their control, so a stored value is always one the
+// control can show; a value read from a file is not re-bounded. Changes are
+// saved on edit; this model does not notify running consumers. The reader
+// watches its settings file, and the statistics dashboard reads the reset
+// minute on refresh.
 //
-// The Popup card of AppearanceView.nativeAppearanceContent writes the eight
-// popup preferences: Width 100...1400 step 10, Height 100...800 step 10,
-// Scale 0.8...1.5 step 0.05, Swipe Threshold 20...80 step 5, and the four
-// toggles of UserConfig.popupActionBar, popupDisableTransparency,
+// The Popup card writes the eight popup preferences: Width 100...1400 step 10,
+// Height 100...800 step 10, Scale 0.8...1.5 step 0.05, Swipe Threshold 20...80
+// step 5, and the toggles popupActionBar, popupDisableTransparency,
 // popupFullWidth and popupSwipeToDismiss. Defaults are 320, 250, 1.0, 40 and
-// false, matching UserConfig.init. The four sliders clamp to their range and
-// round to their step with std::round, ties away from zero; the threshold also
-// keeps its value while Swipe to Dismiss is off. All eight stay in
-// the active profile's reader_settings.json under the Swift keys. Full-width
-// reaches the reader popup only; the video popup passes false. The two swipe
-// values are kept for profile compatibility only: the Appearance page does
-// not show them and no popup reads them.
+// false. The four sliders clamp to their range and round to their step with
+// std::round, ties away from zero; the threshold also keeps its value while
+// Swipe to Dismiss is off. All eight stay in the active profile's
+// reader_settings.json under the persisted keys. Full-width reaches the reader
+// popup only; the video popup passes false. The two swipe values are kept for
+// profile compatibility only: the Appearance page does not show them and no
+// popup reads them.
 //
-// The Theme card of AppearanceView.nativeAppearanceContent shows three colour
-// rows while the reader theme is Custom, after the Interface picker: Background
-// Color, Text Color and Info Color, in that order. The setters take a QColor,
-// which is what ColorDialog yields, and store the ColorHexCodec form
-// (uppercase #RRGGBB, or #RRGGBBAA when alpha is below 255) under
-// customBackgroundColor, customTextColor and customInfoColor of the active
-// profile's reader_settings.json, the keys the reader already reads. The
-// getters parse the stored string; a value that does not parse reads as that
-// key's UserConfig.init default (opaque white, opaque black, opaque #999999).
+// The Theme card shows three colour rows while the reader theme is Custom,
+// after the Interface picker: Background Color, Text Color and Info Color, in
+// that order. The setters take a QColor, which is what ColorDialog yields, and
+// store the ColorHexCodec form (uppercase #RRGGBB, or #RRGGBBAA when alpha is
+// below 255) under customBackgroundColor, customTextColor and customInfoColor
+// of the active profile's reader_settings.json, the keys the reader already
+// reads. The getters parse the stored string; a value that does not parse
+// reads as that key's default (opaque white, opaque black, opaque #999999).
 // Loading does not normalise a hand-edited string: it stays in the file until
 // the next setter writes it.
 //
@@ -59,22 +53,21 @@
 // mode).
 //
 // The Dictionary section's Lookup card writes Frequency Sorting as one of the
-// LookupFrequencySortOrder raw strings Auto, Ascending and Descending, and
-// Frequency Dictionary as the selected title, where the empty string clears
-// the choice. The Search Text card writes Text Size 12...48. All three stay in
-// the active profile's dictionary_settings.json under frequencySortOrder,
-// frequencySortDictionary and searchTextSize. The getters apply Swift's
-// UserConfig.init fallbacks: Auto for a missing or unknown order, the empty
-// string for a missing dictionary and 26 for a missing size. A stored value is
-// returned unchanged, including a dictionary title no installed dictionary
-// carries; only the setter validates the order and clamps the size.
+// raw strings Auto, Ascending and Descending, and Frequency Dictionary as the
+// selected title, where the empty string clears the choice. The Search Text
+// card writes Text Size 12...48. All three stay in the active profile's
+// dictionary_settings.json under frequencySortOrder, frequencySortDictionary
+// and searchTextSize. The getters fall back to Auto for a missing or unknown
+// order, the empty string for a missing dictionary and 26 for a missing size.
+// A stored value is returned unchanged, including a dictionary title no
+// installed dictionary carries; only the setter validates the order and clamps
+// the size.
 //
 // The Theme card's last row, Animation Speed, writes interfaceAnimationSpeed,
 // the global settings key of that name, 0.5 to 2 in steps of 0.25, default 1,
-// read through
-// InterfaceAnimationSpeed::shared() on every access. The setter saves the
-// clamped, snapped value there; a failed save sets error as the statistics
-// setters do and changes nothing else. Every instance emits
+// read through InterfaceAnimationSpeed::shared() on every access. The setter
+// saves the clamped, snapped value there; a failed save sets error as the
+// statistics setters do and changes nothing else. Every instance emits
 // interfaceAnimationSpeedChanged when any of them changes the stored value,
 // and on reload().
 
@@ -223,13 +216,12 @@ class SettingsViewModel : public QObject {
     void setSelectedFont(const QString& value);
     int fontSize() const;
     void setFontSize(int value);
-    // FontManager.storedFonts' names under <app>/Fonts: the imported fonts the
-    // Appearance Font row appends after the installed families.
+    // Names of the imported fonts under <app>/Fonts, which the Appearance Font
+    // row appends after the installed families.
     QStringList importedFonts() const;
-    // FontManager.importFont and deleteFont: the chosen file is copied into
-    // Fonts/, a delete removes the selected imported font and resets the
-    // selection to the default. Both refresh importedFonts; a failure leaves
-    // the list unchanged and sets error.
+    // Import copies the chosen file into Fonts/; delete removes the selected
+    // imported font and resets the selection to the default. Both refresh
+    // importedFonts; a failure leaves the list unchanged and sets error.
     Q_INVOKABLE bool importFont(const QUrl& file);
     Q_INVOKABLE bool deleteFont(const QString& name);
     // Reader gestures share the Appearance stepper's persisted font size.

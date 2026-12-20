@@ -1,13 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The mute button and its volume track, following
-// Features/Video/VideoControlsView.swift `volumeControl` and
-// `volumeSymbolName`.
-//
-// The glyph is speaker.slash.fill when muted or at zero volume,
-// speaker.wave.1.fill below 34, speaker.wave.2.fill below 67 and
-// speaker.wave.3.fill above; the track is 64 wide and sets the volume while
-// dragged. Object names: volumeButton, volumeTrack.
 pragma ComponentBehavior: Bound
 
 import QtQuick

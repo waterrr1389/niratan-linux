@@ -21,8 +21,7 @@ QString display_number(int raw_characters, profiles::ContentLanguage language,
     return locale.toString(static_cast<qlonglong>(count));
 }
 
-// Duration.seconds(seconds).formatted(.time(pattern: .hourMinuteSecond)):
-// whole seconds truncated toward zero, hours unpadded, minutes and seconds two
+// Whole seconds truncated toward zero, hours unpadded, minutes and seconds two
 // digits.
 QString duration_text(double seconds) {
     if (!std::isfinite(seconds)) {

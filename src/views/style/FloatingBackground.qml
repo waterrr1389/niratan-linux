@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The surface of a floating overlay (menu, pop-up list, tool tip, dialog): the
-// card fill with a hairline and a soft drop shadow, as macOS draws menus and
-// sheets. The shadow is a blurred-looking pair of offset fills so the software
-// renderer draws it too. All three share ContinuousRectangle's continuous
-// corners, the dialogs' and pop-ups' shape.
+// The surface of a floating overlay. The drop shadow is a pair of offset fills
+// so the software renderer draws it too.
 import QtQuick
 import Niratan
 

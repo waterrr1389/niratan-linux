@@ -1,10 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// A row whose trailing column is a StepperControl. Follows
-// Features/Settings/VideoSettingsView.swift Default Seek Interval and
-// Fast-forward Speed rows and the Features/Video/VideoInspectorView.swift
-// Subtitle Weight row. The value text sits on the label's line; stepped is
-// forwarded from the stepper.
+// stepped is forwarded from the stepper.
 import QtQuick
 import Niratan
 

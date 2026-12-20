@@ -1,25 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The Anki configuration store, following Core/AnkiManager.swift
-// (AnkiManager stored state, init, loadTransport, loadProfile, apply(_:),
-// ensureAnkiConnectURL, save, makeLegacyConfig(from:), activateProfile,
-// autofillFieldMappings, setAnkiConnectURL, setAnkiConnectAPIKey,
-// setFieldMapping, setTags),
-// Models/Anki.swift (AnkiProfileConfig, AnkiConfig, AnkiConnectConfig,
-// AnkiNoteType, DuplicateScope, AnkiImageCompressionFormat,
-// AnkiAudioCompressionFormat, AnkiAnimatedAVIFConfiguration) and
-// Core/ProfileRepository.swift (ankiConfigURL(for:), profileDirectory(for:),
-// isSafeProfileID).
-//
-// Two files hold the settings. The per-profile file is
-// <data root>/Profiles/<profile id>/anki_config.json and is the only source of
-// the profile-owned state. The global file is <data root>/anki_config.json and
-// carries the deck and note type lists plus the transport, alongside the
-// AnkiConfig projection of the profile state (its duplicate scope and
-// check-all-models live inside ankiConnectConfig, not at the top level).
-// Loading reads the global file first, then the active profile file, then
-// repairs the transport URL, so the profile's duplicate scope and
-// check-all-models win over the global values.
+// Settings live in two files. <data root>/Profiles/<profile id>/anki_config.json
+// is the only source of the profile-owned state. <data root>/anki_config.json
+// carries the deck and note type lists plus the transport, alongside a
+// projection of the profile state (its duplicate scope and check-all-models
+// live inside ankiConnectConfig, not at the top level). Loading reads the
+// global file first, then the active profile file, then repairs the transport
+// URL, so the profile's duplicate scope and check-all-models win over the
+// global values.
 //
 // A save writes the active profile file and then the global file. The global
 // file is the active state when the active profile is the default one; for any
@@ -28,36 +16,29 @@
 // undecodable one is rebuilt from the default profile's file, falling back to
 // the active profile's state. availableDecks, availableNoteTypes and
 // useAnkiConnect are never read from the per-profile file, and the per-profile
-// file only ever holds the AnkiProfileConfig shape.
+// file only ever holds the profile shape.
 //
-// popupSelectionTextFallback (Hoshi Reader b087375) is written to both files
-// on every save, "" included, the way compactGlossaries is; absent or null
-// loads as "" and any other non-string value makes the file undecodable.
-//
-// The stored enums use the Swift raw values: duplicateScope is "collection",
-// "deck" or "deckroot", imageCompressionFormat is "jpeg" or "avif" and
-// audioCompressionFormat is "aac" or "mp3". Any other spelling, or a missing
-// required member, makes the whole file undecodable.
+// popupSelectionTextFallback (Hoshi Reader b087375) is
+// written to both files on every save, "" included, the way compactGlossaries
+// is; absent or null loads as "" and any other non-string value makes the file
+// undecodable. duplicateScope is "collection", "deck" or "deckroot",
+// imageCompressionFormat is "jpeg" or "avif" and audioCompressionFormat is
+// "aac" or "mp3". Any other spelling, or a missing required member, makes the
+// whole file undecodable.
 //
 // useAnkiConnect is ignored on load and a default-profile save writes true. A
-// non-default save keeps the decodable global file's useAnkiConnect value,
-// following AnkiConfig.updatingSharedState.
+// non-default save keeps the decodable global file's useAnkiConnect value.
 //
-// As Swift's JSONEncoder does, a non-finite image compression quality is not
-// encoded: save reports the failure before touching either file.
-//
-// Differences from Swift:
-// - A legacy AnkiConfig-shaped per-profile file is treated as undecodable and
-//   loads the defaults; it is never migrated.
-// - The transport API key is read back from the global file instead of being
-//   dropped on load, so it survives a restart.
-// - A damaged JSON file is not overwritten: storage::write_json_file refuses
-//   the target, load yields the defaults, and save reports the failure instead
-//   of replacing the bytes as Swift's `try? write` would.
+// A non-finite image compression quality is not encoded: save reports the
+// failure before touching either file. A global-shaped per-profile file is
+// undecodable and loads the defaults. The transport API key is read back from
+// the global file, so it survives a restart. A damaged JSON file is not
+// overwritten: storage::write_json_file refuses the target, load yields the
+// defaults, and save reports the failure.
 //
 // The store never calls the network and never touches media. The in-memory
-// settings are concrete: every compression value is post-clamp, so a saved
-// file always carries a concrete value for each of them.
+// compression values are post-clamp, so a saved file always carries a concrete
+// value for each of them.
 
 #pragma once
 
@@ -78,8 +59,8 @@ class ProfileRepository;
 
 namespace niratan::anki {
 
-// Models/Anki.swift:AnkiConnectConfig. The URL is optional in the stored file;
-// an absent or whitespace-only URL becomes the default after a load.
+// The URL is optional in the stored file; an absent or whitespace-only URL
+// becomes the default after a load.
 struct AnkiTransportConfig {
     std::optional<std::string> url = std::string("http://127.0.0.1:8765");
     int timeout = 10;
@@ -91,15 +72,12 @@ struct AnkiTransportConfig {
     bool operator==(const AnkiTransportConfig&) const = default;
 };
 
-// The applied configuration. Defaults match AnkiManager's stored state and
-// AnkiProfileConfig.effective* fallbacks.
 struct AnkiSettings {
     std::optional<std::string> selected_deck;
     std::optional<std::string> selected_note_type;
     std::map<std::string, std::string, std::less<>> field_mappings;
     std::string tags;
-    // Hoshi Reader b087375 AnkiConfig.popupSelectionTextFallback, profile-owned
-    // here like compact_glossaries. Stored verbatim; "" means no fallback.
+    // Stored verbatim; "" means no fallback.
     std::string popup_selection_text_fallback;
     bool allow_dupes = false;
     bool compact_glossaries = false;
@@ -143,14 +121,13 @@ class AnkiConfigStore {
 
     std::string_view active_profile_id() const;
 
-    // ProfileRepository.ankiConfigURL(for:). nullopt when the ID is not a safe
-    // profile ID (empty, ".", "..", or containing '/' or '\').
+    // nullopt when the ID is not a safe profile ID (empty, ".", "..", or
+    // containing '/' or '\').
     std::optional<std::filesystem::path> profile_config_path(std::string_view profile_id) const;
-    // BookStorage.getAppDirectory()/anki_config.json.
     std::filesystem::path global_config_path() const;
 
-    // The init sequence: load the transport, load the active profile, then
-    // ensure the transport URL. Writes nothing.
+    // Loads the transport and the active profile, then ensures the transport
+    // URL. Writes nothing.
     void load();
 
     // Writes the active profile file first, then the global file. False when
@@ -161,10 +138,9 @@ class AnkiConfigStore {
     // the new profile. Unknown and already active IDs are ignored.
     void activate_profile(std::string_view profile_id);
 
-    // AnkiManager.autofillFieldMappings: false when the selected note type is
-    // absent or not in available_note_types, otherwise runs
-    // anki::autofill_mappings and reports whether field_mappings changed. It
-    // changes nothing else and never saves.
+    // False when the selected note type is absent or not in
+    // available_note_types, otherwise runs anki::autofill_mappings and reports
+    // whether field_mappings changed. It changes nothing else and never saves.
     bool autofill_field_mappings();
 
     // The setters store their value and save at once. set_field_mapping stores

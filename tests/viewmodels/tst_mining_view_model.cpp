@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// PopupWebView.swift, PopupView.swift, AnkiMining.swift and AnkiManager.swift:
-// exercise the host's commands through the view model and observe AnkiConnect
+// Exercises the host's commands through the view model and observes AnkiConnect
 // traffic, replies and toast state without a real Anki instance.
 
 #include "viewmodels/anki/mining_view_model.h"
@@ -222,11 +221,10 @@ class MiningViewModelTest : public QObject {
     void start_with_a_queued_note_pings();
 };
 
-// PopupWebView.Coordinator.userContentController (async).
-// Without a data root there is no backend. A reserved mine still belongs to
-// the model that reserved it: the failed add and the cancellation answer that
-// model, never the one the content reaches, so a host keeping the model for
-// the mine lets it go.
+// Without a data root there is no backend. A reserved mine still belongs to the
+// model that reserved it: the failed add and the cancellation answer that model,
+// never the one the content reaches, so a host keeping the model for the mine lets
+// it go.
 void MiningViewModelTest::a_reservation_without_a_backend_answers_its_original_host() {
     TempDataRoot data;
     QVERIFY(data.isValid());
@@ -276,7 +274,6 @@ void MiningViewModelTest::malformed_request_bodies_have_no_payload() {
     QVERIFY(f.anki.requests.isEmpty());
 }
 
-// AnkiManager.duplicateLookup(word:) and AnkiDuplicateLookupResult.webPayload.
 void MiningViewModelTest::duplicate_lookup_returns_decimal_ids() {
     Fixture f;
     f.anki.responses["canAddNotesWithErrorDetail"] = {
@@ -299,7 +296,6 @@ void MiningViewModelTest::duplicate_lookup_returns_decimal_ids() {
              (QJsonObject{{"Word", expression}}));
 }
 
-// PopupWebView.Coordinator.userContentController and AnkiManager.openNotesInAnki.
 void MiningViewModelTest::open_note_filters_ids_in_first_seen_order() {
     Fixture f;
     QVERIFY(f.save());
@@ -318,7 +314,6 @@ void MiningViewModelTest::open_note_filters_ids_in_first_seen_order() {
     QCOMPARE(replies.size(), 0);
 }
 
-// preflightAnkiMining, AnkiMiningResult.webPayload and PopupView.onMine.
 void MiningViewModelTest::missing_deck_or_model_short_circuits_data() {
     QTest::addColumn<bool>("missingDeck");
     QTest::newRow("missing deck") << true;
@@ -346,7 +341,7 @@ void MiningViewModelTest::missing_deck_or_model_short_circuits() {
     QVERIFY(f.anki.requests.isEmpty());
 }
 
-// preflightAnkiMining/configured empty strings and absent expression.
+// Configured empty strings and an absent expression.
 void MiningViewModelTest::preflight_duplicate_uses_first_id_data() {
     QTest::addColumn<bool>("withIds");
     QTest::newRow("first ID") << true;
@@ -381,7 +376,7 @@ void MiningViewModelTest::preflight_duplicate_uses_first_id() {
     QCOMPARE(note.value("modelName"), QJsonValue(""));
 }
 
-// PopupView.mineEntry and preflightAnkiMining recheck the captured profile.
+// Mining rechecks the profile captured at preflight.
 void MiningViewModelTest::profile_change_during_preflight_aborts_add() {
     Fixture f;
     QVERIFY(f.save());
@@ -402,7 +397,6 @@ void MiningViewModelTest::profile_change_during_preflight_aborts_add() {
     QCOMPARE(f.anki.actions(), QStringList{"canAddNotesWithErrorDetail"});
 }
 
-// PopupView.mineEntry/onMine, mineAnkiEntry and webPayload.
 void MiningViewModelTest::add_uses_host_context_and_preflights_once() {
     Fixture f;
     f.config.settings().field_mappings = {{"Word", "{expression}"},
@@ -464,7 +458,7 @@ void MiningViewModelTest::add_uses_host_context_and_preflights_once() {
     QCOMPARE(picture.at(0).toObject().value("fields").toArray(), QJsonArray{"Cover image"});
 }
 
-// mineAnkiEntry and AnkiManager.addNoteAnkiConnect; allowDupes bypasses lookup.
+// allowDupes bypasses the duplicate lookup.
 void MiningViewModelTest::add_failure_replies_with_service_message_data() {
     QTest::addColumn<QJsonObject>("response");
     QTest::addColumn<QString>("message");
@@ -493,7 +487,6 @@ void MiningViewModelTest::add_failure_replies_with_service_message() {
     QCOMPARE(f.anki.actions(), QStringList{"addNote"});
 }
 
-// PopupWebView.Coordinator.userContentController, PopupView.onMiningFeedback.
 void MiningViewModelTest::feedback_updates_toast_and_ignores_malformed_input() {
     TempDataRoot data;
     QVERIFY(data.isValid());
@@ -526,7 +519,7 @@ void MiningViewModelTest::feedback_updates_toast_and_ignores_malformed_input() {
     QCOMPARE(replies.size(), 0);
 }
 
-// PopupView.showMiningToast cancels the earlier 2.2-second dismissal.
+// A new toast cancels the earlier 2.2-second dismissal.
 void MiningViewModelTest::newer_toast_restarts_the_dismissal_timer() {
     TempDataRoot data;
     QVERIFY(data.isValid());
@@ -541,7 +534,6 @@ void MiningViewModelTest::newer_toast_restarts_the_dismissal_timer() {
     QTRY_VERIFY_WITH_TIMEOUT(model.toast_status().isEmpty(), 2000);
 }
 
-// PopupView.showAnkiNoteButton and PopupWebView.updateUIView.
 void MiningViewModelTest::context_confirmation_publishes_decimal_note_command() {
     TempDataRoot data;
     QVERIFY(data.isValid());
@@ -556,8 +548,7 @@ void MiningViewModelTest::context_confirmation_publishes_decimal_note_command() 
     }
 }
 
-// PopupView.buildContent, AnkiManager.needsAudio/useAnkiConnect,
-// and popup.js applyAnkiDuplicateLookup/miningContent use these globals.
+// applyAnkiDuplicateLookup and miningContent use these globals.
 void MiningViewModelTest::popup_options_come_from_anki_configuration() {
     Fixture f;
     auto& settings = f.config.settings();
@@ -574,8 +565,7 @@ void MiningViewModelTest::popup_options_come_from_anki_configuration() {
     }
 }
 
-// DictionaryManager.collectDictionaries,
-// AnkiManager.categoryGlossary and MiningAttempt.dictionaries.
+// Per-dictionary and category glossaries for a mining attempt.
 void MiningViewModelTest::add_uses_ordered_profile_term_dictionaries() {
     Fixture f;
     f.config.settings().allow_dupes = true;
@@ -628,8 +618,8 @@ void MiningViewModelTest::add_uses_ordered_profile_term_dictionaries() {
     QCOMPARE(fields.value("Definition").toString(), QStringLiteral("gamma"));
 }
 
-// activateProfile and the per-profile dictionary_config.json; the list
-// is read again before the next add.
+// The dictionary list follows the active profile's dictionary_config.json and is
+// read again before the next add.
 void MiningViewModelTest::term_dictionaries_refresh_with_the_active_profile() {
     Fixture f;
     f.config.settings().allow_dupes = true;
@@ -722,7 +712,7 @@ void MiningViewModelTest::term_dictionaries_refresh_with_the_active_profile() {
              QStringLiteral("gamma"));
 }
 
-// AnkiManager's defaults when no Anki configuration was saved.
+// Defaults when no Anki configuration was saved.
 void MiningViewModelTest::popup_options_defaults_match_the_anki_manager() {
     TempDataRoot data;
     QVERIFY(data.isValid());
@@ -755,8 +745,8 @@ void MiningViewModelTest::popup_options_track_each_profile_value() {
     QCOMPARE(options.value("compactGlossariesAnki"), QVariant(true));
 }
 
-// activateProfile reloads the profile before popupMiningOptions computes
-// the globals; a page never keeps the previous profile's values.
+// The profile is reloaded before the globals are computed; a page never keeps the
+// previous profile's values.
 void MiningViewModelTest::popup_options_follow_the_active_profile() {
     Fixture f;
     auto& settings = f.config.settings();
@@ -1068,10 +1058,9 @@ void MiningViewModelTest::video_capture_survives_context_changes_while_pending()
              mining_payload("added", "Added to Anki.", added_id_text));
 }
 
-// PopupView.mineEntry runs one independent task per call, and
-// VideoMiningCoordinator.context takes a fresh capture for each of them. The
-// port answers one screenshot per model, so a second video mine waits for the
-// pending capture instead of replacing it.
+// Every mine takes its own capture, but the video page answers one screenshot per
+// model, so a second video mine waits for the pending capture instead of replacing
+// it.
 void MiningViewModelTest::video_mines_queue_until_the_pending_screenshot_is_answered() {
     Fixture f;
     QTemporaryDir media;
@@ -1319,9 +1308,8 @@ void MiningViewModelTest::video_context_is_cleared_by_reader_context() {
     QCOMPARE(f.anki.actions().count("getMediaDirPath"), 0);
 }
 
-// PopupView.mineEntry and AnkiManager.needsSasayakiAudio: the clip is asked
-// for only after the preflight, with a cue, an exact mapping and a reader
-// context, and the add waits for the answer.
+// The Sasayaki clip is asked for only after the preflight, with a cue, an exact
+// mapping and a reader context, and the add waits for the answer.
 void MiningViewModelTest::sasayaki_audio_is_requested_after_preflight() {
     Fixture f;
     auto& settings = f.config.settings();
@@ -1357,9 +1345,8 @@ void MiningViewModelTest::sasayaki_audio_is_requested_after_preflight() {
                                      {"fields", QJsonArray{"Sound"}}}}));
 }
 
-// PopupView.mineEntry reads its popup's sasayakiCue: a later lookup that
-// sets another cue during the duplicate preflight does not change this mine's
-// clip.
+// A mine reads its popup's cue: a later lookup that sets another cue during the
+// duplicate preflight does not change this mine's clip.
 void MiningViewModelTest::sasayaki_cue_is_the_one_set_when_the_mine_started() {
     Fixture f;
     f.config.settings().field_mappings = {{"Word", "{expression}"}, {"Sound", "{sasayaki-audio}"}};
@@ -1560,8 +1547,8 @@ QJsonObject multi_note(const AnkiStub& anki) {
 
 }  // namespace
 
-// Hoshi Reader 3faf24c AnkiQueue.shared. A note queued from one host is
-// seen by another, survives both, and the owner sends it with none open.
+// The queue is shared: a note queued from one host is seen by another, survives
+// both, and the owner sends it with none open.
 void MiningViewModelTest::one_queue_serves_every_host_and_outlives_them() {
     Fixture f;
     QVERIFY(f.save());
@@ -1596,8 +1583,8 @@ void MiningViewModelTest::one_queue_serves_every_host_and_outlives_them() {
     QCOMPARE(multi_note(f.anki).value("fields").toObject(), (QJsonObject{{"Word", expression}}));
 }
 
-// addNoteAnkiConnect pings after queueing, so a note mined just before
-// Anki starts goes out as soon as it answers.
+// Queueing is followed by a ping, so a note mined just before Anki starts goes out
+// as soon as it answers.
 void MiningViewModelTest::a_queued_note_pings_and_goes_out_when_anki_answers() {
     Fixture f;
     QVERIFY(f.save());
@@ -1620,9 +1607,8 @@ void MiningViewModelTest::a_queued_note_pings_and_goes_out_when_anki_answers() {
     QCOMPARE(note.value("fields").toObject(), (QJsonObject{{"Word", expression}}));
 }
 
-// pingAnkiConnect. Any reply, an AnkiConnect error included, marks
-// AnkiConnect reachable and sends; a refused connection marks it unreachable
-// and sends nothing else.
+// On a ping, any reply, an AnkiConnect error included, marks AnkiConnect reachable
+// and sends; a refused connection marks it unreachable and sends nothing else.
 void MiningViewModelTest::a_ping_reply_of_any_kind_sends_and_an_unreachable_one_does_not() {
     Fixture f;
     QVERIFY(f.save());
@@ -1647,7 +1633,7 @@ void MiningViewModelTest::a_ping_reply_of_any_kind_sends_and_an_unreachable_one_
     QTRY_VERIFY_WITH_TIMEOUT(owner->queue().notes().empty(), 5000);
 }
 
-// AnkiManager.init pings; Linux only with a queued note.
+// Startup pings only when a note is queued.
 void MiningViewModelTest::start_without_queued_notes_sends_nothing() {
     Fixture f;
     QVERIFY(f.save());

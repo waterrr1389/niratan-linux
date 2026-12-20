@@ -8,8 +8,8 @@
 
 namespace niratan::dictionary {
 
-// Mirrors Core/SelectionLookup/TextSelectionResolver.swift. Offsets count
-// UTF-16 code units, because that is what the web selection bridge reports.
+// Offsets count UTF-16 code units, because that is what the web selection
+// bridge reports.
 struct TextLookupCandidate {
     std::string text;
     int utf16_start = 0;

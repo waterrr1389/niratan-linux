@@ -1,29 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The bar's tool cluster, following Features/Video/VideoControlsView.swift
-// `utilityControlGroup`, `miningHistoryButton`, `openVideoButton`,
-// `mineCurrentSubtitleButton`, `fullScreenButton`, `condensedControlGroup` and
-// `minimalControlGroup`, with `VideoPlayerScreen.toggleFullScreen`.
-//
-// Order at full density: Fast-forward Subtitle Gaps, Secondary Subtitles, Mining History, Open
-// Video, Mine Current Subtitle, Inspector, Save Clean Screenshot, Full Screen.
-// Condensed keeps the episode group (drawn by VideoTransportControls), the
-// speed pill, Open Video, Inspector, Save Clean Screenshot and Full Screen;
-// minimal keeps the episode group, Save Clean Screenshot and Full Screen, as
-// in Swift's `minimalControlGroup`, so the Inspector button is absent there.
-// Mining History is active while the study sidebar is open; Fast-forward
-// Subtitle Gaps is active while the preference is on; Mine Current Subtitle
-// follows `canMine`; Inspector is active while its panel is open; Save Clean
-// Screenshot follows `canSaveScreenshot`. Secondary Subtitles (a Linux
-// extension) shows only while a secondary subtitle track is selected, at full
-// and condensed density, and is active while it is visible.
-// The full-screen glyph enters from windowed and leaves from full screen.
-//
-// Object names: gapFastForwardButton, secondarySubtitlesButton, miningHistoryButton, openVideoButton,
-// mineSubtitleButton, inspectorButton, screenshotButton, fullScreenButton; the
-// full-screen glyph is fullScreenIcon and switches between arrows-out and
-// arrows-in. Every button carries a `tip` string; Mining History, Fast-forward
-// Subtitle Gaps and Inspector expose `active`.
+// The bar's tool cluster; `density` decides which buttons show.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -34,7 +11,7 @@ Item {
 
     objectName: "videoUtilityControls"
 
-    // "full", "condensed" or "minimal" (VideoControlsView.ControlDensity).
+    // "full", "condensed" or "minimal".
     property string density: "full"
     property bool studyOpen: false
     property bool canMine: false

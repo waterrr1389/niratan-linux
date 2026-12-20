@@ -1,21 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Subtitle Appearance, following VideoInspectorView.swift
-// `subtitleAppearanceSection` and UserConfig's video appearance keys: ASS
-// styling, font family/size/weight, edge style and strength, background
-// disabled and opacity, vertical position and the three colours. Each control
-// writes its stored key through the engine; Restore Defaults writes
-// UserConfig.resetVideoSubtitleAppearance's defaults. The mask rows are not
-// drawn. Below Vertical Position, the Linux secondary subtitle's Secondary
-// Font Size and Secondary Vertical Position rows are built like Subtitle Size
-// and Vertical Position; Restore Defaults resets them too.
-//
-// Object names: inspectorAssToggle, inspectorFontFamily, inspectorFontSize,
-// inspectorFontWeight, inspectorEdgeStyle, inspectorEdgeStrength,
-// inspectorNoBackground, inspectorBackgroundOpacity, inspectorVerticalPosition,
-// inspectorSecondaryFontSize, inspectorSecondaryVerticalPosition,
-// inspectorSubtitleColor, inspectorLookupHighlightColor,
-// inspectorLookupHighlightTextColor, inspectorRestoreDefaults.
+// Subtitle appearance controls. Each writes its stored key through the engine;
+// Restore Defaults writes the defaults, including the secondary subtitle's.
 
 pragma ComponentBehavior: Bound
 

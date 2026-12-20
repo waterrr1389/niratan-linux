@@ -1,12 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The round glass button used for sheet close controls and reader tools,
-// following NativeMac/NativeReuseViews.swift `NativeGlassCircleButton`. It is a
-// circle of `diameter` filled with the card tint, a hairline primary-alpha
-// stroke, and the named SF Symbol centred at `iconSize`; hover and press use
-// the flat tones PageHeader.qml uses. Glass is solid, so the button draws no
-// shadow.
-//
 // The button is keyboard reachable: Tab focuses it and Space, Return or Enter
 // activate it. `accessibleName` names the Button role for screen readers.
 

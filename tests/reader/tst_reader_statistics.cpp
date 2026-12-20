@@ -1,15 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The reader Statistics inspector's text, following
-// Features/Reader/StatisticsView.swift (ReaderStatisticsContentView.count,
-// speed, duration, bookProgress, remainingRow, historyRow, timeToFinishBook
-// and timeToFinishChapter) and Models/Profile.swift
-// (ContentLanguageProfile.displayCount(forRawCharacters:)).
-//
-// Expected strings are written as Swift produces them for an en_US locale:
-// grouped thousands with a comma, a dot decimal separator and a trailing
-// percent sign. The Japanese and English cases share the locale; only the
-// count unit changes.
+// Expected strings use the en_US locale: grouped thousands with a comma, a dot
+// decimal separator and a trailing percent sign. The Japanese and English cases
+// share the locale; only the count unit changes.
 
 #include <QLocale>
 #include <QTest>
@@ -94,7 +87,7 @@ void ReaderStatisticsTest::english_counts_five_characters_per_word() {
 }
 
 void ReaderStatisticsTest::speed_is_truncated_before_the_display_unit() {
-    // ReadingTotal.speed: int(1000 / 3601 * 3600) == 999.
+    // Speed truncates: int(1000 / 3601 * 3600) == 999.
     const ReaderStatisticsInspectorText text =
         present(ReadingTotal{1000, 3601.0}, ReadingTotal{}, ReadingTotal{});
     QCOMPARE(text.session.speed, QStringLiteral("999/h"));

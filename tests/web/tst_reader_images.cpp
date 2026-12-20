@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Runs the document services/reader/reader_shell generates in Chromium and
-// inspects the rendered illustration. NativeReaderView.injectReader promotes
-// a large non-gaiji img to block-img, and img.block-img sizes the image by
-// its own ratio, so a publisher rule such as width/height 100% cannot squash
-// it. Every svg also loses preserveAspectRatio="none".
+// Inspects the rendered illustration in the generated reader document. A large
+// non-gaiji img is promoted to block-img and sized by its own ratio, so a
+// publisher rule such as width/height 100% cannot squash it. Every svg also
+// loses preserveAspectRatio="none".
 
 #include "services/reader/reader_shell.h"
 

@@ -1,12 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The Video window on a desktop with two screens, following
-// NativeMac/VideoWindowPresenter.swift `defaultVideoWindowFrame` (the key
-// window's screen's visibleFrame) and
-// NativeMac/VideoWindowChromeController.swift `VideoWindowAspectLayout`
-// (the fit is bounded by the window's own screen). A Video window closed
-// while maximized comes back maximized, also after
-// a restart, through settings.json's videoWindowMaximized.
+// The Video window on a desktop with two screens: the default frame and the
+// aspect fit are bounded by the window's own screen. A Video window closed
+// while maximized comes back maximized, also after a restart, through
+// settings.json's videoWindowMaximized.
 //
 // main() gives Qt's offscreen platform two side-by-side screens of different
 // sizes, a laptop panel and a smaller second display, so a frame computed

@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The This Week card of the statistics dashboard, following `weekSection` in
-// Features/Bookshelf/StatisticsDashboardView.swift: the week's totals and the
-// seven novelty chips. Weekday labels are three letters long rather than
-// single-letter symbols.
+// Weekday labels are three letters long rather than single-letter symbols.
 
 pragma ComponentBehavior: Bound
 

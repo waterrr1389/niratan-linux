@@ -1,7 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// AudioView.swift: Add Source, deleteAudioSource, reorderAudioSource, row
-// toggle, importAudioDb, calcAudioDbSize, and deleteAudioDb.
 
 #include "viewmodels/settings/word_audio_settings_view_model.h"
 

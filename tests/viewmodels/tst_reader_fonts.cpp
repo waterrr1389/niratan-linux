@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The reader's imported-font stylesheet and the reader://font resource,
-// following Core/FontManager.swift (fontfaceCSS, cssFontName, resourceName) and
-// the reader scheme NativeReaderView loads. The model inserts the block at the
-// start of the style block of every chapter document and answers the font host
-// from <app>/Fonts, so the test writes one font there and opens a fixture book.
+// The reader's imported-font stylesheet and the reader://font resource. The model
+// inserts the block at the start of the style block of every chapter document and
+// answers the font host from <app>/Fonts, so the test writes one font there and
+// opens a fixture book.
 
 #include "services/books/book_storage.h"
 #include "services/storage/app_paths.h"

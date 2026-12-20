@@ -1,12 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The Search tab of the Go to panel, following
-// Features/Reader/Search/ReaderGoToView.swift (searchTab, searchResultsContent,
-// runSearch, clearSearch, groupedSearchResults, highlightedSnippet): the
-// capsule search field, then the prompt before a query, Searching..., the
-// failure state, No matches, or the grouped results. A result jumps to its
-// character and closes the inspector through jumpRequested.
-//
+
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -81,9 +74,9 @@ Item {
                 visible: ReaderViewModel.searchResults.length > 0
                 model: ReaderViewModel.searchResults
 
-                // groupedSearchResults: results arrive in spine order and the
-                // first of each run under one chapter label carries groupCount
-                // (reader::search_group_counts), so a header goes above it.
+                // Results arrive in spine order and the first of each run under one chapter
+                // label carries groupCount (reader::search_group_counts), so a header goes
+                // above it.
                 delegate: ColumnLayout {
                     id: searchItem
                     required property var modelData

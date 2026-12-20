@@ -16,10 +16,8 @@
 namespace niratan::sasayaki {
 namespace {
 
-// Swift's href.split(separator: "#", maxSplits: 1).first ?? href, with
-// omittingEmptySubsequences. A leading '#' drops the empty first part, so the
-// text after it is kept; a lone "#" or an empty href falls back to the whole
-// href.
+// The text before the first '#', ignoring empty parts: a leading '#' keeps the
+// text after it, and a lone "#" or an empty href falls back to the whole href.
 std::string guide_toc_path(std::string_view href) {
     const std::size_t hash = href.find('#');
     if (hash == std::string_view::npos) {

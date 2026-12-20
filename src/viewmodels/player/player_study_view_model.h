@@ -1,14 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Study state follows VideoMiningHistorySidebar.swift (chapter and history
-// lists), Models/Subtitle.swift (SubtitleTranscript and its window),
-// VideoMiningHistoryStore.swift (record and pruning), and
-// VideoMiningHistoryNavigation.swift (local history destinations).
-// SubtitleTranscriptView.swift (transcriptRow) marks both cue endpoints
-// inclusive at playback position minus subtitle delay. Follow playback uses
-// SubtitleTranscript.nearestRowIndex: prefer the active cue, then the next
-// cue in gaps, or the last cue after the transcript. Manual scrolling keeps
-// the current window until following resumes. Chapter time is independent.
+// Study state: chapter and history lists, the subtitle transcript window, and
+// mining history records and jumps.
+//
+// Both cue endpoints are inclusive at playback position minus subtitle delay.
+// Follow playback centers on the active cue, then the next cue in gaps, or the
+// last cue after the transcript. Manual scrolling keeps the current window
+// until following resumes. Chapter time is independent.
 // A trimmed search query lists every matching row at once in transcript order,
 // with no earlier/later paging; each row carries the match ranges for
 // highlighting in the original cue text. Clearing the query, or publishing a
@@ -20,10 +18,10 @@
 // to 0..1; it is -1 when the chapter or its end is unavailable.
 // The mining history has its own query, separate from the transcript search.
 // It is displayed raw, compared trimmed, and matches a record when its subtitle
-// text or its video title contains the query under the shared VideoStudySearch
-// comparison (video_study_search.h). Matching records keep newest-first order
-// and are grouped into consecutive runs of the same video title, each carrying
-// its record count and each row its match ranges. A blank subtitle keeps empty
+// text or its video title contains the query under the shared comparison in
+// video_study_search.h. Matching records keep newest-first order and are
+// grouped into consecutive runs of the same video title, each carrying its
+// record count and each row its match ranges. A blank subtitle keeps empty
 // text; the row labels it. historySections is empty when the query matches
 // nothing, while history stays the unfiltered newest-first list.
 // A history jump resolves through resolve_mining_history_navigation: a
@@ -33,24 +31,20 @@
 // destination opens the stored video when it differs from the current one, then
 // requests the resolved subtitle or embedded track and the clamped seek time,
 // where the page makes subtitles visible and seeks.
-// Previous/next subtitle seeks and adjacent-cue alignment follow
-// Models/Subtitle.swift (rowIndex(containing:), nearestRowIndex,
-// relativeRowIndex), VideoPlayerScreen+Mining.swift (seekRelativeSubtitleCue)
-// and SubtitleCueStore.delayAligningAdjacentCue. They use the full primary cue
-// list, never the filtered window, and alignment reuses SubtitleCueStore
+// Previous/next subtitle seeks and adjacent-cue alignment use the full primary
+// cue list, never the filtered window, and alignment reuses SubtitleCueStore
 // rather than repeating the formula. Alignment emits the absolute delay for
 // the page to close lookups, persist and show its OSD; it never seeks.
 // The playback surface supplies subtitle bytes and native cue state and
 // performs playback commands. Extracted cues retain their embedded track
 // identity; their cache file is not an external subtitle source.
 //
-// The secondary subtitle is a Linux extension that mpv draws and shows by
-// itself (secondary-sid, secondary-sub-visibility, secondary-sub-delay) and
-// never reaches this model. Rows are SubtitleTranscriptView.transcriptRow with
-// a nil secondary: they carry no secondary text or highlights, search matches
-// the primary text only, and the model has no secondary input, overlay text
-// or visibility. Mining, the mining history and lookups therefore see only
-// the primary subtitle.
+// The secondary subtitle is drawn and shown by mpv itself (secondary-sid,
+// secondary-sub-visibility, secondary-sub-delay) and never reaches this model.
+// Transcript rows carry no secondary text or highlights, search matches the
+// primary text only, and the model has no secondary input, overlay text or
+// visibility. Mining, the mining history and lookups therefore see only the
+// primary subtitle.
 
 #pragma once
 

@@ -166,7 +166,7 @@ void WordAudioSettingsViewModel::importAudioDatabase(const QUrl& file) {
 }
 
 void WordAudioSettingsViewModel::deleteAudioDatabase() {
-    // AudioView clears the size even when BookStorage.delete fails.
+    // The size is cleared even when the delete fails.
     audio::delete_local_audio_database();
     if (!database_size_.isEmpty()) {
         database_size_.clear();

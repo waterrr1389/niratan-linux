@@ -1,7 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Models/Dictionary.swift: DictionaryCategory and the DictionaryInfo fields
-// used when rendering card fields and listing glossary mappings.
 
 #pragma once
 

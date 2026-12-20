@@ -1,12 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The pure Sasayaki player policy, following Features/Sasayaki/SasayakiPlayer.swift
-// (playCue(from:stop:), tick, seek, flushPlayback, skip(forward:),
-// seekRelative, updateCue, navigateToCue, prepareTransition,
-// handleRestoreCompleted, the rate and delay didSet observers and the
-// constants skipInterval and seekLandingTolerance) and
-// NativeMac/NativeReaderView.swift (pushPopups, closePopup(resumePausedPlayback:),
-// loadChapterForSasayaki and handleRestoreCompleted).
+// The pure Sasayaki player policy.
 
 #include "viewmodels/sasayaki/sasayaki_player_policy.h"
 
@@ -78,7 +72,7 @@ class SasayakiViewModelTest : public QObject {
     void cueIndexAtOffset();
 };
 
-// playCue(stop:) sets cue.endTime + delay only when stop is true.
+// A cue play sets the stop time (cue end plus delay) only when stopping is asked.
 void SasayakiViewModelTest::playCueStopTime() {
     QVERIFY(!play_cue_stop_time(12.5, 0.3, false).has_value());
     QVERIFY(!play_cue_stop_time(5.0, -1.25, false).has_value());
@@ -217,8 +211,7 @@ void SasayakiViewModelTest::nextAndPreviousReference() {
     QCOMPARE(cue_reference_time(false, 0.0, -2.0, true), 0.0);
 }
 
-// navigateToCue loads another chapter only when the cue is outside the
-// open one.
+// Cue navigation loads another chapter only when the cue is outside the open one.
 void SasayakiViewModelTest::cueChapterLoad() {
     QVERIFY(!cue_needs_chapter_load(0, 0));
     QVERIFY(cue_needs_chapter_load(1, 0));
@@ -240,9 +233,9 @@ void SasayakiViewModelTest::transitionResumes() {
     QVERIFY(!transition_resumes(false));
 }
 
-// handleRestoreCompleted picks the pending cue of the restored chapter,
-// else the timeline cue of that chapter, and leaves every flag untouched
-// without match data.
+// A completed restore picks the pending cue of the restored chapter, else the
+// timeline cue of that chapter, and leaves every flag untouched without match
+// data.
 void SasayakiViewModelTest::restoreCueDecision() {
     const std::optional<std::string> pending{"p"};
     const std::optional<std::string> timeline{"t"};
@@ -275,9 +268,9 @@ void SasayakiViewModelTest::restoreCueDecision() {
         (RestoreCueDecision{true, std::nullopt, false, false}));
 }
 
-// updateCue clears without a cue, ignores the displayed cue, displays one
-// in the open chapter and follows another chapter only with auto-scroll and a
-// first start.
+// A cue update clears without a cue, ignores the displayed cue, displays one in
+// the open chapter and follows another chapter only with auto-scroll and a first
+// start.
 void SasayakiViewModelTest::cueFollowDecision() {
     const auto decision = [](CueFollowAction action, bool reveal) {
         return CueFollowDecision{action, reveal};
@@ -307,9 +300,8 @@ void SasayakiViewModelTest::cueFollowDecision() {
              decision(CueFollowAction::clear, false));
 }
 
-// SasayakiPlayer.findCue picks the first match of the chapter whose stored
-// range contains the offset; a range end, a gap and another chapter find
-// nothing.
+// Finding a cue picks the first match of the chapter whose stored range contains
+// the offset; a range end, a gap and another chapter find nothing.
 void SasayakiViewModelTest::cueIndexAtOffset() {
     const auto match = [](int chapter, int start, int length) {
         SasayakiMatch value;

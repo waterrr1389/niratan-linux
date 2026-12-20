@@ -1,15 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The ASS/SSA plain-text cue path of Features/Video/Subtitles/
-// SubtitleParser.swift (parseAdvancedSubStationAlpha's event scan,
-// parseASSFields, splitASSValues, the cue parseASSEvent builds) and
-// ASSSubtitleTextSanitizer.clean / updateDrawingScale from
-// Features/Video/Subtitles/EmbeddedSubtitlePayloadParser.swift.
-//
-// Only cues are produced. The render plan, style fields, event markers,
-// duplicate-key walk and effects split stay with libass, so style lines,
-// comment lines and metadata are read only as far as they affect the section
-// or the dialogue field order.
+// Plain-text cue path for ASS/SSA. Only cues are produced: the render plan,
+// style fields, event markers, duplicate-key walk and effects split stay with
+// libass, so style lines, comment lines and metadata are read only as far as
+// they affect the section or the dialogue field order.
 
 #include "subtitle_document_internal.h"
 

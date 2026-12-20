@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The closed-form damped spring every interface motion runs on, in the terms
-// SwiftUI's Animation.spring(response:dampingFraction:) uses: `response` is
+// The closed-form damped spring every interface motion runs on. `response` is
 // the period of the undamped oscillation in seconds, `damping_fraction` the
 // ratio to critical damping (1 settles without overshoot, below 1 overshoots).
 // The unit mass, stiffness (2π / response)² and damping 4π·ζ / response follow

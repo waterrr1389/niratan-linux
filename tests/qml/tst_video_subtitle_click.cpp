@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Features/Video/Subtitles/InteractiveSubtitleTextView.swift
-// (ClickableSubtitleTextView.mouseDown) in the player window: a click on a
-// subtitle reaches the subtitle row and opens the lookup. The stage's hover
-// and wheel handling sit above the video and must not take the click.
+// A click on a subtitle in the player window reaches the subtitle row and
+// opens the lookup. The stage's hover and wheel handling sit above the video
+// and must not take the click.
 
 #include "data_root.h"
 #include "video_overlay_fixture.h"

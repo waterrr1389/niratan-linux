@@ -36,8 +36,8 @@ std::optional<QUuid> parse_uuid(const QJsonValue& value) {
         text = text.mid(1, text.size() - 2);
     }
     const QUuid id = QUuid::fromString(text);
-    // All-zero is a legitimate id in Swift; only text that does not round-trip
-    // as the canonical form is a decode failure.
+    // All-zero is a legitimate id; only text that does not round-trip as the
+    // canonical form is a decode failure.
     if (id.toString(QUuid::WithoutBraces).compare(text, Qt::CaseInsensitive) != 0) {
         return std::nullopt;
     }

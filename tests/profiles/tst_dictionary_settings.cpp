@@ -14,9 +14,6 @@ using niratan::profiles::dictionary_settings_to_json;
 using niratan::profiles::DictionaryProfileSettings;
 using niratan::profiles::resolved_dictionary_settings;
 
-// Models/Profile.swift (DictionaryProfileSettings, defaults) defines the values;
-// Core/UserConfig.swift (apply(dictionaryProfileSettings:)) defines the applied
-// fallbacks; Core/ProfileSettingsStore.swift defines when defaults are written.
 namespace {
 
 std::optional<DictionaryProfileSettings> from_text(const char* text) {

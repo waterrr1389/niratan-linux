@@ -1,7 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Follows VideoMiningHistoryStore.swift (init, loadItems and updateLimit), with
-// the Linux empty-root contract and Core/UserConfig.swift's videoMiningHistoryLimit.
 
 #include "services/player/mining_history_store.h"
 #include "services/player/video_settings.h"

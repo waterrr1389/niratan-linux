@@ -1,18 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// First-open subtitle defaults, following Models/Subtitle.swift
-// (VideoSubtitleAutoloadCandidate.bestCandidate, matchesLanguageSuffixedSidecar,
-// compareCandidateOrder), Features/Video/Playback/VideoTrack.swift
-// (VideoEmbeddedSubtitleDefault.preferredTrack, isJapanese, rank),
-// Features/Video/VideoPlaybackHistoryStore.swift
-// (VideoSubtitleRestoreResolver.resolve),
-// Features/Video/VideoPlayerScreen+Subtitles.swift
-// (restoreRememberedSubtitleSelectionOrAutoload, autoloadSubtitleIfAvailable,
-// applyEmbeddedSubtitleDefaultIfReady, loadPrimarySubtitle,
-// selectSubtitleTrack, applySubtitlesOff),
-// Features/Video/Playback/HSMpvClient.mm
-// (existingExternalSubtitleTrackIDForURL:), script/test_video_subtitles.swift
-// and script/test_video_embedded_subtitle_default.swift.
 
 #include "services/player/subtitle_default.h"
 

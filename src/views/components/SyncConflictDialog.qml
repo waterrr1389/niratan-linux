@@ -1,13 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Asks which reading position to keep when this device and Drive both moved
-// since they last agreed (SyncSettingsViewModel's pending conflict). Its
-// layout and wording follow
-// Features/Sync/Fushi/FushiConflictResolutionView.swift: a headline with a
-// glyph and an explanation, one card for the book with both positions as
-// "N% of the book" and "Updated <date>", the two answers on the card with the
-// other device's prominent, and Decide Later trailing below. The per-column
-// glyphs (desktopcomputer, network) have no bundled icon and are left out.
+// since they last agreed (SyncSettingsViewModel's pending conflict).
 //
 // `active` opens and closes the sheet; the page binds it to the pending
 // conflict. The three signals are the answers. Escape and Decide Later

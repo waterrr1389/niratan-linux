@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// GoogleDriveAuth.swift: clientId(for:) and bundledClientSecret(for:).
 // The environment overrides settings (googleClientId and googleClientSecret)
 // via NIRATAN_GDRIVE_CLIENT_ID and NIRATAN_GDRIVE_CLIENT_SECRET. Values are
 // trimmed; empty values are absent.

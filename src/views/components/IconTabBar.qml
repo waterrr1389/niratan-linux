@@ -1,10 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// A strip of equal tabs, each a glyph above a caption, in one rounded track,
-// following Features/Video/VideoInspectorView.swift `VideoInspectorTabBar`:
-// caption semibold titles, the selected tab in the accent on a raised pill,
-// the others secondary. A click selects at once.
-//
 // `tabs` lists { key, title, icon } with SF Symbol icons. Each tab item takes
 // `itemName` as its object name and exposes `tab`, `title`, `icon`,
 // `selected` and a clicked() signal for tests.

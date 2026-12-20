@@ -1,15 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The video Inspector panel, following Features/Video/VideoInspectorView.swift
-// (tabs, track, subtitle source, timing and appearance sections),
-// VideoPlayerScreen.swift (the Inspector overlay and its toggling),
-// VideoControlsView.swift (`inspectorButton` in the control groups),
-// Playback/PlaybackEngine.swift (`VideoAspectRatio`, `VideoSubtitleTiming`,
-// `VideoPlaybackSpeed`) and Subtitles/VideoSubtitleEdgeStyle.swift.
-//
-// Every interaction starts at the control the user clicks: the bar's
-// Inspector button, the panel's tab strip and rows. Tracks are injected
-// through the Inspector model because mpv cannot report tracks without media.
+// The video Inspector panel. Every interaction starts at the control the user
+// clicks: the bar's Inspector button, the panel's tab strip and rows. Tracks
+// are injected through the Inspector model because mpv cannot report tracks
+// without media.
 
 #include "../viewmodels/data_root.h"
 #include "../support/quick_items.h"
@@ -162,8 +156,8 @@ bool show_inspector(QQuickWindow* window) {
         return false;
     }
     click(item_named(bar, QStringLiteral("inspectorButton")));
-    // VideoPlayerScreen moves the Inspector in over 0.22 s; callers act on
-    // the settled panel, as a user does.
+    // The Inspector moves in over 0.22 s; callers act on the settled panel, as a
+    // user does.
     return panel_visible(panel) && QTest::qWaitFor([panel] { return panel->opacity() == 1.0; });
 }
 
@@ -343,8 +337,7 @@ void VideoInspectorTest::tabs_list_four_and_swap_content() {
     QVERIFY(panel_visible(panel));
 }
 
-// Real mouse clicks on each tab switch it and leave the panel open, as
-// VideoInspectorTabBar does.
+// Real mouse clicks on each tab switch it and leave the panel open.
 void VideoInspectorTest::tab_clicks_keep_the_panel_open() {
     niratan::test::TempDataRoot root;
     QVERIFY(root.isValid());

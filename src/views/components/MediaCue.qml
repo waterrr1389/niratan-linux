@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// GalleryView.swift thumbnail and GalleryImagePreview: a white glyph in
-// a dark circular scrim over media, with no pointer handling of its own.
-// The video library sets its own diameter (implicitWidth), glyphSize and glyphColor.
+// A glyph over media, with no pointer handling of its own. The video library
+// sets its own diameter (implicitWidth), glyphSize and glyphColor.
 import QtQuick
 import Niratan
 

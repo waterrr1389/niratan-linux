@@ -1,16 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The dedicated Video window, following NativeMac/VideoWindowPresenter.swift
-// (`VideoWindowGeometry`, `makeWindow`, `defaultVideoWindowFrame`, `open`,
-// `windowWillClose`) and Features/Video/VideoWindowCoordinator.swift
-// (`requestOpen`, `sessionID`, `windowDidAppear`, `windowDidDisappear`), with
-// the empty and loading surfaces of Features/Video/VideoPlayerScreen.swift
-// `videoSurface`.
-//
-// The tests cover the window contract from script/test_video_window_contract.swift
-// (minimum and default size, no maximum, one window re-used for later opens),
-// the library handoff, close/unload/refresh and the no-video copy. They assert
-// loading, fit and wiring only, never a numeric layout value.
+// The dedicated Video window: its size and placement, one window re-used for
+// later opens, the library handoff, close/unload/refresh and the no-video
+// copy. The tests assert loading, fit and wiring only, never a numeric layout
+// value.
 //
 // The data root is a temporary directory with generated videos, a bound
 // subtitle and saved playback positions, as in the library view tests.
@@ -113,8 +106,7 @@ void VideoWindowTest::main_window_video_section_has_no_player() {
     QVERIFY2(warnings.isEmpty(), qPrintable(warnings));
 }
 
-// Title, default size scaled to the screen, centring, minimum and no
-// maximum (VideoWindowGeometry, defaultVideoWindowFrame, makeWindow).
+// Title, default size scaled to the screen, centring, minimum and no maximum.
 void VideoWindowTest::video_window_geometry_follows_swift() {
     niratan::test::TempDataRoot root;
     QVERIFY(root.isValid());
@@ -159,9 +151,9 @@ void VideoWindowTest::video_window_geometry_follows_swift() {
             centerTolerance,
         qPrintable(QStringLiteral("window is not centred: y %1").arg(video->position().y())));
 
-    // The closed window keeps Swift's minimum. Opening the Inspector grows a
-    // shorter window to the Linux reachability minimum; closing restores only
-    // the minimum, not the user's previous height.
+    // The closed window keeps the base minimum. Opening the Inspector grows a
+    // shorter window to the Linux reachability minimum; closing restores only the
+    // minimum, not the user's previous height.
     auto* player = video->findChild<QQuickItem*>(QStringLiteral("videoPlayerPage"));
     QVERIFY(player != nullptr);
     video->setHeight(120);
@@ -388,7 +380,7 @@ void VideoWindowTest::closing_resets_the_player_and_reopening_shows_only_the_new
     QCOMPARE(visible_windows, 1);
 }
 
-// With no video the window draws the Swift empty copy and its action.
+// With no video the window draws the empty copy and its action.
 void VideoWindowTest::empty_window_shows_the_no_video_copy() {
     niratan::test::TempDataRoot root;
     QVERIFY(root.isValid());
@@ -553,13 +545,11 @@ void VideoWindowTest::reopening_restores_maximized_or_the_default_frame_data() {
     QTest::newRow("full screen from maximized") << true << true;
 }
 
-// A window closed while maximized comes back
-// maximized, and one closed as a normal window comes back at
-// defaultVideoWindowFrame centred on the main window's screen, as
-// VideoWindowPresenter makes a fresh window after windowWillClose. Full screen
-// is not remembered: closing in full screen restores the state it was entered
-// from. Leaving the restored maximized state shows the default frame, which
-// then follows the next video's aspect within the screen.
+// A window closed while maximized comes back maximized, and one closed as a
+// normal window comes back at the default frame centred on the main window's
+// screen. Full screen is not remembered: closing in full screen restores the
+// state it was entered from. Leaving the restored maximized state shows the
+// default frame, which then follows the next video's aspect within the screen.
 void VideoWindowTest::reopening_restores_maximized_or_the_default_frame() {
     QFETCH(bool, maximized);
     QFETCH(bool, full_screen);

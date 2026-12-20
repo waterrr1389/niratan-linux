@@ -105,10 +105,8 @@ std::optional<BookSession> BookSession::open(const std::filesystem::path& path,
             spine_titles[spine_index->second] = entry.title;
         }
     }
-    // An empty TOC produces no contents entries. chapterStarts([]) in Swift
-    // returns only [0], so the whole book is treated as one chapter;
-    // chapter_characters_remaining seeds starts with {0} and reaches the same
-    // result when contents_ is empty.
+    // With an empty TOC, chapter_characters_remaining treats the whole book as
+    // one chapter.
 
     niratan::books::BookInfo info;
     int running_total = 0;
@@ -195,8 +193,8 @@ std::optional<SessionResource> BookSession::resource(std::string_view path) cons
     if (!bytes.has_value()) {
         return std::nullopt;
     }
-    // Niratan CSSSanitizer.sanitizeDirectory: a file whose pathExtension is
-    // exactly "css" and whose bytes read as UTF-8 is served sanitized.
+    // A file whose extension is exactly "css" and whose bytes read as UTF-8 is
+    // served sanitized.
     const std::string_view name = path.substr(path.rfind('/') + 1);
     const std::size_t dot = name.rfind('.');
     if (dot != std::string_view::npos && dot > 0 && name.substr(dot + 1) == "css") {

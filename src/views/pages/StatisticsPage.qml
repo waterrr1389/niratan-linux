@@ -1,32 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The statistics dashboard, following
-// Features/Bookshelf/StatisticsDashboardView.swift over the aggregation in
-// StatisticsDashboardModels.swift. Values arrive already aggregated from
-// StatisticsViewModel; this page only formats and draws them. The cards live
-// in src/views/statistics/.
-//
-// The page owns the shell's toolbar row: PageHeader is a fixed band above the
-// ScrollView, holding the back control, and stays at the page top while the
-// cards scroll. `toolbarInset` leaves room for the floating sidebar toggle
-// when the main sidebar is collapsed, and `toolbarTrailingInset` for the
-// window buttons.
-//
-// Card order: Range & Trend first and full width, then Today, Goal, This
-// Week, Reading Calendar, Selected Range, Speed Summary, Book Ranking and
-// Shelf Comparison. Selected Range is its own card, and the trend card keeps
-// only its header, controls, hint and chart. The cards take two columns at
-// >= 840 px; the default window is below it, so its detail page is single
-// column.
-//
-// Before the first snapshot has loaded the loading card is shown alone. The
-// empty state waits for a load that found no days, and a later reload keeps
-// the loaded dashboard visible (`isInitialSnapshotLoading`).
-//
-// The calendar and shelf table scroll horizontally instead of shrinking their
-// cells. Every colour is a Theme token; the data series is Theme.accent. Type,
-// spacing, controls and the book details editor come from the kit and the
-// dashboard tokens of the theme, the same roles other pages use.
+// Values arrive already aggregated from StatisticsViewModel; this page only
+// formats and draws them. The cards live in src/views/statistics/. The empty
+// state waits for a load that found no days, and a later reload keeps the
+// loaded dashboard visible (`isInitialSnapshotLoading`).
 
 pragma ComponentBehavior: Bound
 

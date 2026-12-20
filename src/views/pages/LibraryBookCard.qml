@@ -1,23 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// One book of the shelf grid, following Features/Bookshelf/BookView.swift
-// `ShelfBookCard`, `ShelfCoverFrame` and `ShelfProgressStrip`, and
-// BookshelfLayout's sizes. The card is `coverWidth` wide: a glass frame with
-// a 7 px corner radius, a 3 px padding, a hairline and a soft shadow holds the
-// cover at the 0.709 aspect with a 6 px corner radius, and the progress strip
-// under it (a 3 px secondary capsule track and fill with the percentage in
-// 9 px medium tabular digits). The title follows in 16 px, or 13 px below a
-// 140 px cover, on at most two lines in a 40 px tall box.
-//
-// A finished book (progress at least 0.999) carries a grey filled check at the
-// cover's bottom trailing corner; while selecting, a chosen book carries the
-// accent check at the top trailing corner instead. A book without a cover
-// shows the grey placeholder.
-// BookView.shelfDragAppearance lifts the dragged book. Its target scale and
-// outline are left out: the outline sat on the book just pushed aside, which
-// read as the wrong book being dragged. A hovered book lifts a little less,
-// with part of the drag shadow, and a pressed one sinks (CardLift); none of
-// this moves the cell the grid hit-tests.
+// The dragged book has no target scale or outline: an outline would sit on the
+// book just pushed aside and read as the wrong book being dragged. Hover, press
+// and drag motion never moves the cell the grid hit-tests.
 import QtQuick
 import QtQuick.Effects
 import Niratan
@@ -67,9 +52,7 @@ Item {
     Accessible.role: Accessible.Button
     Accessible.name: card.title
 
-    // ShelfBookCard's soft shadow under the frame, and the deeper one
-    // shelfDragAppearance adds while the book is dragged (part of it while
-    // hovered).
+    // The frame's soft shadow, deeper while dragged (partly while hovered).
     RectangularShadow {
         anchors.fill: frame
         radius: frame.radius
@@ -179,7 +162,7 @@ Item {
         height: Theme.bookTitleHeight
         text: card.title
         textStyle: card.compact ? Theme.calloutFont : Theme.title3Font
-        // SF's line height, so two lines fit the title box as in Swift.
+        // Fixed line height so two lines fit the title box.
         lineHeightMode: Text.FixedHeight
         lineHeight: card.compact ? Theme.bookCompactTitleLineHeight : Theme.bookTitleLineHeight
         maximumLineCount: 2

@@ -12,8 +12,6 @@ using niratan::reader::PageSize;
 using niratan::reader::reader_css;
 using niratan::reader::reader_spacer_script;
 
-// Cases follow NativeReaderView.injectReader: the writing mode, the column
-// rules, padding, image caps, furigana modes and paragraph mode.
 namespace {
 
 Appearance base() {
@@ -217,9 +215,8 @@ void ReaderCssTest::spacers_follow_the_padding() {
     QVERIFY(has(reader_spacer_script(horizontal), "spacer.style.height = '100%';"));
 }
 
-// Hoshi Reader 6403ae3 ReaderWebView.Coordinator.webView(_:didFinish:)
-// contentSize: the gap is the horizontal padding in vw (vertical writing never
-// spreads here) and the height is the paged horizontal image cap.
+// Hoshi Reader 6403ae3: the gap is the horizontal padding in vw (vertical writing
+// never spreads here) and the height is the paged horizontal image cap.
 void ReaderCssTest::paged_reading_defines_the_content_size() {
     const std::string dark_line =
         "@media (prefers-color-scheme: dark) { :root { --hoshi-text-color: #fff; } }\n";
@@ -253,7 +250,7 @@ void ReaderCssTest::paged_reading_defines_the_content_size() {
     QVERIFY(!has(reader_css(continuous, page(), colors(), ""), "--hoshi-content-"));
 }
 
-// Hoshi Reader 6403ae3: the paged html, body block; ScrollReaderWebView has none.
+// Hoshi Reader 6403ae3: only the paged layout has the html, body block.
 void ReaderCssTest::paged_root_boxes_drop_publisher_max_sizes() {
     const std::string paged = reader_css(base(), page(), colors(), "");
     const std::size_t block = paged.find("html, body {\n");
@@ -275,7 +272,7 @@ void ReaderCssTest::paged_root_boxes_drop_publisher_max_sizes() {
     QVERIFY(!has(scrolling_root, "max-width"));
 }
 
-// Hoshi Reader 22333aa textColorCss, in ReaderWebView and ScrollReaderWebView.
+// Hoshi Reader 22333aa text color rule, in the paged and continuous layouts.
 void ReaderCssTest::publisher_backgrounds_are_transparent() {
     for (const bool continuous : {false, true}) {
         Appearance appearance = base();

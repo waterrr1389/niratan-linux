@@ -1,22 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// One video library list row, following
-// Features/Video/VideoLibraryView.swift `VideoLibraryRowView`,
-// `VideoLibraryPlaybackText.state` and `.location`,
-// `VideoLibraryProgressTrack`, `VideoThumbnailPlaceholderView` and
-// `VideoLibraryItemContextMenu` (local branch).
-//
-// The row draws the item's cached frame over its 16:9 film placeholder (the
-// placeholder alone without a URL), a favorite star, the display title
-// on one line with middle elision, the metadata line (source, parent folder,
-// file size and modified date, with the folder and date dropped first when
-// narrow), and the trailing playback text: "Watched" with a check, otherwise
-// the remaining time, otherwise the position. An in-progress item gets a
-// progress track over the artwork. The size, date and playback texts come
-// formatted in the row data (sizeText, modifiedText, playbackText).
-// Clicking opens; the context menu holds
-// Play from Beginning, Mark as Watched, Clear Progress (disabled without a
-// playback state) and Reveal in File Manager. There is no Details item.
+// The size, date and playback texts come formatted in the row data (sizeText,
+// modifiedText, playbackText).
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -105,8 +90,8 @@ VideoLibraryItem {
             }
         }
 
-        // ViewThatFits(in: .horizontal): the source and the size stay, the
-        // folder and date drop first when the row is narrow.
+        // The source and the size stay, the folder and date drop first when the
+        // row is narrow.
         Row {
             width: parent.width
             spacing: Theme.videoMetaSpacing

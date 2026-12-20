@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Window loaders shared by the settings form tests: one settings form alone
-// in a window of its own, and MainWindow opened on a section. Each returns
-// the object that owns the window and sets `window`, or returns null when a
-// step failed; the test checks the result.
+// Window loaders shared by the settings form tests. Each returns the object
+// that owns the window and sets `window`, or returns null when a step failed;
+// the test checks the result.
 
 #pragma once
 

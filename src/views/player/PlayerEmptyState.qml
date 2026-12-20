@@ -1,11 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The player's no-video surface, following
-// Features/Video/VideoPlayerScreen.swift `videoSurface`'s no-video
-// ContentUnavailableView ("No Video Open" with the play.rectangle symbol,
-// "Open a local video file to start watching." and "Open Video"), with no
-// settings button or supported-file list. The loading indicator is
-// PlayerLoadingOverlay.
 pragma ComponentBehavior: Bound
 
 import QtQuick

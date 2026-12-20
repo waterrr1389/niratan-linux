@@ -1,20 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The private state of SasayakiViewModel, shared by sasayaki_view_model.cpp and
-// its playback, matching and audiobook splits. The playback and matching fields keep the meaning
-// the class comment gives them; audiobook_metadata, audiobook_chapters and
-// loading_audiobook_chapters follow SasayakiPlayer.audiobookMetadata,
-// audiobookChapters and isLoadingAudiobookChapters.
+// The private state of SasayakiViewModel, shared by its translation units.
 //
 // pending_cue is the cue of a chapter the model asked the reader to load,
 // reveal_pending_cue_on_restore its reveal flag, chapter_transition whether a
 // chapter change is in flight, and should_resume whether playback returns
-// after it, following SasayakiPlayer's properties of the same names. The
-// pending cue's start is the reader progress the chapter loads at.
-// find_match_by_id is SasayakiPlayer's match lookup by id, shared by the
-// playback and popup splits. cue_audio_exporter owns the cue-audio cache of
-// SasayakiPlayer.miningAudioCache; sasayaki_view_model_mining.cpp creates it
-// with this model as its parent.
+// after it. The pending cue's start is the reader progress the chapter loads
+// at. cue_audio_exporter owns the cue-audio cache;
+// sasayaki_view_model_mining.cpp creates it with this model as its parent.
 
 #pragma once
 
@@ -41,8 +34,6 @@ class CueAudioExporter;
 
 namespace niratan::viewmodels {
 
-// SasayakiPlayer's match lookup by id, shared by the playback and popup
-// splits.
 inline const sasayaki::SasayakiMatch*
 find_match_by_id(const std::optional<sasayaki::SasayakiMatchData>& match, std::string_view id) {
     if (!match.has_value()) {
@@ -85,7 +76,7 @@ struct SasayakiViewModel::State {
     QString current_cue_text;
     QVariantList cue_list;
 
-    // SasayakiPlayer.pendingCue and its restore flags.
+    // The cue awaiting its chapter's restore, with its flags.
     std::optional<sasayaki::SasayakiMatch> pending_cue;
     bool reveal_pending_cue_on_restore = false;
     bool chapter_transition = false;
@@ -99,7 +90,7 @@ struct SasayakiViewModel::State {
     double rate = 1.0;
     double delay = 0.0;
     double match_progress = 0.0;
-    // Default search window from SasayakiMatchView's 50...1000 range.
+    // The UI offers 50...1000.
     int match_search_window = 200;
     std::optional<int> pending_match_window;
     std::jthread match_worker;
@@ -109,7 +100,7 @@ struct SasayakiViewModel::State {
     bool playing = false;
     bool reloading = false;
     bool needs_initial_seek = false;
-    // SasayakiPlayer.hasPlayedOnce: set on the first start, never reset.
+    // Set on the first start, never reset.
     bool has_played_once = false;
     // The sasayakiAutoScroll and sasayakiAutoPause preferences.
     bool auto_scroll = true;

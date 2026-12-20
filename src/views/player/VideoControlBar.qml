@@ -1,40 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Playback chrome in two layouts, following
-// Features/Video/VideoControlsView.swift, with the visibility rule of
-// VideoPlayerScreen.swift `shouldShowPlaybackChrome` and the fade of
-// `VideoPlayerScreen+Chrome.swift`.
+// Playback chrome in two layouts: "floating" is the bottom-centred panel with
+// the progress strip above the control row, "compactBottom" spans the stage
+// with the timeline above one row on a black scrim. While hidden it ignores
+// pointer input, so the stage keeps its click and double-click handlers.
+// Density follows the bar's own width.
 //
-// The bar is one surface with two layouts: "floating" is the bottom-centred
-// panel with the progress strip above the control row, "compactBottom" spans
-// the stage with the timeline above one row on a black scrim. It is drawn only
-// while `videoFileSet` and `chromeShown` hold; while hidden it ignores pointer
-// input, so the stage keeps its click and double-click handlers.
-//
-// Density follows the bar's own width: floating is full at 680 and above,
-// condensed from 390 to 679 and minimal below; compact is full at 720 and
-// above, condensed from 390 to 719 and minimal below. Crossing into minimal
-// closes the speed panel (`speedPanelCloseRequested`).
-//
-// The floating row is volume leading, the episode group centred, and the speed
-// pill with the utility group trailing; the compact full row is the episode
-// group, volume, the elapsed/total time, then the pill and tools. Only the
-// active row is instantiated, so each control exists once.
-//
-// The bar owns no playback state: the page supplies the snapshot through the
-// properties below and receives intents as signals. `inspectorOpen` marks the
-// Inspector button active, `previousEnabled`/`nextEnabled` say whether the
-// episode list has a neighbour on each side, `gapFastForwardEnabled` marks the
-// subtitle gap toggle, and `canSaveScreenshot` enables Save Clean Screenshot.
-// `timelinePreviewActive` reports the timeline's hover preview so the page
-// keeps the chrome visible while it lingers. The bar is not a drag-to-move
-// surface.
-//
-// `density` is "full", "condensed" or "minimal"; `interactive` is true only
-// while the bar accepts pointer input; `trackWidth` is the timeline's drawable
-// width for mapping a stage x to a time; `barHoverChanged` and
-// `speedPanelHoverChanged` suspend the page's auto-hide while the bar or the
-// speed panel is hovered. The compact full row's time label is compactTime.
+// The bar owns no playback state: the page supplies the snapshot through
+// properties and receives intents as signals. `trackWidth` is the timeline's
+// drawable width for mapping a stage x to a time; `barHoverChanged`,
+// `speedPanelHoverChanged` and `timelinePreviewActive` let the page suspend
+// its auto-hide.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -70,7 +46,7 @@ Item {
     property bool nextEnabled: false
     property bool gapFastForwardEnabled: false
     property bool canSaveScreenshot: false
-    // A secondary subtitle track is selected, and whether it is shown (Linux extension).
+    // A secondary subtitle track is selected, and whether it is shown.
     property bool secondarySubtitleSelected: false
     property bool secondarySubtitleVisible: true
     property var chapters: []
@@ -142,26 +118,21 @@ Item {
         progress.clearTimelinePreview()
     }
 
-    // VideoTimeFormatter.string(from:), in PlayerKeys.
     function formatTime(seconds) {
         return PlayerKeys.formatTime(seconds)
     }
 
-    // VideoPlaybackSpeed.label, in PlayerSpeed, with the "x" suffix the pill
-    // shows.
     function speedLabel(value) {
         return PlayerSpeed.label(value) + "x"
     }
 
-    // VideoPlaybackSpeed.normalized, in PlayerSpeed.
     function normalizedSpeed(value) {
         return PlayerSpeed.normalized(value)
     }
 
-    // VideoControlsView: the floating bar's controlDragSurface takes every
-    // click on its padding and gaps; the compact scrim does not hit-test, so
-    // there the stage still gets them. During the fade-out the bar swallows
-    // all clicks in both layouts.
+    // The floating bar takes every click on its padding and gaps; the compact
+    // scrim does not hit-test, so there the stage still gets them. During the
+    // fade-out the bar swallows all clicks in both layouts.
     InputShield {
         enabled: !bar.interactive || !bar.compactLayout
     }
@@ -179,8 +150,6 @@ Item {
         border.color: Theme.floatingStroke
     }
 
-    // VideoControlsView.compactBottomScrim: black 0.62 at the bottom fading
-    // out 45% of the way up.
     Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
@@ -251,11 +220,9 @@ Item {
     Component {
         id: floatingRowComponent
 
-        // Three clusters over the same row: volume leading, the episode group,
-        // and the speed pill with the tools trailing. As in
-        // primaryControlGroup's HStack, the episode group is centred while the
-        // outer clusters fit beside it; when the trailing tools need more than
-        // half the row, they keep their width and the group moves left.
+        // The episode group is centred while the outer clusters fit beside it; when
+        // the trailing tools need more than half the row, they keep their width and
+        // the group moves left.
         Item {
             id: floatingRow
 

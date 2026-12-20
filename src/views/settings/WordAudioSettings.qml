@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Features/Settings/AudioView.swift: AudioView.body and audioSourceReorderGesture.
 
 pragma ComponentBehavior: Bound
 

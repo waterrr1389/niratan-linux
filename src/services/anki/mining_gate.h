@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Decision order of an Anki mining attempt, following
-// Features/Popup/AnkiMining.swift (preflightAnkiMining, mineAnkiEntry) and
-// Core/AnkiManager.swift (needsVideoScreenshot, needsVideoAudioClip).
+// Decision order of an Anki mining attempt.
 //
 // The gate covers the decisions that need neither the network nor the active
 // profile. The caller activates the profile, runs the duplicate lookup the
@@ -63,8 +61,8 @@ struct DuplicateLookupResult {
     bool operator==(const DuplicateLookupResult&) const = default;
 };
 
-// AnkiManager's settings that the gate reads. The needs flags come from
-// needs_video_screenshot and needs_video_audio_clip.
+// The settings the gate reads. The needs flags come from needs_video_screenshot
+// and needs_video_audio_clip.
 struct MiningSettings {
     std::optional<std::string> selected_deck;
     std::optional<std::string> selected_note_type;
@@ -81,8 +79,8 @@ std::string duplicate_expression(const Strings& content);
 // thing that raises a flag. Field names and unmapped fields do not matter.
 bool needs_video_screenshot(const FieldMappings& mappings);
 bool needs_video_audio_clip(const FieldMappings& mappings);
-// AnkiManager.swift needsSasayakiAudio: the Sasayaki handlebar is needed only
-// when some mapped value is exactly "{sasayaki-audio}".
+// The Sasayaki handlebar is needed only when some mapped value is exactly
+// "{sasayaki-audio}".
 bool needs_sasayaki_audio(const FieldMappings& mappings);
 
 // The caller's duplicate lookup. It runs at most once and only when the gate

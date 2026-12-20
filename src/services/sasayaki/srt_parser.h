@@ -1,14 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Subtitle handling for Sasayaki, following Features/Sasayaki/SasayakiParser.swift
-// (parseCues, parseTimestamp) and Features/Sasayaki/SasayakiSRT.swift (encode,
-// timestamp).
+// Subtitle parsing and encoding for Sasayaki.
 //
-// parse_cues() takes the subtitle file's bytes as UTF-8, decodes them the way
-// String(decoding:as: UTF8.self) does (an invalid sequence becomes U+FFFD),
-// removes every U+FEFF, and normalizes CRLF and then CR to LF. A blank line
-// that holds only spaces or tabs is collapsed to one blank line, and the text
-// is split into blocks on the resulting empty line, keeping empty blocks.
+// parse_cues() takes the subtitle file's bytes as UTF-8 (an invalid sequence
+// becomes U+FFFD), removes every U+FEFF, and normalizes CRLF and then CR to LF.
+// A blank line that holds only spaces or tabs is collapsed to one blank line,
+// and the text is split into blocks on the resulting empty line, keeping empty
+// blocks.
 //
 // Each block accepts its first line containing "-->" as the timing line, which
 // must have exactly one "-->" and a line after it. Each side is read from its
@@ -26,18 +24,15 @@
 // surviving ids can have gaps. Lines before the timing line, such as subtitle
 // numbers, are ignored.
 //
-// Whitespace follows Foundation: trimming a line removes U+0009 and the
-// characters in category Zs, and the final trim also removes U+000A..U+000D,
-// U+0085, U+2028 and U+2029. Swift also accepts hexadecimal float spellings for
-// timestamps, which never occur in a subtitle file; only decimal spellings with
-// an optional sign and exponent are read here.
+// Trimming a line removes U+0009 and the characters in category Zs, and the
+// final trim also removes U+000A..U+000D, U+0085, U+2028 and U+2029. Only
+// decimal timestamp spellings with an optional sign and exponent are read.
 //
-// encode_cues() writes SRT for Sasayaki's importer: cues whose timestamps are
-// finite, whose start is non-negative and whose end is greater than the start
-// are kept, stably sorted by start. Ties keep their input order, which Swift
-// leaves unspecified. Cue text is split on newline characters and joined with
-// one space, discarding empty parts. Each timestamp is rounded to the nearest
-// millisecond, half away from zero, capped at 359999999 seconds, and written as
+// encode_cues() writes SRT: cues whose timestamps are finite, whose start is
+// non-negative and whose end is greater than the start are kept, stably sorted
+// by start. Cue text is split on newline characters and joined with one space,
+// discarding empty parts. Each timestamp is rounded to the nearest millisecond,
+// half away from zero, capped at 359999999 seconds, and written as
 // HH:MM:SS,mmm, where HH has at least two digits. Entries are numbered from 1
 // in output order; every entry, including the last, ends with a newline, and
 // entries are separated by one more newline. Cues whose end is less than a
@@ -56,8 +51,7 @@
 namespace niratan::sasayaki {
 
 std::vector<SasayakiCue> parse_cues(std::string_view text);
-// The file's bytes through parse_cues, as SasayakiMatchView reads the picked
-// SRT with Data(contentsOf:). None when the file cannot be read.
+// The file's bytes through parse_cues. None when the file cannot be read.
 std::optional<std::vector<SasayakiCue>> read_cue_file(const std::filesystem::path& path);
 
 std::string encode_cues(const std::vector<SasayakiCue>& cues);

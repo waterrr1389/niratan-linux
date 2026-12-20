@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// What card field rendering and mining read from the mining session,
-// matching MiningContext and VideoMiningContext in Models/Anki.swift.
+// What card field rendering and mining read from the mining session.
 //
-// Swift serves the book cover and the Sasayaki audio from LocalFileServer
-// while it renders. The caller supplies the served URLs for rendering and
-// a separate local cover path for attachments. An empty string means absent.
-// The popup's mined cue audio travels as bytes with its format extension,
-// as supplied by the audio exporter.
+// The caller supplies the served URLs of the book cover and audio for
+// rendering and a separate local cover path for attachments. An empty string
+// means absent. The popup's mined cue audio travels as bytes with its format
+// extension.
 
 #pragma once
 
@@ -29,7 +27,7 @@ struct VideoMiningContext {
     std::optional<std::string> next_cue_text;
     std::optional<std::string> screenshot_filename;
     std::optional<std::string> audio_clip_filename;
-    // Paths of the files when no file name was set, as URL.path.
+    // Local paths of the files when no file name was set.
     std::optional<std::string> screenshot_path;
     std::optional<std::string> audio_clip_path;
     // Why the capture failed, shown by the mining gate instead of its own
@@ -49,8 +47,8 @@ struct MiningContext {
     // The popup's mined cue audio, when the mine waited for it. An empty
     // optional keeps a {sasayaki-audio} mapping out of the note.
     std::optional<QByteArray> sasayaki_audio_data;
-    // AnkiAudioCompressionFormat.fileExtension of sasayaki_audio_data, from
-    // the same settings snapshot as the export.
+    // File extension of sasayaki_audio_data, from the same settings snapshot as
+    // the export.
     std::string sasayaki_audio_format = "m4a";
 };
 

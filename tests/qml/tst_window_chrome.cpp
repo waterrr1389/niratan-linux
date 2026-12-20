@@ -1,23 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // The frameless main, reader and video windows (ChromeWindow, WindowChrome)
-// and their window buttons (WindowButtons).
-// Niratan has no counterpart: AppKit draws the Mac title bar, merged into the
-// main window's toolbar row (NativeMac/NativeMacRootView.swift) and
-// transparent over the reader's and the video's full-size content
-// (NativeMac/ReaderWindowPresenter.swift and NativeMac/VideoWindowPresenter.swift
-// `makeWindow`). The toolbar row's empty space and the reader's and video's top
-// strip move the window and toggle maximised on a double click, a band along
-// every edge resizes it, controls and overlays keep their input, full screen
-// has none of it, and NIRATAN_SYSTEM_TITLEBAR restores the system frame.
-// The minimise, maximise/restore and close buttons reach their window, hide
-// with the reader's focus mode and in full screen (Swift
-// ReaderWindowChromeController.setFocusModeEnabled,
-// VideoWindowChromeController.applyChromeVisibility), cover no toolbar
-// control, and push the trailing overlays below the strip. Windowed, the
-// frame rounds the main and reader windows' corners, draws the hairline and
-// asks KWin for the shadow; maximised, full screen and in the escape hatch
-// the window is square. Shown from hidden, the content fades and
+// and their window buttons (WindowButtons). The toolbar row's empty space and
+// the reader's and video's top strip move the window and toggle maximised on a
+// double click, a band along every edge resizes it, controls and overlays keep
+// their input, full screen has none of it, and NIRATAN_SYSTEM_TITLEBAR
+// restores the system frame. The minimise, maximise/restore and close buttons
+// reach their window, hide with the reader's focus mode and in full screen,
+// cover no toolbar control, and push the trailing overlays below the strip.
+// Windowed, the frame rounds the main and reader windows' corners, draws the
+// hairline and asks KWin for the shadow; maximised, full screen and in the
+// escape hatch the window is square. Shown from hidden, the content fades and
 // rises in; restoring from minimised or full screen plays nothing.
 //
 // Every interaction is real input sent to the real windows: MainWindow loaded

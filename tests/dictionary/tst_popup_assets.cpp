@@ -9,8 +9,7 @@
 using niratan::dictionary::load_popup_assets;
 using niratan::dictionary::PopupAssets;
 
-// Features/Popup/popup.css and popup.js are compiled as resources; the popup
-// shell cannot render without them.
+// The popup shell cannot render without these compiled resources.
 class PopupAssetsTest : public QObject {
     Q_OBJECT
 

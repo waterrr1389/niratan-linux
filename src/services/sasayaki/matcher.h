@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Follows Features/Sasayaki/SasayakiMatcher.swift (SasayakiTextMatcher.match,
-// Source, fold, approximate, align, confirmsJump, fillGaps and splitLongCue)
-// and Util/ReaderCharacterNormalizer.swift (filteredText).
+// Aligns subtitle cues with the reader's chapter text.
 //
 // Chapters are already filtered and supplied in reading order, with their
 // original spine indices. Cues stay in input order; each piece retains its
@@ -15,9 +13,8 @@
 // Index all five-character shingles within each chapter. Folded source
 // positions retain their original reader offsets even if a fold expands.
 // As in the reader normalizer, text is counted in Unicode scalars rather
-// than grapheme clusters, without Swift's canonical equivalence. This applies
-// to raw cue splitting as well: an LF in a CRLF pair is still a sentence
-// boundary.
+// than grapheme clusters, without canonical equivalence. This applies to raw
+// cue splitting as well: an LF in a CRLF pair is still a sentence boundary.
 //
 // Split cues over 120 readable characters at sentence ends (U+3002, U+FF01,
 // U+FF1F, '!', '?', newline, or '.' before whitespace or end) when the part

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Typed access to the mpv handle's properties and commands for MpvItem,
-// following HSMpvClient.mm's property helpers. Every call is a no-op or
-// returns its fallback while the handle is missing.
+// Typed access to the mpv handle's properties and commands for MpvItem. Every
+// call is a no-op or returns its fallback while the handle is missing.
 
 #include "mpv_item.h"
 

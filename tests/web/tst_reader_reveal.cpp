@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Runs the chapter document services/reader/reader_shell generates in
-// Chromium and watches how it hides and reveals itself. Follows
-// NativeMac/NativeReaderView.swift injectReader: the web view stays hidden
-// until the restore reports, restoreFallback reports after 2500 ms, and the
-// restore chain still runs once the fonts and images are ready.
+// Runs the chapter document services/reader/reader_shell generates in Chromium
+// and watches how it hides and reveals itself: the web view stays hidden until
+// the restore reports, restoreFallback reports after 2500 ms, and the restore
+// chain still runs once the fonts and images are ready.
 
 #include "services/reader/reader_shell.h"
 
@@ -162,8 +161,8 @@ void ReaderRevealTest::a_timed_out_restore_reveals_the_chapter() {
              evaluate(*view_.page(), QStringLiteral("location.href")).toString());
 }
 
-// injectReader's chain has no guard after restoreFallback: fonts that become
-// ready late still run the restore, so the page reaches its position.
+// The restore chain has no guard after restoreFallback: fonts that become ready
+// late still run the restore, so the page reaches its position.
 void ReaderRevealTest::a_late_restore_still_positions_the_chapter() {
     const std::string late_fonts =
         "<script>Object.defineProperty(document.fonts, 'ready', { value: new Promise(resolve => "

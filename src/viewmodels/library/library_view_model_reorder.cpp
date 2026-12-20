@@ -28,8 +28,8 @@ bool LibraryViewModel::reorderBook(const QString& source, const QString& target)
         return false;
     }
 
-    // ShelfView captures the displayed section before setting Manual. Its
-    // order supplies any missing IDs, not the basis for the actual move.
+    // The section is captured before setting Manual. Its order supplies any
+    // missing IDs, not the basis for the actual move.
     const auto previous_sort = state_->sort_option();
     const bool sort_changed = previous_sort != books::SortOption::manual;
     bool prefs_saved = true;

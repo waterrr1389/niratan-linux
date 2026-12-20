@@ -5,9 +5,8 @@
 namespace niratan::anki {
 
 std::vector<std::string> mapping_options(const std::vector<TermDictionary>& dictionaries) {
-    // AnkiView.availableHandlebars filters Handlebars.allCases without sorting.
-    // {furigana} (Hoshi Reader ebb85c7) is an advanced handlebar there; Linux
-    // has no show-all toggle and lists it in declaration order.
+    // Declaration order, unsorted. {furigana} is always listed; there is no
+    // show-all toggle for advanced handlebars.
     std::vector<std::string> options{
         "{expression}",
         "{reading}",

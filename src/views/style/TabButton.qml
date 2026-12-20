@@ -1,8 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Segment in the Niratan control style: plain text and glyph over the bar's
-// raised capsule, which slides to the checked segment (style/TabBar.qml); a
-// hover tint and the focus ring on the segment itself.
 import QtQuick
 import QtQuick.Controls.impl
 import QtQuick.Templates as T
@@ -11,7 +7,7 @@ import Niratan
 T.TabButton {
     id: control
 
-    // A click leaves the keyboard where it was, as on macOS (see Button.qml).
+    // A click leaves the keyboard where it was (see Button.qml).
     focusPolicy: Qt.TabFocus
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,

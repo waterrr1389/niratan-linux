@@ -7,8 +7,6 @@
 using niratan::dictionary::highlight_range;
 using niratan::dictionary::lookup_candidate;
 
-// Cases follow Core/SelectionLookup/TextSelectionResolver.swift:
-// lookupCandidate, highlightRange, englishWordStart, isEnglishHitBoundary.
 class TextSelectionTest : public QObject {
     Q_OBJECT
 

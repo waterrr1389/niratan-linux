@@ -4,20 +4,7 @@
 // reader, the player and a book reopen.
 //
 // The test drives the same view models and services the reader page uses, with
-// one headless QWebEnginePage for the reader shell:
-//
-// - Features/Sasayaki/SasayakiParser.swift (parseCues: block index as id, text
-//   trimmed and joined with one space), SasayakiMatcher.match(rootURL:) and
-//   SasayakiTextMatcher.match (placements and reader-character start/length),
-//   following SasayakiPlayer.updateMatchData and
-//   BookStorage.loadSasayakiMatch.
-// - SasayakiPlayer.cues(for:), NativeReaderView.updateState(sasayakiCues:) and
-//   reader.js applySasayakiCues/collectSasayakiCueRanges (the
-//   span.hoshi-sasayaki-cue wrappers), highlightSasayakiCue/clearSasayakiCue
-//   (hoshi-sasayaki-active).
-// - SasayakiPlayer.handleRestoreCompleted, updateCue, displayCue and the
-//   delay/rate observers, then savePlayback, reloadPlayback and restoreAudio
-//   with BookStorage.loadSasayakiPlayback.
+// one headless QWebEnginePage for the reader shell.
 //
 // The reader page's wiring is mirrored where the views are not loaded:
 // ReaderPage.qml's onDocumentRestored applies the cue ranges and calls

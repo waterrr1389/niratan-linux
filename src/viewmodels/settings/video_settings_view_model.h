@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The Video settings page, following Features/Settings/VideoSettingsView.swift
-// body and Core/UserConfig.swift. One property per stored key: the Playback
-// toggles, the gap fast-forward speed, the control bar layout and seek
-// interval, the enhancement toggles and equalizer, the mining limit and the
-// subtitle mask keys. Defaults, ranges and steps are the UserConfig.init values
-// and the controls of the Swift body; a setter clamps to range and rounds to
-// step before it writes, so the stored value is always one the page can show.
+// The Video settings page, one property per stored key: the Playback toggles,
+// the gap fast-forward speed, the control bar layout and seek interval, the
+// enhancement toggles and equalizer, the mining limit and the subtitle mask
+// keys. A setter clamps to range and rounds to step before it writes, so the
+// stored value is always one the page can show.
 //
 // Every setter writes only its edited key through
 // services/player/video_settings and leaves the other keys of settings.json
@@ -15,12 +13,12 @@
 // the value unchanged and exposes the error. The page passes
 // videoSettingsChanged to the shell so an open player reloads its settings.
 //
-// The stored values are the Swift raw values: videoControlBarLayout is
+// The stored values are persisted raw strings: videoControlBarLayout is
 // "floating" or "compactBottom", videoSubtitleMaskMode is "Blur" or
 // "Transparent". An unsupported enum value is ignored rather than written.
 // The mask keys follow the mode: Blur Radius is shown and written only in
-// Blur, Hidden Opacity only in Transparent, and both are stored independently
-// as Swift does. Anime4K is not part of this page.
+// Blur, Hidden Opacity only in Transparent, and both are stored independently.
+// Anime4K is not part of this page.
 
 #pragma once
 

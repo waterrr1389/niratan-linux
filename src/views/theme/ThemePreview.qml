@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Local verification page for the theme and the Niratan control style. Start
-// with NIRATAN_THEME_PREVIEW=1 and NIRATAN_THEME=light|dark to see the
-// surfaces, the text styles and every styled control in its common states,
-// with a menu held open. It is not part of any user flow and draws only from
-// Theme and the style.
+// Local verification page for the theme and the control style. Start with
+// NIRATAN_THEME_PREVIEW=1 and NIRATAN_THEME=light|dark. It is not part of any
+// user flow and draws only from Theme and the style.
 
 import QtQuick
 import QtQuick.Controls

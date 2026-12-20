@@ -4,8 +4,8 @@
 // library books so a book reads the same everywhere: id, folder, title (the
 // display title), storedTitle, progress (book_progress), percent
 // (QString::number(progress * 100, 'f', 1)), finished (progress >= 0.999,
-// where ShelfProgressStrip shows its check) and cover (a file URL string,
-// empty without a cover).
+// where the shelf shows its check) and cover (a file URL string, empty without
+// a cover).
 
 #pragma once
 
@@ -18,8 +18,8 @@ struct LibraryBook;
 
 namespace niratan::viewmodels {
 
-// ShelfProgressStrip shows its finished check from this value up; the
-// Currently Reading section ends below it.
+// The shelf shows its finished check from this value up; the Currently Reading
+// section ends below it.
 inline constexpr double kLibraryBookFinished = 0.999;
 
 QVariantMap library_book_entry(const books::BookStorage& storage, const books::LibraryBook& book);

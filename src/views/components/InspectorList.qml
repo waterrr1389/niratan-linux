@@ -1,7 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Vertical lists from ReaderGoToView.swift and GalleryView.swift, with the
-// same bounds and overflow indicator as PanelScaffold.
 import QtQuick
 import QtQuick.Controls
 

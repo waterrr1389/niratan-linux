@@ -1,13 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The lookup card over the dictionary page, following Features/Dictionary/
-// DictionarySearchView.swift (handleTextSelection, closePopups, runLookup) and
-// NativeMac NativeDictionaryPopupView. Unlike Features/Popup/
-// PopupPresentationCoordinator.swift (present), a selection inside the card
-// looks the text up in the same card as one more step of its history, so the
-// page shows at most one card. For that reason the card's action bar follows
-// PopupView.swift's showsActionBar (popupActionBar or history) rather than
-// NativeDictionaryPopupView's (popupActionBar alone).
+// The lookup card over the dictionary page. A selection inside the card looks
+// the text up in the same card as one more step of its history, so the page
+// shows at most one card, and its action bar shows while popupActionBar is on
+// or it has history.
 //
 // The real MainWindow shows the Dictionary section. A search fills the results
 // document (objectName results); real mouse events click a word inside it and
@@ -350,7 +346,7 @@ void DictionaryNestedLookupTest::a_results_mine_after_the_card_shows_on_the_toas
 }
 
 // The chevrons move through the steps; a selection at a middle step drops
-// the forward steps, as popup.js redirect does.
+// the forward steps, as popup_history.js redirect does.
 void DictionaryNestedLookupTest::steps_follow_the_chevrons_and_a_middle_selection_drops_forward() {
     QQuickItem* card = nullptr;
     NIRATAN_SETUP(open_sky_card(card));
@@ -455,14 +451,11 @@ void DictionaryNestedLookupTest::a_results_tap_outside_closes_the_card() {
     QCOMPARE(model_->property("html").toString(), results_html);
 }
 
-// The card shows its action bar while popupActionBar is on or it has
-// history, PopupView.swift's showsActionBar (popupActionBar || backCount > 0
-// || forwardCount > 0), unlike NativeDictionaryPopupView, whose bar follows
-// popupActionBar alone, so that
-// nested steps can be navigated with default settings. The bar sits above
-// the document and never covers it. After Back the forward step keeps the bar
-// with Forward active and Back inactive. Close works at every step; with no
-// bar at the root, a tap in the results outside the card closes it.
+// The card shows its action bar while popupActionBar is on or it has history,
+// so that nested steps can be navigated with default settings. The bar sits
+// above the document and never covers it. After Back the forward step keeps
+// the bar with Forward active and Back inactive. Close works at every step;
+// with no bar at the root, a tap in the results outside the card closes it.
 void DictionaryNestedLookupTest::chevrons_follow_the_action_bar_or_history() {
     for (const bool action_bar : {false, true}) {
         QVERIFY(open_page(action_bar));
@@ -554,11 +547,10 @@ void DictionaryNestedLookupTest::chevrons_follow_the_action_bar_or_history() {
     }
 }
 
-// Unlike Swift, where every step is a popup of its own, a mine that finishes
-// while another step is shown marks the entry of the step it was started from,
-// so its note button shows once that step returns, by Back or by Forward,
-// exactly once, and opens that step's note. The shown step's entry stays as it
-// was.
+// A mine that finishes while another step is shown marks the entry of the step
+// it was started from, so its note button shows once that step returns, by
+// Back or by Forward, exactly once, and opens that step's note. The shown
+// step's entry stays as it was.
 void DictionaryNestedLookupTest::a_late_note_button_returns_with_its_step() {
     QVERIFY(open_page(true));
     anki_.responses["findNotes"] = {{"result", QJsonArray{}}};

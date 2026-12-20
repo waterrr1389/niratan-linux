@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// A modal alert, the Linux form of SwiftUI's .alert(_:isPresented:actions:
-// message:) as Features/Reader/Search/ReaderGoToView.swift raises Jump to and
-// Invalid input: a narrow card with a headline title, an optional text field,
-// a secondary message and its buttons trailing, the default one prominent.
+// A modal alert with a headline title, an optional text field, a secondary
+// message and trailing buttons.
 //
 // `acceptText` names the default button, which calls accept(); a non-empty
 // `rejectText` adds a cancel button that calls reject(). With `hasField` a

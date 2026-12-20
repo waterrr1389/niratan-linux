@@ -162,7 +162,7 @@ bool save_lists(const Context& context, const Lists& lists) {
     config.term_dictionaries = entries_for(lists.term_dictionaries);
     config.frequency_dictionaries = entries_for(lists.frequency_dictionaries);
     config.pitch_dictionaries = entries_for(lists.pitch_dictionaries);
-    // saveDictionaryConfig always writes the kanji array.
+    // The kanji array is always written.
     config.kanji_dictionaries = entries_for(lists.kanji_dictionaries);
     return dictionary::save_dictionary_config(*directory / "dictionary_config.json", config);
 }
@@ -363,8 +363,7 @@ void DictionarySettingsViewModel::move(const QString& title, const QString& targ
     }
     const auto source_index = static_cast<std::int64_t>(source - dictionaries.begin());
     const auto target_index = static_cast<std::int64_t>(target - dictionaries.begin());
-    // DictionaryReorder.destinationOffset: a target after the source means
-    // insert after it, before it otherwise.
+    // A target after the source means insert after it, before it otherwise.
     const std::int64_t destination = target_index > source_index ? target_index + 1 : target_index;
     DictionaryInfo moved = std::move(*source);
     dictionaries.erase(dictionaries.begin() + source_index);

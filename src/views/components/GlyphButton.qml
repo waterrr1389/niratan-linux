@@ -1,10 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// A round glyph-only button, following Features/Video/VideoInspectorView.swift
-// `VideoInspectorIconButtonStyle`: a circle of `diameter` with the faint chip
-// fill when `filled`, bare otherwise, and the SF Symbol centred in `glyphColor`
-// (stepper steps, Rotate and the per-slider reset; destructive glyphs pass the
-// danger colour).
 
 import QtQuick
 import QtQuick.Controls

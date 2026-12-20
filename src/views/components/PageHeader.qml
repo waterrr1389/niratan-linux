@@ -1,24 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The band every inner page puts above its content: a leading back control, the
-// title with an optional subtitle, and a trailing slot for page actions.
-//
-// It follows the title bar SwiftUI gives these pages rather than drawing one.
-// NativeMac/HoshiNativeMacApp.swift hosts the window toolbar,
-// Features/Bookshelf/BookshelfView.swift `toolbarContent` keeps navigation
-// leading and page actions trailing, Features/Bookshelf/StatisticsDashboardView.swift
-// `header` stacks the title over its secondary line,
-// Features/Settings/ProfilesView.swift sets the single title through
-// navigationTitle, and NativeMac/NativeGlassSurface.swift supplies the card
-// tint and stroke the band is filled with. The toolbar's glass, blur and title
-// centering are not reproduced: the band is a solid surface with a hairline
-// bottom edge, and the title stays left-aligned next to the back control.
-//
-// The root already fills the width of a layout and is 48 high, so a page only
-// places it in its column and reacts to backRequested().
-//
-// Everything else declared on an instance goes to the trailing slot, which
-// stays empty (and takes no width) unless the page adds controls.
+// The band above every inner page: a leading back control, the title with an
+// optional subtitle, and a trailing slot. Everything declared on an instance
+// goes to that slot, which takes no width unless the page adds controls.
 
 pragma ComponentBehavior: Bound
 

@@ -15,8 +15,8 @@ constexpr double kDifferenceEpsilon = 0.001;
 constexpr double kMinimumSpeed = 1.1;
 constexpr double kMaximumSpeed = 5.0;
 
-// normalizedSubtitleGapFastForwardSpeed: finite values clamp to the configured
-// range, then take the playback increment; non-finite values fall back to 2.7.
+// Finite values clamp to the configured range, then take the playback
+// increment; non-finite values fall back to 2.7.
 double normalized_configured_speed(double speed) {
     if (!std::isfinite(speed)) {
         return SubtitleGapPlayback::kDefaultSpeed;

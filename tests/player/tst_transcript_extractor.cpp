@@ -1,9 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Tests for TranscriptExtractor, following the outcomes of
-// VideoSubtitleTrackExtractor.extract and the extraction task in
-// VideoPlayerScreen+Subtitles.swift: a transcript or one error, nothing after
-// cancellation, and the Linux SRT cache described in transcript_extractor.h.
 // ffmpeg is replaced by a script that writes FAKE_OUTPUT to its last argument
 // and exits with FAKE_EXIT. QProcess needs an event loop, hence GUILESS.
 

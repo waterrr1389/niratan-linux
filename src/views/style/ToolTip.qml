@@ -1,7 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Tool tip in the Niratan control style, after macOS help tags: small text on
-// a compact floating surface.
 import QtQuick
 import QtQuick.Templates as T
 import Niratan
@@ -9,7 +6,7 @@ import Niratan
 T.ToolTip {
     id: control
 
-    // Below the control, as macOS shows help tags under the pointer.
+    // Below the control.
     x: parent ? (parent.width - implicitWidth) / 2 : 0
     y: parent ? parent.height + 4 : 0
 
@@ -39,8 +36,6 @@ T.ToolTip {
         radius: Theme.toolTipRadius
     }
 
-    // A help tag fades in once its delay has passed and out a little
-    // quicker; it neither grows nor moves.
     enter: Transition {
         NumberAnimation {
             property: "opacity"

@@ -1,10 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Tests for the Sasayaki colour codec and defaults, following
-// Core/ColorHexCodec.swift (components(hexString:), hexString(red:green:blue:
-// alpha:), byte(_:)), the sasayaki colour lines of UserConfig.init in
-// Core/UserConfig.swift and NativeMac/NativeReaderView.swift
-// (sasayakiTextColor, sasayakiBackgroundColor, effectiveReaderColorScheme).
 
 #include "models/sasayaki/sasayaki_settings.h"
 
@@ -28,7 +22,6 @@ class SasayakiSettingsTest : public QObject {
     void colorsChooseTheResolvedAppearance();
 };
 
-// ColorHexCodec.components + hexString round trip.
 void SasayakiSettingsTest::colorHex_data() {
     QTest::addColumn<QString>("input");
     QTest::addColumn<QString>("expected");
@@ -91,7 +84,6 @@ void SasayakiSettingsTest::colorHex() {
     QCOMPARE(QString::fromStdString(*normalized), expected);
 }
 
-// The defaults of the sasayaki colour lines in UserConfig.init.
 void SasayakiSettingsTest::defaultsMatchUserConfig() {
     const SasayakiSettings settings;
     QCOMPARE(settings.enable, false);
@@ -105,8 +97,8 @@ void SasayakiSettingsTest::defaultsMatchUserConfig() {
     QCOMPARE(settings, SasayakiSettings{});
 }
 
-// The pair follows effectiveReaderColorScheme and passes the stored
-// strings through unchanged.
+// The pair follows the resolved appearance and passes the stored strings through
+// unchanged.
 void SasayakiSettingsTest::colorsChooseTheResolvedAppearance() {
     QCOMPARE(sasayaki_colors(SasayakiSettings{}, false), (SasayakiColors{"#000000", "#87CFFA66"}));
     QCOMPARE(sasayaki_colors(SasayakiSettings{}, true), (SasayakiColors{"#FFFFFF", "#87CFFA66"}));

@@ -36,9 +36,8 @@ using niratan::books::reorder_payload;
 using niratan::books::shelves_from_json;
 using niratan::books::shelves_to_json;
 
-// Models/Book.swift (BookMetadata, Bookmark, BookInfo, BookShelf, BookReorder)
-// and script tests define the shapes; the JSON keys are the synthesized
-// Codable names and dates are Foundation's reference seconds.
+// Persisted JSON keeps the key names of Swift's synthesized Codable, and dates are
+// Foundation reference seconds.
 namespace {
 
 BookMetadata sample_metadata() {
@@ -164,7 +163,6 @@ void BookModelTest::bookmark_requires_its_keys() {
     QVERIFY(!bookmark->last_modified.has_value());
 }
 
-// NativeReaderView.swift (addHighlight, chapterHighlightsJSON).
 void BookModelTest::highlights_use_half_open_chapter_ranges() {
     Highlight furigana{"furigana", 13, 0, "振り仮名", "blue", 5.0, std::nullopt};
     furigana.text_furigana = std::optional<std::string>("<ruby>振り仮名<rt>ふりがな</rt></ruby>");

@@ -23,9 +23,8 @@ using detail::SessionsFile;
 
 std::string new_session_id();
 
-// ReadingSessionLog.importingDaily. Rows are deduplicated and visited in
-// ascending date-key order; a visited row takes its day out of the untouched
-// days that Replace tombstones at the end.
+// Rows are deduplicated and visited in ascending date-key order; a visited row
+// takes its day out of the untouched days that Replace tombstones at the end.
 ReadingSessionRecords importing_daily(const std::vector<Statistics>& statistics,
                                       const ReadingSessionRecords& records, std::string_view key,
                                       StatisticsSyncMode mode, int reset_minutes,
@@ -106,8 +105,8 @@ ReadingSessionRecords importing_daily(const std::vector<Statistics>& statistics,
     return updated;
 }
 
-// Swift's root.lastPathComponent: the final component with trailing separators
-// ignored.
+// The final component with trailing separators ignored. It is hashed into legacy
+// session ids, so it must stay stable.
 std::string book_key(const std::filesystem::path& root) {
     std::filesystem::path path = root;
     while (!path.empty()) {
@@ -125,7 +124,7 @@ std::string book_key(const std::filesystem::path& root) {
 }
 
 std::string new_session_id() {
-    // Swift generates a random UUID here; the case matches UUID.uuidString.
+    // Uppercase, the form the macOS app writes.
     return QUuid::createUuid().toString(QUuid::WithoutBraces).toUpper().toStdString();
 }
 
@@ -134,9 +133,9 @@ struct ReconcileResult {
     bool needs_save = false;
 };
 
-// StatisticsStorage.reconciled without the write. A decodable sessions file is
-// the base; every deduplicated daily row whose exportedDaily entry differs is
-// merged in. Without one, a non-empty daily document is converted.
+// A decodable sessions file is the base; every deduplicated daily row whose
+// exportedDaily entry differs is merged in. Without one, a non-empty daily
+// document is converted.
 ReconcileResult reconcile(const std::filesystem::path& root,
                           const std::optional<std::vector<Statistics>>& daily,
                           const std::optional<SessionsFile>& sessions_file, int reset_minutes,
@@ -194,8 +193,8 @@ StatisticsReadResult load_statistics(const std::filesystem::path& book_root, int
     result.records = reconciled.records;
     result.needs_save = reconciled.needs_save;
     if (result.needs_save) {
-        // StatisticsStorage.load swallows a failed reconcile write and returns
-        // the records it built either way.
+        // A failed reconcile write is swallowed: the built records are returned
+        // either way.
         detail::write_files(book_root, result.records, title, reset_minutes, zone, nullptr);
     }
     result.daily = daily_statistics(result.records, title, reset_minutes, zone);
@@ -216,9 +215,9 @@ read_dashboard_statistics(const std::filesystem::path& book_root, int reset_minu
     const ReconcileResult reconciled =
         reconcile(book_root, daily_rows, sessions_file, reset_minutes, zone);
 
-    // StatisticsStorage.dailyStatistics: nil when there is no record and no
-    // daily document. A book with neither file is an empty view here, because
-    // the dashboard reads every book without a has_statistics gate.
+    // Nullopt when there is no record and no daily document, except that a book
+    // with neither file is an empty view, because the dashboard reads every book
+    // without a has_statistics gate.
     if (reconciled.records.empty() && !daily_rows.has_value()) {
         if (!has_statistics(book_root)) {
             return std::vector<Statistics>{};
@@ -232,8 +231,7 @@ read_dashboard_statistics(const std::filesystem::path& book_root, int reset_minu
 bool save_statistics(const std::filesystem::path& book_root, const ReadingSessionRecords& records,
                      std::string_view, int reset_minutes, const QTimeZone& zone,
                      std::string* error) {
-    // StatisticsStorage.save ignores any title the caller holds and writes the
-    // resolved one.
+    // The caller's title is ignored in favour of the resolved one.
     const std::string title = detail::resolve_title(book_root, detail::load_daily(book_root));
     return detail::write_files(book_root, records, title, reset_minutes, zone, error);
 }
@@ -249,8 +247,7 @@ bool import_daily_statistics(const std::filesystem::path& book_root,
         return true;
     }
 
-    // StatisticsStorage.importDaily: the first supplied row's title, else the
-    // resolved title.
+    // The first supplied row's title, else the resolved title.
     const std::string title = statistics.empty()
         ? detail::resolve_title(book_root, detail::load_daily(book_root))
         : statistics.front().title;

@@ -1,8 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Core/UserConfig.swift (video defaults and reset), VideoSubtitlePositionPolicy,
-// VideoSubtitleEdgePreferenceResolver, VideoSubtitleEdgeRecipe and ColorHexCodec.
-// VideoPlayerScreen.studySidebarWidth and VideoMiningHistorySidebar's bounds.
 // The secondary subtitle's size and position (Linux only) follow the primary
 // keys and the mpv 0.42 and libass 0.17.5 sources named in
 // secondary_subtitle_layout.h.
@@ -121,8 +118,7 @@ class VideoSettingsTest : public QObject {
         QVERIFY(load_video_settings(path).value("videoAutoPlayNext").toBool());
     }
 
-    // The subtitle gap fast-forward keys keep Swift's defaults and
-    // bounds; storage does not round the configured speed.
+    // Storage does not round the configured fast-forward speed.
     void subtitleGapFastForwardKeys() {
         const auto defaults = video_settings();
         QVERIFY(!defaults.value("videoSubtitleGapFastForwardEnabled").toBool());
@@ -215,8 +211,8 @@ class VideoSettingsTest : public QObject {
     }
 
     // The secondary subtitle's size and position keys are clamped like
-    // videoSubtitleFontSize and videoSubtitleVerticalPositionFraction
-    // (UserConfig), with their own defaults; unknown keys survive a store.
+    // videoSubtitleFontSize and videoSubtitleVerticalPositionFraction, with
+    // their own defaults; unknown keys survive a store.
     void secondaryAppearanceKeys() {
         const auto size = QStringLiteral("videoSecondarySubtitleFontSize");
         const auto position = QStringLiteral("videoSecondarySubtitleVerticalPositionFraction");
@@ -264,8 +260,7 @@ class VideoSettingsTest : public QObject {
         QCOMPARE(load_video_settings(path).value(size).toDouble(), 72);
     }
 
-    // Restore Defaults (UserConfig.resetVideoSubtitleAppearance plus
-    // the Linux keys) also resets the secondary size and position.
+    // Restore Defaults also resets the secondary size and position.
     void restoreDefaultsResetsSecondary() {
         const auto size = QStringLiteral("videoSecondarySubtitleFontSize");
         const auto position = QStringLiteral("videoSecondarySubtitleVerticalPositionFraction");

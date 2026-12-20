@@ -56,8 +56,7 @@ bool recent_before(const LibraryBook& left, const LibraryBook& right, const QCol
     return title_before(left, right, collator);
 }
 
-// Keeps library order and takes each book at most once, matching Swift's
-// books.filter { shelf.bookIds.contains($0.id) }.
+// Keeps library order and takes each book at most once.
 std::vector<LibraryBook> books_with_ids(const std::vector<LibraryBook>& books,
                                         const std::vector<std::string>& ids) {
     const std::unordered_set<std::string> wanted(ids.begin(), ids.end());
@@ -175,8 +174,7 @@ std::vector<LibraryBook> sort_books(const std::vector<LibraryBook>& books, SortO
                              });
             break;
         case SortOption::manual: {
-            // The first occurrence of an identifier fixes its position, as
-            // Swift's enumerated dictionary cannot keep a later one.
+            // The first occurrence of an identifier fixes its position.
             std::unordered_map<std::string, std::size_t> positions;
             positions.reserve(manual_order.size());
             for (std::size_t index = 0; index < manual_order.size(); ++index) {
@@ -269,7 +267,7 @@ std::vector<std::string> reorder_ids(std::vector<std::string> order, std::string
 
     const std::string moved = std::move(order[source_index]);
     order.erase(order.begin() + static_cast<std::ptrdiff_t>(source_index));
-    // destinationOffset counts positions before the removal, so a downward move
+    // The destination counts positions before the removal, so a downward move
     // lands one place earlier once the element is gone.
     const std::size_t insert_index = static_cast<std::size_t>(*destination) > source_index
         ? static_cast<std::size_t>(*destination) - 1
@@ -385,8 +383,8 @@ int book_count(const Library& library, const LibraryShelfSelection& selection) {
             if (shelf == library.shelves.end()) {
                 return 0;
             }
-            // Swift counts stored entries, so a repeated identifier counts
-            // again until normalize_shelves removes it.
+            // Stored entries are counted, so a repeated identifier counts again until
+            // normalize_shelves removes it.
             const std::vector<std::string> ids = book_ids(library.books);
             const std::unordered_set<std::string> valid(ids.begin(), ids.end());
             int count = 0;

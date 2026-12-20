@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Features/Video/Subtitles/InteractiveSubtitleTextView.swift
-// (ClickableSubtitleTextView.mouseDown): a click looks up from the character
-// under the pointer, found with layoutManager.glyphIndex(for:in:), the glyph
-// whose box holds the point, or the nearest glyph beside the text. Clicking
-// the right half of a character must not start the lookup at the next one,
-// a click right of a short line stays on that line, and a supplementary
+// A click on a subtitle looks up from the character under the pointer: the
+// glyph whose box holds the point, or the nearest glyph beside the text.
+// Clicking the right half of a character must not start the lookup at the next
+// one, a click right of a short line stays on that line, and a supplementary
 // character is never split.
 
 #include "../viewmodels/data_root.h"

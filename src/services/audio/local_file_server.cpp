@@ -60,8 +60,7 @@ std::string to_std(const QString& text) {
 }
 
 // A single space separated request line. Empty pieces do not count as a
-// split, as String.split(separator:) does. A line with fewer than two pieces
-// leaves the target at "/".
+// split. A line with fewer than two pieces leaves the target at "/".
 Request parse_request(const QByteArray& header) {
     std::string target = "/";
 
@@ -96,9 +95,9 @@ std::string second_percent_decode(std::string_view text) {
     return QUrl::fromPercentEncoding(bytes).toStdString();
 }
 
-// String.split(separator: "/", maxSplits: 1): leading separators are skipped
-// without counting as a split, and an empty tail is dropped. A tail with
-// another separator keeps it in the second piece.
+// Splits at the first "/": leading separators are skipped without counting as
+// a split, and an empty tail is dropped. A tail with another separator keeps
+// it in the second piece.
 std::vector<std::string_view> split_audio_tail(std::string_view tail) {
     while (tail.starts_with('/')) {
         tail.remove_prefix(1);

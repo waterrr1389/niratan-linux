@@ -1,31 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The Video section's local library, following
-// Features/Video/VideoLibraryView.swift (its local-folder branches): the
-// toolbar, mode sidebar, list and poster grid, collection and item menus, the
-// Error and Delete Collection alerts, the scanning overlay and the load and
-// refresh on appearing.
-//
-// Layout follows the bookshelf detail: the mode column takes 24% of the width
-// clamped to 176..230, then the detail's top row is the toolbar and below it
-// the mode title with the section count and the list or poster grid. Below 760
-// the mode column is hidden and the title becomes the mode menu. The list,
-// grid and empty states live in VideoLibraryContent.
-//
-// Local sources only. Media servers, remote links, source
-// management, the collection and smart-collection editors and the details
-// inspector are out of scope, so the page never draws their toolbar items,
-// sheets or context-menu entries. Each created row and card asks the view
-// model for its cached frame; an artwork without one keeps the film
-// placeholder. While the Video window has a session open, thumbnail
-// generation is suspended and already-published frames stay drawn.
-// "Reveal in Finder" becomes "Reveal in File Manager" and opens the item's
-// parent folder.
-//
-// Opening selects the row first, then emits `videoOpened(videoUrl,
-// boundSubtitleUrl, fromBeginning)`; the shell opens the player, which calls
-// openVideo and loadSubtitle. A row whose file disappeared shows the view
-// model's error and emits nothing.
+// Local sources only. While the Video window has a session open, thumbnail
+// generation is suspended and already-published frames stay drawn. Opening
+// selects the row first, then emits `videoOpened`; a row whose file
+// disappeared shows the view model's error and emits nothing.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -50,15 +28,15 @@ Item {
     // closes, keeping the section's mode, sort and selection.
     property var playerWindow
 
-    // VideoLibraryView.showsLibrarySidebar: narrow windows spend their width
-    // on the app sidebar, so the modes move into the title menu.
+    // Narrow windows spend their width on the app sidebar, so the modes move
+    // into the title menu.
     readonly property bool showsLibrarySidebar: page.width >= 760
 
     readonly property string modeTitle: VideoModes.entry(video.displayMode)?.title ?? ""
     readonly property var sections: video.sections
 
-    // VideoLibraryView.open (video_open.js). A missing file leaves the view
-    // model's error behind and emits nothing.
+    // A missing file leaves the view model's error behind and emits nothing
+    // (video_open.js).
     function openItem(row, fromBeginning) {
         const opened = VideoOpen.openItem(video, row, fromBeginning)
         if (opened)
@@ -170,8 +148,8 @@ Item {
             onAddFolderRequested: dialogs.openFolderPicker()
         }
 
-        // VideoLibraryContentHeader: the mode title and the visible row count;
-        // narrow windows turn the title into the mode menu.
+        // The mode title and the visible row count; narrow windows turn the
+        // title into the mode menu.
         Item {
             id: contentHeader
 
@@ -215,8 +193,7 @@ Item {
                 }
             }
 
-            // The title becomes the mode menu while the mode column is
-            // hidden (VideoLibraryContentHeader.modeItems).
+            // The title becomes the mode menu while the mode column is hidden.
             Item {
                 id: modeMenuButton
 
@@ -294,7 +271,6 @@ Item {
             onAddFolderRequested: dialogs.openFolderPicker()
         }
 
-        // The scanning LoadingOverlay.
         Item {
             id: scanningOverlay
 

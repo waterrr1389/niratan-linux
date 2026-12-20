@@ -1,10 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Past week: one bar per day of the seven ending today
-// (HomeViewModel.pastWeek), scaled to the week's busiest day, today's in the
-// accent and the others in the neutral track fill, each over its
-// weekday. A day without reading keeps a stub. The chart takes whatever
-// height the card's row gives it. A click opens Statistics.
 pragma ComponentBehavior: Bound
 
 import QtQuick

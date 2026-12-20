@@ -31,8 +31,8 @@ std::optional<QByteArray> read_all(const std::filesystem::path& path) {
     return bytes;
 }
 
-// Swift writes these files with .atomic: the bytes go to a temporary file in
-// the target directory and replace the target only on commit.
+// The bytes go to a temporary file in the target directory and replace the
+// target only on commit.
 bool write_atomic(const std::filesystem::path& path, const QByteArray& bytes) {
     const std::filesystem::path parent = path.parent_path();
     if (!parent.empty()) {

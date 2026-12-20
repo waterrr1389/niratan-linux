@@ -24,9 +24,8 @@ using niratan::reader::ShellInput;
 using niratan::test::scripts;
 using niratan::test::ZipWriter;
 
-// Util/BookProcessor.swift and Core/BookStorage.swift define the chapter
-// accounting; the fixture is a minimal container with two chapters and a
-// nested table of contents.
+// The fixture is a minimal container with two chapters and a nested table of
+// contents.
 namespace {
 
 std::string chapter_one() {
@@ -179,10 +178,8 @@ void BookSessionTest::chapter_positions_map_to_character_offsets() {
     QCOMPARE(position->second, 0.5);
 }
 
-// NativeReaderView.displayedChapterCharactersRemaining and
-// ReaderChapterIndex.ChapterRange.remaining: the table-of-contents ranges are
-// [0, 7) and [7, 15) for the fixture, and the end of a chapter reports zero
-// instead of the next chapter's count.
+// The table-of-contents ranges are [0, 7) and [7, 15) for the fixture, and the
+// end of a chapter reports zero instead of the next chapter's count.
 void BookSessionTest::chapter_remaining_stops_at_the_toc_boundary() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
@@ -197,8 +194,8 @@ void BookSessionTest::chapter_remaining_stops_at_the_toc_boundary() {
     QCOMPARE(session->chapter_characters_remaining(1, 2.0), 0);
 }
 
-// ReaderChapterIndex.chapterStart and NativeReaderView.progressString use TOC
-// fragments, even when two logical chapters share the same spine item.
+// Chapter starts and progress use TOC fragments, even when two logical chapters
+// share the same spine item.
 void BookSessionTest::logical_chapter_progress_follows_toc_fragments() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
@@ -238,8 +235,8 @@ void BookSessionTest::resources_are_served_with_mime_types() {
     QCOMPARE(container_mime_type("a.unknown-extension"), std::string("application/octet-stream"));
 }
 
-// Niratan CSSSanitizer.sanitizeDirectory: only files whose pathExtension is
-// exactly "css" and whose bytes are UTF-8 are rewritten by sanitizeCSS.
+// Only files whose extension is exactly "css" and whose bytes are UTF-8 are
+// rewritten.
 void BookSessionTest::css_resources_are_sanitized() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());

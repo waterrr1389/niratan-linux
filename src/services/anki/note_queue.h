@@ -1,41 +1,31 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // The offline note queue: a mined note that cannot reach AnkiConnect waits on
-// disk and is sent later. Follows Hoshi Reader 3faf24c: Core/Anki/AnkiQueue.swift
-// (AnkiQueue init, add, remove, setError, save), Models/Anki.swift
-// (AnkiQueuedNote, AnkiPendingNote), Core/Anki/AnkiManager.swift
-// (sendQueuedNotes, removeQueued, send(_:), mediaFiles(of:), discardMedia(of:),
-// ankiConnectAction, duplicateOptions), Core/Anki/AnkiSyncManager+Notes.swift
-// (matches, wordKey, deckMatches), AnkiSyncManager.mediaDirectory and
-// AnkiSyncManager+MediaQueue.swift (queueMedia), and Core/BookStorage.swift
-// (save, load).
+// disk and is sent later. Follows Hoshi Reader 3faf24c.
 //
 // Store. <data root>/anki_note_queue.json is a JSON array of
 //   {"pending": {"word", "noteType", "deck", "added"}, "fields": {name: value},
 //    "tags": [..], "lastError"?}
 // in queue order. `added` is a JSON number, seconds since 2001-01-01T00:00:00Z
-// as Swift's JSONEncoder writes a Date, with its sub-second part. `lastError`
-// is omitted when absent and a null one reads as absent. A missing,
-// unreadable or undecodable file (any entry with a missing or wrongly typed
-// member) loads as an empty queue. Every change writes the whole array,
-// indented, through an atomic replace; a damaged file is replaced, as
-// Swift's `try? data.write(options: .atomic)` does. Member order inside an
-// entry is not specified, as in Swift's encoder.
+// with its sub-second part, as Hoshi Reader stores dates. `lastError` is
+// omitted when absent and a null one reads as absent. A missing, unreadable or
+// undecodable file (any entry with a missing or wrongly typed member) loads as
+// an empty queue. Every change writes the whole array, indented, through an
+// atomic replace; a damaged file is replaced. Member order inside an entry is
+// not specified.
 //
 // Media. Files a queued note needs live in <data root>/anki_media_queue/.
 // store_media writes a file only when no file of that name exists, so the
 // first bytes stored under a name stay. An entry's media are the files in
 // that directory whose name occurs as a substring in any of its field values,
-// in file name order (Hoshi sorts by creation date). remove_queued drops the
-// entry and deletes its media files except those a remaining entry's field
-// value still names.
+// in file name order. remove_queued drops the entry and deletes its media files
+// except those a remaining entry's field value still names.
 //
-// Matching (AnkiSyncManager.matches): the words are equal after NFC
-// normalization; the note types are equal ignoring case unless
-// check_all_models; the collection scope accepts any deck, the deck scope a
-// deck equal ignoring case, and the deck root scope an entry deck equal to
-// deck_root(deck) ignoring case or one whose lowercase starts with the
-// lowercase root followed by "::".
+// Matching: the words are equal after NFC normalization; the note types are
+// equal ignoring case unless check_all_models; the collection scope accepts any
+// deck, the deck scope a deck equal ignoring case, and the deck root scope an
+// entry deck equal to deck_root(deck) ignoring case or one whose lowercase
+// starts with the lowercase root followed by "::".
 //
 // Reachability. AnkiReachability is the single "AnkiConnect is reachable"
 // state the mining service, its duplicate lookup and the sender share. It
@@ -45,7 +35,7 @@
 // track_reachability wraps a request seam so each reply is recorded before
 // the caller's callback runs.
 //
-// Sending (sendQueuedNotes). send_queued_notes does nothing while unreachable
+// Sending. send_queued_notes does nothing while unreachable
 // or while a pass runs. A pass repeatedly takes the first entry whose pending
 // note has not been tried in this pass, so an entry added during the pass is
 // sent in it and a failed one is not retried. Each entry is one "multi"
@@ -68,8 +58,6 @@
 // After a pass that sent at least one entry, a transport with force_sync gets
 // one "sync" request. is_sending is true from the start of a pass to its end;
 // the observer hears every change.
-//
-// Not ported: Hoshi's wordAddedNotification and AnkiMobile uploadedMedia.
 
 #pragma once
 
@@ -91,7 +79,7 @@ namespace niratan::anki {
 
 struct AnkiSettings;
 
-// AnkiPendingNote. added is seconds since 2001-01-01T00:00:00Z.
+// added is seconds since 2001-01-01T00:00:00Z.
 struct PendingNote {
     std::string word;
     std::string note_type;
@@ -101,7 +89,6 @@ struct PendingNote {
     bool operator==(const PendingNote&) const = default;
 };
 
-// AnkiQueuedNote.
 struct QueuedNote {
     PendingNote pending;
     std::map<std::string, std::string, std::less<>> fields;
@@ -114,7 +101,7 @@ struct QueuedNote {
 std::filesystem::path note_queue_path(const std::filesystem::path& data_root);
 std::filesystem::path queue_media_directory(const std::filesystem::path& data_root);
 
-// Date() in the reference-date seconds the store writes.
+// The current time in the reference-date seconds the store writes.
 double reference_date_now();
 
 bool pending_matches(const PendingNote& pending, std::string_view word, std::string_view note_type,
@@ -133,7 +120,7 @@ class NoteQueue {
     // Sets last_error on the first entry with that pending note; nothing when
     // none matches.
     void set_error(std::string message, const PendingNote& pending);
-    // removeQueued: remove, then delete the media no remaining entry names.
+    // Remove, then delete the media no remaining entry names.
     void remove_queued(const QueuedNote& note);
 
     // Writes name with bytes unless a file of that name exists. False when the
@@ -146,10 +133,10 @@ class NoteQueue {
     bool contains_match(std::string_view word, std::string_view note_type, std::string_view deck,
                         DuplicateScope scope, bool check_all_models) const;
 
-    // Hoshi's @Observable AnkiQueue.notes: the observer runs once after each
-    // add, remove, remove_queued and set_error that marks an entry, once the
-    // file is written (remove_queued after its media are deleted), and sees
-    // the new notes(). A set_error that matches nothing does not notify.
+    // The observer runs once after each add, remove, remove_queued and set_error
+    // that marks an entry, once the file is written (remove_queued after its
+    // media are deleted), and sees the new notes(). A set_error that matches
+    // nothing does not notify.
     void set_change_observer(std::function<void()> observer);
 
    private:

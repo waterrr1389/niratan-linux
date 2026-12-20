@@ -24,12 +24,7 @@ using niratan::audio::local_audio_url;
 using niratan::audio::LocalAudioEntry;
 using niratan::audio::percent_encode_path;
 
-// Core/LocalFileServer.swift (getAudioSources, getAudio,
-// mimeType(forAudioFile:), katakanaToHiragana, defaultSources,
-// supportedAudioExtensions, localAudioPath) and Core/LocalAudioEndpoint.swift
-// have no test script of their own, so the cases follow those functions
-// directly. The query cases build a temporary entries table instead of an
-// imported android.db.
+// The query cases build a temporary entries table instead of an imported android.db.
 class LocalAudioTest : public QObject {
     Q_OBJECT
 

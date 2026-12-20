@@ -1,11 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // The labels-hidden switch of a kit toggle row, drawn like the style's Switch
-// (src/views/style/Switch.qml): a capsule track, the accent when on, a white
-// knob that slides. `small` is SwiftUI's .controlSize(.small), which
-// Features/Video/VideoInspectorView.swift toggleRow gives its switch: 28 by 16
-// instead of 34 by 20. The control has no padding and no label, so the track
-// is the whole control.
+// (src/views/style/Switch.qml). The control has no padding and no label, so
+// the track is the whole control.
 import QtQuick
 import QtQuick.Templates as T
 import Niratan

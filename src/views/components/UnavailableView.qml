@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// SwiftUI ContentUnavailableView as the video library shows it
-// (Features/Video/VideoLibraryView.swift `libraryContent`): a large
-// secondary glyph, a bold title and the wrapped secondary description,
-// centred. Actions placed as children follow the description.
+// A centred unavailable state. Actions placed as children follow the
+// description.
 import QtQuick
 import Niratan
 

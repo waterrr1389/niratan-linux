@@ -40,8 +40,8 @@ AnkiMiningResult from_gate(MiningResult result) {
     return {status, std::move(result.message), result.note_id};
 }
 
-// addNoteAnkiConnect (Hoshi Reader 3faf24c): the attempt goes to the queue
-// as the online add would have built it, and the mine answers at once.
+// Queues the attempt as the online add would have built it, and the mine
+// answers at once.
 void queue_attempt(const MiningDependencies& deps, mining_detail::MediaDirectories& cache,
                    NoteQueue& queue, MiningAttempt attempt, const AnkiSettings& settings,
                    std::string word, MiningService::Callback callback) {
@@ -94,8 +94,7 @@ void submit_note(const MiningDependencies& deps, DuplicateLookupService& lookup,
                  AnkiMiningStatus::added,
                  QCoreApplication::translate("AnkiMining", "Added to Anki.").toStdString(),
                  outcome.note_id};
-             // addNoteAnkiConnect then sends the queue, as AnkiConnect just
-             // answered.
+             // AnkiConnect just answered, so send the queue.
              const auto send_queue = [&deps] {
                  if (deps.send_queued_notes) {
                      deps.send_queued_notes();

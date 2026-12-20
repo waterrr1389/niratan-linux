@@ -1,9 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The video library view model's state, persisted appearance settings,
-// playback-history cache and the empty-state copy the page shows. The commands
-// live in video_library_commands.cpp and the row projection in
-// video_library_rows.cpp / video_library_sections.cpp.
 
 #include "viewmodels/video/video_library_view_model.h"
 

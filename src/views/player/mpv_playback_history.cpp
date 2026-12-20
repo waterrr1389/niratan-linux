@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// VideoPlayerViewModel.swift: saveCurrentPosition, handleSnapshot and restoreResumeOptions;
-// HSMpvClient.mm: track metadata and selectTrackType.
 
 #include "mpv_item.h"
 

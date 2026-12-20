@@ -23,12 +23,12 @@ namespace {
 constexpr char kOpen = '{';
 constexpr char kClose = '}';
 
-// The Swift names carry their braces; here the braces are removed first.
+// Matched against handlebar names with the braces already removed.
 constexpr std::string_view kSingleGlossaryPrefix = "single-glossary-";
 constexpr std::string_view kBriefSuffix = "-brief";
 constexpr std::string_view kNoDictionarySuffix = "-no-dictionary";
 
-// AnkiManager.fallbackHandlebars (Hoshi Reader b087375).
+// Handlebars the popup-selection-text fallback may not name.
 constexpr std::array<std::string_view, 4> kGuardedFallbacks = {
     "{selected-glossary}", "{selected-glossary-brief}", "{selected-glossary-no-dictionary}",
     "{popup-selection-text}"};
@@ -54,7 +54,7 @@ std::string apply_strip(std::string_view html, Strip strip) {
 }
 
 // The selected glossary falls back to glossaryFirst only when the key is
-// absent, like `dictionary[key] ?? fallback`; a present empty value wins.
+// absent; a present empty value wins.
 std::string selected_glossary(const Strings& content, const Strings& singles, bool fallback) {
     const std::string key = lookup(content, "selectedDictionary");
     const auto it = singles.find(key);
@@ -91,8 +91,8 @@ std::string definition_glossary(DictionaryCategory category, bool fallback, cons
     return category_glossary(other, singles, dictionaries);
 }
 
-// screenshotFilename ?? screenshotURL?.path ?? "": an empty file name is kept,
-// only an absent one falls through.
+// The file name, else the path, else empty: an empty file name is kept, only an
+// absent one falls through.
 std::string media_value(const std::optional<std::string>& file_name,
                         const std::optional<std::string>& path) {
     if (file_name) {
@@ -110,8 +110,8 @@ std::string video_media(const VideoMiningContext& video, bool audio) {
 }
 
 // Wraps every occurrence of `matched` in <b></b>, left to right and
-// non-overlapping. Swift's replacingOccurrences leaves the text alone when the
-// needle is empty, which also keeps the scan from looping.
+// non-overlapping. An empty needle leaves the text alone, which also keeps the
+// scan from looping.
 std::string wrap_matches(std::string_view sentence, std::string_view matched) {
     if (matched.empty()) {
         return std::string(sentence);
@@ -140,8 +140,8 @@ std::string handlebar_value(std::string_view handlebar, const MiningContext& con
                             const Strings& content, const Strings& singles,
                             const std::vector<TermDictionary>& dictionaries,
                             std::string_view fallback) {
-    // handlebarToValue tests the prefix with its opening brace and drops the
-    // last character as the closing brace without checking it.
+    // The prefix is tested with its opening brace, and the last character is
+    // dropped as the closing brace without checking it.
     if (handlebar.starts_with(kOpen) && handlebar.substr(1).starts_with(kSingleGlossaryPrefix)) {
         std::string_view dict_name = handlebar.substr(1 + kSingleGlossaryPrefix.size());
         if (!dict_name.empty()) {
@@ -239,8 +239,8 @@ std::string handlebar_value(std::string_view handlebar, const MiningContext& con
         if (!selection.empty()) {
             return selection;
         }
-        // resolveFallback: the guarded names give empty, even when the selected
-        // glossary exists, so a fallback never recurses.
+        // The guarded names give empty, even when the selected glossary exists,
+        // so a fallback never recurses.
         if (std::ranges::find(kGuardedFallbacks, fallback) != kGuardedFallbacks.end()) {
             return {};
         }
@@ -316,7 +316,7 @@ std::string handlebar_value(std::string_view handlebar, const MiningContext& con
 }  // namespace
 
 std::string video_timestamp(double seconds) {
-    // Int((time * 1000).rounded()), then clamped: negative and NaN times are 0.
+    // Rounded to milliseconds; negative and NaN times are 0.
     const double milliseconds = seconds * 1000.0;
     long long total = 0;
     if (milliseconds > 0.0) {

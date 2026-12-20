@@ -1,12 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Continue watching: up to three rows of the video library's Continue
-// Watching (HomeViewModel.continueWatching), each its 16:9 frame from the
-// library's thumbnail map, display title, playback line and progress, as the
-// poster card shows them. A click on an entry opens the video; the card
-// itself opens nothing. The entries stand side by side while each can be at
-// least homeWatchingEntryMinimumWidth wide; in a narrower card they become a
-// list, each frame beside its text.
 pragma ComponentBehavior: Bound
 
 import QtQuick

@@ -12,8 +12,6 @@ using niratan::dictionary::rank_by_frequency;
 using niratan::dictionary::RankedLookup;
 using niratan::dictionary::TraceCandidate;
 
-// Cases follow LookupEngine.sortedByFrequencyDictionary, traceSortKey and
-// frequencyValue.
 class FrequencyRankTest : public QObject {
     Q_OBJECT
 

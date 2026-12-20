@@ -1,14 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The Home page loads without a QML
-// warning and fits the default window's detail (960x640 less the 240-wide
-// sidebar), the cards' visibility follows HomeViewModel (Continue watching
-// and Recently added hidden while empty, Today's off state while statistics
-// are off), and a real click on a card or an entry reaches the command the
-// Bookshelf, the video library or the window uses: bookOpened from
-// LibraryViewModel.openBook, videoOpened with the URL
-// VideoLibraryViewModel.openUrl gives, statisticsRequested and
-// settingsRequested. No size, spacing or colour is asserted.
+// The Home page loads without a QML warning and fits the default window's
+// detail (960x640 less the 240-wide sidebar), the cards' visibility follows
+// HomeViewModel (Continue watching and Recently added hidden while empty,
+// Today's off state while statistics are off), and a real click on a card or
+// an entry reaches the command the Bookshelf, the video library or the window
+// uses. No size, spacing or colour is asserted.
 //
 // The statistics view model is a process singleton that keeps the data root
 // it was created with, so one temporary root serves the whole executable and

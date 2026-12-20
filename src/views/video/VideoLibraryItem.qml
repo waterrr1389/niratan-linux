@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The part a video library list row and poster card share, following
-// Features/Video/VideoLibraryView.swift `VideoLibraryRowView`,
-// `VideoLibraryPosterCardView` and `VideoThumbnailImageView.task(id:)`: the
-// row data and the values read from it, the thumbnail request of a created or
-// recycled item, and the clicks. A left click opens the item; a right click
-// asks for its context menu at the pointer.
+// The part a video library list row and poster card share. A left click opens
+// the item; a right click asks for its context menu at the pointer.
 
 import QtQuick
 
@@ -29,7 +25,7 @@ Item {
 
     signal clicked()
     signal contextMenuRequested(point position)
-    // VideoThumbnailImageView.task(id:): a created item asks once.
+    // A created item asks once.
     signal thumbnailRequested()
 
     Component.onCompleted: {
@@ -37,7 +33,7 @@ Item {
             libraryItem.thumbnailRequested()
     }
 
-    // A recycled delegate asks for its new item (thumbnailTaskID).
+    // A recycled delegate asks for its new item.
     onRowIDChanged: {
         if (libraryItem.rowID.length > 0)
             libraryItem.thumbnailRequested()

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// A blocking progress card, following Util/Extensions.swift `LoadingOverlay`:
-// a dimmed window with a spinner above a one-line message on a rounded
-// surface. It shows while `active` is true and cannot be dismissed by the user.
+// A blocking progress card, shown while `active` is true; the user cannot
+// dismiss it.
 
 import QtQuick
 import QtQuick.Controls

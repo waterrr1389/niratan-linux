@@ -3,8 +3,8 @@
 // Keeps pointer input on a surface drawn over other content, as
 // docs/qml-input.md requires of a covering surface: clicks of every button,
 // the wheel and hover that the surface's own controls do not take stop here
-// instead of reaching the layers beneath. SwiftUI gives an opaque view this
-// for free; Qt Quick lets input through unless an item takes it.
+// instead of reaching the layers beneath; Qt Quick lets input through unless
+// an item takes it.
 //
 // Declare it as the first child of the covering surface, so the controls
 // declared after it keep their own input. It fills its parent. It takes

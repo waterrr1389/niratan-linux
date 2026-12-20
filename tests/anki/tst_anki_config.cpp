@@ -33,14 +33,8 @@ using niratan::anki::NoteType;
 using niratan::profiles::ContentLanguage;
 using niratan::profiles::ProfileRepository;
 
-// Core/AnkiManager.swift (init, loadTransport, loadProfile, apply(_:),
-// ensureAnkiConnectURL, save, makeLegacyConfig(from:), activateProfile and the
-// setters), Models/Anki.swift (AnkiProfileConfig, AnkiConfig,
-// AnkiConnectConfig, DuplicateScope and the format enums) and
-// Core/ProfileRepository.swift (ankiConfigURL(for:), profileDirectory(for:),
-// isSafeProfileID) define these cases, except where Linux departs from them:
-// the deprecated legacy migration, the persisted API key and the refusal to
-// overwrite damaged JSON.
+// Departures from the compatible config behaviour: no legacy migration, the API
+// key is persisted, and damaged JSON is never overwritten.
 namespace {
 
 constexpr std::string_view kDefaultProfileId = "default-ja";
@@ -214,8 +208,6 @@ class AnkiConfigTest : public QObject {
     void the_popup_selection_text_fallback_decodes_like_tags();
 };
 
-// Core/ProfileRepository.swift:ProfileRepository.ankiConfigURL(for:),
-// Core/AnkiManager.swift:AnkiManager.loadTransport, BookStorage.getAppDirectory.
 void AnkiConfigTest::profile_and_global_paths_follow_the_data_root() {
     TempDataRoot env;
     QVERIFY(env.valid());
@@ -231,8 +223,6 @@ void AnkiConfigTest::profile_and_global_paths_follow_the_data_root() {
     QVERIFY(store.global_config_path().parent_path() != env.root() / "Profiles");
 }
 
-// Core/ProfileRepository.swift:ProfileRepository.isSafeProfileID,
-// ankiConfigURL(for:), profileDirectory(for:).
 void AnkiConfigTest::unsafe_profile_ids_have_no_config_path() {
     TempDataRoot env;
     QVERIFY(env.valid());
@@ -248,7 +238,6 @@ void AnkiConfigTest::unsafe_profile_ids_have_no_config_path() {
     QVERIFY(store.profile_config_path("profile-1").has_value());
 }
 
-// Core/AnkiManager.swift:AnkiManager.loadProfile (missing-file branch).
 void AnkiConfigTest::a_missing_profile_file_loads_defaults_and_writes_nothing() {
     TempDataRoot env;
     QVERIFY(env.valid());
@@ -264,8 +253,7 @@ void AnkiConfigTest::a_missing_profile_file_loads_defaults_and_writes_nothing() 
     QVERIFY(!std::filesystem::exists(global_file(env.root())));
 }
 
-// Core/AnkiManager.swift:loadProfile (fallthrough branch). A
-// legacy AnkiConfig-shaped per-profile file is undecodable in this port.
+// A legacy global-config-shaped profile file is undecodable.
 void AnkiConfigTest::an_undecodable_profile_file_loads_defaults_and_writes_nothing() {
     TempDataRoot env;
     QVERIFY(env.valid());
@@ -288,8 +276,7 @@ void AnkiConfigTest::an_undecodable_profile_file_loads_defaults_and_writes_nothi
     QVERIFY(!std::filesystem::exists(global_file(env.root())));
 }
 
-// Models/Anki.swift:AnkiProfileConfig, AnkiManager.loadProfile. Every
-// required member missing makes the whole file undecodable.
+// Every required member missing makes the whole file undecodable.
 void AnkiConfigTest::a_profile_file_missing_a_required_member_loads_defaults_data() {
     QTest::addColumn<QString>("member");
     for (const char* member : {"allowDupes", "compactGlossaries", "embedMedia", "fieldMappings",
@@ -315,8 +302,7 @@ void AnkiConfigTest::a_profile_file_missing_a_required_member_loads_defaults() {
     expect_default_profile(store.settings());
 }
 
-// Models/Anki.swift:DuplicateScope, AnkiImageCompressionFormat,
-// AnkiAudioCompressionFormat. Unknown raw values fail the whole decode.
+// Unknown enum spellings fail the whole decode.
 void AnkiConfigTest::an_unknown_enum_spelling_fails_the_profile_decode_data() {
     QTest::addColumn<QString>("member");
     QTest::addColumn<QString>("spelling");
@@ -364,7 +350,6 @@ void AnkiConfigTest::an_unknown_enum_spelling_fails_the_global_decode() {
     expect_default_profile(store.settings());
 }
 
-// Models/Anki.swift:AnkiProfileConfig.effectiveCompressImages.
 void AnkiConfigTest::compression_members_resolve_with_swift_fallbacks_data() {
     QTest::addColumn<QString>("compress_images");
     QTest::addColumn<QString>("compress_video_screenshots");
@@ -400,7 +385,6 @@ void AnkiConfigTest::compression_members_resolve_with_swift_fallbacks() {
     QCOMPARE(store.settings().image_compression_quality, 0.80);
 }
 
-// AnkiProfileConfig.effective*, AnkiAnimatedAVIFConfiguration.clamped*.
 void AnkiConfigTest::compression_members_clamp_on_load_data() {
     QTest::addColumn<QString>("member");
     QTest::addColumn<double>("value");
@@ -442,8 +426,6 @@ void AnkiConfigTest::compression_members_clamp_on_load() {
     }
 }
 
-// Core/AnkiManager.swift:AnkiManager.save (the AnkiProfileConfig
-// projection) and Models/Anki.swift:AnkiProfileConfig members.
 void AnkiConfigTest::the_profile_file_holds_only_profile_owned_state() {
     TempDataRoot env;
     QVERIFY(env.valid());
@@ -512,8 +494,7 @@ void AnkiConfigTest::the_profile_file_holds_only_profile_owned_state() {
     QCOMPARE((*object)["audioCompressionFormat"].toString(), QString("mp3"));
 }
 
-// Models/Anki.swift:AnkiProfileConfig and AnkiManager.apply(_:). Every
-// member loads with its stored value and type.
+// Every member loads with its stored value and type.
 void AnkiConfigTest::a_profile_file_loads_its_stored_members() {
     TempDataRoot env;
     QVERIFY(env.valid());
@@ -561,8 +542,6 @@ void AnkiConfigTest::a_profile_file_loads_its_stored_members() {
     QCOMPARE(settings.audio_compression_bitrate_kbps, 128);
 }
 
-// Models/Anki.swift:AnkiConfig, AnkiNoteType, AnkiConnectConfig and
-// AnkiManager.makeLegacyConfig(from:).
 void AnkiConfigTest::the_global_file_adds_transport_and_note_type_state() {
     TempDataRoot env;
     QVERIFY(env.valid());
@@ -633,7 +612,6 @@ void AnkiConfigTest::the_global_file_adds_transport_and_note_type_state() {
     QCOMPARE(transport["apiKey"].toString(), QString("secret"));
 }
 
-// AnkiManager.save (compressVideoScreenshots nil) and synthesized Encodable.
 void AnkiConfigTest::a_save_omits_nil_optionals_and_never_writes_compress_video_screenshots() {
     TempDataRoot env;
     QVERIFY(env.valid());
@@ -655,7 +633,7 @@ void AnkiConfigTest::a_save_omits_nil_optionals_and_never_writes_compress_video_
     }
 }
 
-// AnkiManager.save writes the values loaded through the effective getters.
+// A save writes the effective values resolved on load.
 void AnkiConfigTest::a_save_persists_the_loaded_compression_values() {
     TempDataRoot env;
     QVERIFY(env.valid());
@@ -689,8 +667,6 @@ void AnkiConfigTest::a_save_persists_the_loaded_compression_values() {
     QVERIFY(!saved->contains("compressVideoScreenshots"));
 }
 
-// AnkiManager.save (prettyPrinted, sortedKeys, atomic) through
-// storage::write_json_file.
 void AnkiConfigTest::files_are_pretty_printed_with_sorted_keys_and_utf8() {
     TempDataRoot env;
     QVERIFY(env.valid());
@@ -722,9 +698,8 @@ void AnkiConfigTest::files_are_pretty_printed_with_sorted_keys_and_utf8() {
     QCOMPARE((*object)["tags"].toString(), QString("日本語"));
 }
 
-// AnkiManager.loadTransport. The deck lists are always
-// replaced, the transport keeps url/timeout/forceSync and, unlike Swift, the
-// API key; duplicateScope and checkAllModels are forced.
+// The deck lists are always replaced, the transport keeps url, timeout,
+// forceSync and API key; duplicateScope and checkAllModels are forced.
 void AnkiConfigTest::the_transport_load_replaces_deck_lists_and_forces_transport_values() {
     TempDataRoot env;
     QVERIFY(env.valid());
@@ -770,7 +745,6 @@ void AnkiConfigTest::the_transport_load_replaces_deck_lists_and_forces_transport
     QVERIFY(settings.tags.empty());
 }
 
-// AnkiManager.ankiConnectConfig initial value, loadTransport.
 void AnkiConfigTest::transport_defaults_survive_a_global_file_without_a_transport_config() {
     TempDataRoot env;
     QVERIFY(env.valid());
@@ -788,7 +762,6 @@ void AnkiConfigTest::transport_defaults_survive_a_global_file_without_a_transpor
     expect_default_transport(store.settings());
 }
 
-// AnkiManager.ensureAnkiConnectURL (blank URL branch).
 void AnkiConfigTest::a_blank_transport_url_becomes_the_default_url() {
     TempDataRoot env;
     QVERIFY(env.valid());
@@ -820,7 +793,6 @@ void AnkiConfigTest::a_blank_transport_url_becomes_the_default_url() {
     QCOMPARE(*store.settings().transport->url, std::string("http://127.0.0.1:8765"));
 }
 
-// AnkiManager.ensureAnkiConnectURL (nil config branch).
 void AnkiConfigTest::a_missing_transport_is_created_with_the_default_url() {
     TempDataRoot env;
     QVERIFY(env.valid());
@@ -833,8 +805,7 @@ void AnkiConfigTest::a_missing_transport_is_created_with_the_default_url() {
     expect_default_transport(store.settings());
 }
 
-// AnkiManager.init, loadProfile, apply(_:). The profile's duplicate
-// settings overwrite the transport load's forced values.
+// The profile's duplicate settings overwrite the transport load's forced values.
 void AnkiConfigTest::profile_values_override_transport_values_after_the_load_sequence() {
     TempDataRoot env;
     QVERIFY(env.valid());
@@ -869,7 +840,6 @@ void AnkiConfigTest::profile_values_override_transport_values_after_the_load_seq
     QVERIFY(settings.transport->force_sync);
 }
 
-// AnkiManager.activateProfile.
 void AnkiConfigTest::activating_a_profile_saves_the_outgoing_profile_and_loads_the_new_one() {
     TempDataRoot env;
     QVERIFY(env.valid());
@@ -892,7 +862,6 @@ void AnkiConfigTest::activating_a_profile_saves_the_outgoing_profile_and_loads_t
     QVERIFY(!std::filesystem::exists(profile_file(env.root(), second)));
 }
 
-// AnkiManager.activateProfile guards.
 void AnkiConfigTest::activating_an_unknown_or_already_active_profile_writes_nothing() {
     TempDataRoot env;
     QVERIFY(env.valid());
@@ -918,8 +887,7 @@ void AnkiConfigTest::activating_an_unknown_or_already_active_profile_writes_noth
     QCOMPARE(read_bytes(global_file(env.root())), global_before);
 }
 
-// AnkiManager.activateProfile only saves the outgoing profile while
-// ProfileRepository still knows it.
+// The outgoing profile is saved only while the repository still knows it.
 void AnkiConfigTest::activating_away_from_a_removed_profile_does_not_save_it() {
     TempDataRoot env;
     QVERIFY(env.valid());
@@ -942,7 +910,6 @@ void AnkiConfigTest::activating_away_from_a_removed_profile_does_not_save_it() {
     QVERIFY(!std::filesystem::exists(global_file(env.root())));
 }
 
-// AnkiManager.save writes the profile file first.
 void AnkiConfigTest::a_save_writes_the_profile_file_before_the_global_file() {
     TempDataRoot env;
     QVERIFY(env.valid());
@@ -964,7 +931,6 @@ void AnkiConfigTest::a_save_writes_the_profile_file_before_the_global_file() {
     QCOMPARE((*profile)["selectedDeck"].toString(), QString("Deck"));
 }
 
-// AnkiManager.save (default branch) and makeLegacyConfig(from:).
 void AnkiConfigTest::the_default_profile_save_writes_the_full_state() {
     TempDataRoot env;
     QVERIFY(env.valid());
@@ -1005,10 +971,9 @@ void AnkiConfigTest::the_default_profile_save_writes_the_full_state() {
     QCOMPARE(transport["apiKey"].toString(), QString("key"));
 }
 
-// Models/Anki.swift:AnkiConfig.updatingSharedState and
-// AnkiManager.save. The global file keeps its profile state and duplicate
-// settings; the lists and transport fields come from memory. The file's
-// useAnkiConnect is preserved as Swift does, not forced true.
+// The global file keeps its profile state and duplicate settings; the lists and
+// transport fields come from memory. Its useAnkiConnect is preserved, not
+// forced true.
 void AnkiConfigTest::a_non_default_save_merges_into_a_decodable_global_file() {
     TempDataRoot env;
     QVERIFY(env.valid());
@@ -1075,9 +1040,8 @@ void AnkiConfigTest::a_non_default_save_merges_into_a_decodable_global_file() {
     QCOMPARE((*profile)["selectedDeck"].toString(), QString("SecondDeck"));
 }
 
-// An existing global file without ankiConnectConfig keeps
-// collection/false for the merged transport, as AnkiConfig.updatingSharedState
-// does.
+// An existing global file without ankiConnectConfig keeps collection/false for
+// the merged transport.
 void AnkiConfigTest::a_non_default_save_merges_a_global_file_without_a_transport_config() {
     TempDataRoot env;
     QVERIFY(env.valid());
@@ -1118,7 +1082,6 @@ void AnkiConfigTest::a_non_default_save_merges_a_global_file_without_a_transport
     QVERIFY(!transport["checkAllModels"].toBool());
 }
 
-// AnkiManager.save (default-profile fallback).
 void AnkiConfigTest::a_non_default_save_falls_back_to_the_default_profile_file() {
     TempDataRoot env;
     QVERIFY(env.valid());
@@ -1143,8 +1106,6 @@ void AnkiConfigTest::a_non_default_save_falls_back_to_the_default_profile_file()
     QVERIFY((*global)["useAnkiConnect"].toBool());
 }
 
-// AnkiManager.save (active-profile fallback when the default file is
-// unreadable).
 void AnkiConfigTest::
     a_non_default_save_uses_the_active_state_when_the_default_file_is_unreadable() {
     TempDataRoot env;
@@ -1167,7 +1128,6 @@ void AnkiConfigTest::
     QVERIFY((*global)["useAnkiConnect"].toBool());
 }
 
-// JSONDecoder/JSONEncoder through AnkiProfileConfig and AnkiConfig.
 void AnkiConfigTest::unknown_members_are_ignored_and_dropped() {
     TempDataRoot env;
     QVERIFY(env.valid());
@@ -1194,7 +1154,7 @@ void AnkiConfigTest::unknown_members_are_ignored_and_dropped() {
     }
 }
 
-// AnkiManager.loadProfile, apply(_:), save. Mappings are unvalidated.
+// Mappings are unvalidated.
 void AnkiConfigTest::field_mappings_pass_through_unvalidated() {
     TempDataRoot env;
     QVERIFY(env.valid());
@@ -1225,8 +1185,7 @@ void AnkiConfigTest::field_mappings_pass_through_unvalidated() {
     QCOMPARE((*saved)["fieldMappings"].toObject(), mappings);
 }
 
-// AnkiManager.setFieldMapping, setAnkiConnectURL, setAnkiConnectAPIKey,
-// setTags. Every setter saves at once.
+// Every setter saves at once.
 void AnkiConfigTest::setters_store_values_verbatim_and_save_at_once() {
     TempDataRoot env;
     QVERIFY(env.valid());
@@ -1274,8 +1233,7 @@ void AnkiConfigTest::setters_store_values_verbatim_and_save_at_once() {
     QCOMPARE((*profile)["tags"].toString(), QString(" tag  "));
 }
 
-// AnkiManager.save (try?). A failed profile write is best effort and the
-// global file is still written.
+// A failed profile write is best effort and the global file is still written.
 void AnkiConfigTest::a_failed_profile_write_still_writes_the_global_file() {
     TempDataRoot env;
     QVERIFY(env.valid());
@@ -1297,8 +1255,7 @@ void AnkiConfigTest::a_failed_profile_write_still_writes_the_global_file() {
     QCOMPARE((*global)["selectedDeck"].toString(), QString("Deck"));
 }
 
-// AnkiManager.save (guard let encoded). A non-finite compression value
-// cannot be encoded, so neither file is touched.
+// A non-finite compression value cannot be encoded, so neither file is touched.
 void AnkiConfigTest::a_non_finite_compression_value_is_not_encoded() {
     TempDataRoot env;
     QVERIFY(env.valid());
@@ -1356,8 +1313,6 @@ void AnkiConfigTest::a_damaged_global_file_is_reported_and_left_untouched() {
     QCOMPARE((*profile)["selectedDeck"].toString(), QString("Deck"));
 }
 
-// AnkiManager.loadTransport drops the API key; this port keeps it
-// across restarts.
 void AnkiConfigTest::the_transport_api_key_survives_a_reload() {
     TempDataRoot env;
     QVERIFY(env.valid());
@@ -1376,8 +1331,7 @@ void AnkiConfigTest::the_transport_api_key_survives_a_reload() {
     QCOMPARE(*reloaded.settings().transport->api_key, std::string("persisted-key"));
 }
 
-// Hoshi Reader b087375 AnkiConfig.popupSelectionTextFallback and apply
-// (`?? ""`), kept per profile like compactGlossaries: both files carry it.
+// Kept per profile like compactGlossaries: both files carry it.
 void AnkiConfigTest::the_popup_selection_text_fallback_is_profile_owned() {
     TempDataRoot env;
     QVERIFY(env.valid());
@@ -1420,8 +1374,7 @@ void AnkiConfigTest::the_popup_selection_text_fallback_is_profile_owned() {
     QCOMPARE(store.settings().popup_selection_text_fallback, std::string("{glossary-first}"));
 }
 
-// Hoshi Reader b087375 AnkiManager.save passes a non-optional String, so ""
-// is written rather than omitted.
+// An empty string is written rather than omitted.
 void AnkiConfigTest::an_empty_popup_selection_text_fallback_is_written() {
     TempDataRoot env;
     QVERIFY(env.valid());
@@ -1439,8 +1392,7 @@ void AnkiConfigTest::an_empty_popup_selection_text_fallback_is_written() {
     }
 }
 
-// Synthesized Decodable for `String?`: null is nil and loads as "", any other
-// non-string member fails the whole profile file.
+// Null loads as ""; any other non-string member fails the whole profile file.
 void AnkiConfigTest::the_popup_selection_text_fallback_decodes_like_tags() {
     TempDataRoot env;
     QVERIFY(env.valid());

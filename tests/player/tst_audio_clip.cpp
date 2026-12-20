@@ -1,12 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Tests for the video audio clip arguments and exporter, following
-// script/test_anki_audio_compression.swift (both formats, a non-empty output,
-// the extension per format) and script/test_video_mining_io_coordination.swift
-// (the export receives the resolved range). ffmpeg is replaced by a script
-// that writes FAKE_OUTPUT to its last argument, records its arguments in
-// ARGS_FILE one per line and exits with FAKE_EXIT; WRITE_OUTPUT=0 skips the
-// file so a missing output can be tested.
+// ffmpeg is replaced by a script that writes FAKE_OUTPUT to its last argument,
+// records its arguments in ARGS_FILE one per line and exits with FAKE_EXIT;
+// WRITE_OUTPUT=0 skips the file so a missing output can be tested.
 
 #include "services/player/audio_clip.h"
 #include "../support/fake_ffmpeg.h"

@@ -30,10 +30,6 @@ static constexpr std::string_view kReaderFile = "reader_settings.json";
 static constexpr std::string_view kDictionaryFile = "dictionary_settings.json";
 static constexpr std::string_view kIndexFile = "profiles.json";
 
-// ---------------------------------------------------------------------------
-// Construction
-// ---------------------------------------------------------------------------
-
 std::optional<SettingsStore> SettingsStore::create() {
     const auto root = storage::data_root();
     if (root.empty()) {
@@ -64,10 +60,9 @@ SettingsStore::SettingsStore(std::filesystem::path data_root)
     active_profile_id_ = repository.active_profile().id;
 }
 
-// ProfileSettingsStore.activate follows the repository's active profile; the
-// index is read on each call so a switch made by another repository instance
-// is seen. An index that cannot be read resolves like the repository does for
-// a damaged file: to the id resolved at construction.
+// The index is read on each call so a switch made by another repository instance
+// is seen. An index that cannot be read resolves to the id resolved at
+// construction.
 std::string SettingsStore::active_profile_id() const {
     const auto read = storage::read_json_file(profiles_directory_ / kIndexFile);
     if (read.status == storage::JsonReadStatus::success) {
@@ -77,10 +72,6 @@ std::string SettingsStore::active_profile_id() const {
     }
     return active_profile_id_;
 }
-
-// ---------------------------------------------------------------------------
-// Private helpers
-// ---------------------------------------------------------------------------
 
 std::optional<std::filesystem::path>
 SettingsStore::profile_directory(std::string_view profile_id) const {
@@ -106,10 +97,6 @@ load_dictionary_from(const std::filesystem::path& dir) {
     }
     return profiles::dictionary_settings_from_json(read.document);
 }
-
-// ---------------------------------------------------------------------------
-// Active profile
-// ---------------------------------------------------------------------------
 
 ReaderLoad SettingsStore::active_reader() const {
     const auto dir = profile_directory(active_profile_id());
@@ -207,10 +194,6 @@ void SettingsStore::refresh() {
         listener();
     }
 }
-
-// ---------------------------------------------------------------------------
-// Arbitrary profile access
-// ---------------------------------------------------------------------------
 
 std::optional<ReaderProfileSettings> SettingsStore::load_reader(std::string_view profile_id) const {
     const auto dir = profile_directory(profile_id);

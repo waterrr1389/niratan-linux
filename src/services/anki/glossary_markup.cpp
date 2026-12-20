@@ -24,10 +24,8 @@ struct Header {
     std::size_t end = 0;
 };
 
-// Parses the header that starts at `start`, the way the Swift expressions do:
-// the name runs up to the first '"' and the label up to the first '<'.
-// `require_name` selects the non-empty name of stripDictionaryName's [^"]+
-// over the possibly empty name of stripGlossaryHeaders' [^"]*.
+// Parses the header that starts at `start`: the name runs up to the first '"'
+// and the label up to the first '<'. `require_name` rejects an empty name.
 std::optional<Header> parse_header(std::string_view html, std::size_t start, bool require_name) {
     if (html.substr(start, kHeaderOpen.size()) != kHeaderOpen) {
         return std::nullopt;
@@ -52,8 +50,7 @@ std::optional<Header> parse_header(std::string_view html, std::size_t start, boo
                   label_end + kLabelClose.size()};
 }
 
-// Replaces literal occurrences left to right, non-overlapping, like
-// replacingOccurrences(of:with:).
+// Replaces literal occurrences left to right, non-overlapping.
 void replace_all(std::string& text, std::string_view needle, std::string_view replacement) {
     std::size_t pos = 0;
     while ((pos = text.find(needle, pos)) != std::string::npos) {

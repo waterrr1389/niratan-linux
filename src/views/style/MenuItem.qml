@@ -1,8 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Menu row in the Niratan control style, after macOS menu items: compact text
-// with a check column, an accent fill with white text while highlighted, and a
-// chevron for a submenu.
 import QtQuick
 import QtQuick.Controls.impl
 import QtQuick.Templates as T

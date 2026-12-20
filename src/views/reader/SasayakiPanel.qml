@@ -1,20 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The Sasayaki inspector content, following Features/Sasayaki/SasayakiSheet.swift
-// (body, selectedContent, selectedTabBinding, selectDefaultTabIfNeeded,
-// currentChapterTitle) with the header and tabs of
-// NativeMac/NativeReaderInspector.swift. The page's trailing side panel hosts
-// it, so this file owns the inspector contents and reporting a close request.
-//
-// Without audio the inspector opens on Resources; with audio and audiobook
-// chapters it opens on Chapters. Any user choice sticks, so later audio or
-// chapter changes do not move the selection. The playback header is the
-// extracted SasayakiPlaybackHeader and appears only while audio is loaded; it
-// stays mounted across tab switches, which therefore never touch playback.
-//
-// The settings model is created here and reloaded when the panel opens. A
-// colour pick rebuilds the reader document through ReaderViewModel so cue
-// colours change without reopening the book.
+// Without audio the panel opens on Resources; with audio and audiobook chapters
+// it opens on Chapters. A user's choice sticks. The playback header stays mounted
+// across tab switches, so they never touch playback. A colour pick rebuilds the
+// reader document so cue colours change without reopening the book.
 
 pragma ComponentBehavior: Bound
 
@@ -58,8 +47,7 @@ Item {
             return;
         sasayakiSettings.reload();
         playback.scrubTime = -1;
-        // Swift builds the sheet per presentation, so its search window starts
-        // from the default; RESET restores the model's 200.
+        // The search window starts from the model's default on every opening.
         root.player.matchSearchWindow = undefined;
         root.selectDefaultTabIfNeeded();
     }

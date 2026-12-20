@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// VideoLibraryView.swift: open(_:fromBeginning:) dispatches both open intents.
 
 pragma ComponentBehavior: Bound
 

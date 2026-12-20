@@ -30,16 +30,15 @@ const std::array<double, 8>& preset_speeds() {
     return presets;
 }
 
-// VideoPlaybackSpeed.presetChoices split into the inspector's two rows.
+// Preset speeds split into the inspector's two rows.
 const QVariantList& speed_choice_rows() {
     static const QVariantList rows{QVariantList{0.25, 0.5, 1.0, 1.5},
                                    QVariantList{2.0, 3.0, 4.0, 5.0}};
     return rows;
 }
 
-// VideoPlaybackSpeed.normalized: non-finite falls back to 1, speeds at or
-// below the minimum clamp to it, otherwise round to the 0.1 step and clamp to
-// the custom input range.
+// Non-finite falls back to 1, speeds at or below the minimum clamp to it,
+// otherwise round to the 0.1 step and clamp to the custom input range.
 double normalized_speed(double speed) {
     if (!std::isfinite(speed)) {
         return 1.0;
@@ -51,8 +50,8 @@ double normalized_speed(double speed) {
     return std::min(std::max(rounded, kSpeedCustomLowerBound), kSpeedMaximum);
 }
 
-// VideoPlaybackSpeed.label: 0.25 keeps its decimals, whole numbers print
-// without one, everything else prints one decimal.
+// 0.25 keeps its decimals, whole numbers print without one, everything else
+// prints one decimal.
 QString speed_label_text(double speed, bool includesSuffix) {
     const double value = normalized_speed(speed);
     QString formatted;
@@ -66,8 +65,8 @@ QString speed_label_text(double speed, bool includesSuffix) {
     return includesSuffix ? formatted + QLatin1Char('x') : formatted;
 }
 
-// Swift's Int(String): an optional sign and ASCII digits, nothing else, and
-// no overflow. The caller has already trimmed and replaced the comma.
+// An optional sign and ASCII digits, nothing else, and no overflow. The caller
+// has already trimmed and replaced the comma.
 std::optional<int> parse_whole_number(QString text) {
     text = text.trimmed();
     text.replace(u',', u'.');
@@ -92,8 +91,7 @@ std::optional<int> parse_whole_number(QString text) {
     return static_cast<int>(value);
 }
 
-// Swift's Double(String) over the trimmed text, with the comma already
-// replaced.
+// The caller has already trimmed the text and replaced the comma.
 std::optional<double> parse_speed_text(QString text) {
     text = text.trimmed();
     text.replace(u',', u'.');
@@ -130,15 +128,13 @@ QString media_stem(const QUrl& url) {
     return QFileInfo(url.fileName()).completeBaseName();
 }
 
-// VideoInspectorView.subtitleTimingMilliseconds: seconds to whole
-// milliseconds, rounded half away from zero and clamped.
+// Seconds to whole milliseconds, rounded half away from zero and clamped.
 int offset_milliseconds(double seconds) {
     const long long rounded = std::llround(seconds * 1'000.0);
     return static_cast<int>(
         std::clamp<long long>(rounded, -kSubtitleLimitMilliseconds, kSubtitleLimitMilliseconds));
 }
 
-// VideoInspectorView.subtitleTimingValueText.
 QString offset_value_text(int milliseconds) {
     return (milliseconds >= 0 ? QStringLiteral("+") : QString()) + QString::number(milliseconds) +
         QStringLiteral(" ms");
@@ -390,7 +386,7 @@ void PlayerInspectorViewModel::commitSubtitleInput() {
 }
 
 void PlayerInspectorViewModel::setSecondaryDelay(double seconds) {
-    // As setPlaybackState: an unchanged value keeps an in-progress edit.
+    // As in setPlaybackState: an unchanged value keeps an in-progress edit.
     if (secondary_delay_ == seconds) {
         return;
     }

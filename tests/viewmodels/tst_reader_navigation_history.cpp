@@ -1,14 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The reader's back and forward history, following NativeMac/NativeReaderView.swift
-// (NativeReaderModel.currentPosition, recordPosition, jumpToChapter,
-// jumpToCharacter, jumpToHighlight, jumpToLink, navigateBackwards,
-// navigateForwards, restorePosition, handleManualNavigation, backTarget,
-// forwardTarget, characterProgress, establishProgrammaticDestination,
-// syncProgressAfterProgrammaticJump and the WebKit coordinator's link policy
-// and progressChanged message), Models/Book.swift
-// (BookInfo.resolveCharacterPosition) and Models/Profile.swift
-// (ContentLanguageProfile.displayCount(forRawCharacters:)).
+// The reader's back and forward history.
 //
 // The book "History" has a ten-character first chapter, a ten-character second
 // chapter and a 1200-character third chapter, so global character offsets map
@@ -973,9 +965,9 @@ bool ReaderNavigationHistoryTest::open_encoded_book_restoring() {
         reader_->restoring();
 }
 
-// Hoshi Reader cc24553 ReaderViewModel.currentPageIndex: a URL reported by the
-// web view names the model's chapter in any percent-encoding. ReaderPage.qml
-// passes WebEngineView's request.url.toString(), the decoded spelling.
+// A URL reported by the web view names the model's chapter in any
+// percent-encoding. ReaderPage.qml passes WebEngineView's request.url.toString(),
+// the decoded spelling.
 void ReaderNavigationHistoryTest::a_load_failure_matches_the_decoded_chapter_url() {
     QVERIFY(open_encoded_book_restoring());
     const QString encoded = reader_->chapter_url();
@@ -1018,8 +1010,8 @@ void ReaderNavigationHistoryTest::a_load_failure_of_another_revision_or_chapter_
     QCOMPARE(restore_changed.count(), 0);
 }
 
-// NativeReaderModel.handleRestoreCompleted runs for the fallback too: the
-// pending fragment is spent and the player is told, without a reveal.
+// The fallback also completes the restore: the pending fragment is spent and the
+// player is told, without a reveal.
 void ReaderNavigationHistoryTest::a_failed_restore_spends_the_fragment() {
     QVERIFY(write_reader(niratan::profiles::default_reader_settings()));
     QVERIFY(open_book());

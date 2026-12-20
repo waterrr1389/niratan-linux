@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The render side of the video surface, following HSMpvClient.mm's render
-// context setup and PlaybackEngine.swift's frame callback: an mpv OpenGL
-// render context drawn into a Quick framebuffer object.
+// The render side of the video surface: an mpv OpenGL render context drawn
+// into a Quick framebuffer object.
 //
 // Threading: the mpv handle is created and used on the GUI thread. The render
 // context is created, used and freed on the scene graph thread, the only

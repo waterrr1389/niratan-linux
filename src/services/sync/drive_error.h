@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// GoogleDriveHandler.swift: GoogleDriveError.errorDescription and isStaleCacheError.
 // Only an API error with HTTP status 404 invalidates the cached folder IDs.
 
 #pragma once

@@ -7,8 +7,6 @@
 using niratan::reader::LayoutInput;
 using niratan::reader::page_layout;
 
-// Cases follow NativeReaderView.injectReader: horizontalPageColumns,
-// columnWidth, columnGap, bottomPaddingCss, imgWidth, imgHeight.
 class LayoutTest : public QObject {
     Q_OBJECT
 

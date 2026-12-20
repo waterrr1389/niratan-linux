@@ -1,9 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Push button in the Niratan control style, after the macOS push button: a
-// capsule with the control fill and a hairline, the accent fill when
-// highlighted, checked or prominent, and no fill when flat until hovered.
-// Hover and press lay a tint over the fill; a disabled button is dimmed.
 // `prominent` marks a dialog's default button: DialogButtonBox resets
 // `highlighted` on the buttons it creates, so the style keeps its own flag.
 import QtQuick
@@ -14,9 +10,9 @@ import Niratan
 T.Button {
     id: control
 
-    // macOS controls do not take the keyboard on a click, so the view that
-    // held it (the player and its shortcuts) keeps it; Tab still reaches
-    // them. Every clickable control of this style does the same.
+    // A click does not take the keyboard, so the view that held it (the player
+    // and its shortcuts) keeps it; Tab still reaches the control. Every
+    // clickable control of this style does the same.
     focusPolicy: Qt.TabFocus
 
     property bool prominent: false

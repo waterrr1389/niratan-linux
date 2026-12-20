@@ -153,7 +153,7 @@ anki::MiningContext build_video_mining_context(std::string_view video_title,
                                                const VideoMediaCapture& capture) {
     anki::MiningContext context;
     context.sentence = selection.sentence.toStdString();
-    // The mpvacious MiscInfo text instead of Swift's title.
+    // The mpvacious MiscInfo text, not the video title.
     context.document_title = mpvacious_source(video_file_name, selection.cue_start);
     anki::VideoMiningContext video;
     video.file_name = std::string(video_title);

@@ -1,9 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Transcript search, following VideoStudyListCard.swift
-// `VideoStudySearch.normalizedQuery`, `matches`, `highlighted` and `options`,
-// with one NFKD, case-folded, mark-stripped normalization shared by all three
-// insensitive options.
 
 #include "services/player/video_study_search.h"
 
@@ -42,8 +37,7 @@ void VideoStudySearchTest::matchesIgnoreCaseDiacriticsAndWidth() {
     QVERIFY(study_search_matches(QStringLiteral("ｃａｆｅ"), QStringLiteral("cafe")));
     QVERIFY(study_search_matches(QStringLiteral("CAFÉ"), QStringLiteral("café")));
     QVERIFY(study_search_matches(QStringLiteral("日本語の字幕"), QStringLiteral("日本語")));
-    // Full case folding expands the sharp s, as Swift's case-insensitive
-    // comparison does.
+    // Full case folding expands the sharp s.
     QVERIFY(study_search_matches(QStringLiteral("Straße"), QStringLiteral("strasse")));
     QVERIFY(study_search_matches(QStringLiteral("ß"), QStringLiteral("s")));
     QVERIFY(!study_search_matches(QStringLiteral("Café"), QStringLiteral("tea")));

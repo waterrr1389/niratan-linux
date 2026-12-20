@@ -1,29 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The chrome is VideoControlBar, following VideoControlsView.swift; this page
-// supplies the playback snapshot, the chrome visibility rule and the actions.
-// VideoPlayerScreen+OSD.swift specifies the OSD; VideoPlayerScreen+Shortcuts.swift
-// and VideoShortcutActions.swift specify keys. VideoPlayerScreen+Chrome.swift
-// specifies auto-hide and pointer reveal. Playback goes through MpvItem only.
-// Floating theme tokens keep overlays legible over the black video stage.
-// The playback bar and study sidebar share the same A-B loop state.
-// Episode navigation follows VideoPlaylist.swift (previousURL, nextURL) and
-// VideoPlayerViewModel.swift (playPrevious, playNext, onPlaybackEnded); the
-// autoplay preference is Core/UserConfig.swift's videoAutoPlayNext.
-// Dropped files follow VideoPlayerScreen+Opening.swift
-// `handleDroppedFileURLs` and VideoMediaTypes.swift; the wheel volume follows
-// VideoVolumeScrollDelta.adjustment and
-// VideoPlayerScreen.shouldHandleVideoSurfaceVolumeScroll; the stage cursor
-// follows VideoPlayerScreen+Chrome.swift `hidePlaybackChromeAndCursor` and
-// `revealPlaybackChrome`. Save Clean Screenshot follows
-// VideoControlsView.swift `screenshotButton`/`canSaveScreenshot` and
-// VideoPlayerScreen.saveCleanScreenshot. The window aspect follows
-// VideoWindowAspectLayout and PlayerPage only exposes the resulting ratio; the
-// Video window applies it. The secondary subtitle is a Linux extension that
-// mpv draws (rules in mpv_item.h); Shift+V and the bar button flip its stored
-// visibility, and the study model never sees it.
-// PlayerCommands, PlayerKeyDispatch, PlayerChrome, PlayerControlBar and
-// PlayerStudySidebar hold the page's commands, keys, OSD and bar wiring.
+// Playback goes through MpvItem only. The secondary subtitle is drawn by mpv
+// (rules in mpv_item.h) and the study model never sees it. The page exposes the
+// video aspect ratio; the Video window applies it.
 
 pragma ComponentBehavior: Bound
 
@@ -35,13 +14,11 @@ import Niratan
 Item {
     id: page
 
-    // VideoControlsView.swift: the bar chooses its layout and metrics.
     readonly property bool compactChrome: mpv.videoSettings.videoControlBarLayout === "compactBottom"
     readonly property int seekInterval: Math.floor(mpv.videoSettings.videoSeekInterval)
-    // playbackChromeEdgeInset (16) plus metrics.bottomInset (24).
+    // The edge inset (16) plus the bar's bottom inset (24).
     readonly property int chromeBottomInset: page.compactChrome ? 0 : 40
 
-    // VideoMediaTypes.supportedExtensions, in the same order.
     readonly property var supportedExtensions: [
         "mkv", "webm", "avi", "m4v", "mp4", "mov", "qt",
         "mpg", "mpeg", "ts", "m2ts", "mts", "3gp", "ogv",
@@ -61,30 +38,29 @@ Item {
         : 0
 
     // The bar is shown while the video is loaded and any of these hold. The
-    // paused case follows the page requirement; the others keep the bar from
-    // vanishing under the pointer (the window's buttons too) or during a scrub.
+    // conditions besides paused keep the bar from vanishing under the pointer
+    // (the window's buttons too) or during a scrub.
     readonly property bool chromeShown: mpv.loaded
         && (page.chromeVisible || mpv.paused || page.barHovered || page.windowButtonsHovered
             || page.scrubbing || page.speedPanelOpen || page.studyOpen
             || page.inspectorOpen || lookupLayer.hasPopup
             || page.timelinePreviewActive)
-    // VideoPlayerScreen+Chrome.hidePlaybackChromeAndCursor: only the stage's
-    // cursor blanks, and only while the chrome is hidden with the window
-    // active. Paused, the Inspector, the study sidebar, the speed panel, a
-    // lookup popup, the timeline preview and an inactive window all keep it.
+    // Only the stage's cursor blanks, and only while the chrome is hidden with
+    // the window active. Paused, the Inspector, the study sidebar, the speed
+    // panel, a lookup popup, the timeline preview and an inactive window all
+    // keep it.
     readonly property bool cursorHidden: mpv.loaded && !page.chromeShown
         && page.Window.window !== null && page.Window.window.active
-    // VideoWindowAspectLayout.videoAspectRatio: 0 when no ratio is known.
+    // 0 when no ratio is known.
     readonly property real videoAspectRatio: {
         const ratio = VideoWindowAspect.videoAspectRatio(mpv.videoDisplaySize,
                                                          mpv.aspectRatio, mpv.videoRotation)
         return ratio === null || ratio === undefined ? 0 : ratio
     }
-    // VideoWindowChromeController.setVideoLayout fits the requested sidebar width.
-    // The displayed width depends on the frame and must not trigger a fit.
+    // The window fits the requested sidebar width. The displayed width depends
+    // on the frame and must not trigger a fit.
     readonly property real studySidebarFitWidth: studyOpen
         ? Math.max(studySidebar.minimumWidth, Math.min(studySidebar.maximumWidth, studySidebar.implicitWidth)) : 0
-    // The displayed width follows VideoPlayerScreen.clampedStudySidebarWidth.
     readonly property real studySidebarLayoutWidth: {
         if (!page.studyOpen)
             return 0
@@ -101,7 +77,7 @@ Item {
                                                            maximumWidth)
     }
     signal videoLoaded()
-    // VideoControlsView.timelineProgressControl's preview suspends auto-hide.
+    // The timeline preview suspends auto-hide.
     readonly property bool timelinePreviewActive: controlBar.timelinePreviewActive
     readonly property bool fullScreen: fullScreenState.active
 
@@ -119,7 +95,6 @@ Item {
     property bool studyOpen: false
     // The window's title strip: the Inspector and the sidebar start below it.
     readonly property real titleBarRoom: (Window.window as ChromeWindow)?.titleBarRoom ?? 0
-    // The Inspector panel: VideoPlayerScreen.isInspectorVisible.
     property bool inspectorOpen: false
     property string osdTitle: ""
     property string osdValue: ""
@@ -128,9 +103,8 @@ Item {
     property url videoFile
     // The play state captured before a history jump, restored after its seek.
     property bool historyJumpWasPlaying: true
-    // VideoPlayerScreen.model.currentURL != nil: a Video session is open from
-    // the open request until unloadVideo, and the library suspends thumbnail
-    // generation for its whole lifetime.
+    // A Video session is open from the open request until unloadVideo, and the
+    // library suspends thumbnail generation for its whole lifetime.
     readonly property bool videoSessionActive: page.videoFile.toString().length > 0
     // The library opens the player with its first video already chosen.
     property url initialVideoUrl
@@ -138,11 +112,9 @@ Item {
     property bool startFromBeginning: false
     // A bound subtitle waits for mpv to open the file; sub-add before it fails.
     property url pendingSubtitleUrl
-    // VideoControlsView.canSaveScreenshot: a loaded, settled frame of a known
-    // display size, with no capture already running.
+    // A loaded, settled frame of a known display size, with no capture already
+    // running.
     readonly property bool canSaveScreenshot: screenshot.canSave
-    // VideoPlayerScreen.shouldShowVideoLoadingIndicator: an open with a URL,
-    // no loaded file and no error.
     readonly property bool openingVideo: page.videoFile.toString().length > 0
                                          && !mpv.loaded && mpv.error.length === 0
 
@@ -202,13 +174,12 @@ Item {
         chrome.scheduleHide()
     }
 
-    // VideoTimeFormatter.string(from:), in PlayerKeys.
     function formatTime(seconds) {
         return PlayerKeys.formatTime(seconds)
     }
 
-    // VideoPlaybackSpeed.normalized: 0.25...5 in 0.1 steps, with 0.25 kept
-    // as the floor for speeds at or below it.
+    // 0.25...5 in 0.1 steps, with 0.25 kept as the floor for speeds at or
+    // below it.
     function formatSpeed(value) {
         return PlayerSpeed.label(value) + "x"
     }
@@ -217,13 +188,11 @@ Item {
         return PlayerSpeed.label(mpv.speed) === PlayerSpeed.label(value)
     }
 
-    // VideoPlayerScreen.delayOSDValue, in PlayerKeys.
     function formatDelay(value) {
         return PlayerKeys.formatDelay(value)
     }
 
-    // VideoVolumeScrollDelta.adjustment, in PlayerKeys: a number, or null
-    // when the scroll changes nothing.
+    // A number, or null when the scroll changes nothing.
     function volumeScrollAdjustment(deltaX, deltaY, precise) {
         return PlayerKeys.volumeScrollAdjustment(deltaX, deltaY, precise)
     }
@@ -236,9 +205,8 @@ Item {
             && local.y >= 0 && local.y <= item.height
     }
 
-    // VideoPlayerScreen.shouldHandleVideoSurfaceVolumeScroll with
-    // videoSurfaceVolumeScrollExcludedRects: only an open video and no lookup
-    // popup, and never over the visible bar or the open Inspector.
+    // Only an open video and no lookup popup, and never over the visible bar or
+    // the open Inspector.
     function handleVolumeScroll(x, y, deltaX, deltaY, precise) {
         if (page.videoFile.toString().length === 0 || lookupLayer.hasPopup)
             return false
@@ -320,7 +288,6 @@ Item {
         page.resetVideoState()
     }
 
-    // VideoPlayerScreen+Opening.handleExternalOpenRequest.
     function openRequest(url, subtitleUrl, fromBeginning) {
         page.resetVideoState()
         page.initialVideoUrl = url
@@ -339,8 +306,8 @@ Item {
     function openVideo(url, fromBeginning) {
         if (!url || url.toString().length === 0)
             return
-        // VideoPlayerScreen+Opening.openPlaylistEpisode leaves the Inspector
-        // open; resetVideoState closes it for unloads and fresh opens.
+        // Changing playlist episodes leaves the Inspector open; resetVideoState
+        // closes it for unloads and fresh opens.
         const keepInspector = page.inspectorOpen
         page.resetVideoState()
         page.inspectorOpen = keepInspector
@@ -361,8 +328,8 @@ Item {
         page.notePointerMovement()
     }
 
-    // VideoPlayerScreen.swift onPrevious/onNext: the transport buttons and the
-    // shortcuts run the same episode command and reveal the controls.
+    // The transport buttons and the shortcuts run the same episode command and
+    // reveal the controls.
     function playPreviousEpisode() {
         if (!inspectorModel.playPreviousEpisode())
             return false
@@ -399,28 +366,27 @@ Item {
         videoErrorDialog.showError(qsTr("Could not load the subtitle file."))
     }
 
-    // VideoPlayerScreen+Opening.handleDroppedFileURLs: the first media file
-    // wins and takes the first subtitle with it; otherwise a subtitle loads
-    // into the open video, and with no video or no match the drop does nothing.
+    // The first media file wins and takes the first subtitle with it; otherwise
+    // a subtitle loads into the open video, and with no video or no match the
+    // drop does nothing.
     function handleDroppedUrls(urls) {
         dropHandler.handleDroppedUrls(urls)
     }
 
-    // VideoPlayerScreen.saveCleanScreenshot's file name: the video stem with
-    // ":" replaced by "-", then the current seconds with three decimals.
+    // The video stem with ":" replaced by "-", then the current seconds with
+    // three decimals.
     function screenshotFileName(seconds) {
         return screenshot.fileName(seconds)
     }
 
-    // VideoControlsView.screenshotButton: the capture is taken before the
-    // save panel opens, so the chosen frame cannot move while the user picks
-    // a destination.
+    // The capture is taken before the save panel opens, so the chosen frame
+    // cannot move while the user picks a destination.
     function requestScreenshot() {
         screenshot.requestScreenshot()
     }
 
-    // saveCleanScreenshot(destination): capture first, then write the chosen
-    // file; an empty destination is ignored.
+    // Capture first, then write the chosen file; an empty destination is
+    // ignored.
     function saveCleanScreenshot(destination) {
         screenshot.saveCleanScreenshot(destination)
     }
@@ -429,8 +395,8 @@ Item {
         mpv.reloadVideoSettings()
     }
 
-    // VideoPlayerScreen+Mining.navigateToHistoryItem restores the play state
-    // after the resolved seek, including when the jump opens another video.
+    // A history jump restores the play state after the resolved seek, including
+    // when the jump opens another video.
     function jumpToHistory(id) {
         page.historyJumpWasPlaying = !mpv.paused
         studyModel.jumpToHistory(id)
@@ -518,9 +484,8 @@ Item {
         }
     }
 
-    // The player stage is black in both themes: Niratan draws the video
-    // surface on black (VideoPlayerScreen.swift), and letterboxing must not
-    // follow the window background.
+    // The player stage is black in both themes: letterboxing must not follow
+    // the window background.
     Rectangle {
         id: stage
         objectName: "playerStage"
@@ -595,23 +560,20 @@ Item {
             onEnded: {
                 page.chromeVisible = true
                 page.forceActiveFocus()
-                // VideoPlayerViewModel.onPlaybackEnded: only EOF consults the
-                // stored autoplay flag, and only when it is currently true.
+                // Only EOF consults the stored autoplay flag, and only when it
+                // is currently true.
                 if (mpv.videoSettings.videoAutoPlayNext)
                     page.playNextEpisode()
             }
         }
 
-        // The window's title strip, as Mac's transparent title bar over the
-        // video: above the picture and the stage's own taps, beneath the
-        // stage's overlays and the study sidebar.
+        // The window's title strip: above the picture and the stage's own taps,
+        // beneath the stage's overlays and the study sidebar.
         TitleBarArea {
             width: stage.width
             height: Theme.windowTitleBarHeight
         }
 
-        // VideoPlayerScreen.swift draws the overlay and the lookup popup in
-        // the video canvas above the surface.
         VideoLookupLayer {
             id: lookupLayer
             anchors.fill: parent
@@ -707,9 +669,8 @@ Item {
         focusTarget: page
     }
 
-    // VideoPlayerScreen+Opening's `.onDrop` and saveCleanScreenshot. The save
-    // panel is owned by PlayerScreenshot (`screenshotFileDialog`), which
-    // captures before opening it.
+    // The save panel is owned by PlayerScreenshot (`screenshotFileDialog`),
+    // which captures before opening it.
     PlayerDropHandler {
         id: dropHandler
 
@@ -763,8 +724,8 @@ Item {
         anchors.topMargin: Theme.inspectorOverlayInset + page.titleBarRoom
         anchors.rightMargin: Theme.inspectorOverlayInset
         maximumWidth: stage.width - 2 * Theme.inspectorOverlayInset
-        // VideoPlayerScreen.inspectorOverlayBottomInset over the rendered bar;
-        // the panel follows its content up to that room.
+        // Bounded by the rendered bar; the panel follows its content up to that
+        // room.
         maximumHeight: stage.height - Theme.inspectorOverlayInset - page.titleBarRoom - (page.compactChrome
             ? controlBar.height + Theme.inspectorOverlayBarGap
             : Theme.inspectorOverlayInset + Theme.inspectorFloatingBarInset

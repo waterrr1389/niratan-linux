@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Features/Settings/DictionaryView.swift (dictionaryReorderHandle,
-// dictionaryReorderGesture, updateDictionaryDrag, reorderDictionary): each
-// dictionary row leads with a reorder handle, and dragging it onto another
-// row moves the dragged dictionary to that row's place while the pointer
-// moves, through DictionaryReorder.destinationOffset.
+// Each dictionary row leads with a reorder handle, and dragging it onto
+// another row moves the dragged dictionary to that row's place while the
+// pointer moves.
 
 #include "services/dictionary/dictionary_store.h"
 #include "services/storage/app_paths.h"

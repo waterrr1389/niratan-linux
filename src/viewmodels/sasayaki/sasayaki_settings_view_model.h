@@ -1,12 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The Sasayaki settings model, following Features/Sasayaki/SasayakiSheet.swift
-// (settingsTab and its Playback and appearance rows),
-// Features/Settings/SasayakiSettingsView.swift (the Enable, Settings, Command
-// Center, Light Theme and Dark Theme cards) and Core/UserConfig.swift
-// (enableSasayaki, readerShowSasayakiToggle, sasayakiAutoScroll,
-// sasayakiAutoPause, sasayakiSkipControls, the four sasayaki colours and
-// UserConfig.init's defaults).
+// The Sasayaki settings model.
 //
 // The show toggle lives in the active profile's reader_settings.json through
 // services/settings/settings_store.h; the other eight keys live in the global
@@ -32,8 +26,8 @@
 // reader settings document that does not decode is never replaced by defaults:
 // its failed read counts as a failed save, like a damaged file.
 //
-// UserConfig.init's `?? false` means a global key that is not a JSON boolean
-// reads as false, which is also each key's default.
+// A global key that is not a JSON boolean reads as false, which is also each
+// key's default.
 
 #pragma once
 

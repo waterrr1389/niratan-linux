@@ -15,8 +15,6 @@ using niratan::profiles::HoshiProfile;
 using niratan::profiles::ProfileIndex;
 using niratan::profiles::resolve_profile;
 
-// Models/Profile.swift (HoshiProfile, ProfileIndex.initial, ProfileResolver)
-// has no test script of its own, so the cases follow those types directly.
 namespace {
 
 using niratan::test::profile;

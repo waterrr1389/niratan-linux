@@ -1,16 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The floating reader side-panel surface follows
-// NativeMac/NativeReaderView.swift NativeReaderSidePanel. ReaderPage keeps the
-// leading panel 440 px wide and sizes the trailing panel through
-// Theme.readerSidePanelWidth. The card spans the available height, has a 20 px
-// radius and a 0.7 px primary hairline, and never takes space from the
-// chapter. The page only places it (edge, width and the open x, 12 px from
-// its edge) and says whether it is requested; the panel spans the page's
-// height inside the same inset, slides in from its edge and fades on one
-// Spring.Smooth, and hosts the panel content.
-//
-// Glass is a solid surface, so the panel draws no shadow.
 
 pragma ComponentBehavior: Bound
 

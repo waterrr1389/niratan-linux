@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The per-book ttu progress baseline that resolve_progress (ttu_progress.h)
-// reads. Linux only: Swift keeps no such state for ttu, and nothing here
-// reaches Drive or another client.
+// reads. This state is local: nothing here reaches Drive or another client.
 //
 // The baseline lives in the book folder as ttu_sync_baseline.json:
 //   {"localModified": <Unix ms>, "remoteModified": <Unix ms>}

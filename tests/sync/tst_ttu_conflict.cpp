@@ -1,10 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The ttu progress conflict rules of services/sync/ttu_sync.h over a fake
-// Drive, as ttu_progress.h and ttu_baseline.h state them (Swift's
-// SyncManager.syncBookOnce has no conflict path). What reaches Drive keeps
-// SyncManager.exportProgress's progress file; only the date it carries
-// follows push_timestamp. The baseline file's format is read and written here
-// directly, as ttu_baseline.h states it.
+// The ttu progress conflict rules over a fake Drive. The baseline file's
+// format (ttu_baseline.h) is read and written here directly.
 
 #include "fakes/ttu_fixture.h"
 #include "models/sasayaki/sasayaki.h"

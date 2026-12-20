@@ -1,8 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The book sync half of SyncSettingsViewModel: reader open and close, the
-// manual book sync, the upload while reading and the conflict question. The
-// settings, provider and sign-in half is in sync_settings_view_model.cpp.
 
 #include "sync_settings_view_model.h"
 
@@ -82,7 +78,7 @@ void SyncSettingsViewModel::syncReaderClose(const QString& folder, bool bookmark
     if (state_->quiet_folder == folder) {
         state_->quiet_folder.clear();
     }
-    // flushAutoSync: the close takes over the pending upload. The reader
+    // The close takes over the pending upload. The reader
     // saves its bookmark again on every close, so only a pending playback
     // save makes a close without a bookmark edit send.
     bool listened = false;

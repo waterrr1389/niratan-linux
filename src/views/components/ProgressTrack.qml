@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// A determinate progress bar, following SwiftUI ProgressView(value:) with
-// controlSize(.small) as ReaderGoToView.bookSummary and
-// ReaderStatisticsContentView.bookProgress draw it: a thin capsule track
-// with the accent fill from the leading edge. `value` is clamped to 0...1.
-// `onMedia` draws the track in translucent white for use over artwork, as
-// VideoLibraryProgressTrack does on a poster's scrim.
+// A determinate progress bar; `value` is clamped to 0...1. `onMedia` draws
+// the track in translucent white for use over artwork.
 
 import QtQuick
 import Niratan
@@ -15,7 +11,6 @@ Item {
 
     property real value: 0
     property bool onMedia: false
-    // ShelfProgressStrip's quieter track and fill on a book card.
     property color trackColor: onMedia ? Qt.alpha(Theme.overlayForeground, Theme.mediaTrackOpacity)
                                        : Theme.trackBackground
     property color fillColor: Theme.accent

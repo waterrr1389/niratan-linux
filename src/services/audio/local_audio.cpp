@@ -14,7 +14,7 @@ namespace {
 constexpr std::array<std::string_view, 7> kSupportedAudioExtensions{"mp3", "opus", "ogg", "m4a",
                                                                     "aac", "wav",  "flac"};
 
-// Characters that .urlPathAllowed keeps besides alphanumerics.
+// Path characters left literal besides alphanumerics.
 constexpr std::string_view kPathLiterals = "-._~!$&'()*+,;=:@/";
 
 std::string_view path_extension(std::string_view file) {

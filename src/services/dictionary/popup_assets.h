@@ -4,7 +4,7 @@
 // copied from Features/Popup/popup.css, popup.js and
 // Features/Reader/ReaderWebView/selection.js at Niratan 609d2d7.
 //
-// js joins Swift's popup.js from its parts, in this order, each followed by
+// js joins the popup script from its parts, in this order, each followed by
 // a newline: popup_base.js, popup_furigana.js, popup_glossary.js,
 // popup_mining.js, popup_structured_content.js, popup_tags.js,
 // popup_actions.js, popup_entry.js, popup_history.js, popup_layout.js and
@@ -12,9 +12,9 @@
 // uses what an earlier one declares.
 //
 // selection is the reader's selection.js compiled a second time under the
-// popup resource prefix, because PopupWebView.constructHtml loads the same
-// script into the popup document. bridge is the QtWebChannel adapter and
-// web_channel the QWebChannel client library.
+// popup resource prefix, because the popup document loads the same script.
+// bridge is the QtWebChannel adapter and web_channel the QWebChannel client
+// library.
 //
 // Loading the resources here keeps file IO out of the ViewModel: the caller
 // passes the text to popup_shell_html. A missing resource yields an empty

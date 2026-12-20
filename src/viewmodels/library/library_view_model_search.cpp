@@ -1,8 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The bookshelf search and the selected shelf's title, following
-// NativeMac/NativeReuseViews.swift displayedSection and shelfTitle.
-
 #include "viewmodels/library/library_view_model.h"
 #include "viewmodels/library/library_view_model_state.h"
 

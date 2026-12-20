@@ -1,24 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The reader's Go to side panel, following
-// Features/Reader/Search/ReaderGoToView.swift (body, bookSummary,
-// selectedContent, the Jump to alert and the Invalid input alert) with the
-// header and tabs of NativeMac/NativeReaderInspector.swift.
-//
-// The panel opens on Chapters. The summary is the cover, the two-line title,
-// the book progress and the localized position with Jump to. The Search,
-// Chapters and Highlights contents live in ReaderGoToSearchTab,
-// ReaderGoToChaptersTab and ReaderGoToHighlightsTab; a chapter, search result
-// or highlight row closes the panel through jumpRequested, while deleting a
-// highlight keeps it open.
-//
-// The Jump to alert shows the current position, Cancel changes nothing, and a
-// count that is not a non-negative integer raises Invalid input; a valid count
-// jumps through ReaderViewModel.jumpToDisplayCount and closes the panel.
-//
-// The summary cover is 46x66 with a 6 px radius; the title takes at most two
-// lines and the position uses tabular digits. Both alerts are kit
-// AlertDialogs; Jump to's default button is Go, as in Swift.
+// A chapter, search result or highlight row closes the panel through
+// jumpRequested; deleting a highlight keeps it open.
 
 pragma ComponentBehavior: Bound
 

@@ -1,12 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The books directory, following Core/BookStorage.swift and
-// Features/Bookshelf/BookshelfViewModel.swift (processImport, finalizeImport),
-// and Core/UserConfig.swift (bookshelfSortOption, defaulting to Recent).
-// Cover width follows NativeMac/NativeReuseViews.swift (bookshelfCoverWidth)
-// and Features/Bookshelf/BookView.swift (BookshelfLayout).
-//
-// Layout under the app directory:
+// The books directory. Layout under the app directory:
 //   Books/<folder>/metadata.json    BookMetadata
 //   Books/<folder>/bookmark.json    Bookmark
 //   Books/<folder>/bookinfo.json    BookInfo
@@ -23,20 +17,19 @@
 // bookinfo. A folder that already exists is reported as a duplicate and left
 // alone. A failure removes whatever this import created.
 //
-// Export follows Niratan-win's NovelLibraryService.ExportEpubAsync and
-// NovelExportFileName.CreateBaseName: a chosen destination ending in ".epub"
+// Export follows Niratan-win's naming: a chosen destination ending in ".epub"
 // that differs from the private file and sits in an existing directory
 // receives the EPUB bytes; every other destination is refused without writing.
 //
 // Folders and stored paths are confined to the app directory with
 // storage::resolve_within; a metadata file that cannot be decoded is skipped,
-// not repaired. The cover reference is stored relative to the app directory,
-// as Swift does ("Books/<folder>/<file>").
+// not repaired. The cover reference is stored relative to the app directory
+// ("Books/<folder>/<file>").
 //
-// sanitize_file_name replaces the characters macOS forbids (backslash, slash,
-// colon, asterisk, question mark, quote, angle brackets), newlines and control
-// characters with "_" and trims whitespace. The result may be empty, which
-// import rejects by using the EPUB file name instead.
+// sanitize_file_name replaces backslash, slash, colon, asterisk, question mark,
+// quote, angle brackets, newlines and control characters with "_" and trims
+// whitespace. The result may be empty, which import rejects by using the EPUB
+// file name instead.
 
 #pragma once
 
@@ -60,11 +53,11 @@ namespace niratan::books {
 
 std::string sanitize_file_name(std::string_view name);
 
-// NovelExportFileName.CreateBaseName from Niratan-win: trim surrounding
-// whitespace, strip every trailing ".epub" case-insensitively, replace the
-// characters Windows forbids in a file name and control characters with "_",
-// trim again, drop trailing dots, and fall back to "book" when nothing is
-// left. The result never contains a path separator.
+// Niratan-win's export base name: trim surrounding whitespace, strip every
+// trailing ".epub" case-insensitively, replace the characters Windows forbids
+// in a file name and control characters with "_", trim again, drop trailing
+// dots, and fall back to "book" when nothing is left. The result never contains
+// a path separator.
 std::string export_base_name(std::string_view title);
 
 enum class ExportOutcome {
@@ -83,8 +76,8 @@ struct ExportResult {
     bool operator==(const ExportResult&) const = default;
 };
 
-// Seconds since 2001-01-01T00:00:00Z, the reference date Foundation's JSON
-// date strategy uses.
+// Seconds since 2001-01-01T00:00:00Z, the reference date of the stored JSON
+// dates.
 double reference_now();
 
 struct ImportResult {
@@ -110,9 +103,8 @@ class BookStorage {
     std::optional<std::filesystem::path> book_directory(std::string_view folder) const;
     // Whether book_directory(folder) names an existing directory.
     bool has_book_directory(std::string_view folder) const;
-    // BookStorage.delete(at:) for the book's folder: true when it is gone,
-    // including when it never existed; false for an unsafe folder or a
-    // removal that failed.
+    // Deletes the book's folder: true when it is gone, including when it never
+    // existed; false for an unsafe folder or a removal that failed.
     bool delete_book(std::string_view folder) const;
 
     // Directories without a readable metadata.json are skipped.
@@ -133,8 +125,7 @@ class BookStorage {
     std::optional<std::vector<Highlight>> load_highlights(std::string_view folder) const;
     bool save_highlights(std::string_view folder, const std::vector<Highlight>& highlights) const;
 
-    // loadSasayakiPlayback / loadSasayakiMatch and BookStorage.save for the
-    // Sasayaki sidecars. A missing or undecodable file loads as none.
+    // The Sasayaki sidecars. A missing or undecodable file loads as none.
     std::optional<sasayaki::SasayakiPlaybackData>
     load_sasayaki_playback(std::string_view folder) const;
     bool save_sasayaki_playback(std::string_view folder,
@@ -165,9 +156,9 @@ class BookStorage {
 
     ImportResult import_book(std::string_view source) const;
 
-    // NovelLibraryService.ExportEpubAsync: copy the book's private EPUB to a
-    // destination ending in ".epub" that differs from the source and sits in
-    // an existing directory. Nothing is written when refused.
+    // Copies the book's private EPUB to a destination ending in ".epub" that
+    // differs from the source and sits in an existing directory. Nothing is
+    // written when refused.
     ExportResult export_epub(const BookMetadata& book,
                              const std::filesystem::path& destination) const;
 

@@ -1,16 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Click and Shift-hover lookup for the video subtitle overlay, following
-// Features/Video/VideoLookupCoordinator.swift (present, closeAll, dismiss,
-// resumePlaybackAfterPopupIfNeeded), Features/Popup/
-// PopupPresentationCoordinator.swift (present, results.first,
-// applyLookupMatch), PopupModels.swift (SelectionData.applyLookupMatch),
-// VideoShiftHoverLookupState.swift (all members) and the click path of
-// Features/Video/Subtitles/SubtitleOverlayView.swift.
+// Click and Shift-hover lookup for the video subtitle overlay.
 //
 // The view model keeps the root lookup popup; every subtitle click replaces
-// it (replacingExisting: true). A selection inside the popup is a history
-// step of the same popup, which the video layer drives. A lookup candidate comes from
+// it. A selection inside the popup is a history step of the same popup, which
+// the video layer drives. A lookup candidate comes from
 // services/dictionary/text_selection with the active profile's language and
 // scan length, and the root popup is the DictionaryPopupModel the page shows.
 //

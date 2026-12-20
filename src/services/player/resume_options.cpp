@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// VideoPlaybackHistoryStore.swift: VideoPlaybackResumeOptions and VideoAudioTrackIdentity.
 
 #include "services/player/resume_options.h"
 
@@ -175,7 +174,7 @@ std::optional<ResumeOptions> decode_resume_options(const QJsonObject& object) {
             return std::nullopt;
         }
     }
-    // Linux-only and ignored by Swift, so a damaged value reads as absent.
+    // Linux-only and ignored by Niratan, so a damaged value reads as absent.
     if (const auto delay = object.value("secondarySubtitleDelay"); delay.isDouble()) {
         options.secondary_subtitle_delay = delay.toDouble();
     }

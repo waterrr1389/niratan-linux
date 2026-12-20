@@ -1,17 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Subtitle Timing, following VideoInspectorView.swift
-// `subtitleTimingSection`: the footer sentence and the primary offset editor
-// with its `Offset (ms)` field. Below it, a Linux extension: the secondary
-// subtitle's `Secondary (ms)` editor with the same steps, slider range
-// and field (mpv's secondary-sub-delay). Every change goes through the
-// Inspector model.
-//
-// Object names: the inspectorSubtitle* names of VideoInspectorOffsetEditor
-// for the primary offset (inspectorSubtitleBack1000, inspectorSubtitleBack50,
-// inspectorSubtitleForward50, inspectorSubtitleForward1000,
-// inspectorSubtitleValue, inspectorSubtitleSlider,
-// inspectorSubtitleOffsetField) and inspectorSecondary* for the secondary.
+// Primary and secondary (mpv secondary-sub-delay) subtitle offsets. Every
+// change goes through the Inspector model.
 
 import QtQuick
 import Niratan

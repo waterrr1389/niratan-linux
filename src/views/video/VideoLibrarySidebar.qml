@@ -1,19 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The video library's mode column, following
-// Features/Video/VideoLibraryView.swift `VideoLibrarySidebarView.body`,
-// `sidebarSelection`, `sidebarRow`, `VideoLibraryDisplayMode.libraryModes`,
-// `.organizationModes`, `.sidebarSystemImage`, `.titleKey` and
-// `VideoLibraryViewModel.modeCounts`.
-//
-// The Library section lists Continue Watching, Recent, All Videos, Unwatched,
-// Finished and Favorites, then Missing only while its count is above zero or
-// it is the current mode. The Organization section lists Series, Folders,
-// Collections and Needs Review. Each row draws its SF Symbol through Icon,
-// its title and its count as a badge only above zero. Selecting a row calls
-// `model.displayMode = mode`.
-//
-// Out of scope: the Media Servers section and Add Media Server.
+// Missing is listed only while its count is above zero or it is the current
+// mode.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -29,11 +17,9 @@ Rectangle {
     readonly property int toolbarHeight: Theme.sourceListToolbarHeight
     readonly property var counts: model ? model.modeCounts : ({})
 
-    // VideoLibraryDisplayMode.libraryModes and .organizationModes.
     readonly property var libraryModes: VideoModes.libraryModes
     readonly property var organizationModes: VideoModes.organizationModes
 
-    // One row of a mode list (sidebarRow).
     component ModeRow: SourceListRow {
         required property var modelData
 
@@ -77,7 +63,6 @@ Rectangle {
             delegate: ModeRow {}
         }
 
-        // Missing shows only while it has items or is the current mode.
         ModeRow {
             modelData: VideoModes.missingMode
             visible: (sidebar.counts[modelData.mode] ?? 0) > 0

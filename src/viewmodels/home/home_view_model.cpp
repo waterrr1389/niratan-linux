@@ -35,7 +35,7 @@ using books::LibraryBook;
 constexpr int kRecentlyAddedLimit = 5;
 constexpr int kContinueWatchingLimit = 3;
 constexpr int kPastWeekDays = 7;
-// Seconds between 1970-01-01 and Foundation's reference date.
+// Seconds between 1970-01-01 and the stored reference date, 2001-01-01.
 constexpr double kReferenceOffset = 978307200.0;
 
 const QString kDateKeyFormat = QStringLiteral("yyyy-MM-dd");

@@ -1,8 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// NativeReaderInspector.swift NativeReaderInspectorRowButtonStyle, used by
-// ReaderGoToView.swift: inset content,
-// a rounded hover/press surface and an accent tint for the current row.
 import QtQuick
 import QtQuick.Controls
 import Niratan

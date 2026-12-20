@@ -1,8 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Dialog buttons in the Niratan control style: push buttons at the trailing
-// edge in the macOS order, the cancelling button before the default one,
-// which is drawn with the accent fill.
 import QtQuick
 import QtQuick.Templates as T
 import Niratan

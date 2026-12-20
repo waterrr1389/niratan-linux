@@ -134,8 +134,8 @@ LookupOutcome DictionaryQueryService::lookup(std::string_view text, int max_resu
                 mapped.dictionary = pitch.dict_name;
                 mapped.positions.reserve(pitch.pitches.size());
                 for (const auto& accent : pitch.pitches) {
-                    // Niratan's parser rejects a pattern string as the position, so an
-                    // accent given only as a pattern is not shown.
+                    // A pattern string is not accepted as a position, so an accent
+                    // given only as a pattern is not shown.
                     if (accent.pattern.empty()) {
                         mapped.positions.push_back(accent.position);
                     }

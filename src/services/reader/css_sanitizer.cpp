@@ -70,7 +70,6 @@ std::size_t skip_spaces(std::string_view text, std::size_t position) {
     return position;
 }
 
-// trimmingCharacters(in: .whitespacesAndNewlines).
 std::string_view trim(std::string_view text) {
     text.remove_prefix(skip_spaces(text, 0));
     std::size_t end = text.size();
@@ -87,8 +86,8 @@ std::string_view trim(std::string_view text) {
     return text.substr(0, end);
 }
 
-// propertyName: the text before the first ":", trimmed and lowercased. Only
-// ASCII is lowercased; every name it is compared with is ASCII.
+// The text before the first ":", trimmed and lowercased. Only ASCII is
+// lowercased; every name it is compared with is ASCII.
 std::string property_name(std::string_view declaration) {
     std::string name(trim(declaration.substr(0, declaration.find(':'))));
     for (char& character : name) {
@@ -124,7 +123,7 @@ std::optional<std::size_t> open_brace_after(std::string_view text, std::size_t p
     return std::nullopt;
 }
 
-// calibreRule's group 1 starting at a line start: the position of its "{",
+// A calibre-style selector starting at a line start: the position of its "{",
 // or nullopt when the selector does not match.
 std::optional<std::size_t> match_selector(std::string_view text, std::size_t start) {
     const std::size_t dot = skip_spaces(text, start);
@@ -157,7 +156,7 @@ std::optional<std::size_t> match_selector(std::string_view text, std::size_t sta
     return std::nullopt;
 }
 
-// sanitizeDeclaration; nullopt drops the declaration.
+// nullopt drops the declaration.
 std::optional<std::string> sanitize_declaration(std::string_view declaration, bool strip_height) {
     const std::string name = property_name(declaration);
     if (is_writing_mode(name) || name == "line-height" || (name == "height" && strip_height)) {
@@ -209,9 +208,8 @@ std::string sanitize_body(std::string_view body, bool* stripped_line_height) {
     return cleaned;
 }
 
-// Double(String): a decimal number taking the whole text. A leading "+" is
-// accepted as Swift does; hexadecimal floats are not, which stylesheets do
-// not use.
+// A decimal number taking the whole text. A leading "+" is accepted;
+// hexadecimal floats are not, which stylesheets do not use.
 std::optional<double> parse_double(std::string_view text) {
     if (text.starts_with('+') && text.size() > 1 && text[1] != '-' && text[1] != '+') {
         text.remove_prefix(1);
@@ -224,8 +222,8 @@ std::optional<double> parse_double(std::string_view text) {
     return value;
 }
 
-// Swift's Double description: the shortest round-trip digits, with ".0" on
-// integral values and exponent form below 1e-4 or from 1e16.
+// The shortest round-trip digits, with ".0" on integral values and exponent
+// form below 1e-4 or from 1e16.
 std::string double_description(double value) {
     if (std::isnan(value)) {
         return "nan";
@@ -246,7 +244,7 @@ std::string double_description(double value) {
     return text;
 }
 
-// contentLimit: the max size declaration a percentage box needs, or nullopt.
+// The max size declaration a percentage box needs, or nullopt.
 std::optional<std::string> content_limit(std::string_view body) {
     if (body.find("--hoshi-content-") != std::string_view::npos) {
         return std::nullopt;
@@ -298,7 +296,7 @@ std::optional<std::string> content_limit(std::string_view body) {
         double_description(*percent / 100) + ")";
 }
 
-// The limited pass over ruleBody, /\{([^{}]*)\}/.
+// The limit pass over every innermost rule body.
 std::string limit_rule_bodies(std::string_view css) {
     std::string result;
     std::size_t copied = 0;

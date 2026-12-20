@@ -1,17 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The mining side of the popup's cue audio, following
-// Features/Popup/PopupView.swift (mineEntry's needsSasayakiAudio gate and
-// sasayakiCue) and Core/AnkiManager.swift (needsSasayakiAudio,
-// addNoteAnkiConnect's sasayakiAudioFields).
+// The mining side of the popup's cue audio.
 //
 // setSasayakiCue is called before every mineEntry; each mine keeps the cue
 // set when it was reserved, and the pending answers live here so the add
-// keeps the attempt, profile and reply captured when the mine started. A mine asks for one clip
-// only after its preflight passed, only with an exact {sasayaki-audio} mapping and a cue, and only
-// for a reader context; video keeps its video-audio bucket. sasayakiAudioReady answers the first
-// pending mine in request order, with empty bytes meaning no attachment. The answer's extension
-// comes from the same format that was sent to the page, not from a later settings read.
+// keeps the attempt, profile and reply captured when the mine started. A mine
+// asks for one clip only after its preflight passed, only with an exact
+// {sasayaki-audio} mapping and a cue, and only for a reader context; video
+// keeps its video-audio bucket. sasayakiAudioReady answers the first pending
+// mine in request order, with empty bytes meaning no attachment. The answer's
+// extension comes from the same format that was sent to the page, not from a
+// later settings read.
 
 #include "mining_view_model.h"
 #include "mining_view_model_internal.h"

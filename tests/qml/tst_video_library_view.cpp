@@ -1,15 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The video library page, following Features/Video/VideoLibraryView.swift:
-// the mode column and detail, the local toolbar, the empty state, list and
-// poster grid, the content header (including the narrow mode menu), sort and
-// layout menus, the local item context menu, and the Error and Delete
-// Collection alerts. `VideoLibraryViewModel.sections`, `modeCounts`,
-// `emptyTitleKey` and `emptyDescriptionKey` supply the content.
-//
-// Only load, fitting 960x640, wiring and the search toolbar's top gap are
-// asserted, never another size, spacing or colour value. The
-// data root is a temporary directory with two generated videos, one bound
+// The video library page. Only load, fitting 960x640, wiring and the search
+// toolbar's top gap are asserted, never another size, spacing or colour value.
+// The data root is a temporary directory with two generated videos, one bound
 // subtitle, one saved playback position and one collection, so no test reads
 // the user's library.
 //
@@ -374,8 +367,6 @@ std::unique_ptr<QObject> VideoLibraryViewTest::create_page(QQuickWindow& window,
     return object;
 }
 
-// The mode column, its sections, the content header and the
-// toolbar are all present at the default window.
 void VideoLibraryViewTest::page_loads_with_the_mode_column_and_toolbar() {
     niratan::test::TempDataRoot root;
     QVERIFY(root.isValid());
@@ -418,8 +409,8 @@ void VideoLibraryViewTest::page_loads_with_the_mode_column_and_toolbar() {
     auto* model = find_model(page);
     QVERIFY(model != nullptr);
 
-    // The mode order is Swift's libraryModes then organizationModes; the
-    // fixture has no missing file, so Missing is absent.
+    // Library modes come before organization modes; the fixture has no missing
+    // file, so Missing is absent.
     QList<QQuickItem*> mode_rows = shown_items_named_prefix(page, QStringLiteral("modeRow-"));
     std::sort(mode_rows.begin(), mode_rows.end(), [](QQuickItem* left, QQuickItem* right) {
         return left->mapToScene(QPointF()).y() < right->mapToScene(QPointF()).y();
@@ -1482,8 +1473,8 @@ void VideoLibraryViewTest::search_toolbar_keeps_a_top_gap_and_shared_centre() {
     QVERIFY2(warnings.isEmpty(), qPrintable(warnings));
 }
 
-// The collapsed main sidebar passes toolbarInset 44 and the search field
-// stays clear of the floating toggle without losing the top gap or the shared
+// The collapsed main sidebar passes toolbarInset 44 and the search field stays
+// clear of the floating toggle without losing the top gap or the shared
 // centre; expanding the sidebar returns the toolbar row to the page's leading
 // edge.
 void VideoLibraryViewTest::collapsed_sidebar_keeps_the_search_toolbar_clear() {

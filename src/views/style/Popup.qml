@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Generic popup in the Niratan control style: the floating surface.
 import QtQuick
 import QtQuick.Templates as T
 import Niratan
@@ -19,7 +17,6 @@ T.Popup {
         radius: Theme.popupRadius
     }
 
-    // A small floating surface: a quick fade and settle in, a quicker exit.
     enter: PopupEnter {}
 
     exit: Transition {

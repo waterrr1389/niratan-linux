@@ -1,15 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Shift-hover lookup state for the video subtitle overlay, following
-// Features/Video/Subtitles/VideoShiftHoverLookupState.swift and the timer gate
-// in InteractiveSubtitleTextView.swift (scheduleShiftHoverLookup,
-// mouseMoved, mouseExited, handleModifierFlagsChanged): a hover lookup is
+// Shift-hover lookup state for the video subtitle overlay: a hover lookup is
 // scheduled only while Shift is pressed over a hover point, and the delayed
-// call rechecks pointerMoved() before looking up.
-//
-// normalized_delay_milliseconds follows VideoShiftHoverLookupState
-// .normalizedDelayMilliseconds: UserConfig.desktopLookupHoverDelayMs is
-// clamped to 0..1000 ms.
+// call rechecks pointerMoved() before looking up. The hover delay is clamped to
+// 0..1000 ms.
 
 #pragma once
 

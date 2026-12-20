@@ -17,7 +17,7 @@ QString search_key(QStringView text) {
     QString key =
         text.toString().normalized(QString::NormalizationForm_KD).toCaseFolded().remove(marks);
     // Qt folds case simply, which keeps the sharp s; Unicode full case folding
-    // doubles it, as Swift's case-insensitive comparison does.
+    // doubles it.
     key.replace(QStringLiteral("ß"), QStringLiteral("ss"));
     return key;
 }
@@ -71,8 +71,7 @@ QList<StudySearchRange> study_search_ranges(QStringView text, QStringView query)
         qsizetype first = -1;
         qsizetype last = -1;
         // A match can sit inside one character's expansion (ß -> ss), so the
-        // next search resumes after the whole covered character, as Swift's
-        // character-based range upper bound does.
+        // next search resumes after the whole covered character.
         qsizetype covered_end = found_end;
         for (const MappedCharacter& character : std::as_const(mapping)) {
             if (character.normalized_length == 0) {

@@ -1,10 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The chart and table half of models/statistics/dashboard_models: trend
-// points, the speed summary, book and shelf rankings and the calendar heat
-// scale. The snapshot, date range, streak and summary functions live in
-// dashboard_models.cpp; the helpers both halves use are declared in
-// dashboard_models_internal.h.
 
 #include "models/statistics/dashboard_models.h"
 

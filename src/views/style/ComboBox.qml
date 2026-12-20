@@ -1,9 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Pop-up button in the Niratan control style, after the macOS pop-up button
-// and Mac Niratan's toolbar pickers: a capsule like the
-// push button with the current text and an up-down chevron, opening a menu
-// that marks the current item.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -13,7 +8,7 @@ import Niratan
 T.ComboBox {
     id: control
 
-    // A click leaves the keyboard where it was, as on macOS (see Button.qml).
+    // A click leaves the keyboard where it was (see Button.qml).
     focusPolicy: Qt.TabFocus
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
@@ -109,8 +104,8 @@ T.ComboBox {
         id: list
 
         y: control.height + 4
-        // As wide as the widest item, as a macOS pop-up menu is; the margins
-        // keep a long or wide list inside the window.
+        // As wide as the widest item; the margins keep a long or wide list inside
+        // the window.
         width: Math.max(control.width,
                         control.implicitContentWidth + Theme.comboBoxRowLeadingPadding
                         + Theme.comboBoxRowTrailingPadding + leftPadding + rightPadding)

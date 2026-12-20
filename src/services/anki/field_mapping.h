@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Anki field mapping defaults, matching Models/Anki.swift (AnkiFieldTemplate,
-// defaultMapping, autofilledMappings, appliedDefaultMappings, clearsMapping).
+// Anki field mapping defaults.
 //
 // Field names and mappings are UTF-8. Only Lapis, Kiku and Senren have
 // defaults. An unknown note type keeps its

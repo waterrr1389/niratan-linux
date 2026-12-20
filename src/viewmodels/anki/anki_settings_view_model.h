@@ -1,12 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Features/Settings/AnkiView.swift (body and lifecycle), AnkiConnectView.swift
-// (API key binding), Core/AnkiManager.swift (loadTransport, loadProfile,
-// ensureAnkiConnectURL, save, setAnkiConnectURL, setAnkiConnectAPIKey,
-// setFieldMapping, setTags, refreshAnkiConnectStatus, fetchAnkiConnect,
-// applyFetchedAnkiMetadata, autofillFieldMappings, applyDefaultFieldMappings)
-// and Models/Anki.swift (DuplicateScope, AnkiFieldTemplate).
-//
 // open() loads the active profile and the shared transport and lists, saves
 // any changed mappings from template autofill, then pings. Text edits save
 // immediately, verbatim except that a whitespace-only field mapping becomes
@@ -19,24 +12,20 @@
 //
 // A ping (open or Connect) that connects also tells the process-wide offline
 // queue (AnkiQueueBackend::anki_connect_answered), which then sends queued
-// notes, as Hoshi Reader 3faf24c pingAnkiConnect does.
+// notes.
 //
 // The connection status belongs to the page and has no background retry; the
 // profile is not reloaded live while the page is open; the API key is
-// persisted; save failures surface as errors. Media switches are Compress
-// Images and Compact Glossaries.
+// persisted; save failures surface as errors.
 //
-// Queued cards follow Hoshi Reader 3faf24c AnkiView's "Waiting to Send"
-// section and AnkiQueueView: queuedNotes mirrors the process-wide queue in
-// order, each row {word, lastError ("" when absent), added (a QDateTime, the
-// pending note's reference-date seconds)}, and changes with the queue from
-// any host. removeQueued(row) is AnkiManager.removeQueued and sendNow is
-// pingAnkiConnect; both are ignored while sending, and removeQueued ignores a
-// row out of range.
+// queuedNotes mirrors the process-wide queue in order, each row {word,
+// lastError ("" when absent), added (a QDateTime, from the pending note's
+// seconds since 2001-01-01)}, and changes with the queue from any host.
+// sendNow pings. It and removeQueued are ignored while sending, and
+// removeQueued ignores a row out of range.
 //
-// popupSelectionTextFallback follows Hoshi Reader b087375
-// AnkiAdvancedView.fallbackField: stored verbatim and saved at once, "" for
-// None; popupSelectionTextFallbackOptions is its fallbackOptions menu.
+// popupSelectionTextFallback is stored verbatim and saved at once, "" for
+// None; popupSelectionTextFallbackOptions is its menu.
 
 #pragma once
 

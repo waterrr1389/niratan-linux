@@ -1,61 +1,47 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The video mining history, following Features/Video/VideoMiningHistoryStore.swift
-// (VideoMiningHistoryItem, VideoMiningHistoryStore.loadItems, record,
-// pruneAndSave, delete, clear, defaultFileURL), Core/UserConfig.swift
-// (videoMiningHistoryLimit, default 25, clamped at 0),
-// Features/Video/Remote/RemoteVideoSource.swift (RemoteVideoIdentity) and
-// Features/Video/Remote/YouTubeURLParser.swift (isYouTubeURL).
-//
-// Records live in <app data>/video_mining_history.json as a bare JSON array, the
-// shape JSONEncoder writes for the store's [VideoMiningHistoryItem]:
+// The video mining history, stored in <app data>/video_mining_history.json as a
+// bare JSON array shared with Niratan's format:
 //
 //   [ <record>, ... ]
 //
 // Loading also unwraps an object whose "items" member holds that array, so a file
 // in that older shape still reads; writing always emits the bare array.
 //
-// Member names are the Swift property names. Optional members are omitted when
-// absent, which is what JSONEncoder does for a nil optional. createdAt counts
-// seconds since 2001-01-01T00:00:00Z, the unit Foundation's default JSON date
-// strategy writes for a Date; Unix seconds are created_at + 978307200. cueStart
-// and cueEnd are seconds, and a remote identity's duration is seconds as well.
-// subtitleFormat holds the SubtitleFormat raw value: "srt", "webVTT", "ass",
-// "ssa" or "embedded".
+// Member names are camel-case. Optional members are omitted when absent.
+// createdAt counts seconds since 2001-01-01T00:00:00Z (Foundation's default
+// JSON date); Unix seconds are created_at + 978307200. cueStart and cueEnd are
+// seconds, and a remote identity's duration is seconds as well. subtitleFormat
+// is "srt", "webVTT", "ass", "ssa" or "embedded".
 //
-// A record keeps the identity members RemoteVideoIdentity.encode(to:) writes:
-// providerID, remoteID, originalURL, canonicalURL, title, thumbnailURL and
-// duration. Decoding follows RemoteVideoIdentity.init(from:) for the provider:
-// providerID, or the legacy "provider" member when providerID is absent or null,
-// and a "ytdlp" provider becomes "youtube" when the canonical URL, else the
-// original URL, is a YouTube video. The rewrite follows YouTubeURLParser.videoID:
-// http or https, youtube.com or youtube-nocookie.com watch (with or without a
-// trailing slash), shorts or embed paths, a youtu.be path, a host that is the
-// domain or a subdomain of it, and an 11-character [A-Za-z0-9_-] id. Swift's
-// CharacterSet.alphanumerics would also accept non-ASCII letters; YouTube ids
-// are ASCII.
+// A remote identity keeps providerID, remoteID, originalURL, canonicalURL,
+// title, thumbnailURL and duration. Decoding takes providerID, or the legacy
+// "provider" member when providerID is absent or null, and a "ytdlp" provider
+// becomes "youtube" when the canonical URL, else the original URL, is a YouTube
+// video: http or https, youtube.com or youtube-nocookie.com watch (with or
+// without a trailing slash), shorts or embed paths, a youtu.be path, a host
+// that is the domain or a subdomain of it, and an 11-character [A-Za-z0-9_-]
+// id.
 //
 // Store order is createdAt ascending, then id ascending, both compared in
 // reference seconds. add appends the record and restores that order;
 // pruned_items drops the oldest records while the count exceeds the limit, and a
-// limit of 0 yields an empty list. A negative limit is treated as 0, following
-// the clamp in the store's initializer. The limit comes from
-// UserConfig.videoMiningHistoryLimit. Unlike the Swift store's initializer, load
-// neither sorts nor prunes: a file keeps its stored order until add runs.
+// limit of 0 or less yields an empty list. load neither sorts nor prunes: a file
+// keeps its stored order until add runs.
 //
 // Reading never repairs. A missing file, an unreadable or unparsable file, a
 // document of another shape, a document holding one member of the wrong type or
-// a subtitleFormat outside the five raw values all read as an empty list, as
-// loadItems does for a document it cannot decode. load never writes.
+// a subtitleFormat outside the five values all read as an empty list. load never
+// writes.
 //
 // Saving goes through storage::write_json_file: indented UTF-8 written to a
 // temporary file and committed over the target, and the writer refuses to replace
 // a target that is not valid JSON, so damaged bytes stay untouched until the user
 // removes them. A save reports false instead of throwing, and leaves the file
 // unchanged when a value cannot be written as JSON (a non-finite number).
-// subtitle_format is written verbatim, so a caller has to pass one of the five raw
-// values: any other string makes the next load reject the whole document. History
-// is optional context and must never block playback or mining.
+// subtitle_format is written verbatim, so a caller has to pass one of the five
+// values: any other string makes the next load reject the whole document.
+// History is optional context and must never block playback or mining.
 
 #pragma once
 
@@ -71,10 +57,9 @@
 namespace niratan::player {
 
 struct MiningHistoryItem {
-    // The identity as a record stores it, following RemoteVideoIdentity's
-    // encode(to:). Decoding accepts the legacy "provider" member for provider_id
-    // and rewrites a "ytdlp" provider on a YouTube URL to "youtube", following
-    // that struct's init(from:).
+    // The identity as a record stores it. Decoding accepts the legacy
+    // "provider" member for provider_id and rewrites a "ytdlp" provider on a
+    // YouTube URL to "youtube".
     struct RemoteVideoIdentity {
         std::string provider_id;
         std::string remote_id;
@@ -105,8 +90,8 @@ struct MiningHistoryItem {
     std::string subtitle_source_name;
     std::optional<std::string> subtitle_source_path;
     std::optional<std::string> subtitle_format;
-    // Swift's Int is 64-bit; this field is an int, so a stored track id beyond int
-    // range reads as a damaged document.
+    // The shared format's track id is 64-bit; a stored id beyond int range reads
+    // as a damaged document.
     std::optional<int> embedded_subtitle_track_id;
     // Seconds, the earliest cue start and the latest cue end of the record.
     double cue_start = 0.0;
@@ -115,9 +100,8 @@ struct MiningHistoryItem {
     bool operator==(const MiningHistoryItem&) const = default;
 };
 
-// VideoMiningHistoryNavigation.swift: a record resolves to local media or a
-// remote identity, and a ready jump carries the subtitle source, embedded track
-// and seek time it restores.
+// A record resolves to local media or a remote identity, and a ready jump
+// carries the subtitle source, embedded track and seek time it restores.
 //
 // The media is remote whenever the record carries a remote identity, without
 // filesystem checks. A stored local video path must exist or the resolution is
@@ -160,18 +144,17 @@ struct MiningHistoryNavigationResolution {
     bool operator==(const MiningHistoryNavigationResolution&) const = default;
 };
 
-// VideoMiningHistoryNavigationResolver.resolve. The current video path is empty
-// when no local video is open; a stored video and subtitle path is checked on
-// disk, while the current video is only compared by file name.
+// The current video path is empty when no local video is open; a stored video
+// and subtitle path is checked on disk, while the current video is only
+// compared by file name.
 MiningHistoryNavigationResolution
 resolve_mining_history_navigation(const MiningHistoryItem& item, const QString& current_video_path,
                                   double subtitle_delay);
 
 std::filesystem::path mining_history_path(const std::filesystem::path& app_directory);
 
-// VideoMiningHistorySidebar.historyRow uses a named relative date. The Linux
-// label uses elapsed minutes/hours up to 24 hours, then yesterday in the
-// reference time zone or a locale short date. Future dates show Just now.
+// Elapsed minutes/hours up to 24 hours, then yesterday in the reference time
+// zone or a locale short date. Future dates show Just now.
 QString mining_history_date_label(double created_at, const QDateTime& now);
 
 // Records in stored order. A document that is an object with an "items" array is

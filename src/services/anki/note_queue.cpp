@@ -25,10 +25,10 @@ namespace niratan::anki {
 
 namespace {
 
-// Seconds between 1970-01-01 and Foundation's reference date 2001-01-01.
+// Seconds between 1970-01-01 and the 2001-01-01 reference date.
 constexpr double kReferenceDateOffset = 978307200.0;
 
-// Synthesized Decodable: every member required and typed, lastError optional.
+// Every member is required and typed; lastError is optional.
 std::optional<QueuedNote> decode_note(const QJsonValue& value) {
     if (!value.isObject()) {
         return std::nullopt;
@@ -120,7 +120,6 @@ bool same_ignoring_case(std::string_view left, std::string_view right) {
     return QString::compare(json::text(left), json::text(right), Qt::CaseInsensitive) == 0;
 }
 
-// AnkiSyncManager.deckMatches.
 bool deck_matches(std::string_view name, std::string_view deck, DuplicateScope scope) {
     if (scope != DuplicateScope::deck_root) {
         return same_ignoring_case(name, deck);
@@ -130,8 +129,8 @@ bool deck_matches(std::string_view name, std::string_view deck, DuplicateScope s
         json::text(name).toLower().startsWith(json::text(root).toLower() + QStringLiteral("::"));
 }
 
-// The first string "error" of a multi result array; send(_:) reads the
-// result `as? [[String: Any]] ?? []`, so anything else has no error.
+// The first string "error" of a multi result array; any other result shape has
+// no error.
 std::optional<std::string> multi_error(const QJsonValue& result) {
     if (!result.isArray()) {
         return std::nullopt;
@@ -149,8 +148,8 @@ std::optional<std::string> multi_error(const QJsonValue& result) {
     return std::nullopt;
 }
 
-// One pass of sendQueuedNotes over the sender's members. Replies may arrive
-// inline, so the pass loops while they do instead of recursing per entry.
+// One sending pass over the sender's members. Replies may arrive inline, so the
+// pass loops while they do instead of recursing per entry.
 class SendPass : public std::enable_shared_from_this<SendPass> {
    public:
     struct Targets {
@@ -175,7 +174,7 @@ class SendPass : public std::enable_shared_from_this<SendPass> {
         }
     }
 
-    // The `tried` loop: the first entry not tried in this pass, each time.
+    // Takes the first entry not tried in this pass, each time.
     void run() {
         in_loop_ = true;
         while (!stopped_) {
@@ -200,7 +199,6 @@ class SendPass : public std::enable_shared_from_this<SendPass> {
     }
 
    private:
-    // send(_:): storeMediaFile per media file, then addNote, in one multi.
     void send(const QueuedNote& note) {
         const AnkiSettings& settings = t_.settings();
         const AnkiTransportConfig transport = settings.transport.value_or(AnkiTransportConfig{});
@@ -209,8 +207,8 @@ class SendPass : public std::enable_shared_from_this<SendPass> {
         for (const std::filesystem::path& file : files) {
             QFile media(QString::fromStdString(file.string()));
             if (!media.open(QIODevice::ReadOnly)) {
-                // Data(contentsOf:) throws a non-AnkiConnect error, which the
-                // pass treats as AnkiConnect being unreachable.
+                // An unreadable media file counts as AnkiConnect being
+                // unreachable.
                 handle(note, files, {false, {}, media.errorString().toStdString(), true});
                 return;
             }
@@ -275,7 +273,8 @@ class SendPass : public std::enable_shared_from_this<SendPass> {
         }
     }
 
-    // `guard hasSent`, then the forced sync; isSending ends after it.
+    // The forced sync follows only a pass that sent something; sending ends
+    // after it.
     void finish() {
         const auto& transport = t_.settings().transport;
         if (has_sent_ && transport && transport->force_sync) {
@@ -418,8 +417,8 @@ bool NoteQueue::contains_match(std::string_view word, std::string_view note_type
     });
 }
 
-// BookStorage.save: the whole array, indented, replacing the file atomically
-// even when it held damaged JSON.
+// The whole array, indented, replacing the file atomically even when it held
+// damaged JSON.
 void NoteQueue::save() const {
     std::error_code error;
     std::filesystem::create_directories(data_root_, error);

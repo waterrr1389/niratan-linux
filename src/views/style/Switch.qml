@@ -1,7 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Switch in the Niratan control style, after the macOS switch: a capsule track,
-// the accent when on, with a white knob that slides.
 import QtQuick
 import QtQuick.Templates as T
 import Niratan
@@ -9,7 +6,7 @@ import Niratan
 T.Switch {
     id: control
 
-    // A click leaves the keyboard where it was, as on macOS (see Button.qml).
+    // A click leaves the keyboard where it was (see Button.qml).
     focusPolicy: Qt.TabFocus
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,

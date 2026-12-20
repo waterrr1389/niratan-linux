@@ -1,14 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Tests for the video thumbnail cache, scheduler and ffmpeg generator,
-// following Features/Video/VideoThumbnailStore.swift (`cacheKey`, `cacheURL`,
-// `cachedThumbnailURL`, `generateThumbnailURL`, `invalidateThumbnail`,
-// `maximumDimension`, `VideoThumbnailScheduler` and its suspend/resume and
-// cancellation paths), Features/Video/Playback/HSMpvClient.mm
-// (`HSMpvRenderThumbnailPNGData`) and script/test_video_thumbnail_store.swift.
-//
-// Every generator is injected: no test starts a real ffmpeg, and the ffmpeg
-// case runs a script that records its arguments and writes stdout.
+// Every generator is injected: no test starts a real ffmpeg, and the ffmpeg case
+// runs a script that records its arguments and writes stdout.
 
 #include "services/storage/app_paths.h"
 #include "services/video/thumbnail_scheduler.h"
@@ -231,9 +224,8 @@ struct Collector {
 };
 
 // The scheduler cases' setup: a blocking fake generator behind a store in a
-// temporary directory, and the paths of two videos the case writes itself.
-// Members are built in the order the cases built them; a case checks ready()
-// and binds the members to the names it uses.
+// temporary directory, and the paths of two videos the case writes itself. A
+// case checks ready() before using the members.
 struct BlockingScheduler {
     QTemporaryDir dir;
     std::shared_ptr<FakeGenerator> generator = std::make_shared<FakeGenerator>();
@@ -765,8 +757,7 @@ class VideoThumbnailStoreTest : public QObject {
         QCOMPARE(result, QByteArray("\x89PNG\r\n\x1a\nPATH"));
     }
 
-    // HSMpvRenderThumbnailPNGData returns nil unless the render produced
-    // PNG data, so a failed or non-PNG ffmpeg run caches nothing.
+    // A failed or non-PNG ffmpeg run caches nothing.
     void ffmpeg_failure_with_stdout_is_not_cached() {
         QTemporaryDir dir;
         QVERIFY(dir.isValid());

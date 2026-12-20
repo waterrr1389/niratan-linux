@@ -1,28 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The folder listing the video inspector shows as its episode list, following
-// Features/Video/VideoPlaylist.swift (`supportedExtensions`, `init(urls:
-// currentURL:)`) and VideoPlayerViewModel.swift's `playlistURLs(around:)`.
+// The folder listing the video inspector shows as its episode list.
 //
-// `playlist_directory_urls` reads one directory and returns its candidate
-// files: regular files only, hidden entries skipped (Swift filters by
-// extension alone). It returns every candidate, not
-// only videos, so the caller can sort and filter with
-// `make_video_playlist`.
+// `playlist_directory_urls` returns every non-hidden regular file of one
+// directory, so the caller can sort and filter with `make_video_playlist`.
 //
-// `make_video_playlist` is pure: it keeps files whose lower-cased extension
-// is in `VideoPlaylist.supportedExtensions`, orders them by file name with
-// Foundation's `localizedStandardCompare` (natural, case-insensitive), and
-// reports the position of the current file, or -1 when it is not listed.
-// Comparison of the current file uses the standardized absolute path, so two
-// spellings of the same file match.
+// `make_video_playlist` is pure: it keeps files with a playlist extension (a
+// narrower set than the library scan's in media_types.h), orders them by file
+// name with the natural, case-insensitive collator, and reports the position
+// of the current file, or -1 when it is not listed. The current file is
+// compared by standardized absolute path, so two spellings of it match.
 //
-// The listing itself is not a stored value; nothing here touches the
-// playback history. A caller that opens an episode reports the URL to the
-// page, which owns the file change.
-//
-// The extension set is VideoPlaylist.swift's, not the wider library scan set
-// in media_types.h: the inspector lists exactly what Swift would play next.
+// Nothing here touches the playback history. A caller that opens an episode
+// reports the URL to the page, which owns the file change.
 
 #pragma once
 
@@ -34,7 +24,7 @@ namespace niratan::video {
 
 struct VideoPlaylist {
     QList<QUrl> items;
-    int currentIndex = -1;  // Swift's `currentIndex`: -1 when absent
+    int currentIndex = -1;  // -1 when absent
 
     bool operator==(const VideoPlaylist&) const = default;
 };

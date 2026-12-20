@@ -1,20 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The bookshelf's book menu and its confirmations, following
-// Features/Bookshelf/BookCell.swift (the context menu: Move, the ッツ Sync
-// entry, Mark Read, Rename and Delete, with their glyphs; `BookRenameSheet`;
-// the delete and mark-read confirmation dialogs), NativeMac/NativeReuseViews.swift
-// (the bulk delete alert of `bookshelfContent`) and Features/Bookshelf/
-// BookshelfView.swift with BookshelfViewModel.syncBook and handleSyncResult
-// (the Syncing... overlay, the error alert and the result alert). Sync is a
-// single item in Auto mode and an Import/Export submenu in Manual mode, and
-// only shown while sync is enabled. The book's own Export entry follows
-// BookCell.bookExportURL: it exists only when an EPUB file name is stored,
-// sits after Rename and before Delete, and opens Niratan-win's save dialog
-// (NovelLibraryPageViewModel.ExportNovelAsync).
-//
-// The Move submenu checks the book's current shelf (None when it is on no
-// shelf), so it shows where the book is.
 pragma ComponentBehavior: Bound
 
 import QtCore
@@ -34,7 +18,7 @@ Item {
     property string folder
     property string bookTitle
     // The shelf the book is on, read on every popup: the Move submenu marks
-    // it and disables it, as BookCell disables the current destination.
+    // it and disables it.
     property string currentBookShelf
 
     function showBookMenu(folder, title) {
@@ -46,9 +30,8 @@ Item {
         bookMenu.popup()
     }
 
-    // BookCell adds the Export button only when the book stores an EPUB name,
-    // between Rename and Delete. It is inserted afresh for each popup so the
-    // menu's item count matches the entries Swift builds.
+    // Present only when the book stores an EPUB name, between Rename and
+    // Delete. It is inserted afresh for each popup.
     property QtObject exportEntry: null
 
     function placeExportEntry() {
@@ -81,11 +64,11 @@ Item {
         }
     }
 
-    // BookCell shows one ッツ Sync entry, chosen by syncMode, right after Move.
-    // Each popup removes the previous entry and inserts a freshly created one:
-    // a row detached from the menu and inserted again stays undrawn and deaf
-    // to the pointer, and a hidden row inside a closed menu is not laid out
-    // again when its height changes.
+    // One ッツ Sync entry, chosen by syncMode, right after Move. Each popup
+    // removes the previous entry and inserts a freshly created one: a row
+    // detached from the menu and inserted again stays undrawn and deaf to the
+    // pointer, and a hidden row inside a closed menu is not laid out again when
+    // its height changes.
     property QtObject syncEntry: null
 
     function placeSyncEntry() {
@@ -118,8 +101,6 @@ Item {
         bulkDeleteDialog.open()
     }
 
-    // NovelLibraryPageViewModel.ExportNovelAsync: the save dialog starts in
-    // Downloads with the display title's base name and the .epub extension.
     // writableLocation already returns a file URL; the name is encoded so a
     // title holding '#' or '?' stays part of the path.
     function exportPath(folder) {
@@ -213,7 +194,6 @@ Item {
         }
     }
 
-    // BookRenameSheet: the title field with Cancel and Save, as a kit alert.
     AlertDialog {
         id: renameDialog
 
@@ -228,7 +208,6 @@ Item {
         onAccepted: dialogs.model.renameBook(dialogs.folder, renameDialog.fieldText.trim())
     }
 
-    // BookCell's confirmationDialogs: Delete is destructive, Confirm is not.
     AlertDialog {
         id: deleteDialog
 
@@ -274,7 +253,7 @@ Item {
         onClosed: SyncSettingsViewModel.clearSyncError()
     }
 
-    // handleSyncResult: a skipped result shows nothing.
+    // A skipped sync result shows nothing.
     AlertDialog {
         id: syncResultDialog
     }
@@ -300,7 +279,7 @@ Item {
             ]
             if (kind < 0 || kind >= messages.length)
                 return
-            // handleSyncResult reloads progress after an import.
+            // An import changes the shown progress.
             if (kind === 1)
                 dialogs.model.refresh()
             syncResultDialog.message = messages[kind]

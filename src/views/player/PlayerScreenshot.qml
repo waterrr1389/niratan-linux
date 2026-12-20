@@ -1,20 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The screenshot button's capture and save panel, following
-// Features/Video/VideoControlsView.swift `screenshotButton`/`canSaveScreenshot`
-// and Features/Video/VideoPlayerScreen.swift `saveCleanScreenshot`.
-//
-// A capture is taken before the panel opens, so the frame cannot move while
-// the user chooses a destination: mpv writes its video-only still into a
-// temporary PNG, then the chosen file receives a copy. The default name is the
-// video stem with ":" replaced by "-" and the current seconds with three
-// decimals. A failed capture or write reports `failed`; accepting the panel
-// reports `saved`; a cancelled panel discards the capture and reports neither.
-//
-// `canSave` is VideoControlsView.canSaveScreenshot: loaded, settled, with a
-// known display size and no capture already running.
-// Object names: playerScreenshot for the controller, screenshotFileDialog for
-// the save panel.
+// A capture is taken before the save panel opens, so the frame cannot move
+// while the user chooses a destination: mpv writes its video-only still into a
+// temporary PNG, then the chosen file receives a copy. A failed capture or
+// write reports `failed`; accepting the panel reports `saved`; a cancelled
+// panel discards the capture and reports neither.
 
 import QtQuick
 import QtQuick.Dialogs
@@ -39,7 +29,6 @@ Item {
 
     visible: false
 
-    // VideoPlayerScreen.saveCleanScreenshot's file name.
     function fileName(seconds) {
         const text = String(controller.videoFile)
         const withoutFragment = text.split("#")[0].split("?")[0]
@@ -70,15 +59,14 @@ Item {
         return folder.replace(/\/+$/, "") + "/" + name
     }
 
-    // The button: capture, then open the panel on success.
     function requestScreenshot() {
         if (!controller.canSave)
             return
         controller.beginCapture("")
     }
 
-    // saveCleanScreenshot(destination): capture first, then write the chosen
-    // file; an empty destination is ignored.
+    // Captures first, then writes the chosen file; an empty destination is
+    // ignored.
     function saveCleanScreenshot(destination) {
         if (!controller.canSave)
             return
@@ -134,7 +122,6 @@ Item {
             controller.failed()
     }
 
-    // The panel was dismissed: remove the temporary capture, keep quiet.
     function cancelSave() {
         if (controller.pendingCapture.toString().length > 0)
             controller.engine.writeScreenshotFile(controller.pendingCapture, "")

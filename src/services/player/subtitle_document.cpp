@@ -252,8 +252,8 @@ std::optional<double> parse_timestamp(QStringView raw) {
     qsizetype index = 0;
     auto next = [&fields, &index]() -> std::optional<double> {
         const QString& field = fields.at(index++);
-        // Swift's Double(String) rejects surrounding whitespace; toDouble
-        // accepts it, so the field must already be the whole token.
+        // toDouble accepts surrounding whitespace, which is not allowed here,
+        // so the field must already be the whole token.
         if (field != trim_all(field)) {
             return std::nullopt;
         }

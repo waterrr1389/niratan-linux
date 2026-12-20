@@ -64,8 +64,6 @@ niratan::anki::DuplicateLookup clean_lookup() {
 
 }  // namespace
 
-// Features/Popup/AnkiMining.swift (preflightAnkiMining, mineAnkiEntry) has no
-// test script of its own, so the cases follow its branches directly.
 class MiningGateTest : public QObject {
     Q_OBJECT
 

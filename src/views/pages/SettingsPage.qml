@@ -1,14 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// NativeMac/NativeReuseViews.swift: NativeSettingsReuseView and NativeSettingsDetailView.
 //
-// The main window keeps this page and its Appearance form alive after the
-// first visit, so entering Settings again is immediate. enter() restores what
-// NativeSettingsReuseView shows on appearing: Appearance selected, scrolled to
-// the top, the source list focused; enter(section) selects that rail entry
-// instead (statisticsSection for Home's link to the statistics setting). leave() closes any menu, popup or dialog
-// the page opened so nothing stays up behind another section, and returns to
-// Appearance. The other forms keep their own lifetime: created when selected,
-// destroyed on deselection or when Settings is left.
+// The main window keeps this page and its Appearance form alive after the first
+// visit, so entering Settings again is immediate. enter() selects Appearance,
+// scrolled to the top with the source list focused; enter(section) selects that
+// rail entry instead. leave() closes any menu, popup or dialog the page opened
+// so nothing stays up behind another section. The other forms are created when
+// selected and destroyed on deselection or when Settings is left.
 
 pragma ComponentBehavior: Bound
 

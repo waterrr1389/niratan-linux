@@ -1,29 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Generate and cache one poster frame per local video, following
-// Features/Video/VideoThumbnailStore.swift: `VideoThumbnailRequest`,
-// `VideoThumbnailStore.maximumDimension`, `cachedThumbnailURL`,
-// `generateThumbnailURL`, `invalidateThumbnail`, `cacheURL`, both `cacheKey`
-// overloads, `defaultCacheDirectory` and `fnv1a64`, and
-// Features/Video/Playback/HSMpvClient.mm's
-// `HSMpvRenderThumbnailPNGData` / `HSMpvPNGDataByLimitingMaximumDimension`.
+// Generates and caches one poster frame per local video.
 //
-// The cache directory is <cache root>/VideoThumbnails, not
-// Application Support. The cache file is <directory>/<key>.png where the key
-// is sixteen lowercase hex digits of FNV-1a 64 over the UTF-8 identity
+// The cache file is <cache root>/VideoThumbnails/<key>.png where the key is
+// sixteen lowercase hex digits of FNV-1a 64 over the UTF-8 identity
 // "<path>|<fileSize>|<modified>". `modified` is the absolute seconds since
 // 1970 with one fractional digit at minimum: a whole second prints as "N.0",
 // a millisecond value as "N.f" with trailing zeros dropped. An item without
-// a modified date contributes "0.0". A date is only millisecond precise in Qt,
-// so a sub-millisecond date hashes differently from Swift's Double; the cache
-// is disposable.
+// a modified date contributes "0.0".
 //
 // `cached_url` only reports an existing file and never creates anything.
 // `generate_url` returns a cache hit first, refuses a missing source, and
-// otherwise calls the generator with 384, creates the cache directory with
-// parents and replaces the PNG atomically. Any failure returns neither a path
-// nor a file. An empty path for the cache directory (no HOME and no
-// XDG_CACHE_HOME) means generation publishes nothing.
+// otherwise calls the generator, creates the cache directory with parents and
+// replaces the PNG atomically. Any failure returns neither a path nor a file.
+// An empty cache directory (no HOME and no XDG_CACHE_HOME) means generation
+// publishes nothing.
 //
 // The generator runs ffmpeg without a shell:
 //   ffmpeg -nostdin -y -ss 5 -i <source> -frames:v 1
@@ -32,8 +23,7 @@
 // The scale value is one argument with its single quotes. When the 5 s pass
 // yields no bytes the same command runs with -ss 0; a second empty pass, an
 // empty executable result or a cancelled run returns empty bytes. The store
-// and scheduler treat empty bytes as failure; tests inject their own
-// generator.
+// and scheduler treat empty bytes as failure.
 
 #pragma once
 

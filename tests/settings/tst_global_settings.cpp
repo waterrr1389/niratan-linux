@@ -1,9 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Tests for GlobalSettings, following UserConfig.init and the didSet
-// observers of the statistics and sasayaki keys in Core/UserConfig.swift,
-// ColorHexCodec (sasayaki colours), and StatisticsResetTimePreference.save in
-// Models/Statistics.swift.
 
 #include "services/settings/global_settings.h"
 
@@ -181,8 +176,7 @@ class GlobalSettingsTest : public QObject {
             0);
     }
 
-    // `as? Bool`, `as? Int` and `String` reads fail on another JSON type, and
-    // the UserConfig.init fallback applies.
+    // A value of another JSON type reads as absent and takes the default.
     void preferences_wrongTypesFallBack() {
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
@@ -280,7 +274,7 @@ class GlobalSettingsTest : public QObject {
         QCOMPARE(object.value(QStringLiteral("enableStatistics")).toBool(), true);
     }
 
-    // StatisticsResetTimePreference.save normalizes and sets the migration flag.
+    // A save normalizes and sets the migration flag.
     void saveResetMinutes_normalizesAndMarksMigrated() {
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
@@ -324,8 +318,7 @@ class GlobalSettingsTest : public QObject {
         QCOMPARE(read_text(settings_file(dir)), std::string("[1]"));
     }
 
-    // A missing document reads as the UserConfig.init defaults and
-    // is not created.
+    // A missing document reads as the defaults and is not created.
     void sasayaki_missingFileGivesDefaults() {
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
@@ -361,7 +354,7 @@ class GlobalSettingsTest : public QObject {
                  QStringLiteral("#00000000"));
     }
 
-    // `as? Bool` and a non-string colour read as absent.
+    // A non-boolean toggle and a non-string colour read as absent.
     void sasayaki_wrongTypesFallBack() {
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
@@ -464,9 +457,7 @@ class GlobalSettingsTest : public QObject {
         QCOMPARE(read_text(settings_file(dir)), std::string("[1]"));
     }
 
-    // Core/UserConfig.swift: init, audioSources.didSet, syncLocalAudioSource;
-    // Models/Dictionary.swift: AudioSource Codable. Legacy migration is the
-    // Linux transition from the former single preferred source.
+    // Legacy migration covers the former single preferred source.
     void audio_preferences_defaults_and_legacy_migration() {
         using namespace niratan::dictionary;
         using niratan::settings::AudioSettings;

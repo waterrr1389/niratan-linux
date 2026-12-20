@@ -1,32 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The Popup card of Features/Settings/AppearanceView.swift
-// (nativeAppearanceContent): it is the last card, after Display, with Width,
-// Height, Scale and three toggles. Swipe to Dismiss and Swipe Threshold are
-// left out on Linux: the Mac's swipeDismissJs is empty, so they change
-// nothing on a desktop. Rows follow NativeSettingsSliderRow and
-// NativeSettingsToggle, and the values are the popup fields of
-// Core/UserConfig.swift.
+// The Popup, Theme, Layout and Display cards of the Appearance settings form.
+// The Popup card is last, with Width, Height, Scale and three toggles. Swipe
+// to Dismiss and Swipe Threshold are left out on Linux: they change nothing on
+// a desktop.
 //
-// Runs offscreen like tests/qml/tst_qml_load.cpp: URL schemes are registered
-// and QtWebEngineQuick initialized before the application object, and the
-// Niratan style is selected before any component is created. The popup and
-// colour tests write settings, so each of those builds a fresh data root
-// through TempDataRoot.
-//
-// The colour tests follow the Theme card colour rows of
-// AppearanceView.nativeAppearanceContent: Background Color, Text Color and
-// Info Color appear after the Interface picker, each behind its separator,
-// only while the reader theme is Custom. Each row is a ColorPicker whose
-// swatch shows the UserConfig colour; the rows persist the three
-// Core/UserConfig.swift properties.
-//
-// The layout and display cases follow AppearanceView.nativeAppearanceContent:
-// Mouse Wheel Page Turn sits between Two-Column Horizontal Pages and
-// Horizontal Padding in both modes, and the Display card shows Show Statistics
-// Toggle, Show Reading Speed and Show Reading Time after Progress Position
-// only while enableStatistics is on, before Show Sasayaki Toggle. All four
-// values persist in the profile's reader settings.
+// Runs offscreen: URL schemes are registered and QtWebEngineQuick initialized
+// before the application object, and the Niratan style is selected before any
+// component is created. The popup and colour tests write settings, so each of
+// those builds a fresh data root through TempDataRoot.
 
 #include "../viewmodels/data_root.h"
 #include "../viewmodels/setup_step.h"
@@ -84,7 +66,7 @@ QColor swatch_color(QQuickItem* root, const QString& row) {
     return swatch != nullptr ? swatch->property("color").value<QColor>() : QColor();
 }
 
-// A segmented control found by its exact Swift labels.
+// A segmented control found by its exact labels.
 QQuickItem* segments_with_labels(QQuickItem* root, const QStringList& labels) {
     for (QQuickItem* item : visual_items(root)) {
         if (item->property("model").toStringList() == labels) {
@@ -119,8 +101,8 @@ void SettingsAppearanceTest::initTestCase() {
     g_previous_handler = qInstallMessageHandler(collect_qml_messages);
 }
 
-// The card is last, its rows follow the Swift order, and a fresh
-// data root shows the UserConfig.init defaults.
+// The card is last, its rows are in order, and a fresh data root shows the
+// defaults.
 void SettingsAppearanceTest::popup_card_follows_swift_order() {
     niratan::test::TempDataRoot data;
     QVERIFY(data.isValid());
@@ -192,8 +174,7 @@ void SettingsAppearanceTest::popup_card_follows_swift_order() {
     QVERIFY2(warnings.isEmpty(), qPrintable(warnings));
 }
 
-// Each row edits the setting it names and the value reaches a fresh
-// model; the slider ranges, steps and decimals are Swift's.
+// Each row edits the setting it names and the value reaches a fresh model.
 void SettingsAppearanceTest::popup_rows_write_their_setting() {
     niratan::test::TempDataRoot data;
     QVERIFY(data.isValid());
@@ -318,9 +299,9 @@ void SettingsAppearanceTest::popup_card_fits_the_default_window() {
     QVERIFY2(warnings.isEmpty(), qPrintable(warnings));
 }
 
-// The three colour rows and their separators appear only while the
-// theme is Custom, after the Interface row, in Swift's order, and a fresh
-// data root reads the UserConfig.init colours.
+// The three colour rows and their separators appear only while the theme is
+// Custom, after the Interface row, and a fresh data root reads the default
+// colours.
 void SettingsAppearanceTest::theme_custom_color_rows_follow_theme() {
     niratan::test::TempDataRoot data;
     QVERIFY(data.isValid());
@@ -552,9 +533,9 @@ void SettingsAppearanceTest::display_statistics_rows_follow_statistics() {
     QVERIFY2(warnings.isEmpty(), qPrintable(warnings));
 }
 
-// The Appearance Font row lists the imported font after the installed
-// families, shows the delete control only for it, confirms Delete "name"? and
-// opens the picker for Import Font (AppearanceView.swift).
+// The Font row lists the imported font after the installed families, shows the
+// delete control only for it, confirms Delete "name"? and opens the picker for
+// Import Font.
 void SettingsAppearanceTest::font_row_lists_and_deletes_imported_fonts() {
     niratan::test::TempDataRoot data;
     QVERIFY(data.isValid());

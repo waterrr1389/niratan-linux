@@ -1,44 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The video lookup popup surface, following Features/Popup/PopupView.swift
-// (popupContent, the action bar, onTapOutside and the close gesture), Features/Popup/PopupModels.swift (PopupLayout:
-// popupPadding 4, screenBorderPadding 6, showOnRight, showBelow, width,
-// height, position), VideoPlayerScreen.swift (popupView: isVertical false,
-// isFullWidth false, bottomInset from VideoControlsMetrics and the mining
-// context provider) and VideoControlsView.swift (VideoControlsMetrics:
-// popupBottomInset 56 floating, 28 compactBottom).
-//
-// The card, its web view, the dictionary bridge and the mining connections
-// are the shared LookupCard (src/views/reader/LookupCard.qml); only the
-// placement and the action bar are the video's: width is
-// min(viewportWidth - 12, popupWidth), the space is below or above the cue
-// rectangle by 4 px, showBelow is
-// spaceBelow >= spaceAbove || spaceBelow >= popupHeight, the height is
-// min(max(0, space - 6), popupHeight), x starts at the cue rectangle's left
-// edge clamped to the viewport with a 6 px border, and y starts at the cue's
-// bottom when shown below (else its top) and is clamped with bottomInset.
-// Scale, transparency and action bar come from the reader popup settings.
-// There is no swipe to dismiss.
+// The video lookup popup surface: LookupCard with the video's placement and
+// action bar. The card goes below or above the cue rectangle, whichever fits,
+// stays inside the viewport and clear of bottomInset. There is no swipe to
+// dismiss.
 //
 // prepareMining runs before each mine so the page sets the video mining
 // context on the mining view model of the step shown (activeMining) first.
 //
-// A selection inside the document (PopupWebView.Coordinator.didReceive) is
-// looked up in this same card as one more history step
-// (DictionaryPopupModel.lookupSelection) instead of a child popup on top; the
-// card keeps its place. Each nested step mines with its own MiningViewModel
-// the layer creates for the selection's sentence (stepMining) and disposes of
-// when the step leaves the history (releaseMining). The action bar carries
-// the history chevrons before Close and appears for history as well
-// (PopupView.actionBar).
+// A selection inside the document is looked up in this same card as one more
+// history step instead of a child popup on top; the card keeps its place. Each
+// nested step mines with its own MiningViewModel the layer creates for the
+// selection's sentence (stepMining) and disposes of when the step leaves the
+// history (releaseMining).
 
 pragma ComponentBehavior: Bound
 
 import QtQuick
 import Niratan
 
-// PopupView.body: the shared lookup card (LookupCard.qml) with the video's
-// placement and action bar.
 LookupCard {
     id: surface
     objectName: "videoLookupSurface"
@@ -50,7 +30,7 @@ LookupCard {
 
     signal dismissRequested()
     // The popup sent a mine command; its capture owns the model until
-    // replyReady (PopupView.mineEntry's task outlives the popup).
+    // replyReady, which may outlive the popup.
     signal mineStarted(int requestId)
 
     readonly property real viewportWidth: surface.parent ? surface.parent.width : 0
@@ -89,8 +69,7 @@ LookupCard {
         surface.showDocument(html)
     }
 
-    // PopupView.swift places the action bar outside the scaled results: back
-    // and forward at the leading edge, Close at the trailing one.
+    // The action bar sits outside the scaled results.
     Item {
         id: actionBar
         objectName: "lookupActionBar"

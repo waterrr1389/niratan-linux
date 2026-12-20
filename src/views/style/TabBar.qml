@@ -1,8 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Tab bar in the Niratan control style, after the macOS segmented control
-// Mac Niratan uses for its inspector tabs: a capsule
-// track holding equal segments.
 import QtQuick
 import QtQuick.Templates as T
 import Niratan
@@ -17,8 +13,8 @@ T.TabBar {
 
     padding: Theme.tabBarPadding
     spacing: Theme.tabBarSpacing
-    // Segments share the width equally, as macOS segmented controls do, so
-    // the bar is as wide as its widest segment times the count.
+    // Segments share the width equally, so the bar is as wide as its widest
+    // segment times the count.
     property int measureCount: 0
 
     function remeasure() {

@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Features/Popup/PopupWebView.swift loads every generated lookup document with
-// loadHTMLString, whatever its size, so a new lookup always replaces the
-// popup. A word found in many dictionaries yields a document of several
-// megabytes; the popup must show it rather than keep the previous lookup.
-// PopupDocuments hands each view only its own latest document.
+// A new lookup always replaces the popup, whatever the document's size: a word
+// found in many dictionaries yields a document of several megabytes, and the
+// popup must show it rather than keep the previous lookup. PopupDocuments
+// hands each view only its own latest document.
 
 #include "services/dictionary/dictionary_store.h"
 #include "services/storage/app_paths.h"

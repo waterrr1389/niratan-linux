@@ -1,9 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The title-over-detail heading of a statistics card, following
-// `sectionHeader` in Features/Bookshelf/StatisticsDashboardView.swift: a
-// semibold title over a secondary detail line, in the kit's card heading
-// roles.
 
 pragma ComponentBehavior: Bound
 

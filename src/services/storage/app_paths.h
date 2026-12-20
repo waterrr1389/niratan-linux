@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Where Niratan keeps its data on Linux, following the internal layout of
-// Niratan-win's Helpers/AppDataHelper.cs.
+// Where Niratan keeps its data on Linux; the internal layout matches
+// Niratan-win's AppDataHelper.
 //
-// resolve_within() confines a stored relative path to a root. It rejects
-// absolute paths and any ".." component and returns nullopt for them. "."
-// components are removed by the normal form, so a path can never climb out of
-// the root. Names are not otherwise validated or normalized.
+// resolve_within() confines a stored relative path to a root: absolute paths
+// and ".." components are rejected, "." components are removed by the normal
+// form. Names are not otherwise validated or normalized.
 
 #pragma once
 

@@ -1,17 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// A capsule segmented control. Follows NativeMac/NativeReuseViews.swift
-// NativeGlassSegmentedPicker: segments in callout semibold on one line,
-// padding 10 by 4 and at least `minimumSegmentWidth` wide, inside a capsule
-// track padded 2. The selected segment is raised in primary text, the others
-// secondary; a disabled segment (`enabledSegments[i] === false`) draws at
-// 0.45 and ignores clicks. A 16 px divider at 0.42 separates neighbours and
-// is hidden when either neighbour is selected. With `fillsWidth` each
-// segment keeps its title width and the rest of the picker's width is shared
-// equally, so titles stay whole while they fit at all. Left and Right move to the nearest
-// enabled neighbour. activated is emitted on a user choice of another
-// segment only; the page writes currentIndex back. Glass is the solid track
-// with a raised segment.
+// A capsule segmented control. `enabledSegments[i] === false` disables a
+// segment. With `fillsWidth` each segment keeps its title width and the rest
+// of the picker's width is shared equally, so titles stay whole while they fit
+// at all. Left and Right move to the nearest enabled neighbour. activated is
+// emitted on a user choice of another segment only; the page writes
+// currentIndex back.
 pragma ComponentBehavior: Bound
 
 import QtQuick

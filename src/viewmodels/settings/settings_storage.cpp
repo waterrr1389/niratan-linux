@@ -1,7 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Loading and saving for SettingsViewModel: construction, reload and the
-// writes to the shared settings store and the global settings document.
 
 #include "settings_view_model.h"
 
@@ -72,8 +69,8 @@ SettingsViewModel::SettingsViewModel(QObject* parent)
     state_->global = std::move(global);
 }
 
-// ProfileSettingsStore.activate: show the active profile's settings again and
-// let the other consumers of the shared store re-read too.
+// Shows the active profile's settings again and lets the other consumers of
+// the shared store re-read too.
 void SettingsViewModel::reload() {
     emit interfaceAnimationSpeedChanged();
     if (!state_->store) {

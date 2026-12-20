@@ -27,8 +27,7 @@ void WebAudioDownload::get(const QUrl& url, Callback callback) {
     QNetworkRequest request(url);
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
                          QNetworkRequest::NoLessSafeRedirectPolicy);
-    // URLSession's default request timeout bounds a host that accepts the
-    // connection and then stalls.
+    // Bounds a host that accepts the connection and then stalls.
     request.setTransferTimeout(static_cast<int>(transfer_timeout_.count()));
     auto* reply = network_.get(request);
     QObject::connect(

@@ -13,8 +13,8 @@ namespace niratan::anki {
 
 namespace {
 
-// Unicode lowercasing, as String.lowercased() does for field names. The name
-// is the only part that is case folded; everything else keeps its bytes.
+// Unicode lowercasing for field names. The name is the only part that is case
+// folded; everything else keeps its bytes.
 std::string lowercased(std::string_view text) {
     if (text.empty()) {
         return {};

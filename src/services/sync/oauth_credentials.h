@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// TokenStorage.swift: GoogleDriveCredentials, saveCredentials, getStoredCredentials and clear.
 // Linux stores credentials in <data root>/sync/credentials.json with mode 0600.
 // Writes are atomic; failure leaves the old file intact. Missing or damaged
 // files mean no credentials; the next save replaces a damaged file.

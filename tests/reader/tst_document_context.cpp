@@ -24,7 +24,7 @@ class DocumentContextTest : public QObject {
     void cover_read_returns_bytes_only_for_a_readable_file();
 };
 
-// NativeReaderModel.title and EPUBDocument.title, before BookMetadata.displayTitle.
+// The EPUB title wins over the library titles.
 void DocumentContextTest::epub_title_takes_precedence() {
     BookMetadata book;
     book.title = "Original library title";
@@ -32,8 +32,7 @@ void DocumentContextTest::epub_title_takes_precedence() {
     QCOMPARE(document_title("本文の題名", book), std::string("本文の題名"));
 }
 
-// NativeReaderModel.title and BookMetadata.displayTitle, with the Linux
-// fallback for an explicitly empty dc:title as well as an absent one.
+// An explicitly empty dc:title falls back like an absent one.
 void DocumentContextTest::missing_or_empty_epub_title_uses_library_display_title() {
     BookMetadata book;
     book.title = "Original library title";
@@ -43,7 +42,6 @@ void DocumentContextTest::missing_or_empty_epub_title_uses_library_display_title
     QCOMPARE(document_title({}, book), std::string("Original library title"));
 }
 
-// BookMetadata.coverURL and NativeReaderModel.coverURL.
 void DocumentContextTest::relative_absolute_and_absent_covers() {
     const std::filesystem::path app_directory("/app/data");
     const BookStorage storage(app_directory);
@@ -61,7 +59,6 @@ void DocumentContextTest::relative_absolute_and_absent_covers() {
     QCOMPARE(absolute->string(), std::string("/other/library/表紙.jpg"));
 }
 
-// AnkiManager.handlebarToValue (.bookCover) and LocalFileServer.port.
 void DocumentContextTest::cover_url_preserves_the_path_extension() {
     QVERIFY(document_cover_url({}, 12345).empty());
     QCOMPARE(document_cover_url("/library/cover.scan.JPEG", 12345),
@@ -70,7 +67,6 @@ void DocumentContextTest::cover_url_preserves_the_path_extension() {
              std::string("http://localhost:12345/cover/cover."));
 }
 
-// LocalFileServer.setCover(file:) and AnkiManager.addNoteAnkiConnect.
 void DocumentContextTest::cover_read_returns_bytes_only_for_a_readable_file() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());

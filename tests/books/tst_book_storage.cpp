@@ -27,8 +27,6 @@ using niratan::books::BookShelf;
 using niratan::books::BookStorage;
 using niratan::books::sanitize_file_name;
 
-// Core/BookStorage.swift and BookshelfViewModel.processImport define the
-// directory layout and the import guarantees; the fixture is a minimal EPUB.
 namespace {
 
 using niratan::test::container_xml;
@@ -89,8 +87,7 @@ void BookStorageTest::file_names_replace_forbidden_characters() {
     QCOMPARE(sanitize_file_name("日本語"), std::string("日本語"));
 }
 
-// Core/UserConfig.swift (bookshelfSortOption) and NativeReuseViews.swift
-// (bookshelfCoverWidth) restore the user's last choices.
+// The user's last sort option and cover width are restored.
 void BookStorageTest::library_preferences_default_and_round_trip() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
@@ -308,9 +305,6 @@ void BookStorageTest::deleting_a_book_removes_its_folder() {
     QVERIFY(std::filesystem::exists(app_dir(directory) / "Books"));
 }
 
-// BookStorage.loadSasayakiPlayback / loadSasayakiMatch and
-// BookStorage.save(_:inside:as:) with FileNames.sasayakiPlayback and
-// FileNames.sasayakiMatch.
 void BookStorageTest::sasayaki_sidecars_round_trip() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());

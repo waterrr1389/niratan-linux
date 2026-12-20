@@ -1,12 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Follows Features/Popup/AnkiMining.swift (preflightAnkiMining, mineAnkiEntry,
-// AnkiMiningResult.webPayload), Core/AnkiManager.swift (addNote,
-// NoteBuildConfiguration, addNoteAnkiConnect, getMediaDirPath, writeDirectMedia,
-// syncAnkiConnect), Core/LocalFileServer.swift (clearMedia), Models/Anki.swift
-// (MiningContext, VideoMiningContext, DictionaryMedia, Handlebars,
-// AnkiAudioCompressionFormat.fileExtension), and Util/Extensions.swift (Data.sha1).
-//
 // Preflight activates the repository profile, gates deck/model and duplicates,
 // and checks both active profile IDs after lookup before returning a verdict.
 // Mining always checks and activates the target profile first. Without an
@@ -21,36 +14,33 @@
 // the named files. Cover and dictionary writes reuse an existing file;
 // otherwise a dot-prefixed temporary file in that directory is moved into
 // place without replacing the destination. A failed write or move uses the
-// upload branch; a failed write leaves no temporary file behind, where Swift
-// can leave a partial one. A positive add ID saves the expression, clears media and
-// awaits best-effort sync if currently configured.
+// upload branch; a failed write leaves no temporary file behind. A positive add
+// ID saves the expression, clears media and awaits best-effort sync if
+// currently configured.
 //
-// Offline queue (Hoshi Reader 3faf24c addNoteAnkiConnect, sendQueuedNotes;
-// services/anki/note_queue.h). Every request the service sends is recorded in
-// the shared AnkiReachability. When the gates pass while AnkiConnect is known
-// unreachable, the note is built without any request: the media directory is
-// used only when already cached, and each file the online add would upload
-// (an audio or picture attachment, a dictionary storeMediaFile) is stored in
-// the queue's media directory under the same name, its field taking
-// "[sound:NAME]" or "<img src=\"NAME\">" instead. Video capture files are read
-// at that moment, so deleting them later loses nothing. The entry gets
-// pending {word: content "expression" or "", noteType: selected note type,
-// deck: selected deck, added: now}, the fields and the tags, and the mine
-// answers added without a note ID and "Waiting to send to Anki.". When the
+// Offline queue (services/anki/note_queue.h). Every request the service sends
+// is recorded in the shared AnkiReachability. When the gates pass while
+// AnkiConnect is known unreachable, the note is built without any request: the
+// media directory is used only when already cached, and each file the online
+// add would upload (an audio or picture attachment, a dictionary
+// storeMediaFile) is stored in the queue's media directory under the same name,
+// its field taking "[sound:NAME]" or "<img src=\"NAME\">" instead. Video
+// capture files are read at that moment, so deleting them later loses nothing.
+// The entry gets pending {word: content "expression" or "", noteType: selected
+// note type, deck: selected deck, added: now}, the fields and the tags, and the
+// mine answers added without a note ID and "Waiting to send to Anki.". When the
 // online add's addNote, or any request before it in that add, fails
 // unreachable, the same attempt is built again that way and queued with the
-// same answer; an AnkiConnect error still fails. After an online add
-// succeeds, dependencies.send_queued_notes runs once. Queued notes keep
-// Linux's single addNote with attachments for the online add, so its note ID
-// still reaches the result; Hoshi routes every note through the queue.
+// same answer; an AnkiConnect error still fails. After an online add succeeds,
+// dependencies.send_queued_notes runs once. The online add sends a single
+// addNote with attachments directly so the result includes its note ID.
 //
 // Failures do not inherit old error text; pending is popup-only. Only
 // cover_path supplies cover bytes; cover_url is rendered as text. A non-video
 // Sasayaki bucket attaches context.sasayaki_audio_data; a video keeps its
 // video-audio bucket. Audio downloads accept http, https and file. The app
-// supplies an identity image processor, as AnkiMediaProcessor.image is not
-// ported. Request parsing follows anki_requests, including its NSNumber/Bool
-// differences and first-element-only canAdd verdict.
+// supplies an identity image processor. Request parsing follows anki_requests,
+// including its first-element-only canAdd verdict.
 
 #pragma once
 
@@ -140,13 +130,13 @@ class MiningService {
     void preflight(Strings content, PreflightCallback callback);
     void mine(MiningAttempt attempt, Callback callback);
 
-    // The active transport's Anki media directory for video capture, following
-    // getMediaDirPath. The answer is the path only when it is an existing
-    // writable directory. One getMediaDirPath is sent per transport URL and
-    // API key, and both usable and unavailable answers are cached; card
-    // building reads the same cache, so a capture followed by an add sends one
-    // request. A failed request and a non-string result are unavailable.
-    // Completes once on the calling thread, possibly inline.
+    // The active transport's Anki media directory for video capture. The answer
+    // is the path only when it is an existing writable directory. One
+    // getMediaDirPath is sent per transport URL and API key, and both usable and
+    // unavailable answers are cached; card building reads the same cache, so a
+    // capture followed by an add sends one request. A failed request and a
+    // non-string result are unavailable. Completes once on the calling thread,
+    // possibly inline.
     void media_directory(std::function<void(std::optional<std::filesystem::path>)> callback);
 
    private:

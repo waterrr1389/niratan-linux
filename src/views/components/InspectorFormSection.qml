@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// NativeReuseViews.swift NativeSettingsSectionCard.inspectorBody: grouped
-// rows without a card surface, under an optional caption and above a divider.
+// Grouped rows without a card surface, under an optional caption and above a
+// divider.
 import QtQuick
 import QtQuick.Layouts
 import Niratan

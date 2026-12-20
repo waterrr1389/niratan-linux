@@ -17,9 +17,6 @@ using niratan::dictionary::LookupEntry;
 using niratan::dictionary::PitchGroup;
 using niratan::dictionary::TraceStep;
 
-// Features/Popup/PopupView.swift (buildLookupEntries) and popup.js define the
-// entry shape; there is no Swift test script, so the cases follow that
-// builder directly.
 namespace {
 
 QJsonArray expected(const char* json) {

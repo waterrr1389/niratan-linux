@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The ttu progress conflict prompt in its real windows, driven by real input:
-// the rules documented in viewmodels/sync/sync_settings_view_model.h
-// (Swift has no ttu prompt; the wording and the two answers follow
-// Features/Sync/Fushi/FushiConflictResolutionView.swift). The process sync
-// model talks to a local fake Drive through set_instance_drive_base, with
-// credentials stored in the temporary data root.
+// The ttu progress conflict prompt in its real windows, driven by real input,
+// under the rules documented in viewmodels/sync/sync_settings_view_model.h.
+// The process sync model talks to a local fake Drive through
+// set_instance_drive_base, with credentials stored in the temporary data root.
 //
 // The book "book" has a ten-character first chapter and a 1000-character
 // second one. This device holds 505 characters (50% of the book); Drive
@@ -385,7 +383,7 @@ void SyncConflictWindowTest::bookshelf_sync_conflict_keeps_input_and_decides_lat
 
 // Upload while reading: a page the reader saves in its real window reaches
 // Drive after the delay through ReaderPage's relay, while the window stays
-// open (NativeReaderView.scheduleAutoExport).
+// open.
 void SyncConflictWindowTest::reading_uploads_while_the_reader_stays_open() {
     QVERIFY(write_local(kRemoteMs));
     QVERIFY(write_baseline(kRemoteMs, kRemoteMs));

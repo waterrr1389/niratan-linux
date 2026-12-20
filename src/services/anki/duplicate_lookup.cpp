@@ -48,7 +48,7 @@ std::set<std::string> load_saved_words(const std::filesystem::path& data_root) {
     std::set<std::string> words;
     for (const QJsonValue& value : read.document.array()) {
         if (!value.isString()) {
-            // Swift decodes the whole set at once, so one bad member empties it.
+            // One bad member discards the whole set.
             return {};
         }
         words.insert(value.toString().toStdString());
@@ -71,8 +71,7 @@ void DuplicateLookupService::lookup(std::string_view word, const AnkiSettings& s
                                     AnkiRequestFunction request, DuplicateLookupCallback callback) {
     const std::string word_text(word);
 
-    // Hoshi Reader 3faf24c checkDuplicates: the queue answers first, then
-    // AnkiConnect only while it is reachable.
+    // The queue answers first, then AnkiConnect only while it is reachable.
     if (queue_ != nullptr && reachability_ != nullptr) {
         bool queued = false;
         if (settings.selected_note_type && settings.selected_deck) {
@@ -108,9 +107,9 @@ void DuplicateLookupService::lookup(std::string_view word, const AnkiSettings& s
         return;
     }
 
-    // The settings' scope applies to both requests; without a transport Swift's
-    // nil configuration makes the options use the deck scope while the query
-    // falls back to the collection scope.
+    // The settings' scope applies to both requests; without a transport the
+    // options use the deck scope while the query falls back to the collection
+    // scope.
     DuplicateScope can_add_scope = DuplicateScope::deck;
     DuplicateScope query_scope = DuplicateScope::collection;
     bool check_all_models = false;

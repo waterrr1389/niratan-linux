@@ -3,8 +3,7 @@
 // The model keeps the library's raw order: trace candidates stay in library
 // order with their steps innermost-first, and frequency and pitch entries are
 // not deduplicated. This builder applies the reversal, the split and the
-// deduplication, so the JSON matches Features/Popup/PopupView.swift
-// (buildLookupEntries) and popup.js reads the same shape either way.
+// deduplication that the popup expects.
 
 #include "popup_entries.h"
 
@@ -74,7 +73,7 @@ QJsonArray lookup_entries_json(const std::vector<LookupEntry>& entries) {
         QJsonArray pitches;
         for (const PitchGroup& group : entry.pitches) {
             // Positions and transcriptions are deduplicated independently,
-            // each keeping the first occurrence, as the Swift builder does.
+            // each keeping the first occurrence.
             QJsonArray positions;
             for (const int position : group.positions) {
                 if (!positions.contains(position)) {

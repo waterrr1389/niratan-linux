@@ -1,29 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The active profile's content language and dictionary settings, kept
-// current while another window edits them. Swift reaches the same values
-// through Core/ProfileSettingsStore.swift (activate, the private load) and
-// Core/UserConfig.swift (apply(dictionaryProfileSettings:)), observed in
-// memory; the Linux windows share them through files instead.
+// The active profile's content language and dictionary settings, kept current
+// while another window edits them through the files.
 //
-// The index is read from <data root>/Profiles/profiles.json and resolved with
-// models/profiles resolve_profile, without constructing ProfileRepository:
-// its construction can rewrite the index, which would notify the watch. The
-// profile's <data root>/Profiles/<id>/dictionary_settings.json supplies the
-// settings through resolved_dictionary_settings. A missing file, an unsafe
-// profile ID or an invalid file seen first gives the defaults; an invalid
-// live edit keeps the last good settings of the same profile.
+// The index is read without constructing ProfileRepository, whose construction
+// can rewrite the index and so notify the watch. A missing file, an unsafe
+// profile ID or an invalid file seen first gives the default settings; an
+// invalid live edit keeps the last good settings of the same profile.
 //
-// The profile's dictionary_config.json and collapsed.json are watched as raw
-// bytes because the popup's collapse and exclude sets come from them
-// (Core/DictionaryManager.swift loadDictionaries, loadCollapsedDictionaries).
-// They are compared byte for byte with the previous read, a missing file
-// counting as empty, so an identical rewrite reports nothing.
+// dictionary_config.json and collapsed.json feed the popup's collapse and
+// exclude sets. They are compared byte for byte, a missing file counting as
+// empty, so an identical rewrite reports nothing.
 //
-// The Profiles directory, the index, the profile directory, its settings file
-// and those two dictionary files are watched. Watching directories survives
-// atomic replacement and notices a file that does not exist yet. An empty data
-// root reads nothing and watches nothing.
+// Directories are watched as well as files, which survives atomic replacement
+// and notices a file that does not exist yet. An empty data root reads and
+// watches nothing.
 
 #pragma once
 

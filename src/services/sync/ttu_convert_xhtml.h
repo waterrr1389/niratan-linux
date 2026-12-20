@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// TtuConverter.swift: StaticData, Section, XHTMLFile and document templates.
 
 #pragma once
 

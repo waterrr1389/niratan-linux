@@ -1,12 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// A capsule pop-up button over a menu of strings. Follows
-// NativeMac/NativeReuseViews.swift NativeGlassMenuPicker: the current text in
-// body semibold primary and a 12 px chevron.up.chevron.down glyph 8 apart,
-// padding 14, at least `minimumWidth` wide, one line elided. The open menu
-// lists the model with a trailing checkmark on the current item. activated is
-// emitted on a user choice only; the page writes currentIndex back. Glass is
-// the solid control surface with a hairline.
+// A capsule pop-up button over a menu of strings. activated is emitted on a
+// user choice only; the page writes currentIndex back.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -78,8 +73,7 @@ T.AbstractButton {
         }
     }
 
-    // The text and glyph are centred together, as SwiftUI centres a label
-    // inside its minimum-width frame.
+    // The text and glyph are centred together within the minimum width.
     contentItem: Item {
         id: content
 

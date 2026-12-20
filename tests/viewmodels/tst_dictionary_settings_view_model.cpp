@@ -1,17 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The Dictionaries settings page, following Features/Settings/DictionaryView.swift
-// (dictionaryTypePicker, deleteDictionary, reorderDictionary,
-// DictionaryCategoryPicker, RecommendedDictionarySelectionSheet,
-// DictionaryUpdateSelectionSheet) and Core/DictionaryManager.swift
-// (loadDictionaries, applyActiveProfileDictionaryConfiguration,
-// toggleDictionary, setDictionaryCategory, moveDictionary, updateOrder,
-// deleteDictionary, importDictionary, importRecommendedDictionaries,
-// enableDictionaries, refreshAvailableDictionaryUpdates, updateDictionaries,
-// saveDictionaryConfig), with Core/ProfileRepository.swift
-// (removeDictionaryReferences) and Models/Dictionary.swift (DictionaryType,
-// DictionaryCategory, DictionaryReorder.destinationOffset, DictionaryIndex,
-// DictionaryUpdateSourceResolver).
 
 #include "viewmodels/dictionary/dictionary_settings_view_model.h"
 
@@ -854,8 +841,8 @@ void DictionarySettingsViewModelTest::import_failures_are_reported() {
     QCOMPARE(model.rows().size(), qsizetype(2));
 }
 
-// DictionaryView.frequencyDictionaryTitles is the resolved Frequency list
-// filtered to enabled entries, in list order, as titles.
+// The frequency dictionary titles are the enabled entries of the resolved
+// Frequency list, in list order.
 void DictionarySettingsViewModelTest::frequency_dictionary_titles_are_the_enabled_titles() {
     Fixture fixture;
     QVERIFY(fixture.imported);

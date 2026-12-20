@@ -1,9 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The Book Ranking card of the statistics dashboard, following
-// `bookRankingSection` in Features/Bookshelf/StatisticsDashboardView.swift:
-// the ranking metric picker, one row per book and the More Books paging
-// control. A row opens the book detail panel through the page.
 
 pragma ComponentBehavior: Bound
 

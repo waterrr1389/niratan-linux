@@ -1,11 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The dictionary page's search history. Follows Hoshi Reader d7bdfdc
-// Features/Dictionary/DictionarySearchView.swift (SearchHistoryEntry,
-// maxSearchHistory, addToSearchHistory, saveSearchHistory,
-// loadSearchHistory, onClear), 185bcf5 (onDelete) and Core/BookStorage.swift
-// (FileNames.searchHistory, save, load).
-//
+// Search history follows Hoshi Reader d7bdfdc and 185bcf5.
 // One history for the application, not per profile, at
 // <data root>/search_history.json: a JSON array of {"term": string, "date":
 // number}, newest first. `date` is seconds since 2001-01-01T00:00:00Z as
@@ -14,14 +9,13 @@
 // wrongly typed member) loads as an empty history and is not rewritten by
 // loading; unknown members are ignored. Every change writes the whole array,
 // indented, through an atomic replace. Member order inside an entry is not
-// specified, as in Swift's encoder.
+// specified.
 //
 // add removes every entry whose term equals the given one, inserts it first
 // with the given date and keeps the first max_search_history entries. remove
 // drops every entry with that term; clear empties the history. Each saves.
-// Terms are compared byte for byte; Swift's String equality also treats
-// canonically equivalent spellings as equal, which ordinary input does not
-// produce. Callers trim and filter the term (DictionarySearchView.runLookup).
+// Terms are compared byte for byte, so canonically equivalent spellings stay
+// distinct. Callers trim and filter the term.
 
 #pragma once
 

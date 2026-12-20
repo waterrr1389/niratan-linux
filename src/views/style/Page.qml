@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Page in the Niratan control style: the page background behind its content.
 import QtQuick
 import QtQuick.Templates as T
 import Niratan

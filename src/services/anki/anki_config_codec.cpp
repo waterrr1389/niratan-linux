@@ -74,8 +74,7 @@ std::string spell(AudioCompressionFormat value) {
     return value == AudioCompressionFormat::mp3 ? "mp3" : "aac";
 }
 
-// Synthesized Codable decodes an absent or null optional member as nil and
-// fails on any other mismatch.
+// An absent or null optional member is empty; any other mismatch fails.
 bool opt_bool(const QJsonValue& value, std::optional<bool>& out) {
     if (value.isUndefined() || value.isNull()) {
         out.reset();

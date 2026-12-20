@@ -20,8 +20,6 @@ std::string query(std::string_view word, DuplicateScope scope = DuplicateScope::
 
 }  // namespace
 
-// Core/AnkiManager.swift (duplicateSearchQuery, quotedAnkiSearchTerm) has no
-// test script of its own, so the cases follow its rules directly.
 class DuplicateQueryTest : public QObject {
     Q_OBJECT
 

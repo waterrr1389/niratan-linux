@@ -1,19 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // The opened reader page: the web view, its info overlays, bottom controls and
-// side panels (Go to, Appearance, Statistics, Sasayaki, Gallery). Behaviour
-// follows Hoshi Reader's NativeMac/NativeReaderView.swift and
-// NativeReaderInspector.swift, Features/Reader (StatisticsView,
-// Search/ReaderGoToView, Gallery/GalleryView), Features/Sasayaki/
-// SasayakiSheet.swift and Features/Settings/AppearanceView.
+// side panels (Go to, Appearance, Statistics, Sasayaki, Gallery).
 //
 // The registered ReaderPage is created inside a window around a book imported
 // into a temporary data root (two chapters of ten and eleven characters, the
 // first showing one image), with a one-entry dictionary for the lookup case
 // and a silent WAV for Sasayaki playback. The empty-gallery case opens the
-// text-only epub_fixture.h book instead. The web view never loads the chapter (no reader://
-// handler is installed), so the test answers each restore itself, as the page's script would, and
-// sends the bridge messages the script sends.
+// text-only epub_fixture.h book instead. The web view never loads the chapter
+// (no reader:// handler is installed), so the test answers each restore
+// itself, as the page's script would, and sends the bridge messages the script
+// sends.
 //
 // The page exposes, by objectName or property:
 // - page: `focusMode` (bool), `activeTool` ("", "goTo", "appearance",
@@ -39,8 +36,8 @@
 //   dialogs goToJumpDialog with goToJumpField, and goToInvalidDialog.
 // - Appearance: the full settings form (objectName "settings-appearance")
 //   below inspectorTitle, with the Theme, Text, Layout, Display and Popup
-//   cards and their rows. Statistics: statTile (Rectangle). Sasayaki: sasayakiInspector,
-//   sasayakiPlaybackHeader, sasayakiSettingsContent.
+//   cards and their rows. Statistics: statTile (Rectangle). Sasayaki:
+//   sasayakiInspector, sasayakiPlaybackHeader, sasayakiSettingsContent.
 // - readerGallery: the gallery overlay, with galleryThumbnail items and
 //   galleryPreview holding galleryPrevious and galleryNext.
 
@@ -690,7 +687,7 @@ bool ReaderPresentationTest::open_tool(const char* button, const char* tool) {
     click_at(control->mapToScene(QPointF(control->width() / 2, control->height() / 2)));
     const bool opened = QTest::qWaitFor(
         [&] { return page_->property("activeTool").toString() == QString::fromLatin1(tool); });
-    // NativeReaderView animates the panel with .smooth(duration: 0.22).
+    // The panel animates for about 0.22 s.
     QTest::qWait(300);
     // The panels' spring ends exactly open or closed.
     [[maybe_unused]] const bool settled = QTest::qWaitFor([&] {
@@ -710,8 +707,8 @@ QQuickItem* ReaderPresentationTest::open_panel(const char* name) const {
     return shown(panel) ? panel : nullptr;
 }
 
-// NativeReaderView.handleSelection's textSelected message with the fixture
-// dictionary word at normalized offset 0, which is the first cue's start.
+// The page's textSelected message with the fixture dictionary word at
+// normalized offset 0, which is the first cue's start.
 void ReaderPresentationTest::open_lookup() {
     const QJsonObject selection{
         {"token", revision(*reader_)},
@@ -728,8 +725,8 @@ void ReaderPresentationTest::open_lookup() {
     QTRY_VERIFY(surface->isVisible());
 }
 
-// NativeReaderView.body: the web view takes the whole GeometryReader; no
-// header, back control, font buttons or progress bars take rows.
+// The web view takes the whole page; no header, back control, font buttons or
+// progress bars take rows.
 void ReaderPresentationTest::web_view_fills_the_reader() {
     QQuickItem* web = find("readerWeb");
     QVERIFY(web != nullptr);
@@ -768,9 +765,8 @@ void ReaderPresentationTest::web_view_fills_the_minimum_window() {
     }
 }
 
-// onTapOutside without a popup toggles focus mode; focus mode removes the
-// top and bottom overlays and their hit targets, and the chapter keeps its
-// size.
+// A tap outside without a popup toggles focus mode; focus mode removes the top
+// and bottom overlays and their hit targets, and the chapter keeps its size.
 void ReaderPresentationTest::focus_mode_hides_the_chrome() {
     QQuickItem* web = find("readerWeb");
     QVERIFY(web != nullptr);
@@ -798,9 +794,9 @@ void ReaderPresentationTest::focus_mode_hides_the_chrome() {
     QVERIFY(shown(find("readerBottomControls")));
 }
 
-// nativeBottomControls: Back sits on the leading side and Forward before the
-// trailing tools, independently shown only while their target resolves.
-// Focus mode hides the whole bottom overlay; leaving it restores the controls.
+// Back sits on the leading side and Forward before the trailing tools, each
+// shown only while its target resolves. Focus mode hides the whole bottom
+// overlay; leaving it restores the controls.
 void ReaderPresentationTest::history_controls_follow_targets_and_focus_mode() {
     reader_->closeBook();
     QVERIFY(reader_->openBook(folder_));
@@ -846,7 +842,7 @@ void ReaderPresentationTest::history_controls_follow_targets_and_focus_mode() {
     QCOMPARE(reader_->chapter_progress(), 0.0);
 }
 
-// onTapOutside with a popup closes the popup only; a text selection never
+// A tap outside with a popup closes the popup only; a text selection never
 // toggles focus.
 void ReaderPresentationTest::tap_outside_dismisses_a_lookup_first() {
     QQuickItem* surface = find("readerLookupSurface");
@@ -871,11 +867,10 @@ void ReaderPresentationTest::tap_outside_dismisses_a_lookup_first() {
     QCOMPARE(page_->property("focusMode").toBool(), false);
 }
 
-// PopupView.body: an opaque card of Theme.popupBackground with a rounded
-// corner and a 1 px hairline of textPrimary at 20%; PopupView.actionBar draws
-// the close in a single bar. The surface itself is never translucent. The
-// corner is the theme's lookupRadius, the radius of the other floating
-// panels.
+// An opaque card of Theme.popupBackground with a rounded corner and a 1 px
+// hairline of textPrimary at 20%, with the close in a single action bar. The
+// surface is never translucent. The corner is the theme's lookupRadius, the
+// radius of the other floating panels.
 void ReaderPresentationTest::lookup_popup_is_a_card() {
     auto settings = base_settings();
     settings.popup_action_bar = true;
@@ -913,9 +908,8 @@ void ReaderPresentationTest::lookup_popup_is_a_card() {
     QTRY_VERIFY(!surface->isVisible());
 }
 
-// PopupView.sasayakiControls(for:includesActionBar:): one row of replay,
-// play/pause and jump replaces the action bar; with the bar on, Close sits in
-// the same row rather than a second stacked bar.
+// One row of replay, play/pause and jump replaces the action bar; with the bar
+// on, Close sits in the same row rather than a second stacked bar.
 void ReaderPresentationTest::sasayaki_controls_replace_the_action_bar() {
     auto settings = base_settings();
     settings.popup_action_bar = true;
@@ -1017,10 +1011,9 @@ void ReaderPresentationTest::sasayaki_controls_replace_the_action_bar() {
     QTRY_VERIFY_WITH_TIMEOUT(player->playing(), 10000);
 }
 
-// SasayakiPlayer.playCue(from:stop:) and seek(seconds:...): the seek's
-// completion handler always runs, so a cue played while the player is paused
-// exactly at its start still starts, both with a stop at the cue's end
-// (Replay) and without (Jump).
+// Seeking always completes, so a cue played while the player is paused exactly
+// at its start still starts, both with a stop at the cue's end (Replay) and
+// without (Jump).
 void ReaderPresentationTest::play_cue_from_its_own_start() {
     SasayakiViewModel* player = nullptr;
     load_matched_audio(player);
@@ -1081,8 +1074,8 @@ void ReaderPresentationTest::load_matched_audio(SasayakiViewModel*& player) {
     QVERIFY(player->has_match());
 }
 
-// PopupLayout keeps the surface inside the reader page at the default window
-// and at the minimum one; every shown control stays inside the card.
+// The popup surface stays inside the reader page at the default window and at
+// the minimum one; every shown control stays inside the card.
 void ReaderPresentationTest::lookup_popup_fits_the_reader() {
     open_lookup();
 
@@ -1122,9 +1115,8 @@ void ReaderPresentationTest::lookup_popup_fits_the_reader() {
     fits();
 }
 
-// nativeTopInfoOverlay: centred title (one line, middle truncation) and the
-// top progress line at 12 px with tabular digits; 96 horizontal and 10 top
-// padding; text only.
+// Centred title (one line, middle truncation) and the top progress line at
+// 12 px with tabular digits; 96 horizontal and 10 top padding; text only.
 void ReaderPresentationTest::top_info_shows_title_and_progress() {
     QQuickItem* info = find("readerTopInfo");
     QQuickItem* title = find("readerTopTitle");
@@ -1153,8 +1145,8 @@ void ReaderPresentationTest::top_info_shows_title_and_progress() {
     QVERIFY(!shown(find("readerBottomProgress")));
 }
 
-// nativeBottomInfoOverlay: statistics line, then the progress when it is not
-// at the top; 11 px tabular digits.
+// Statistics line, then the progress when it is not at the top; 11 px tabular
+// digits.
 void ReaderPresentationTest::bottom_info_takes_progress_when_not_at_top() {
     auto settings = base_settings();
     settings.show_progress_top = false;
@@ -1188,9 +1180,8 @@ void ReaderPresentationTest::bottom_info_takes_progress_when_not_at_top() {
     QVERIFY(!shown(find("readerStatisticsLine")));
 }
 
-// nativeBottomControls: the trailing HStack(spacing: 8) of 34 px glass
-// buttons with 16 px symbols, inset 32 from the trailing edge and 18 from the
-// bottom, in Swift's order.
+// The trailing row of 34 px glass buttons with 16 px symbols, spaced 8, inset
+// 32 from the trailing edge and 18 from the bottom.
 void ReaderPresentationTest::trailing_buttons_follow_settings() {
     QVERIFY(!shown(find("readerPlaybackButton")));
 
@@ -1253,12 +1244,12 @@ void ReaderPresentationTest::tracking_button_toggles_tracking() {
     QCOMPARE(button->property("icon").toString(), QStringLiteral("chart.xyaxis.line"));
 }
 
-// toggleSidePanel: one active tool; Go to on the leading edge, the others on
-// the trailing edge; Go to floats 440 wide and the trailing inspector at
-// clamp(0.32 * width, 320, 440), both inside a 12 px inset with
-// radius 20 and a 0.7 px border, and the chapter keeps its size. Swift lays
-// the panels over nativeBottomControls, so an open trailing panel covers the
-// bottom-trailing buttons and closes through its own xmark or Escape.
+// One active tool; Go to on the leading edge, the others on the trailing edge.
+// Go to floats 440 wide and the trailing inspector at
+// clamp(0.32 * width, 320, 440), both inside a 12 px inset with radius 20 and
+// a 0.7 px border, and the chapter keeps its size. The panels lie over the
+// bottom controls, so an open trailing panel covers the bottom-trailing
+// buttons and closes through its own xmark or Escape.
 void ReaderPresentationTest::one_tool_at_a_time() {
     QQuickItem* web = find("readerWeb");
     QVERIFY(web != nullptr);
@@ -1300,8 +1291,8 @@ void ReaderPresentationTest::one_tool_at_a_time() {
     QTRY_COMPARE(page_->property("activeTool").toString(), QString());
 }
 
-// The isSidePanelOpen overlay: a click on the page closes the panel and does
-// not reach the chapter, so focus mode stays off.
+// A click on the page closes the panel and does not reach the chapter, so
+// focus mode stays off.
 void ReaderPresentationTest::outside_tap_closes_the_panel_only() {
     QVERIFY(open_tool("readerGoToButton", "goTo"));
     click_at(QPointF(800, 380));
@@ -1314,9 +1305,8 @@ void ReaderPresentationTest::outside_tap_closes_the_panel_only() {
     QCOMPARE(page_->property("focusMode").toBool(), false);
 }
 
-// NativeReaderView's isSidePanelOpen overlay takes every button: a right
-// click beside an open panel opens no web menu on the chapter, and only a
-// left click closes the panel.
+// An open panel takes every button: a right click beside it opens no web menu
+// on the chapter, and only a left click closes the panel.
 void ReaderPresentationTest::right_click_beside_a_panel_stays_off_the_chapter() {
     QQuickItem* web = find("readerWeb");
     QVERIFY(web != nullptr);
@@ -1337,8 +1327,8 @@ void ReaderPresentationTest::right_click_beside_a_panel_stays_off_the_chapter() 
     QCOMPARE(page_->property("activeTool").toString(), QStringLiteral("goTo"));
 }
 
-// NativeReaderEscapeDismissal: Escape closes the panel even while the web
-// view has focus, and does not close the reader.
+// Escape closes the panel even while the web view has focus, and does not
+// close the reader.
 void ReaderPresentationTest::escape_closes_the_panel_with_web_focus() {
     QSignalSpy back(page_, SIGNAL(backRequested()));
     QVERIFY(open_tool("readerAppearanceButton", "appearance"));
@@ -1417,8 +1407,8 @@ void ReaderPresentationTest::open_panel_follows_resize_without_lag() {
     }
 }
 
-// NativeReaderInspectorHeader: leading title, 28 px xmark Close with an 11 px
-// symbol, 18 horizontal and 16 top padding.
+// Leading title, 28 px xmark Close with an 11 px symbol, 18 horizontal and 16
+// top padding.
 void ReaderPresentationTest::inspector_header() {
     QVERIFY(open_tool("readerGoToButton", "goTo"));
     QQuickItem* panel = open_panel("readerLeadingPanel");
@@ -1444,9 +1434,9 @@ void ReaderPresentationTest::inspector_header() {
     QTRY_COMPARE(page_->property("activeTool").toString(), QString());
 }
 
-// ReaderGoToView.bookSummary and NativeReaderInspectorTabBar: cover 46x66,
-// two-line title, current position; Search, Chapters and Highlights tabs of
-// equal width, Chapters selected first, one selection at a time.
+// Cover 46x66, two-line title, current position; Search, Chapters and
+// Highlights tabs of equal width, Chapters selected first, one selection at a
+// time.
 void ReaderPresentationTest::go_to_summary_and_tabs() {
     QVERIFY(open_tool("readerGoToButton", "goTo"));
     QQuickItem* panel = open_panel("readerLeadingPanel");
@@ -1490,8 +1480,8 @@ void ReaderPresentationTest::go_to_summary_and_tabs() {
     QVERIFY(shown_texts(panel).contains(QStringLiteral("No Highlights")));
 }
 
-// chaptersTab: the current chapter row is selected; choosing a chapter jumps
-// and closes the inspector.
+// The current chapter row is selected; choosing a chapter jumps and closes the
+// inspector.
 void ReaderPresentationTest::go_to_chapter_row_jumps_and_closes() {
     QVERIFY(open_tool("readerGoToButton", "goTo"));
     QQuickItem* panel = open_panel("readerLeadingPanel");
@@ -1513,9 +1503,9 @@ void ReaderPresentationTest::go_to_chapter_row_jumps_and_closes() {
     QCOMPARE(reader_->chapter_index(), 1);
 }
 
-// searchTab and searchResultsContent: the prompt before a query, No matches
-// for a query without hits, then results; choosing a result jumps to its
-// character (the second spine starts at 10) and closes the inspector.
+// The prompt before a query, No matches for a query without hits, then
+// results; choosing a result jumps to its character (the second spine starts
+// at 10) and closes the inspector.
 void ReaderPresentationTest::go_to_search_result_jumps_and_closes() {
     QVERIFY(open_tool("readerGoToButton", "goTo"));
     QQuickItem* panel = open_panel("readerLeadingPanel");
@@ -1546,8 +1536,8 @@ void ReaderPresentationTest::go_to_search_result_jumps_and_closes() {
         return items;
     };
 
-    // groupedSearchResults: one header per chapter with hits, naming it and
-    // its count, above that chapter's results.
+    // One header per chapter with hits, naming it and its count, above that
+    // chapter's results.
     {
         QSignalSpy searched(reader_, &ReaderViewModel::searchChanged);
         field->setProperty("text", QStringLiteral("あ"));
@@ -1637,9 +1627,7 @@ void ReaderPresentationTest::go_to_jump_dialog() {
     QCOMPARE(reader_->character_offset(), 12);
 }
 
-// NativeReaderView.body `.appearance` branch: NativeReaderInspectorHeader
-// ("Appearance", Close) above NativeSettingsDetailView(.appearance), which is
-// AppearanceView.nativeAppearanceContent: the same Theme, Text, Layout,
+// The Appearance header with Close sits above the same Theme, Text, Layout,
 // Display and Popup cards as the Settings page, scrolling inside the panel.
 void ReaderPresentationTest::appearance_panel_hosts_the_settings_form() {
     QVERIFY(open_tool("readerAppearanceButton", "appearance"));
@@ -1796,8 +1784,7 @@ void ReaderPresentationTest::side_panel_contains_wheel_input() {
     QTRY_VERIFY(flick->property("contentHeight").toReal() > flick->height());
     const QPointF over_form = flick->mapToScene(QPointF(flick->width() / 2, flick->height() / 2));
 
-    // NativeReaderView's isSidePanelOpen overlay covers the page, so a wheel
-    // over the chapter while a panel is open never turns it.
+    // An open panel covers the page, so a wheel over the chapter never turns it.
     wheel(over_book, -120);
     QTest::qWait(220);
     QCOMPARE(turns.count(), 0);
@@ -1904,8 +1891,8 @@ void ReaderPresentationTest::side_panel_takes_keys_from_the_chapter() {
     QTRY_VERIFY(!panel->isVisible());
 }
 
-// NativeReaderSidePanel is an opaque overlay above the bottom controls, so the
-// tool buttons it covers take no hover and no click through it.
+// The side panel is an opaque overlay above the bottom controls, so the tool
+// buttons it covers take no hover and no click through it.
 void ReaderPresentationTest::side_panel_covers_the_tool_buttons() {
     auto* profile = QWebEngineProfile::defaultProfile();
     niratan::ui::ReaderSchemeHandler handler;
@@ -1967,9 +1954,8 @@ void ReaderPresentationTest::side_panel_covers_the_tool_buttons() {
     QVERIFY(panel->isVisible());
 }
 
-// AppearanceView's Horizontal/Vertical Padding Steppers reach
-// NativeReaderView.injectReader unchanged: PagePaddingCss, columnGap and
-// bottomPaddingCss follow the saved values.
+// The saved Horizontal and Vertical Padding values reach the reader document
+// unchanged: PagePaddingCss, columnGap and bottomPaddingCss follow them.
 void ReaderPresentationTest::stored_padding_reaches_the_reader_document() {
     auto settings = base_settings();
     settings.horizontal_padding = 80;
@@ -2000,8 +1986,7 @@ void ReaderPresentationTest::stored_padding_reaches_the_reader_document() {
              reopened.c_str());
 }
 
-// AppearanceView's Stepper ranges: Horizontal Padding 0...80 and Vertical
-// Padding 0...50, clamped at both ends.
+// Horizontal Padding 0...80 and Vertical Padding 0...50, clamped at both ends.
 void ReaderPresentationTest::padding_setters_use_swift_ranges() {
     const int originalHorizontal = reader_->horizontal_padding();
     const int originalVertical = reader_->vertical_padding();
@@ -2025,8 +2010,8 @@ void ReaderPresentationTest::padding_setters_use_swift_ranges() {
     reader_->setVerticalPadding(originalVertical);
 }
 
-// updateReaderContentCoverage: the statistics inspector keeps the reader a
-// tracking context; other tools and the gallery cover it.
+// The statistics inspector keeps the reader a tracking context; other tools
+// and the gallery cover it.
 void ReaderPresentationTest::statistics_panel_keeps_the_tracking_context() {
     QVERIFY(page_->property("statisticsContextActive").toBool());
     QVERIFY(open_tool("readerStatisticsButton", "statistics"));
@@ -2060,10 +2045,10 @@ void ReaderPresentationTest::statistics_panel_keeps_the_tracking_context() {
     QVERIFY(page_->property("statisticsContextActive").toBool());
 }
 
-// The .gallery overlay covers the whole reader with its header. A thumbnail
-// opens GalleryImagePreview, whose Previous and Next are disabled for a single
-// image; the first Escape closes the preview only, the second the gallery.
-// Browsing never moves the chapter.
+// The gallery overlay covers the whole reader with its header. A thumbnail
+// opens the preview, whose Previous and Next are disabled for a single image;
+// the first Escape closes the preview only, the second the gallery. Browsing
+// never moves the chapter.
 void ReaderPresentationTest::gallery_covers_the_reader() {
     const int chapter = reader_->chapter_index();
     QVERIFY(open_tool("readerGalleryButton", "gallery"));
@@ -2115,10 +2100,9 @@ void ReaderPresentationTest::gallery_keeps_input_from_the_reader() {
     QCOMPARE(page_->property("activeTool").toString(), QStringLiteral("gallery"));
 }
 
-// GalleryView.body with no images: once indexing ends, the else-if
-// images.isEmpty branch shows No Images and nothing to preview. Escape closes
-// the gallery without moving the chapter. The text-only book is opened for
-// this case only; cleanup reopens the image book.
+// Once indexing ends with no images, the gallery shows No Images and nothing
+// to preview. Escape closes it without moving the chapter. The text-only book
+// is opened for this case only; cleanup reopens the image book.
 void ReaderPresentationTest::gallery_without_images() {
     object_.reset();
     window_.reset();
@@ -2152,8 +2136,8 @@ void ReaderPresentationTest::gallery_without_images() {
     QVERIFY(shown_named(panel, QStringLiteral("goToChapterRow")).isEmpty());
 }
 
-// SasayakiSheet without audio: the playback header is absent and the
-// automatic tab choice is Resources; choosing Settings shows its content.
+// Without audio the playback header is absent and the automatic tab choice is
+// Resources; choosing Settings shows its content.
 void ReaderPresentationTest::sasayaki_button_opens_its_inspector() {
     QVERIFY(open_tool("readerSasayakiButton", "sasayaki"));
     QQuickItem* panel = open_panel("readerTrailingPanel");
@@ -2182,8 +2166,8 @@ void ReaderPresentationTest::sasayaki_button_opens_its_inspector() {
     QCOMPARE(page_->property("activeTool").toString(), QStringLiteral("sasayaki"));
 }
 
-// SasayakiSheet.settingsTab: the Delay and Speed sliders write the player on a
-// keyboard step and when a drag ends; the setter clamps the value.
+// The Delay and Speed sliders write the player on a keyboard step and when a
+// drag ends; the setter clamps the value.
 void ReaderPresentationTest::sasayaki_settings_sliders_write_the_player() {
     QVERIFY(open_tool("readerSasayakiButton", "sasayaki"));
     QQuickItem* panel = open_panel("readerTrailingPanel");
@@ -2231,8 +2215,8 @@ void ReaderPresentationTest::sasayaki_settings_sliders_write_the_player() {
     QTRY_VERIFY(shown_texts(content).contains(QStringLiteral("1.05x")));
 }
 
-// nativeTopInfoOverlay without the title keeps the progress line; with no
-// title and no progress there is no overlay.
+// Without the title the progress line remains; with no title and no progress
+// there is no overlay.
 void ReaderPresentationTest::top_info_hides_disabled_lines() {
     auto settings = base_settings();
     settings.show_title = false;
@@ -2251,9 +2235,9 @@ void ReaderPresentationTest::top_info_hides_disabled_lines() {
     QTRY_VERIFY(!shown(find("readerTopInfo")));
 }
 
-// highlightsTab: a highlight row shows its trimmed text; choosing it jumps
-// and closes the inspector; its Delete context action removes it and keeps
-// the inspector open.
+// A highlight row shows its trimmed text; choosing it jumps and closes the
+// inspector; its Delete context action removes it and keeps the inspector
+// open.
 void ReaderPresentationTest::go_to_highlight_jumps_and_deletes() {
     reader_->jumpToCharacter(12);
     complete_restore(*reader_);
@@ -2304,10 +2288,10 @@ void ReaderPresentationTest::go_to_highlight_jumps_and_deletes() {
     QTRY_VERIFY(shown_texts(panel).contains(QStringLiteral("No Highlights")));
 }
 
-// nativeBottomControls' playback toggle: shown with enable, show and loaded
-// audio; waveform while stopped and pause.fill while playing. The Sasayaki
-// inspector shows its playback header with audio, and switching its tabs
-// leaves playback alone. Hiding the toggle keeps the Sasayaki entry.
+// The playback toggle shows with enable, show and loaded audio; waveform while
+// stopped and pause.fill while playing. The Sasayaki inspector shows its
+// playback header with audio, and switching its tabs leaves playback alone.
+// Hiding the toggle keeps the Sasayaki entry.
 void ReaderPresentationTest::playback_toggle_follows_audio() {
     SasayakiViewModel* player = nullptr;
     for (auto* candidate : page_->findChildren<SasayakiViewModel*>()) {
@@ -2680,9 +2664,8 @@ QQuickWindow* ReaderPresentationTest::open_reader_window(QQmlApplicationEngine& 
     return window;
 }
 
-// NativeReaderView.injectReader's host fallback (asyncAfter 3 s): a chapter
-// whose injected script never runs, here swallowed by an unclosed template,
-// is shown anyway and its restore ends.
+// Host fallback after 3 s: a chapter whose injected script never runs, here
+// swallowed by an unclosed template, is shown anyway and its restore ends.
 void ReaderPresentationTest::an_unscripted_chapter_is_revealed_by_the_host() {
     const auto source = niratan::storage::data_root() / "unscripted.epub";
     QVERIFY(niratan::test::write_epub(source, "Unscripted", "本文</p><template><p>", "本文"));
@@ -2704,8 +2687,8 @@ void ReaderPresentationTest::an_unscripted_chapter_is_revealed_by_the_host() {
              QStringLiteral("1"));
 }
 
-// NativeReaderModel.handleRestoreCompleted runs for restoreFallback too: a
-// restore that stalls past 2500 ms still reaches documentRestored once.
+// A restore that stalls past 2500 ms takes the fallback and still reaches
+// documentRestored once.
 void ReaderPresentationTest::a_stalled_restore_still_completes() {
     const auto source = niratan::storage::data_root() / "stalled.epub";
     QVERIFY(niratan::test::write_epub(
@@ -2767,13 +2750,12 @@ void ReaderPresentationTest::the_back_button_keeps_the_chapter() {
     QCOMPARE(reader_->chapter_index(), 1);
 }
 
-// jumpToLink wiring through the WebKit coordinator's link policy: anchors in
-// the rendered document are clicked, so interception, lookup dismissal and the
-// browser-side jump all run. A same-spine destination below the first viewport
-// stores the DOM progress it reached; a missing fragment restores zero; a
-// present-empty fragment is observed at the reader's jumpToFragment call.
-// Cross-spine present-empty and missing fragments keep their initial restore
-// expressions.
+// Link wiring through the navigation policy: anchors in the rendered document
+// are clicked, so interception, lookup dismissal and the browser-side jump all
+// run. A same-spine destination below the first viewport stores the DOM
+// progress it reached; a missing fragment restores zero; a present-empty
+// fragment is observed at the reader's jumpToFragment call. Cross-spine
+// present-empty and missing fragments keep their initial restore expressions.
 void ReaderPresentationTest::history_link_wiring() {
     const QString source = data_root_.path() + QStringLiteral("/links.epub");
     QVERIFY(write_link_book(source.toStdString()));
@@ -3053,10 +3035,8 @@ QString ReaderPresentationTest::shown_expression(QQuickItem* surface) {
               .toString();
 }
 
-// Unlike Swift's PopupPresentationCoordinator.present, a selection inside the
-// card (PopupWebView.Coordinator.didReceive textSelected) looks the text up in
-// the same card, which keeps its place, size and controls, and records one
-// back step.
+// A selection inside the card looks the text up in the same card, which keeps
+// its place, size and controls, and records one back step.
 void ReaderPresentationTest::a_word_in_a_popup_looks_it_up_in_place() {
     auto settings = base_settings();
     settings.popup_action_bar = true;
@@ -3087,7 +3067,7 @@ void ReaderPresentationTest::a_word_in_a_popup_looks_it_up_in_place() {
     QVERIFY(shown(item_named(card, QStringLiteral("lookupBackButton"))));
 }
 
-// A selection while forward steps exist drops them, as popup.js redirect
+// A selection while forward steps exist drops them, as popup_history.js redirect
 // does; a selection without entries changes nothing.
 void ReaderPresentationTest::a_selection_at_a_middle_step_drops_the_forward_steps() {
     open_lookup();
@@ -3174,9 +3154,8 @@ void ReaderPresentationTest::a_nested_step_keeps_the_card_layout() {
     QCOMPARE(scene_rect_of(card), frame);
 }
 
-// PopupView.actionBar, historyBackButton, historyForwardButton and
-// popup.js navigate: the bar appears with history, back and forward follow
-// the counts at 0.3 and full opacity, and the buttons move the document.
+// The action bar appears with history, back and forward follow the counts at
+// 0.3 and full opacity, and the buttons move the document.
 void ReaderPresentationTest::chevrons_follow_the_popup_history() {
     open_lookup();
     QTRY_COMPARE(popup_stack().size(), qsizetype(1));
@@ -3278,13 +3257,12 @@ void ReaderPresentationTest::chevrons_stay_whole_beside_the_sasayaki_controls() 
     }
 }
 
-// The card keeps the root lookup's Sasayaki controls at every
-// step, under the root's rule (a cue and audio); in Swift the child popup has
-// no cue and no controls. They act on the
-// root cue: Replay plays it. A note mined at a nested step still carries no
-// cue: the step's mining model asks for no cue clip and the {sasayaki-audio}
-// field stays empty. The card records only the root's pause, and closing it
-// from a nested step resumes that pause.
+// The card keeps the root lookup's Sasayaki controls at every step, under the
+// root's rule (a cue and audio). They act on the root cue: Replay plays it. A
+// note mined at a nested step still carries no cue: the step's mining model
+// asks for no cue clip and the {sasayaki-audio} field stays empty. The card
+// records only the root's pause, and closing it from a nested step resumes
+// that pause.
 void ReaderPresentationTest::a_nested_step_keeps_the_root_cue_controls() {
     auto settings = base_settings();
     settings.popup_action_bar = true;

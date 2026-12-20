@@ -55,12 +55,9 @@ using niratan::statistics::week_summary;
 using niratan::statistics::weekly_goal_streak;
 using niratan::statistics::weighted_speed_per_hour;
 
-// Features/Bookshelf/StatisticsDashboardModels.swift defines the snapshot,
-// range and calculator rules; StatisticsDashboardView.swift defines the
-// heatmap scale. Each test names the rule it holds, including the places where
-// the port deliberately differs from macOS: code-point title order instead of
-// localizedStandardCompare, a newest-row-wins rule for duplicate date keys,
-// and a met-target count that includes a future day of the current week.
+// Where the rules differ from the macOS app on purpose: code-point title order
+// instead of localized order, the newest row wins for duplicate date keys, and
+// the met-target count includes a future day of the current week.
 namespace {
 
 QDate on(int year, int month, int day_of_month) {
@@ -860,9 +857,8 @@ void DashboardModelsTest::calendar_heat_scale() {
     QCOMPARE(calendar_heat_factor(100, 0), 0.0);
 }
 
-// Features/Bookshelf/StatisticsDashboardModels.swift takes `today` and the
-// user's calendar as arguments; the port resolves an instant once, in the
-// called zone, and every other rule works on calendar days.
+// `today` resolves an instant once, in the caller's zone; every other rule
+// works on calendar days.
 void DashboardModelsTest::local_day_resolves_the_caller_zone() {
     const QTimeZone utc = QTimeZone::UTC;
     const QDateTime late = QDateTime(on(2026, 11, 20), QTime(23, 30), utc);

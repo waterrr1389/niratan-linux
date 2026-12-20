@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The player page's playback, track, delay, A-B loop and subtitle commands,
-// following VideoShortcutActions.swift, VideoPlayerScreen+OSD.swift and
-// VideoPlayerViewModel.swift as listed in PlayerPage.qml. Each command keeps
-// its own guard and OSD text; the page, its key dispatch, control bar,
-// study sidebar and Inspector call them here.
+// The player page's playback, track, delay, A-B loop and subtitle commands.
+// Each command keeps its own guard and OSD text.
 
 pragma ComponentBehavior: Bound
 
@@ -55,8 +52,8 @@ QtObject {
         if (!engine.loaded)
             return
         engine.speed = value
-        // Swift shows the normalized request; while a subtitle gap accelerates,
-        // the engine keeps the temporary speed and only the base moves.
+        // Show the requested speed; while a subtitle gap accelerates, the engine
+        // keeps the temporary speed and only the base moves.
         player.showOSD(qsTr("Speed"), player.formatSpeed(value))
     }
 
@@ -95,9 +92,8 @@ QtObject {
         commands.setAudioDelay(engine.audioDelay + delta)
     }
 
-    // VideoPlayerScreen.setSubtitleDelayWithOSD: the Inspector changes the
-    // delay before a file is loaded, so these actions skip the loaded guard
-    // the shortcut actions keep.
+    // The Inspector can change the delay before a file is loaded, so these
+    // actions skip the loaded guard the shortcut actions keep.
     function applySubtitleDelay(value) {
         const delay = PlayerKeys.clampSubtitleDelay(value)
         engine.subtitleDelay = delay
@@ -110,8 +106,7 @@ QtObject {
         player.showOSD(qsTr("Audio Delay"), player.formatDelay(delay))
     }
 
-    // PlayerInspectorPanel.selectTrackRequested: sub goes through the
-    // remembering subtitle calls, audio and video set vid/aid.
+    // Subtitles go through the remembering calls; audio and video set aid/vid.
     function applyTrackSelection(type, id) {
         if (type === "sub") {
             if (id > 0) {
@@ -190,14 +185,13 @@ QtObject {
             engine.rotateClockwise()
     }
 
-    // VideoPlayerScreen.swift toggleSubtitleGapFastForward: flip the durable
-    // preference; the engine reloads it and reevaluates the current position.
+    // Flips the stored preference; the engine reloads it and reevaluates the
+    // current position.
     function toggleSubtitleGapFastForward() {
         engine.changeVideoSetting("videoSubtitleGapFastForwardEnabled",
                                !engine.videoSettings.videoSubtitleGapFastForwardEnabled)
     }
 
-    // Shift+V and the bar button flip the stored secondary subtitle visibility.
     function toggleSecondarySubtitles() {
         const visible = engine.videoSettings.videoSecondarySubtitleVisible === false
         engine.changeVideoSetting("videoSecondarySubtitleVisible", visible)

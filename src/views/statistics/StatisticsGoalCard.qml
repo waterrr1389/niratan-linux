@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The Goal card of the statistics dashboard, following `targetSettingsSection`
-// in Features/Bookshelf/StatisticsDashboardView.swift: the target kind picker
-// and the character, duration and weekly-day steppers. Each control writes the
-// matching StatisticsViewModel setting, which clamps and persists it.
+// Each control writes the matching StatisticsViewModel setting, which clamps
+// and persists it.
 
 pragma ComponentBehavior: Bound
 
@@ -84,8 +82,6 @@ StatisticsCard {
         wrapMode: Text.WordWrap
     }
 
-    // A labelled kit stepper; the stepper clamps to the view model's limits
-    // and the row writes the stepped value back.
     component StepperRow: RowLayout {
         id: stepper
 

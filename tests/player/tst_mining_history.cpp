@@ -35,12 +35,9 @@ using niratan::player::remove;
 using niratan::player::resolve_mining_history_navigation;
 using niratan::player::save;
 
-// Features/Video/VideoMiningHistoryStore.swift and the cases in
-// script/test_video_mining_history.swift, with RemoteVideoIdentity from
-// Features/Video/Remote/RemoteVideoSource.swift and isYouTubeURL from
-// Features/Video/Remote/YouTubeURLParser.swift. The stored document is a bare
-// array and createdAt is in Foundation reference seconds, as the synthesized
-// Codable and the default JSON date strategy write them.
+// The stored document is a bare array, and createdAt is in Foundation reference
+// seconds, as Swift's synthesized Codable and default JSON date strategy write
+// them.
 namespace {
 
 // Foundation's reference date, 2001-01-01T00:00:00Z, in Unix seconds.
@@ -230,7 +227,6 @@ class MiningHistoryTest : public QObject {
     void resolver_pathless_record_uses_the_current_video();
 };
 
-// VideoMiningHistorySidebar.historyRow uses a named relative date.
 void MiningHistoryTest::named_history_date_thresholds() {
     const QLocale locale(QLocale::English, QLocale::UnitedStates);
     QLocale::setDefault(locale);
@@ -383,8 +379,7 @@ void MiningHistoryTest::absent_title_and_source_name_fall_back_to_the_video_file
     QVERIFY(directory.isValid());
     const std::filesystem::path root = test_directory(directory);
 
-    // A record written before videoTitle and subtitleSourceName were stored, as
-    // the Swift legacy case in script/test_video_mining_history.swift.
+    // A record written before videoTitle and subtitleSourceName were stored.
     QJsonObject record;
     record.insert(QStringLiteral("createdAt"), 0.0);
     record.insert(QStringLiteral("cueEnd"), 14.0);
@@ -493,8 +488,8 @@ void MiningHistoryTest::a_ytdlp_provider_on_a_youtube_url_becomes_youtube() {
     canonical.insert(QStringLiteral("remoteVideoIdentity"), canonical_identity);
     records.append(canonical);
 
-    // YouTubeURLParser.videoID: /live/ is not a watch path, and an ID must be
-    // eleven [A-Za-z0-9_-] characters.
+    // /live/ is not a watch path, and an ID must be eleven [A-Za-z0-9_-]
+    // characters.
     QJsonObject live = record_object(QStringLiteral("eeeeeeee-0000-4000-8000-000000000000"), 4.0);
     live.insert(QStringLiteral("remoteVideoIdentity"),
                 identity_object(QStringLiteral("providerID"), QStringLiteral("ytdlp"),
@@ -715,8 +710,8 @@ void MiningHistoryTest::a_damaged_or_foreign_document_reads_as_an_empty_list() {
     QVERIFY(load(root).empty());
 }
 
-// VideoMiningHistoryNavigation.swift: an existing video and external subtitle
-// resolve to local media, the standardized paths and the delayed seek time.
+// An existing video and external subtitle resolve to local media, the
+// standardized paths and the delayed seek time.
 void MiningHistoryTest::resolver_reports_a_ready_local_destination() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
@@ -736,7 +731,7 @@ void MiningHistoryTest::resolver_reports_a_ready_local_destination() {
     QCOMPARE(resolution.destination.seek_time, 13.0);
 
     // The reported paths are absolute even when the record stores relative
-    // ones, as URL.standardizedFileURL is.
+    // ones.
     MiningHistoryItem relative = item;
     relative.video_path = std::filesystem::relative(std::filesystem::path(item.video_path.value()),
                                                     std::filesystem::current_path())
@@ -766,8 +761,8 @@ void MiningHistoryTest::resolver_reports_a_ready_local_destination() {
     QCOMPARE(embedded_resolution.destination.embedded_subtitle_track_id.value_or(-1), 7);
 }
 
-// VideoMiningHistoryNavigationResolver.resolve reports each missing source
-// before any ready destination, in its guard order.
+// Resolution reports each missing source before any ready destination, in guard
+// order.
 void MiningHistoryTest::resolver_reports_missing_video_and_subtitle() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());

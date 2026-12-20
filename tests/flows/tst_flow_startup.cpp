@@ -9,18 +9,14 @@
 // place) and after it (the use finds the windows in place):
 //
 // - opening a book from the bookshelf reveals its chapter, and a click on a
-//   word in the chapter opens the lookup (NativeMac/ReaderWindowPresenter
-//   .swift makeWindow, NativeReaderView's textSelected);
+//   word in the chapter opens the lookup;
 // - opening a video from the Video section and a click on a subtitle word
-//   opens the lookup (VideoWindowPresenter.open,
-//   InteractiveSubtitleTextView.mouseDown);
-// - the Dictionary section searches and shows the result document
-//   (DictionarySearchView.runLookup).
+//   opens the lookup;
+// - the Dictionary section searches and shows the result document.
 //
-// Niratan has no start-up counterpart; the Mac app's WebKit needs no
-// profile. "Before the warm-up" is a shell created with webWarmUpStarted
-// already set, so the warm-up never runs on its own. ctest runs each slot in
-// a process of its own (tests/flows/CMakeLists.txt), so each first use before
+// "Before the warm-up" is a shell created with webWarmUpStarted already set,
+// so the warm-up never runs on its own. ctest runs each slot in a process of
+// its own (tests/flows/CMakeLists.txt), so each first use before
 // the warm-up also meets an untouched profile; only the first slot, which is
 // also first in a run of the whole executable, asserts the untouched profile.
 
@@ -490,9 +486,8 @@ void FlowStartupTest::a_video_opens_and_looks_up_a_subtitle_word() {
     }
     QTRY_VERIFY(video->isVisible());
     QVERIFY(QTest::qWaitForWindowExposed(video));
-    // VideoWindowGeometry.defaultSize and defaultVideoWindowFrame, whichever
-    // created the window: the default frame scaled to the screen and centred,
-    // as tst_video_window's video_window_geometry_follows_swift checks.
+    // Whichever created the window: the default frame scaled to the screen and
+    // centred, as tst_video_window checks.
     const QRect available = QGuiApplication::primaryScreen()->availableGeometry();
     const double scale =
         std::min({1.0, double(available.width()) / 1132.0, double(available.height()) / 637.0});

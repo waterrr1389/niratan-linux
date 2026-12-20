@@ -1,19 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// VideoPlaybackHistoryStore.swift (VideoPlaybackResumeOptions,
-// VideoAudioSelection, VideoAudioTrackIdentity) and VideoPlayerViewModel.swift
-// (restoreResumeOptions). Capture omits default speed and tiny delays. Audio
-// capture distinguishes no audio tracks from tracks intentionally turned off.
-// Restore matches the first stream index, or the first track ID when no index
-// was saved, then falls back to unique title/language/codec metadata. Metadata
-// comparison does not fold canonically equivalent Unicode strings.
+// Capture omits default speed and tiny delays. Audio capture distinguishes no
+// audio tracks from tracks intentionally turned off. Restore matches the first
+// stream index, or the first track ID when no index was saved, then falls back
+// to unique title/language/codec metadata. Metadata comparison does not fold
+// canonically equivalent Unicode strings.
 //
 // secondary_subtitle_delay is a Linux extension: mpv's secondary-sub-delay,
-// encoded as "secondarySubtitleDelay", a key Swift's decoder ignores. It
+// encoded as "secondarySubtitleDelay", a key Niratan's decoder ignores. It
 // follows the subtitle delay's rules: capture omits it below 0.005 s in
 // magnitude, normalizing clamps it to -60..60 s. Decoding reads a stored
 // number as is; a value that is not a number reads as absent rather than
-// invalidating the options, since Swift would accept such a document.
+// invalidating the options, since Niratan would accept such a document.
 
 #pragma once
 
@@ -66,8 +64,8 @@ ResumeOptions normalize_resume_options(ResumeOptions options);
 std::optional<qint64> matching_audio_track_id(const AudioTrackIdentity& identity,
                                               const QList<ResumeAudioTrack>& tracks);
 
-// Swift Codable uses camel-case keys and encodes the enum as {"off": {}}
-// or {"embedded": {"_0": { ...identity }}}. Absent optionals are omitted.
+// Keys are camel-case and the audio selection enum is {"off": {}} or
+// {"embedded": {"_0": { ...identity }}}. Absent optionals are omitted.
 QJsonObject encode_resume_options(const ResumeOptions& options);
 std::optional<ResumeOptions> decode_resume_options(const QJsonObject& object);
 

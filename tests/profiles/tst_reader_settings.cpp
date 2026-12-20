@@ -16,9 +16,6 @@ using niratan::profiles::reader_settings_from_json;
 using niratan::profiles::reader_settings_to_json;
 using niratan::profiles::ReaderProfileSettings;
 
-// Models/Profile.swift (ReaderProfileSettings, defaults) and
-// script/test_reader_profile_settings_persistence.swift define the values;
-// Core/ProfileSettingsStore.swift defines when the defaults are written.
 namespace {
 
 std::optional<ReaderProfileSettings> from_text(const char* text) {
@@ -254,7 +251,6 @@ void ReaderSettingsTest::extra_keys_are_ignored() {
     QCOMPARE(*settings, default_reader_settings());
 }
 
-// Core/UserConfig.swift: desktopLookupHoverDelayMs; DictionaryView's delay slider.
 void ReaderSettingsTest::hover_delay_defaults_and_clamps() {
     auto object = reader_settings_to_json(default_reader_settings()).object();
     QCOMPARE(object.value("desktopLookupHoverDelayMs").toInt(-1), 45);
@@ -270,7 +266,6 @@ void ReaderSettingsTest::hover_delay_defaults_and_clamps() {
     }
 }
 
-// Core/UserConfig.swift popup defaults and Features/Settings/AppearanceView.swift slider bounds.
 void ReaderSettingsTest::popup_defaults_and_bounds() {
     auto object = reader_settings_to_json(default_reader_settings()).object();
     for (const char* key :

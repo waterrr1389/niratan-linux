@@ -1,12 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Subtitle gap fast-forward, following VideoPlayerViewModel.swift
-// `shouldFastForwardSubtitleGap`, `updateSubtitleGapPlayback`,
-// `restoreSubtitleGapFastForwardSpeedIfNeeded`,
-// `setSpeed`, `adjustSpeed`, `currentUserSpeed`, `snapshotForPersistence`,
-// `setSubtitleGapFastForwardEnabled`, `setSubtitleGapFastForwardSpeed` and
-// `normalizedSubtitleGapFastForwardSpeed`, over SubtitleCueStore.swift
-// `slice` and PlaybackEngine.swift `VideoPlaybackSpeed.normalized`.
 
 #include "services/player/subtitle_gap_playback.h"
 #include "services/player/subtitle_document.h"

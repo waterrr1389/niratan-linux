@@ -1,31 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The Inspector's Subtitles tab, following VideoInspectorView.swift
-// `subtitlesTab`, `subtitleSourcesSection`, `subtitleTrackDetail`,
-// `subtitleTimingSection` and `subtitleAppearanceSection`.
-//
-// Subtitle Track lists `Off` first, then the subtitle rows with the codec or
-// `External Subtitles · codec` detail; `Open Subtitles` opens a file dialog and
-// hands the chosen file to the page. There is no online `Find Subtitles` row.
-// Subtitle Timing steps the delay by 50/1000 ms, follows the
-// slider and the `Offset (ms)` field, all through the Inspector model whose
-// requests reach the page as this tab's signals. Subtitle Appearance writes
-// the stored `videoSubtitle*` keys directly through the engine; Restore
-// Defaults writes UserConfig's appearance defaults. The mask rows are not
-// drawn.
-//
-// Secondary Subtitles, a Linux extension, is drawn like Subtitle Track: Off
-// and every subtitle track with the same rows and details, the current
-// primary disabled, then Open Secondary Subtitles… with its own file dialog
-// and the stored videoSecondarySubtitleVisible switch. Choices go straight to
-// the engine, which shows the track as mpv's secondary-sid and remembers it;
-// the secondary offset row in Subtitle Timing reaches the engine the same way.
-//
-// Object names: inspectorChoiceRow (repeated; rowType "secondary" in the
-// secondary list), inspectorOpenSubtitles, inspectorSubtitleFileDialog,
-// inspectorOpenSecondarySubtitles, inspectorSecondarySubtitleFileDialog,
-// inspectorSecondarySubtitlesVisible, inspectorOpenTranscript, and those of
-// VideoInspectorSubtitleTiming and VideoInspectorSubtitleAppearance.
+// Subtitle Timing goes through the Inspector model, whose requests reach the
+// page as this tab's signals. Subtitle Appearance writes the stored
+// `videoSubtitle*` keys directly through the engine. Secondary subtitle
+// choices go straight to the engine, which shows the track as mpv's
+// secondary-sid and remembers it; the secondary offset reaches the engine the
+// same way.
 
 import QtQuick
 import QtQuick.Dialogs

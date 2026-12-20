@@ -1,9 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Recently added: the five books imported last (HomeViewModel.recentlyAdded),
-// each a small cover, its title on one line and "Finished", "Unread" or its
-// percentage. A click on an entry opens the book; the card itself opens
-// nothing. Entries wrap to another line when the card is narrow.
 pragma ComponentBehavior: Bound
 
 import QtQuick

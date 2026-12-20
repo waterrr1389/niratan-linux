@@ -3,10 +3,7 @@
 // The window buttons of a frameless ChromeWindow: minimise, maximise/restore
 // and close, leading to trailing, where KDE puts them, as small thin glyphs
 // (Phosphor light: a minus, a square or two stacked squares while maximised,
-// a cross) that firm up while the pointer is over the title bar row. They
-// stand in for the Mac traffic lights, hidden with the reader's focus mode
-// (ReaderWindowChromeController.setFocusModeEnabled) and fading with the
-// video's playback chrome (VideoWindowChromeController.applyChromeVisibility).
+// a cross) that firm up while the pointer is over the title bar row.
 //
 // The row finds its window itself and exists only while that window draws
 // its own title bar and is not full screen. Within that, the window says

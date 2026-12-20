@@ -1,10 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Features/Sasayaki/SasayakiMatcher.swift (SasayakiMatcher.match(rootURL:):
-// guideTocPaths and the spine loop) and EPUBKit's spine, manifest and guide
-// parsers are the specification. The EPUBs are built with libzip like
-// tests/novels/tst_epub_book.cpp, and every fixture name describes the skip
-// it exercises, so a failure names it.
+// Every fixture name describes the skip it exercises, so a failure names it.
 
 #include <QTemporaryDir>
 #include <QTest>
@@ -123,8 +119,8 @@ void MatchChaptersTest::main_book_selects_matching_chapters() {
     QCOMPARE(QString::fromStdString(chapters[1].text), QStringLiteral("さしす"));
 }
 
-// Type is lowercased, the href is cut at '#', a leading '#' yields the
-// text after it (Swift drops the empty part), and "./" is not stripped.
+// Type is lowercased, the href is cut at '#', a leading '#' yields the text after
+// it (the empty part is dropped), and "./" is not stripped.
 void MatchChaptersTest::guide_toc_types_are_case_insensitive_but_hrefs_are_raw() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());

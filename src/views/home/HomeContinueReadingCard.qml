@@ -1,10 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Continue reading: the book read most recently and still in progress
-// (HomeViewModel.continueReading), its cover, title, chapter and the time
-// since it was last read, and its progress as the shelf shows it. A click on
-// the card opens the book. Without such a book the card says so and offers
-// the shelf's Import EPUB.
 import QtQuick
 import QtQuick.Layouts
 import Niratan

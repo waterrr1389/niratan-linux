@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Tests for SubtitleParser SRT/WebVTT parsing and SubtitleCueStore, following
-// script/test_video_subtitles.swift and the cue-store cases of
-// Features/Video/Subtitles/SubtitleCueStore.swift. ASS is covered by
-// tst_ass_subtitle.cpp.
+// ASS is covered by tst_ass_subtitle.cpp.
 
 #include "services/player/subtitle_document.h"
 

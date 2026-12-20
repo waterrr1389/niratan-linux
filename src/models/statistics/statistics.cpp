@@ -31,8 +31,7 @@ void sort_by_date_key(std::vector<Statistics>& rows) {
     std::ranges::sort(rows, {}, &Statistics::date_key);
 }
 
-// Swift's Int(String): an optional sign followed by ASCII digits, and nil when
-// the digits overflow the machine word.
+// An optional sign followed by ASCII digits; nullopt when they overflow.
 std::optional<std::int64_t> parse_integer(std::string_view part) {
     if (part.empty()) {
         return std::nullopt;
@@ -62,9 +61,8 @@ std::optional<std::int64_t> parse_integer(std::string_view part) {
     return negative ? -value : value;
 }
 
-// ReadingSessionLog.session(for:) splits the key on '-' with empty
-// subsequences omitted, drops the components Int cannot parse, and needs
-// exactly three values left.
+// The key is split on '-' with empty parts omitted, parts that do not parse as
+// integers are dropped, and exactly three values must remain.
 std::optional<QDate> parse_date_key(std::string_view key) {
     std::array<std::int64_t, 3> values{};
     std::size_t value_count = 0;
@@ -106,7 +104,7 @@ std::optional<QDate> parse_date_key(std::string_view key) {
 }
 
 // Range clamp, round to the nearest step with the half step away from zero,
-// then clamp again, as StatisticsTargetSettings.snap does.
+// then clamp again.
 int snap_to_step(int value, int lower, int upper, int step) {
     const int clamped = std::clamp(value, lower, upper);
     const int offset = clamped - lower;
@@ -471,8 +469,8 @@ std::string legacy_session_id(std::string_view key, std::string_view date_key) {
     bytes.append(QByteArray(date_key.data(), static_cast<qsizetype>(date_key.size())));
     bytes.append("\nlegacy");
 
-    // UUID(uuid:) reads the digest in byte order and formats it as 8-4-4-4-12
-    // uppercase hexadecimal; the version and variant bits stay as hashed.
+    // The first 16 digest bytes, formatted in byte order as 8-4-4-4-12 uppercase
+    // hexadecimal; the version and variant bits stay as hashed.
     const QByteArray digest = QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).left(16);
     QString text = QString::fromLatin1(digest.toHex().toUpper());
     text.insert(8, QLatin1Char('-'));
@@ -499,7 +497,7 @@ std::optional<ReadingSession> legacy_session(const Statistics& statistic, int re
     // start is the end minus the reading time. The estimate is used only when
     // both ends fall on the row's reporting day; otherwise the reset boundary
     // positions the session. Fractional seconds round to the nearest
-    // millisecond, matching StatisticsClock.milliseconds.
+    // millisecond.
     const double reading_time = std::max(statistic.reading_time, 0.0);
     const std::int64_t end_milliseconds = statistic.last_statistic_modified;
     const std::int64_t estimated_start = static_cast<std::int64_t>(
@@ -574,7 +572,7 @@ int target_percent(const StatisticsTargetSettings& settings, int characters, dou
             break;
         }
     }
-    // StatisticsDashboard's percent rounds half away from zero.
+    // Rounds half away from zero.
     return static_cast<int>(std::round(ratio * 100.0));
 }
 

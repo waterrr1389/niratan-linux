@@ -1,21 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Local verification sheet for the reader's lookup surface and the mining
-// toast, shown with NIRATAN_THEME_PREVIEW=lookup. The real
-// ReaderLookupSurface looks up a fixed word with the installed dictionaries
-// and shows its results beside a stand-in selection; two real
-// AnkiMiningToast instances show the added and failed states. It is not part
-// of any user flow and wires nothing to the reader or to Anki.
+// toast, shown with NIRATAN_THEME_PREVIEW=lookup. The lookup uses the installed
+// dictionaries; nothing is wired to the reader or to Anki.
 //
-// The card's motion can be driven by hand: a click on a stand-in selection
-// while the card is shown closes it; a click while it is hidden or closing
-// looks up the other of two words from that selection, so a click during a
-// close shows the new lookup entering. The upper selection opens the card
-// beside it as the vertical reader does, the lower one above it as
-// horizontal text does.
+// A click on a stand-in selection closes a shown card; while it is hidden or
+// closing, the click looks up the other of two words, so a click during a close
+// shows the new lookup entering. The upper selection opens the card beside it,
+// as vertical text does, the lower one above it, as horizontal text does.
 //
-// A click on the right half cycles the upper toast through hidden, sent and
-// added, to show it dropping in, changing state in place and leaving.
+// A click on the right half cycles the upper toast through hidden, pending and
+// added.
 import QtQuick
 import Niratan
 
@@ -27,7 +22,6 @@ Rectangle {
     // The two words the stand-in selections look up in turn.
     property bool nextIsDrink: false
     property Item anchorItem: upperSelection
-    // The toasts' states; the upper one cycles on a click.
     property string upperToastStatus: "added"
     property string lowerToastStatus: "failed"
 
@@ -97,7 +91,6 @@ Rectangle {
         }
     }
 
-    // The right half: the toast in its added and failed states.
     TapHandler {
         target: null
         onTapped: point => {

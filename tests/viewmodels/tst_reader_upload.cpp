@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The upload while reading of viewmodels/sync/sync_settings_view_model.h,
-// following NativeMac/NativeReaderView.swift (scheduleAutoExport,
-// runAutoExport, flushAutoSync): a bookmark or playback write starts one
-// delay that later writes do not restart, the pending upload runs when it
-// ends, the close cancels it, and a command arriving during a running sync
-// waits for it. Where Swift has no rule the conflict rules apply: the
-// upload never writes over a moved Drive file and a conflict asks in the
-// reader once per open.
+// The upload while reading of viewmodels/sync/sync_settings_view_model.h: a
+// bookmark or playback write starts one delay that later writes do not restart,
+// the pending upload runs when it ends, the close cancels it, and a command
+// arriving during a running sync waits for it. The conflict rules apply: the
+// upload never writes over a moved Drive file and a conflict asks in the reader
+// once per open.
 //
 // Timing: the gate runs these on busy cores, so no result depends on a
 // wall-clock margin. Every test but one keeps a one-hour delay that cannot
@@ -141,9 +139,9 @@ class ReaderUploadTest : public QObject {
     Q_OBJECT
 
    private slots:
-    // scheduleAutoExport: the real delay runs; nothing is sent when the save
-    // is relayed, and once the delay ends the pending upload sends the
-    // position the reader saved. Only the outcome is awaited, generously.
+    // The real delay runs; nothing is sent when the save is relayed, and once the
+    // delay ends the pending upload sends the position the reader saved. Only the
+    // outcome is awaited, generously.
     void upload_waits_for_the_delay() {
         Setup setup;
         QVERIFY(setup.start());
@@ -161,9 +159,8 @@ class ReaderUploadTest : public QObject {
         QVERIFY(!model.hasConflict());
     }
 
-    // guard debounceTask == nil: a later save marks the upload pending but
-    // does not restart the delay (its remaining time only shrinks), and the
-    // one upload carries the latest save.
+    // A later save marks the upload pending but does not restart the delay (its
+    // remaining time only shrinks), and the one upload carries the latest save.
     void later_saves_do_not_restart_the_delay() {
         Setup setup;
         QVERIFY(setup.start());
@@ -190,7 +187,7 @@ class ReaderUploadTest : public QObject {
         QCOMPARE(setup.progress_uploads().size(), 1U);
     }
 
-    // autoSyncEnabled: sync on, Auto Sync on, provider ttu; otherwise a save
+    // Auto sync needs sync on, Auto Sync on and provider ttu; otherwise a save
     // schedules nothing.
     void upload_needs_auto_sync_data() {
         QTest::addColumn<QString>("off");
@@ -219,7 +216,7 @@ class ReaderUploadTest : public QObject {
         QVERIFY(setup.fixture.endpoint.requests().empty());
     }
 
-    // onPlayback schedules only while syncAudioBook (Sasayaki and its sync).
+    // Playback writes schedule only with Sasayaki and its sync on.
     void playback_saves_need_audiobook_sync_data() {
         QTest::addColumn<bool>("audio");
         QTest::newRow("audiobook sync on") << true;
@@ -237,8 +234,8 @@ class ReaderUploadTest : public QObject {
         QCOMPARE(model.reader_upload_scheduled(), audio);
     }
 
-    // The conflict rules win over Swift's forced export: with only Drive
-    // moved, the upload neither writes over it nor pulls it under the reader.
+    // With only Drive moved, the upload neither writes over it nor pulls it under
+    // the reader.
     void upload_never_writes_over_a_moved_drive_file() {
         Setup setup;
         QVERIFY(setup.start());
@@ -289,7 +286,7 @@ class ReaderUploadTest : public QObject {
         QCOMPARE(setup.uploads(), 0);
     }
 
-    // flushAutoSync cancels the delay and sends once.
+    // A flush cancels the delay and sends once.
     void close_cancels_the_pending_upload() {
         Setup setup;
         QVERIFY(setup.start());
@@ -307,8 +304,7 @@ class ReaderUploadTest : public QObject {
         QCOMPARE(setup.progress_uploads().size(), 1U);
     }
 
-    // runAutoExport awaits the export in flight: an upload whose delay ends
-    // during another sync runs after it.
+    // An upload whose delay ends during another sync runs after it.
     void delayed_upload_waits_for_a_running_sync() {
         Setup setup;
         QVERIFY(setup.start());
@@ -329,10 +325,10 @@ class ReaderUploadTest : public QObject {
         QCOMPARE(Setup::characters(setup.progress_uploads().front()), 600);
     }
 
-    // ReaderWindow's close while an upload waits on Drive: the reader turns a
-    // page, the window closes (prepareForClose, then syncReaderClose with the
-    // edited flag read before it), and only then does Drive answer the
-    // upload. The page turned last stays on disk, and the close sends it.
+    // A close while an upload waits on Drive: the reader turns a page, the window
+    // closes (prepareForClose, then syncReaderClose with the edited flag read
+    // before it), and only then does Drive answer the upload. The page turned
+    // last stays on disk, and the close sends it.
     void close_during_an_upload_sends_the_page_turned_meanwhile() {
         test::TempDataRoot data_root;
         QVERIFY(data_root.isValid());

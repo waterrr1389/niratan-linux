@@ -1,15 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The Inspector's Audio tab, following VideoInspectorView.swift `audioTab`:
-// the Audio Track card and Audio Timing.
-//
-// The track card lists `Off` first, selected when no audio track is, then the
-// audio rows; a row click selects that mpv track through the panel. Timing is
-// the shared stepper: `%+.1f s` in the accent when non-zero, `-0.5 s`/`+0.5 s`
-// steps clamped to +-30 s, and a Reset link disabled at exactly 0.
-//
-// Object names: inspectorChoiceRow (repeated), inspectorAudioMinus,
-// inspectorAudioPlus, inspectorAudioValue, inspectorAudioReset.
 
 pragma ComponentBehavior: Bound
 

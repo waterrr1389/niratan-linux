@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// A round glyph button of the video playback chrome, following the circular
-// buttons of Features/Video/VideoControlsView.swift (`episodeControls`,
-// `volumeControl`, `utilityControlGroup`): a glyph on the floating surface
-// that tints on hover and press, and an accent glyph with a hairline ring
-// while `active`. `bordered` keeps the ring at rest, as the play and mute
-// buttons draw it. `tip` is the tooltip and the accessible name.
+// `active` draws an accent glyph with a hairline ring; `bordered` keeps the
+// ring at rest. `tip` is the tooltip and the accessible name.
 import QtQuick
 import QtQuick.Controls
 import Niratan

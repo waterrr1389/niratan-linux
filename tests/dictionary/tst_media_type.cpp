@@ -8,8 +8,6 @@
 
 using niratan::dictionary::dictionary_media_mime_type;
 
-// Features/Popup/PopupWebView.swift (ImageHandler.mimeType) has no test
-// script; the cases follow its switch and path-extension rule.
 class MediaTypeTest : public QObject {
     Q_OBJECT
 

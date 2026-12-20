@@ -1,9 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// A small rounded chip, following Features/Video/VideoInspectorView.swift
-// `VideoInspectorChipButtonStyle`: caption semibold text with an optional
-// glyph, a faint primary fill, and the accent fill with on-accent text while
-// `selected` (speed presets, A-B loop and Open Subtitles).
 
 import QtQuick
 import QtQuick.Controls

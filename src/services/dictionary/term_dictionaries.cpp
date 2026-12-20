@@ -27,8 +27,8 @@
 namespace niratan::dictionary {
 namespace {
 
-// getDictionariesFromStorage loads DictionaryIndex from the directory. Only
-// readability matters here; the title still comes from the directory name.
+// Only readability of index.json matters here; the title still comes from the
+// directory name.
 bool readable_index(const std::filesystem::path& directory) {
     QFile file(QString::fromStdString((directory / "index.json").string()));
     if (!file.open(QIODevice::ReadOnly)) {

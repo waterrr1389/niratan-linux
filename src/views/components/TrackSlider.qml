@@ -1,16 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // A thin capsule track that grows and shows a round knob while hovered or
-// dragged, following Features/Video/VideoControlsView.swift
-// `VideoTimelineTrack` as `VideoVolumeTrack` uses it: 3 px at rest, 5 px when
-// emphasized, a white knob (Theme.trackSliderKnob) whose centre sits on the filled end and may
-// overhang the track's ends. A press anywhere on the track jumps there.
+// dragged. The knob's centre sits on the filled end and may overhang the
+// track's ends. A press anywhere on the track jumps there.
 //
 // It is a Slider underneath, so `value`, `from`, `to`, `stepSize` and moved()
-// keep their usual meaning. `onOverlay` is the compact layout's control
-// treatment: the track and fill take the overlay foreground so they read over
-// the video's dark scrim in both themes, as VideoVolumeTrack passes
-// controlTreatment through to VideoTimelineTrack.
+// keep their usual meaning. `onOverlay` draws the track and fill in the overlay
+// foreground so they read over the video's dark scrim in both themes.
 
 import QtQuick
 import QtQuick.Templates as T

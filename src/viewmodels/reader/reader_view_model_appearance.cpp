@@ -1,8 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The reader's appearance: which overlays and toggles show, the lookup popup's
-// size and style, the interface theme, the page palette (light, dark and the
-// profile's custom colours), vertical writing, font size and page padding.
 
 #include "reader_view_model_state.h"
 

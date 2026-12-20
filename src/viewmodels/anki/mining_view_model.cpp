@@ -321,10 +321,10 @@ void MiningViewModel::mineReserved(int token, int requestId, const QVariant& con
         return;
     }
     auto* backend = job ? job->backend.get() : nullptr;
-    // addNoteAnkiConnect pings after queueing; a queued note is the added
-    // answer that carries no note ID. A released host hands the toast to its
-    // feedback target; the reply stays with the host. The job keeps the backend until the last
-    // copy of the completion is gone, so an add outlives every host.
+    // A queued note is the added answer that carries no note ID, and is
+    // followed by a ping. A released host hands the toast to its feedback
+    // target; the reply stays with the host. The job keeps the backend until
+    // the last copy of the completion is gone, so an add outlives every host.
     const auto finish =
         [host, target = job ? job->feedback_target : state_->feedback_target, requestId,
          queue = backend ? backend->queue_owner : nullptr,

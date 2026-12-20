@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Media file names and markup for card fields, matching Core/AnkiManager.swift
-// (safeAnkiMediaFilename, safeMediaExtension, directAudioMarkup,
-// directImageMarkup).
+// Media file names and markup for card fields.
 //
 // safe_media_filename keeps the part after the last '/' and replaces every
 // Unicode scalar outside A-Z, a-z, 0-9, '-', '_' and '.' by one '_', so a

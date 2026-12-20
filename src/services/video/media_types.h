@@ -1,21 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The file types the video library scans, following
-// Features/Video/VideoMediaTypes.swift `supportedExtensions` and
-// `isMediaFile`, and the name ordering shared by the library's catalog and
-// rows.
+// The file types the video library scans, and the name ordering shared by the
+// library's catalog and rows.
 //
 // An extension is compared lowercased and only when a stem precedes the dot:
 // "Episode.MKV" matches, "notes.txt" and "episode.srt" do not, and a hidden
 // file such as ".mp4" has no suffix and therefore no match either.
-// `supported_extensions` keeps Swift's order.
 //
-// `localized_standard_compare` stands in for Foundation's
-// `localizedStandardCompare`: a QCollator with
-// the system locale, case-insensitive, numeric mode on. It returns a negative
-// value, zero or a positive value like `QString::compare`; callers keep
-// Swift's tie breakers because the collator can report equality for names
-// that differ in case or punctuation only.
+// `localized_standard_compare` is a QCollator with the system locale,
+// case-insensitive, numeric mode on. It returns a negative value, zero or a
+// positive value like `QString::compare`; callers need tie breakers because
+// the collator can report equality for names that differ in case or
+// punctuation only.
 
 #pragma once
 

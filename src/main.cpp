@@ -23,8 +23,7 @@
 
 namespace {
 
-// Debug stand-in for the desktop appearance, mirroring Niratan's
-// HOSHI_DEBUG_SYSTEM_APPEARANCE. It is not a stored setting.
+// Debug override of the desktop appearance; not a stored setting.
 void apply_debug_color_scheme() {
     const QByteArray requested = qgetenv("NIRATAN_THEME");
     if (requested == "light") {
@@ -35,9 +34,8 @@ void apply_debug_color_scheme() {
 }
 
 // Inter for Latin text with Noto Sans CJK JP named next so Han characters take
-// their Japanese forms; at 13 px, the size of the macOS body text style.
-// Hinting is off so glyph shapes and spacing stay those of the outlines, as on
-// macOS.
+// their Japanese forms. Hinting is off so glyph shapes and spacing stay those
+// of the outlines.
 void apply_interface_font() {
     QFontDatabase::addApplicationFont(QStringLiteral(":/niratan/fonts/InterVariable.ttf"));
     QFont font;
@@ -91,8 +89,7 @@ int main(int argc, char* argv[]) {
     niratan::ui::install_wheel_glide(app);
     apply_interface_font();
 
-    // Controls are drawn by the Niratan style, after their macOS
-    // counterparts, rather than by the desktop's style.
+    // Controls are drawn by the Niratan style rather than by the desktop's style.
     QQuickStyle::setStyle("NiratanStyle");
     apply_debug_color_scheme();
 
@@ -102,8 +99,8 @@ int main(int argc, char* argv[]) {
     // reads the open book through it.
     niratan::viewmodels::ReaderViewModel::instance();
     niratan::viewmodels::SyncSettingsViewModel::instance(&QDesktopServices::openUrl);
-    // AnkiQueue.shared: the offline Anki queue lives from start to exit, so
-    // queued notes go out with no popup open, and outlives the engine's views.
+    // The offline Anki queue lives from start to exit, so queued notes go out
+    // with no popup open, and outlives the engine's views.
     const auto anki_queue = niratan::viewmodels::AnkiQueueBackend::shared();
     anki_queue->start();
     // MainWindow sets up the web profile after its first frame, so the

@@ -51,7 +51,6 @@ using niratan::statistics::StatisticsTrendMetric;
 using niratan::statistics::StatisticsTrendPoint;
 using niratan::statistics::StatisticsWeekSummary;
 
-// statisticsBookRankingLimit in StatisticsDashboardView.swift.
 constexpr int kRankingPageSize = 12;
 
 }  // namespace

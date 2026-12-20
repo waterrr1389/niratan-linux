@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// GoogleDriveHandler.swift: DriveFileList, DriveFile, DriveSyncFiles, SyncDirection,
-// TtuProgress, TtuAudioBook and the corresponding get/update methods.
 // Select the first file with each case-sensitive prefix. Decode optional fields
 // as absent when missing or null, and ignore unknown keys. Compare JSON by
 // meaning, not object key order; integer fields include the Unix millisecond dates.

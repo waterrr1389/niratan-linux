@@ -1,9 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// VideoPlayerScreen+Subtitles.swift: cycleSubtitleTrack, selectSubtitleTrack,
-// applySubtitlesOff, restoreRememberedSubtitleSelectionOrAutoload,
-// autoloadSubtitleIfAvailable and applyEmbeddedSubtitleDefaultIfReady.
-// HSMpvClient.mm: existingExternalSubtitleTrackIDForURL and
-// loadExternalSubtitle.
 
 #include "mpv_item.h"
 
@@ -52,7 +47,7 @@ niratan::player::SubtitleTrackIdentity identity(const QVariantMap& track) {
     const int index = track.value(QStringLiteral("ffIndex"), -1).toInt();
     auto title = track.value(QStringLiteral("title")).toString();
     if (title.isEmpty()) {
-        // HSMpvClient's track list names untitled tracks by type and ID.
+        // Untitled tracks are named by type and ID.
         title = QStringLiteral("Sub %1").arg(id);
     }
     return {id, index >= 0 ? std::optional(index) : std::nullopt, title,
@@ -98,10 +93,9 @@ void MpvItem::refresh_tracks_and_embedded_default() {
     restore_secondary_subtitle();
 }
 
-// VideoPlayerScreen+Subtitles.applySubtitlesOff(clearPrimary: false): Off
-// keeps the loaded embedded transcript, like the external document; another
-// selected track clears it, and unloading or replacing the video clears it
-// explicitly.
+// Off keeps the loaded embedded transcript, like the external document;
+// another selected track clears it, and unloading or replacing the video
+// clears it explicitly.
 void MpvItem::update_selected_subtitle(int sid) {
     const bool turning_off = sid <= 0;
     selected_subtitle_id_ = sid;
@@ -227,8 +221,7 @@ void MpvItem::disableSubtitles() {
 }
 
 void MpvItem::disable_subtitles(bool remember) {
-    // VideoPlayerScreen+Subtitles.applySubtitlesOff(clearPrimary: false): an
-    // Off keeps the loaded primary document and its transcript, so
+    // An Off keeps the loaded primary document and its transcript, so
     // refresh_tracks keeps it while no subtitle track is selected.
     subtitle_restore_pending_ = false;
     embedded_subtitle_default_.invalidate();
@@ -322,8 +315,8 @@ void MpvItem::restore_subtitle_selection() {
     apply_pending_embedded_subtitle_default();
 }
 
-// The secondary subtitle (Linux extension): mpv draws secondary-sid; the
-// rules are in mpv_item.h.
+// The secondary subtitle: mpv draws secondary-sid; the rules are in
+// mpv_item.h.
 int MpvItem::secondarySubtitleId() const {
     return secondary_subtitle_id_;
 }

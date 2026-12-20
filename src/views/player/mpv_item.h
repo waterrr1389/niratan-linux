@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The video surface, following the mpv state mirrored by PlaybackEngine.swift
-// and HSMpvClient.mm: one libmpv handle, the render API drawn into the Quick
+// The video surface: one libmpv handle, the render API drawn into the Quick
 // framebuffer object, and the property set the player UI needs.
 //
 // mpv draws the video and subtitles. Native sub-* options approximate the
-// Swift typography, placement and edges; they do not expose interactive text.
+// typography, placement and edges; they do not expose interactive text.
 //
 // All commands are marshalled to the main thread; the render context lives on
 // the render thread and reports frames through the update callback. Property
@@ -13,23 +12,21 @@
 // which keeps the QML bindings quiet while mpv plays.
 // Cue times are in the subtitle timeline (before delay); missing times read
 // as -1. Track types use mpv's video, audio and sub identifiers.
-// Local resume follows VideoPlayerViewModel.swift's save and loaded-restore
-// order through player::PlaybackHistory: saved every 5 s while playing and
-// when the file changes or the item goes away, recorded as finished at the
-// end. Opening from the beginning clears progress after saving the outgoing
-// file. The position and per-video options are applied once duration is known.
-// Embedded transcripts follow VideoPlayerScreen+Subtitles.swift's track
-// lifecycle: the item picks the selected text track and hands mpv's ff-index
-// (not its subtitle selection ID) to player::TranscriptExtractor, and cancels
-// the extraction when the track or file changes.
+// Local resume goes through player::PlaybackHistory: saved every 5 s while
+// playing and when the file changes or the item goes away, recorded as
+// finished at the end. Opening from the beginning clears progress after saving
+// the outgoing file. The position and per-video options are applied once
+// duration is known.
+// Embedded transcripts: the item picks the selected text track and hands mpv's
+// ff-index (not its subtitle selection ID) to player::TranscriptExtractor, and
+// cancels the extraction when the track or file changes.
 //
-// The handle is created with the same safety options as HSMpvClient:
-// config=no, osc=no, input-default-bindings=no, keep-open=yes, vo=libmpv.
-// Hardware decoding defaults to auto-safe; if the render context cannot be
-// created the item reports an error and stays black.
+// The handle is created with config=no, osc=no, input-default-bindings=no,
+// keep-open=yes, vo=libmpv. Hardware decoding defaults to auto-safe; if the
+// render context cannot be created the item reports an error and stays black.
 //
-// The secondary subtitle is a Linux extension drawn by mpv itself
-// (secondary-sid, styled by the sub-* options). Its size and position follow
+// The secondary subtitle is drawn by mpv itself (secondary-sid, styled by the
+// sub-* options). Its size and position follow
 // videoSecondarySubtitleFontSize and
 // videoSecondarySubtitleVerticalPositionFraction through
 // secondary_subtitle_layout.h: secondary-sub-scale makes it the size of the
@@ -112,9 +109,8 @@ class MpvItem : public QQuickFramebufferObject {
         qreal subtitleDelay READ subtitleDelay WRITE setSubtitleDelay NOTIFY subtitleDelayChanged)
     Q_PROPERTY(qreal audioDelay READ audioDelay WRITE setAudioDelay NOTIFY audioDelayChanged)
     Q_PROPERTY(bool looping READ looping WRITE setLooping NOTIFY loopingChanged)
-    // VideoAspectRatio.rawValue: "-1" automatic, otherwise "16:9", "4:3",
-    // "1:1" or "21:9". Written to mpv's video-aspect-override and kept across
-    // a file change.
+    // "-1" is automatic, otherwise "16:9", "4:3", "1:1" or "21:9". Written to
+    // mpv's video-aspect-override and kept across a file change.
     Q_PROPERTY(QString aspectRatio READ aspectRatio WRITE setAspectRatio NOTIFY aspectRatioChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
     Q_PROPERTY(QVariantList chapters READ chapters NOTIFY chaptersChanged)

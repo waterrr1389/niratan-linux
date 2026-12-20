@@ -1,7 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Menu in the Niratan control style, after macOS menus: a rounded floating
-// surface with a little inner padding around compact rows.
 import QtQuick
 import QtQuick.Templates as T
 import Niratan
@@ -37,8 +34,6 @@ T.Menu {
         implicitHeight: Theme.menuMinimumHeight
     }
 
-    // A menu grows from the point it was opened at, so its rows stay next
-    // to the pointer, and closes at once (MenuMotion.qml).
     MenuMotion {
         id: motion
 

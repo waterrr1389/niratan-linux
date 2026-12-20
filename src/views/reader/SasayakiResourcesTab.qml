@@ -1,21 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The Resources tab of the Sasayaki panel, following
-// Features/Sasayaki/SasayakiSheet.swift (resourcesTab) and
-// Features/Sasayaki/SasayakiMatchView.swift (SasayakiSubtitleMatchSection:
-// fileSection, searchSection, currentMatchSection, matchRate(for:),
-// matchButtonLabel, fileNameView) in the `.inspector` presentation of
-// NativeMac/NativeReuseViews.swift (NativeSettingsForm, NativeSettingsSectionCard,
-// NativeSettingsRow, NativeSettingsSeparator, NativeSettingsButtonRow).
-//
-// There is no transcription section and no ッツ Sync section. The file
-// pickers' filters: audio accepts mp3 and m4b, subtitles srt and txt, each
-// with all files. The match button writes through the
-// model's matchSubtitles; a failed save or match keeps the exposed state.
-//
-// The inspector presentation has no glass, so a section is its title over a
-// zero-spacing column with a vertical 14 padding and a hairline divider below.
-// The form keeps the 18 horizontal and 18 bottom padding.
+// A failed save or match keeps the exposed state.
 
 pragma ComponentBehavior: Bound
 
@@ -46,10 +31,6 @@ Item {
             qsTr("All files (*)")]
         onAccepted: root.player.openSubtitles(subtitleDialog.selectedFile)
     }
-
-    // NativeSettingsSeparator renders nothing in the inspector presentation
-    // (`if presentation != .inspector`), so no in-card separator is drawn; the
-    // section card's bottom hairline is the only divider.
 
     ScrollView {
         id: scroll

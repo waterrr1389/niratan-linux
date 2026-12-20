@@ -93,13 +93,12 @@ struct ReaderViewModel::State {
     int statistics_today_seconds = 0;
     int statistics_session_speed = 0;
     int statistics_session_minutes = 0;
-    // The session time statisticsString shows, in seconds.
+    // In seconds.
     double statistics_session_seconds = 0.0;
     bool tracking = false;
     int chapter_index = 0;
     double chapter_progress = 0.0;
-    // NativeReaderModel's backHistory and forwardHistory: the exact chapter
-    // and progress to return to, newest last.
+    // The exact chapter and progress to return to, newest last.
     std::vector<std::pair<int, double>> back_history;
     std::vector<std::pair<int, double>> forward_history;
     int page_width = 800;

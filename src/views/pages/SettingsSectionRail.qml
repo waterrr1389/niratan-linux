@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// NativeMac/NativeReuseViews.swift: NativeSettingsReuseView.settingsSidebar and NativeSettingsSection.
 
 pragma ComponentBehavior: Bound
 

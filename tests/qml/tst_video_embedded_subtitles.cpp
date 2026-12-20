@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Features/Video/VideoPlayerScreen+Subtitles.swift: an embedded text track
-// whose transcript was extracted becomes the subtitle document the overlay
-// draws and looks up from, as a sidecar file does. MpvItem hands the
-// transcript to QML as a byte array, which arrives as an ArrayBuffer.
+// An embedded text track whose transcript was extracted becomes the subtitle
+// document the overlay draws and looks up from, as a sidecar file does.
+// MpvItem hands the transcript to QML as a byte array, which arrives as an
+// ArrayBuffer.
 
 #include "../viewmodels/data_root.h"
 #include "video_overlay_fixture.h"

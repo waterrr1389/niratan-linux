@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// ReaderGoToView.swift highlightsTab and GalleryView.swift sectionHeader:
-// an inset caption in a compact list, or a headline with a count and rule.
+
 import QtQuick
 import QtQuick.Layouts
 import Niratan
@@ -37,8 +35,6 @@ Item {
             elide: Text.ElideRight
         }
 
-        // ReaderGoToView.swift searchResultsContent: a compact header ends
-        // in a plain tertiary caption2 count rather than the gallery's pill.
         StyledLabel {
             visible: header.compact && header.countText.length > 0
             Layout.alignment: Qt.AlignBaseline

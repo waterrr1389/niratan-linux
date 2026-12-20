@@ -13,7 +13,7 @@ namespace niratan::viewmodels::reader_presentation {
 
 namespace {
 
-// String(format: "%.<n>f%%"): POSIX formatting, never the host locale.
+// POSIX formatting, never the host locale.
 QString percent(int current, int total, int decimals) {
     const double value = total > 0 ? static_cast<double>(current) / total * 100 : 0;
     return QString::number(value, 'f', decimals) + QLatin1Char('%');
@@ -90,8 +90,7 @@ QString statistics_string(bool enabled, bool show_speed, bool show_time, int raw
         parts.append(QString::number(display_count(raw_speed, english)) + QStringLiteral(" / h"));
     }
     if (show_time) {
-        // Duration's hourMinute pattern rounds the seconds into minutes with
-        // .toNearestOrEven.
+        // Seconds round into minutes, ties to even.
         const double minutes = std::nearbyint(std::max(reading_seconds, 0.0) / 60.0);
         const auto total = static_cast<long long>(minutes);
         parts.append(

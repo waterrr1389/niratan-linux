@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Serves the generated lookup document to the web views that show it,
-// standing in for PopupWebView.swift's loadHTMLString(_:baseURL:).
+// Serves the generated lookup document to the web views that show it.
 //
 // WebEngine's loadHtml sends the document as a data: URL, which Chromium caps
 // at 2 MB. A word found in many dictionaries passes that (この with twenty

@@ -1,11 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The contract is in mining_history.h. Decoding follows the Codable
-// conformance in Features/Video/VideoMiningHistoryStore.swift
-// (VideoMiningHistoryItem.init(from:)) and RemoteVideoSource.swift
-// (RemoteVideoIdentity.init(from:)); the synthesized decoder rejects a member
-// whose type is wrong, and a subtitleFormat outside SubtitleFormat's raw values
-// rejects the document, while an absent or null optional member is absent.
 
 #include "mining_history.h"
 
@@ -46,16 +39,16 @@ using json::required_number;
 using json::required_string;
 using json::text;
 
-// URL.standardizedFileURL: absolute and normalized, resolving symlinks when the
-// path exists. An open current video need not be on disk.
+// Absolute and normalized, resolving symlinks when the path exists. An open
+// current video need not be on disk.
 QString standardized_path(const QString& path) {
     const QFileInfo info(path);
     const QString canonical = info.canonicalFilePath();
     return canonical.isEmpty() ? QDir::cleanPath(info.absoluteFilePath()) : canonical;
 }
 
-// SubtitleFormat's raw values; decoding rejects any other string, so a stored
-// format this port does not know is not silently dropped.
+// The stored subtitle format values; decoding rejects any other string, so an
+// unknown stored format is not silently dropped.
 bool is_subtitle_format(const QString& value) {
     return value == QLatin1StringView("srt") || value == QLatin1StringView("webVTT") ||
         value == QLatin1StringView("ass") || value == QLatin1StringView("ssa") ||
@@ -80,10 +73,9 @@ bool host_is(const QString& host, const QString& domain) {
     return host == domain || host.endsWith(QLatin1Char('.') + domain);
 }
 
-// YouTubeURLParser.videoID: http/https, a youtu.be path, or a youtube.com or
-// youtube-nocookie.com watch, shorts or embed path, with an eleven-character
-// [A-Za-z0-9_-] id. Swift's CharacterSet.alphanumerics would also accept
-// non-ASCII letters; YouTube ids are ASCII.
+// http/https, a youtu.be path, or a youtube.com or youtube-nocookie.com watch,
+// shorts or embed path, with an eleven-character [A-Za-z0-9_-] id (YouTube ids
+// are ASCII).
 std::optional<QString> youtube_video_id(const std::string& url) {
     const QUrl parsed{QString::fromStdString(url)};
     const QString scheme = parsed.scheme().toLower();
@@ -208,7 +200,7 @@ std::optional<MiningHistoryItem> item_from_json(const QJsonValue& value) {
     }
 
     // A record written before these members existed falls back to the video file
-    // name, as VideoMiningHistoryItem.init(from:) does.
+    // name.
     std::optional<std::string> video_title;
     std::optional<std::string> source_name;
     if (!optional_string(object, QLatin1StringView("videoTitle"), &video_title) ||
@@ -340,8 +332,7 @@ std::vector<MiningHistoryItem> load(const std::filesystem::path& app_directory) 
     }
 
     // A bare array is the stored shape; the "items" wrapper is unwrapped so an
-    // older file in that shape still reads. Any other
-    // document reads as empty, as a failed decode does in loadItems.
+    // older file in that shape still reads. Any other document reads as empty.
     QJsonArray records;
     if (read.document.isArray()) {
         records = read.document.array();

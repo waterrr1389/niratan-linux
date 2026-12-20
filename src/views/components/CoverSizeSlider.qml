@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The cover size control of a library toolbar popover, following
-// NativeMac/NativeReuseViews.swift `LibraryCoverSizeButton`: a small and a
-// large photo glyph around a slider from 110 to 240 in steps of 10. `moved`
-// reports the rounded width the user picked.
+// `moved` reports the rounded width the user picked.
 import QtQuick
 import QtQuick.Controls
 import Niratan

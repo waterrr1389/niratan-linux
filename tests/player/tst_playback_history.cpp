@@ -1,12 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Tests for PlaybackHistory, following script/test_video_playback_history.swift
-// and VideoPlaybackHistoryStore.updatePlaybackState, markWatched,
-// clearProgress and VideoPlaybackState.isResumable/progress in
-// Features/Video/VideoPlaybackHistoryStore.swift. Open and restore follow
-// VideoPlayerViewModel.openPlaylistItem and script/test_video_playback_model.swift.
-// Subtitle selection follows VideoSubtitleTrackIdentity and
-// VideoPlaybackHistoryStore.save(subtitleSelection:for:).
 
 #include "services/player/playback_history.h"
 #include "../support/file_io.h"

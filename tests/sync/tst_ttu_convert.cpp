@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// TtuConverter.swift: both conversions, archive entries and Swift XML templates.
 
 #include "fakes/ttu_converter_fixture.h"
 #include "services/novels/epub_book.h"

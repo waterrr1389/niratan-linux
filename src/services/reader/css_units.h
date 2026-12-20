@@ -3,14 +3,9 @@
 // CSS numbers and lengths shared by the reader's layout, stylesheet and shell;
 // private to services/reader.
 //
-// injectReader interpolates Swift numbers, which print in the shortest form
-// that round-trips, and converts the paddings to Double before dividing, so
-// halves keep their fraction. Numbers here print in the shortest round-trip
-// form (std::to_chars), so an integral size prints without a decimal part:
-// CSS reads "5" and "5.0" alike.
-//
-// kSpreadColumnGap follows NativeReaderView.injectReader,
-// horizontalSpreadColumnGap.
+// Paddings are converted to double before dividing, so halves keep their
+// fraction. Numbers print in the shortest round-trip form (std::to_chars), so
+// an integral size prints without a decimal part.
 
 #pragma once
 

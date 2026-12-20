@@ -10,8 +10,6 @@ using niratan::anki::clears_mapping;
 using niratan::anki::FieldMappings;
 using niratan::anki::has_field_defaults;
 
-// Cases follow script/test_anki_field_templates.swift, which specifies
-// Models/Anki.swift.
 class FieldMappingTest : public QObject {
     Q_OBJECT
 
@@ -57,8 +55,7 @@ void FieldMappingTest::an_empty_mapping_stays_off() {
     QCOMPARE(mapped.at("Picture"), std::string(""));
 }
 
-// whitespacesAndNewlines covers ideographic and no-break spaces, which
-// Japanese input produces.
+// Blankness covers ideographic and no-break spaces, which Japanese input produces.
 void FieldMappingTest::unicode_whitespace_counts_as_blank() {
     const auto mapped = autofill_mappings(
         "Lapis", {"Expression", "Sentence", "Glossary"},

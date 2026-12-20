@@ -1,19 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The video library's dialogs, following
-// Features/Video/VideoLibraryView.swift `body`'s Error alert and Delete
-// Collection alert, `deleteCollectionAction`, `deleteCollection` and
-// `presentFolderImporter`.
-//
-// The Error alert shows the view model's error with OK and clears it on
-// dismissal. The Delete Collection confirmation has the title "Delete
-// Collection?", the message "This removes the collection but keeps its videos
-// in your library.", a destructive "Delete Collection" and Cancel; confirming
-// removes only the collection. The folder picker chooses a directory and hands
-// it to the page.
-//
+// Deleting a collection removes only the collection, not its videos.
 // The alerts are page-level overlays rather than Popups so their content stays
-// inside the page's item tree; the scrim dims the library behind them.
+// inside the page's item tree.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -44,7 +33,6 @@ Item {
         folderDialog.open()
     }
 
-    // The Error alert.
     Item {
         id: errorDialog
 
@@ -88,7 +76,6 @@ Item {
         Keys.onEscapePressed: errorDialog.accept()
     }
 
-    // The Delete Collection confirmation.
     Item {
         id: deleteCollectionDialog
 
@@ -153,8 +140,8 @@ Item {
         onAccepted: dialogs.foldersChosen([selectedFolder])
     }
 
-    // The alert card, laid out as the kit's AlertDialog: a headline title,
-    // the secondary message and the trailing buttons given as children.
+    // Laid out as the kit's AlertDialog; the trailing buttons are given as
+    // children.
     component AlertCard: ContinuousRectangle {
         id: alertCard
 

@@ -1,25 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The video library's list, poster grid and empty states, following
-// Features/Video/VideoLibraryView.swift `libraryContent`, `libraryListRow`,
-// `sectionExpansionBinding`, `shouldHideSingleSectionHeader`,
-// `duplicateSectionHeaderID`, `VideoLibraryPosterGridView.body`,
-// `VideoLibraryPosterSectionHeader`, `VideoLibraryCollapsibleSectionHeader`,
-// `VideoLibraryPosterCardView`, `VideoLibraryRowView`,
-// `VideoThumbnailPlaceholderView` and `VideoLibraryViewModel.emptyTitleKey`
-// and `emptyDescriptionKey`.
+// Series, Folders and Collections sections collapse from their header; a single
+// generated section hides its header. Each created row and card receives the
+// view model so it can ask for its item's thumbnail and read the published URL.
 //
-// No sources draws the film-stack state with the Add Video Folder action; an
-// empty mode draws its own symbol, title and description. Otherwise the mode's
-// sections are listed as rows or posted as 16:9 cards. Series, Folders and
-// Collections sections collapse from their header; a single generated section
-// hides its header. Each created row and card receives the view model so it
-// can ask for its item's thumbnail and read the published URL.
-//
-// Collapsing and expanding a section moves its rows on a spring: expanding
-// lists the rows at once and grows each from no height, so what lies below
-// slides down; collapsing shrinks them to no height first and collapses the
-// section once they are closed. The header's chevron turns with them.
+// Expanding lists a section's rows at once and grows each from no height;
+// collapsing shrinks them to no height first and collapses the section once they
+// are closed.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -50,7 +37,6 @@ Item {
     readonly property bool hasSections: sections.length > 0
     readonly property bool listMode: model && model.layoutMode === "list"
     readonly property string mode: model ? model.displayMode : ""
-    // VideoLibraryDisplayMode.usesCollapsibleSections for the current mode.
     readonly property bool collapsible: model ? model.collapsibleSections : false
     property var contextRow: null
 
@@ -179,12 +165,10 @@ Item {
         }
     }
 
-    // VideoLibraryDisplayMode.sidebarSystemImage, for the empty state.
     function modeSymbol(mode) {
         return VideoModes.entry(mode)?.symbol ?? "folder"
     }
 
-    // No sources: ContentUnavailableView with the folder action.
     UnavailableView {
         id: noSources
 
@@ -325,7 +309,7 @@ Item {
                             rowData, videoRow.mapToItem(content, position.x, position.y))
                     }
 
-                    // Swift List's separator is omitted after a section's last row.
+                    // No separator after a section's last row.
                     Rectangle {
                         x: Theme.videoRowLeading
                         width: parent.width - 2 * Theme.videoRowLeading

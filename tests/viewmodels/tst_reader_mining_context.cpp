@@ -167,9 +167,7 @@ void ReaderMiningContextTest::cleanup() {
     }
 }
 
-// NativeReaderWebView.Coordinator.textSelected,
-// NativeReaderModel.handleSelection, PopupView.mineEntry, mineAnkiEntry,
-// and AnkiManager.handlebarToValue (.sentence).
+// A text selection reaches the mined {sentence}.
 void ReaderMiningContextTest::relays_the_js_sentence_and_lookup_text_independently() {
     QVERIFY(open_book("First"));
     QSignalSpy lookup(reader_, &ReaderViewModel::lookupRequested);
@@ -189,8 +187,7 @@ void ReaderMiningContextTest::relays_the_js_sentence_and_lookup_text_independent
              std::string("　<b>学校</b>へ行って、<b>学校</b>で読みます。\n"));
 }
 
-// NativeReaderWebView.Coordinator.textSelected and cgFloatValue; Linux
-// retains its guards against blank text and nonpositive rect sizes.
+// Blank text and nonpositive rect sizes are rejected.
 void ReaderMiningContextTest::rejects_invalid_selections_data() {
     QTest::addColumn<QString>("key");
     QTest::addColumn<bool>("in_rect");
@@ -210,7 +207,7 @@ void ReaderMiningContextTest::rejects_invalid_selections_data() {
     QTest::newRow("blank-text") << QString("text") << false << QJsonValue("　\t");
 }
 
-// NativeReaderWebView.Coordinator.textSelected rejects malformed payloads.
+// Malformed selection payloads are rejected.
 void ReaderMiningContextTest::rejects_invalid_selections() {
     QFETCH(QString, key);
     QFETCH(bool, in_rect);
@@ -232,8 +229,8 @@ void ReaderMiningContextTest::rejects_invalid_selections() {
     QCOMPARE(lookup.size(), 1);
 }
 
-// SelectionData.normalizedOffset reaches lookupOffset; only an integral
-// JSON number counts.
+// The normalized offset becomes the lookup offset; only an integral JSON number
+// counts.
 void ReaderMiningContextTest::reports_the_lookup_offset_data() {
     QTest::addColumn<QJsonValue>("offset");
     QTest::addColumn<int>("expected");
@@ -262,8 +259,7 @@ void ReaderMiningContextTest::reports_the_lookup_offset() {
     QCOMPARE(reader_->lookup_offset(), expected);
 }
 
-// NativeReaderModel.title and coverURL, popupLayer, PopupView.mineEntry,
-// BookMetadata.coverURL, LocalFileServer.setCover and AnkiManager.handlebarToValue (.bookCover).
+// The book title and cover reach the popup layer and the mined {book-cover}.
 void ReaderMiningContextTest::exposes_current_book_context_and_clears_it() {
     const QString path =
         QString::fromStdString((niratan::storage::data_root() / "Books/First/表紙.PNG").string());
@@ -299,8 +295,7 @@ void ReaderMiningContextTest::exposes_current_book_context_and_clears_it() {
     QCOMPARE(lookups.size(), 2);
 }
 
-// BookMetadata.coverURL, LocalFileServer.setCover and
-// AnkiManager.handlebarToValue (.bookCover) ignore the cover read error.
+// A cover read error is ignored.
 void ReaderMiningContextTest::keeps_url_for_an_unreadable_cover() {
     QVERIFY(open_book("Third"));
     const QString missing_cover = data_root_.path() + "/missing.jpg";
@@ -312,8 +307,7 @@ void ReaderMiningContextTest::keeps_url_for_an_unreadable_cover() {
     QCOMPARE(url, QStringLiteral("http://localhost:%1/cover/cover.jpg").arg(port));
 }
 
-// AnkiManager.handlebarToValue (.bookCover) and LocalFileServer.setCover,
-// getCover and port. The reader hosts the cover and gallery on one server.
+// The reader hosts the cover and gallery on one server.
 void ReaderMiningContextTest::serves_cover_and_gallery_on_the_same_port() {
     QVERIFY(open_book("First"));
     const QString url = reader_->cover_url();
@@ -332,8 +326,8 @@ void ReaderMiningContextTest::serves_cover_and_gallery_on_the_same_port() {
     expect_response(network, image_url, QByteArray("gallery image bytes"));
 }
 
-// LocalFileServer.port and AnkiManager.addNoteAnkiConnect; Linux
-// preserves the attachment path and serves the gallery on an ephemeral port.
+// A busy port leaves the cover URL empty but preserves the attachment path.
+// The gallery can still use an ephemeral port.
 void ReaderMiningContextTest::keeps_cover_path_when_the_port_is_in_use() {
     QTcpServer other_listener;
     QVERIFY2(other_listener.listen(QHostAddress::Any, 0), qPrintable(other_listener.errorString()));

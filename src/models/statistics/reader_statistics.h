@@ -1,10 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The text the reader's Statistics inspector shows, following
-// ReaderStatisticsContentView in Features/Reader/StatisticsView.swift, the
-// totals and displayed counts in NativeMac/NativeReaderView.swift and
-// ContentLanguageProfile.displayCount(forRawCharacters:) in
-// Models/Profile.swift.
+// The text the reader's Statistics inspector shows.
 //
 // This module is pure: the caller passes the three reading totals, the book
 // and chapter positions, the content language and a locale, and gets the
@@ -21,32 +17,30 @@
 //
 // Time text
 // ---------
-// duration is Duration.seconds(seconds).formatted(.time(pattern:
-// .hourMinuteSecond)): hours with at least one digit and no padding, then
-// two-digit minutes and seconds. Whole seconds are truncated toward zero, and
-// a negative duration keeps its sign.
+// duration is hours with at least one digit and no padding, then two-digit
+// minutes and seconds. Whole seconds are truncated toward zero, and a negative
+// duration keeps its sign.
 //
-// A remaining time uses the live session's speed, not the period's own speed,
-// as timeToFinishBook and timeToFinishChapter do: remaining characters times
-// 3600 / speed. A time that is not positive prints an em dash, so a finished
-// book, a finished chapter and a session without a pace all read "—" instead
-// of "0:00:00". Reading time itself always shows a clock, zero included.
+// A remaining time uses the live session's speed, not the period's own speed:
+// remaining characters times 3600 / speed. A time that is not positive prints
+// an em dash, so a finished book, a finished chapter and a session without a
+// pace all read "—" instead of "0:00:00". Reading time itself always shows a
+// clock, zero included.
 //
 // Book progress
 // -------------
 // The fraction is current / book characters clamped to 0..1, or 0 when the
 // book has no character count. Its text has one fraction digit and the
-// locale's percent sign, as .percent.precision(.fractionLength(1)) does.
+// locale's percent sign.
 //
 // Formatting limits
 // -----------------
 // * Number text takes the locale's digits, group separator and decimal
-//   separator, as .formatted(.number) does. Duration digits and the ":"
-//   separators stay ASCII.
+//   separator. Duration digits and the ":" separators stay ASCII.
 // * The percent sign follows the number. A locale that prefixes the sign or
 //   separates it with a space is not reproduced.
-// * A non-finite reading time is treated as zero, while Swift's Duration
-//   conversion of such a value traps. A tracker cannot produce one.
+// * A non-finite reading time is treated as zero. A tracker cannot produce
+//   one.
 
 #pragma once
 

@@ -1,15 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// One video library section title, following
-// Features/Video/VideoLibraryView.swift `VideoLibraryCollapsibleSectionHeader`,
-// `VideoLibraryPosterSectionHeader` and
-// `VideoLibraryCollectionActionsMenu`.
-//
-// A collapsible header shows a chevron that turns down when expanded, the
-// title, the count and, when the section has a collection, a collection
-// actions menu holding a destructive "Delete Collection". A plain header
-// shows only the title. Clicking the title area toggles the section; the
-// actions button is separate so it never toggles by accident.
+// The collection actions button is separate from the title area that toggles the
+// section, so it never toggles by accident.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -101,7 +93,6 @@ Item {
         }
     }
 
-    // VideoLibraryCollectionActionsMenu: a bare ellipsis glyph button.
     GlyphButton {
         id: actions
 

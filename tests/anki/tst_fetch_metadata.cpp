@@ -1,7 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Core/AnkiManager.swift (applyFetchedAnkiMetadata, pruneFieldMappings,
-// autofillFieldMappings) and Models/Anki.swift (AnkiFieldTemplate.autofilledMappings).
 
 #include "services/anki/fetch_metadata.h"
 
@@ -20,7 +17,6 @@ class FetchMetadataTest : public QObject {
     void falls_back_to_first_deck_even_when_all_are_default();
 };
 
-// AnkiManager.applyFetchedAnkiMetadata.
 void FetchMetadataTest::rejects_missing_decks_or_usable_models() {
     QVERIFY(apply_fetched_metadata({"Deck"}, {{"Model", {"Field"}}}, {}, {}, {}).has_value());
     QVERIFY(!apply_fetched_metadata({}, {{"Model", {"Field"}}}, {}, {}, {}));
@@ -28,8 +24,6 @@ void FetchMetadataTest::rejects_missing_decks_or_usable_models() {
     QVERIFY(!apply_fetched_metadata({"Deck"}, {{"Model", {}}}, {}, {}, {}));
 }
 
-// AnkiManager.applyFetchedAnkiMetadata, pruneFieldMappings,
-// autofillFieldMappings and AnkiFieldTemplate.autofilledMappings.
 void FetchMetadataTest::preserves_valid_selections_and_repairs_mappings() {
     const auto result = apply_fetched_metadata(
         {"First", "Default", "Last"},
@@ -57,8 +51,7 @@ void FetchMetadataTest::preserves_valid_selections_and_repairs_mappings() {
     QCOMPARE(*result, expected);
 }
 
-// AnkiManager.applyFetchedAnkiMetadata, including explicit pruning
-// when the first usable model is not in AnkiFieldTemplate.templates.
+// Pruning applies even when the first usable model has no field template.
 void FetchMetadataTest::falls_back_to_first_non_default_deck_and_first_usable_model() {
     const auto result = apply_fetched_metadata(
         {"dEfAuLt", "KeepCase", "Other"}, {{"Lapis", {}}, {"Custom", {"Shared"}}, {"Kiku", {"A"}}},
@@ -72,7 +65,6 @@ void FetchMetadataTest::falls_back_to_first_non_default_deck_and_first_usable_mo
     QCOMPARE(*result, expected);
 }
 
-// AnkiManager.applyFetchedAnkiMetadata's last deck fallback is decks.first.
 void FetchMetadataTest::falls_back_to_first_deck_even_when_all_are_default() {
     const auto result =
         apply_fetched_metadata({"DEFAULT", "Default"}, {{"Custom", {"Shared"}}}, {}, {}, {});

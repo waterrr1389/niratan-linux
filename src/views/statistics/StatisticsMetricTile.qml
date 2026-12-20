@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// One label-over-value tile of the statistics dashboard, following the metric
-// tiles in Features/Bookshelf/StatisticsDashboardView.swift: a caption label
-// over a semibold value with tabular digits on a tinted rounded surface. The
-// value shrinks to fit rather than being cut. Every tile shares the object
-// name `metricTile`, so a test can count a card's metrics without matching
-// their text against the segment labels.
+// Every tile shares the object name `metricTile`, so a test can count a card's
+// metrics without matching their text against the segment labels.
 
 pragma ComponentBehavior: Bound
 

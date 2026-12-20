@@ -1,37 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The reader window's page. The chapter web view fills the whole content
-// rectangle on the reader page colour, and the open tools float above it
-// following NativeMac/NativeReaderView.swift (NativeReaderView.body,
-// NativeReaderLoader.body): onTapOutside and focus mode, the side-panel
-// dismiss layer, nativeTopInfoOverlay, nativeBottomInfoOverlay,
-// nativeBottomControls, toggleSidePanel and updateReaderContentCoverage, the
-// .gallery overlay with GalleryView.swift, the Jump to alert of
-// Features/Reader/Search/ReaderGoToView.swift, and the Sasayaki inspector of
-// Features/Sasayaki/SasayakiSheet.swift. The focus-mode key follows
-// Features/Reader/ReaderShortcutActions.swift `toggleFocusMode` and
-// NativeReaderView's `handleReaderToggleFocusModeShortcut`.
+// The page owns the single active tool. A click outside an open side panel
+// closes only the panel, so focus mode stays off. Escape closes a side panel
+// even while the chapter has focus; in the gallery it first closes the preview
+// and then the gallery.
 //
-// The page owns the single active tool: Go to opens on the leading edge, the
-// Appearance, Statistics and Sasayaki inspectors on the trailing edge, and the
-// Gallery covers everything above the panels. Opening another tool replaces
-// the open one; pressing the same Go to, Appearance or Statistics button again
-// closes it, while Sasayaki always opens its inspector. A click outside an open
-// side panel closes only the panel, so focus mode stays off. Escape closes a
-// side panel even while the chapter has focus; in the gallery it first closes
-// the preview and then the gallery.
-//
-// There is no lyrics mode. ッツ auto sync runs on book open, 30 s after
-// reading saves a position (the reader's scheduleAutoExport) and on window
-// close through SyncSettingsViewModel, and an imported result reloads the
-// reader and the audiobook position. A reading progress conflict found when
-// the book opens asks over the page in SyncConflictDialog, the ttu
-// counterpart of the reader's Fushi conflict sheet. The web view keeps the
-// live chapter, restore
-// revision, selection and highlight menu, page turns, lookup anchoring, cue
-// callbacks and the activated-link policy of the WebKit coordinator. A matching
-// same-spine link runs in the open document and reports its progress back as a
-// programmatic destination.
+// ッツ auto sync runs on book open, 30 s after reading saves a position (the
+// reader's scheduleAutoExport) and on window close through
+// SyncSettingsViewModel; an imported result reloads the reader and the
+// audiobook position. A reading progress conflict found when the book opens
+// asks over the page in SyncConflictDialog. A matching same-spine link runs in
+// the open document and reports its progress back as a programmatic
+// destination.
 
 pragma ComponentBehavior: Bound
 
@@ -69,7 +49,7 @@ Item {
                                                    || activeTool === "statistics"
                                                    || activeTool === "sasayaki"
     readonly property bool sidePanelOpen: leadingPanelRequested || trailingPanelRequested
-    // updateReaderContentCoverage: every tool but Statistics covers the reader.
+    // Every tool but Statistics covers the reader.
     readonly property bool statisticsContextActive: visible && readerWindowActive
         && (activeTool === "" || activeTool === "statistics")
     readonly property bool fontSizeShortcutsEnabled: visible && ReaderViewModel.hasBook
@@ -85,8 +65,8 @@ Item {
         return false
     }
 
-    // ReaderShortcutActions.toggleFocusMode is a plain key, so a focused text
-    // field (a dialog's or the Go to panel's) owns it instead.
+    // The focus-mode key is a plain key, so a focused text field (a dialog's or
+    // the Go to panel's) owns it instead.
     function textInputHasFocus(): bool {
         let item = page.Window.activeFocusItem
         while (item) {
@@ -142,8 +122,8 @@ Item {
                           })
     }
 
-    // WebKit coordinator link policy: a matched spine link stays in the reader
-    // and dismisses a lookup; every other navigation keeps its normal policy.
+    // A matched spine link stays in the reader and dismisses a lookup; every
+    // other navigation keeps its normal policy.
     function handleLink(url): bool {
         if (!ReaderViewModel.hasBook)
             return false
@@ -271,8 +251,8 @@ Item {
         onDecideLater: SyncSettingsViewModel.decideLater()
     }
 
-    // NativeReaderEscapeDismissal: Escape closes an open side panel even while
-    // the web view holds focus, and does not close the reader.
+    // Escape closes an open side panel even while the web view holds focus, and
+    // does not close the reader.
     Shortcut {
         sequence: "Esc"
         context: Qt.WindowShortcut
@@ -280,8 +260,8 @@ Item {
         onActivated: page.closeTool()
     }
 
-    // NativeReaderView.handleReaderToggleFocusModeShortcut: "f" toggles focus
-    // mode; an open panel, lookup or focused text field keeps the key.
+    // "f" toggles focus mode; an open panel, lookup or focused text field keeps
+    // the key.
     Shortcut {
         sequence: "f"
         context: Qt.WindowShortcut
@@ -413,7 +393,7 @@ Item {
         }
     }
 
-    // PopupView.swift topToast belongs to the owning page, not the lookup frame.
+    // The toast belongs to the owning page, not the lookup frame.
     MiningViewModel {
         id: mining
     }
@@ -487,8 +467,7 @@ Item {
                                        : Theme.windowBackground
     }
 
-    // NativeReaderView.injectReader's host fallback (asyncAfter 3 s): a
-    // chapter whose script never reports is shown anyway.
+    // Host fallback: a chapter whose script never reports is shown anyway.
     Timer {
         id: restoreWatchdog
         interval: 3000
@@ -564,9 +543,8 @@ Item {
         }
     }
 
-    // The window's title strip, as Mac's transparent title bar over the
-    // reader's full-size content: above the chapter, beneath every overlay,
-    // so it only takes presses that would reach the chapter.
+    // The window's title strip: above the chapter, beneath every overlay, so it
+    // only takes presses that would reach the chapter.
     TitleBarArea {
         width: page.width
         height: Theme.windowTitleBarHeight
@@ -598,7 +576,7 @@ Item {
         shown: ReaderViewModel.hasBook && lookupModel.hasResults
         onDismissRequested: resume => page.dismissLookup(resume)
         // A nested step mines the selection's sentence with the book's title
-        // and cover, as Swift's child popup does.
+        // and cover.
         stepMining: sentence => {
             const stepModel = stepMiningComponent.createObject(page) as MiningViewModel
             stepModel.setContext(sentence, ReaderViewModel.documentTitle, ReaderViewModel.coverUrl,
@@ -639,9 +617,9 @@ Item {
         }
     }
 
-    // isSidePanelOpen: the overlay covers the page, so a click closes the
-    // panel and neither a click nor a wheel reaches the chapter. It sits below
-    // the bottom controls and the panels, so their controls stay reachable.
+    // The overlay covers the page, so a click closes the panel and neither a
+    // click nor a wheel reaches the chapter. It sits below the bottom controls
+    // and the panels, so their controls stay reachable.
     MouseArea {
         anchors.fill: parent
         visible: page.sidePanelOpen
@@ -680,8 +658,8 @@ Item {
         x: Theme.readerPanelInset
         requested: page.leadingPanelRequested
 
-        // A reopen during the exit starts from fresh content, as a new sheet
-        // does on the Mac, instead of reusing the outgoing item's state.
+        // A reopen during the exit starts from fresh content instead of reusing
+        // the outgoing item's state.
         onEnabledChanged: page.reloadPanelContent(leadingPanel, leadingContent)
 
         Loader {

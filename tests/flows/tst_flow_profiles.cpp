@@ -6,24 +6,7 @@
 //
 // The test drives the same view models and services the pages use, with a
 // loopback AnkiConnect stub and a headless QWebEnginePage for the popup
-// bridge:
-//
-// - Features/Settings/ProfilesView.swift (the create sheet and activate) and
-//   Core/ProfileRepository.swift (createProfile, copyProfileOwnedFiles,
-//   setGlobalActiveProfile), Core/ProfileActivationCoordinator.swift
-//   (activateGlobal).
-// - Features/Settings/DictionaryView.swift and Core/DictionaryManager.swift
-//   (toggleDictionary, saveDictionaryConfig,
-//   applyActiveProfileDictionaryConfiguration, activeLanguage,
-//   refreshLookupQueryIfNeeded).
-// - Features/Dictionary/DictionarySearchView.swift and
-//   Features/Popup/PopupView.swift (buildContent, buildLookupEntries),
-//   Core/LookupEngine.swift (buildQuery, lookup: the English deinflection
-//   turn and the frequency ranking).
-// - Features/Popup/PopupView.swift (mineEntry), Features/Popup/popup.js
-//   (mineEntry, mineEntryAtIndex), Features/Popup/PopupWebView.swift
-//   (Coordinator.userContentController) and Core/AnkiManager.swift
-//   (mineAnkiEntry, addNoteAnkiConnect, duplicateLookup).
+// bridge.
 //
 // Activation only writes the index and the Anki effect; the dictionary and
 // popup consumers re-resolve the active profile themselves, so the test never
@@ -309,9 +292,9 @@ void FlowProfilesTest::english_profile_lookup_and_mining_then_japanese_is_unchan
     QTRY_VERIFY_WITH_TIMEOUT(anki_.actions().contains(QStringLiteral("addNote")), 10000);
     const auto note =
         anki_.params(QStringLiteral("addNote")).value(QStringLiteral("note")).toObject();
-    // PopupView.mineEntry with only {expression} mapped: the card carries the
-    // entry's expression and nothing else; the exact object also proves the
-    // tags, audio and picture keys are absent.
+    // With only {expression} mapped, the card carries the entry's expression
+    // and nothing else; the exact object also proves the tags, audio and
+    // picture keys are absent.
     QCOMPARE(note,
              (QJsonObject{{"deckName", QStringLiteral("Default")},
                           {"modelName", QStringLiteral("Lapis")},

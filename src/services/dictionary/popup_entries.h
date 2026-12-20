@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The lookup entries the dictionary popup script reads, following
-// Features/Popup/PopupView.swift (buildLookupEntries) and the fields consumed
-// by Features/Popup/popup.js.
+// The lookup entries the dictionary popup script reads.
 //
 // One JSON object per entry, in order:
 //   expression, reading, matched: the entry strings unchanged.

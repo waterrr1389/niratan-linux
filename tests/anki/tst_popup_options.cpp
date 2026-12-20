@@ -1,9 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The five mining globals of the popup hosts, following Core/AnkiManager.swift
-// (needsAudio, allowDupes, useAnkiConnect, embedMedia, compactGlossaries),
-// Features/Dictionary/DictionarySearchView.swift (buildPopupPayload) and
-// Features/Popup/PopupView.swift (buildContent).
 
 #include "services/anki/popup_options.h"
 
@@ -24,7 +19,6 @@ class PopupOptionsTest : public QObject {
     void profile_values_reach_their_globals();
 };
 
-// AnkiManager's stored defaults and AnkiProfileConfig fallbacks.
 void PopupOptionsTest::defaults_match_the_anki_manager() {
     const PopupOptions options = popup_options(AnkiSettings{});
     QCOMPARE(options.needs_audio, false);
@@ -34,7 +28,7 @@ void PopupOptionsTest::defaults_match_the_anki_manager() {
     QCOMPARE(options.compact_glossaries, false);
 }
 
-// AnkiManager.needsAudio compares fieldMappings values to "{audio}" exactly.
+// needs_audio requires a mapping equal to "{audio}" exactly.
 void PopupOptionsTest::needs_audio_matches_the_exact_audio_handlebar() {
     AnkiSettings settings;
     settings.field_mappings = {{"Word", "{expression}"}};
@@ -50,8 +44,7 @@ void PopupOptionsTest::needs_audio_matches_the_exact_audio_handlebar() {
     }
 }
 
-// The profile's allowDupes, embedMedia and compactGlossaries, and the
-// computed constant useAnkiConnect.
+// useAnkiConnect is a computed constant, not a profile value.
 void PopupOptionsTest::profile_values_reach_their_globals() {
     AnkiSettings settings;
     settings.allow_dupes = true;

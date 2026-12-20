@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SyncView.swift: TTU connection, behaviour and data rows.
 
 #include "../viewmodels/data_root.h"
 #include "models/books/book.h"
@@ -81,7 +80,7 @@ class SettingsSyncTest : public QObject {
         QVERIFY2(report.isEmpty(), qPrintable(report));
     }
 
-    // StatisticsSettingsView's ッツ Sync card, shown only while sync is on.
+    // The ッツ Sync card shows only while sync is on.
     void statistics_sync_card() {
         QVERIFY(show_page("StatisticsSettings"));
         auto* section = find("statisticsSyncSection");
@@ -214,8 +213,8 @@ class SettingsSyncTest : public QObject {
         }
     }
 
-    // BookCell's contextMenu: Sync follows Move, as an item in Auto mode and
-    // an Import/Export submenu in Manual mode; reopening keeps it intact.
+    // Sync follows Move, as an item in Auto mode and an Import/Export submenu in
+    // Manual mode; reopening keeps it intact.
     void book_menu_sync_entry() {
         auto* sync = engine_.singletonInstance<QObject*>("Niratan", "SyncSettingsViewModel");
         QVERIFY(sync);

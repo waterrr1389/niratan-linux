@@ -1,8 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Dialog in the Niratan control style, after macOS alerts and sheets: a
-// rounded floating surface with a bold title, the content, and buttons along
-// the bottom trailing edge. The page behind is dimmed while modal.
 import QtQuick
 import QtQuick.Templates as T
 import Niratan
@@ -27,11 +23,8 @@ T.Dialog {
         radius: Theme.dialogRadius
     }
 
-    // A dialog pops in: it grows from dialogEnterScale just past full size
-    // and settles while it fades in over motionNormal, then leaves with a
-    // quicker fade over motionFast. A modal dialog cannot be turned around
-    // by the pointer mid-entrance, so plain transitions do. The dim fades
-    // with it (ModalDim.qml).
+    // A modal dialog cannot be turned around by the pointer mid-entrance, so
+    // a plain transition suffices. The dim fades with it (ModalDim.qml).
     enter: Transition {
         NumberAnimation {
             property: "opacity"

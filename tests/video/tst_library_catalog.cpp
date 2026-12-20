@@ -1,11 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The local video library catalog and folder scanning, following
-// Features/Video/VideoLibraryStore.swift, VideoMediaTypes.swift and the
-// local-library cases of Niratan's script/test_video_library_store.swift:
-// scanning, rescans and failed scans, item metadata, manual and smart
-// collections, the catalog round trip and legacy catalog decoding.
-//
 // Remote items, bookmarks and media servers are out of scope; the document's
 // remoteItems member is written empty and ignored on read.
 

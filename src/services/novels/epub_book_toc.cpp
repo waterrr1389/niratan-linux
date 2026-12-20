@@ -26,10 +26,9 @@ bool nav_is_toc(const QXmlStreamAttributes& attributes) {
     return false;
 }
 
-// Reads from just after an <a> start element to its end element. Hoshi Reader
-// EPUBTableOfContentsParser.text(of:) joins the link's text without <rt> and
-// <rp> subtrees; it is kept in document order here, trimmed at both ends, and
-// an empty title reads "Unknown" (parseOL).
+// Reads from just after an <a> start element to its end element: the link's
+// text without <rt> and <rp> subtrees, in document order, trimmed at both ends.
+// An empty title reads "Unknown".
 QString nav_link_title(QXmlStreamReader& reader) {
     QString text;
     int depth = 0;

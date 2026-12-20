@@ -78,8 +78,8 @@ bool DirectMediaStore::replace(const std::string& temp, const std::string& desti
     std::error_code error;
     std::filesystem::rename(from, to, error);
     if (error == std::errc::cross_device_link) {
-        // FileManager.moveItem copies across volumes; the temporary location
-        // (often a tmpfs) and the media directory are usually different ones.
+        // rename cannot cross filesystems, and the temporary location (often a
+        // tmpfs) and the media directory are usually different ones.
         error.clear();
         std::filesystem::copy_file(from, to, error);
         if (error == std::errc::file_exists) {

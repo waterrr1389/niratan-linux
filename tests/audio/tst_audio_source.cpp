@@ -18,9 +18,6 @@ using niratan::dictionary::local_audio_source;
 using niratan::dictionary::payload;
 using niratan::dictionary::synchronizing_local_source;
 
-// Ported from script/test_audio_source_reorder.swift and the
-// AudioSourceReorder functions in Models/Dictionary.swift. The cases after the
-// script's own ones cover branches it leaves open.
 namespace {
 
 const std::string canonical_url = "http://127.0.0.1/audio";

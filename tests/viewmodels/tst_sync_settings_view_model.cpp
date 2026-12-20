@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SyncView.swift, NativeReaderView.configure and BookshelfViewModel.syncBook.
 
 #include "fakes/oauth_fixture.h"
 #include "fakes/ttu_fixture.h"
@@ -163,8 +162,8 @@ class SyncSettingsViewModelTest : public QObject {
         QVERIFY(!ttu.auto_sync_enabled());
     }
 
-    // StatisticsSyncMode's raw value is read as Merge for a missing or
-    // unknown value, written immediately and passed to ttu_options.
+    // A missing or unknown StatisticsSyncMode raw value reads as Merge; the value
+    // is written immediately and passed to ttu_options.
     void statistics_sync_mode_persists() {
         using enum statistics::StatisticsSyncMode;
         oauth_fixture::AuthFixture fixture;
@@ -384,8 +383,8 @@ class SyncSettingsViewModelTest : public QObject {
         }
     }
 
-    // UserConfig.syncProvider: an explicit gdrive stays; without one,
-    // enabling sync resolves to ttu.
+    // An explicit gdrive provider stays; without one, enabling sync resolves to
+    // ttu.
     void provider_follows_store_data() {
         QTest::addColumn<QByteArray>("settings");
         QTest::addColumn<QString>("before");
@@ -431,8 +430,8 @@ class SyncSettingsViewModelTest : public QObject {
         QCOMPARE(changed.size(), 2);
     }
 
-    // BookCell's manual Sync menu passes .importFromTtu or .exportToTtu, which
-    // win over the bookmark comparison.
+    // The manual Sync menu's import or export direction wins over the bookmark
+    // comparison.
     void manual_sync_forced_direction_data() {
         QTest::addColumn<QString>("direction");
         QTest::newRow("import over newer local") << QStringLiteral("import");

@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Models/Dictionary.swift: DictionaryIndex, DictionaryUpdateAvailability and
-// DictionaryUpdateSourceResolver. All six fields are required. Local index
-// URLs win; otherwise the first same-type matching recommendation wins.
-// Title matching uses Qt Unicode case folding and combining-mark removal.
+// The dictionary index and its update source. All six fields are required.
+// Local index URLs win; otherwise the first same-type matching recommendation
+// wins. Title matching uses Qt Unicode case folding and combining-mark removal.
 
 #pragma once
 

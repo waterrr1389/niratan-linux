@@ -1,13 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Docked tabs follow VideoMiningHistorySidebar.swift; transcript states,
-// active intervals and window growth follow SubtitleTranscriptView.swift.
-// The history tab has its own search, groups consecutive records under a
-// video section with a count, highlights subtitle matches and separates the
-// empty, disabled and no-results states (VideoMiningHistorySidebar).
-// A search lists every match with its "N Matches" caption in the scrolling
-// results and highlighted ranges in each row (VideoStudySearch); the current
-// chapter row shows its raw playback progress (chapterRow).
 
 pragma ComponentBehavior: Bound
 
@@ -61,11 +52,9 @@ Rectangle {
     // Whether the page shows the sidebar; refresh and transcript following
     // key on it.
     property bool open: true
-    // The width the page lays out while open. VideoPlayerScreen.playerSurface
-    // also moves the sidebar in from the trailing edge, but the window widens
-    // at once to make room, so a slide after the jump read as two steps; the
-    // sidebar only fades in. It hides at once on close: the window shrinks
-    // at once too, so a fade would play over the video.
+    // The window widens at once to make room, so the sidebar only fades in
+    // rather than also sliding. It hides at once on close: the window shrinks at
+    // once too, so a fade would play over the video.
     property real layoutWidth: implicitWidth
 
     width: layoutWidth
@@ -741,7 +730,6 @@ Rectangle {
         secondary: true
     }
 
-    // The sidebar's actions are the kit's small capsule buttons.
     component SidebarButton: FormButton {
         small: true
         sizeToLabel: true

@@ -56,13 +56,8 @@ using niratan::statistics::TimestampedSession;
 using niratan::statistics::updating_statistics;
 using niratan::statistics::visible_statistics;
 
-// Models/Statistics.swift (StatisticsDayBoundary, StatisticsResetTimePreference,
-// Statistics, StatisticsEditor, ReadingSession, ReadingTotal, ReadingSessionLog,
-// StatisticsClock, Timestamped), the target settings in
-// Features/Bookshelf/StatisticsDashboardModels.swift, and
-// Features/Reader/ReaderStatisticsPersistencePolicy.swift. The dates are fixed
-// instants in explicit zones so nothing depends on the machine's clock or its
-// local zone.
+// Dates are fixed instants in explicit zones so nothing depends on the
+// machine's clock or its local zone.
 namespace {
 
 QTimeZone fixed_zone() {
@@ -811,7 +806,6 @@ void StatisticsTest::persistence_policy_compares_the_persisted_bookmark() {
     QVERIFY(should_persist_statistics(17, 79736, earlier_page));
 }
 
-// StatisticsBookDetailPanel in Features/Bookshelf/StatisticsDashboardView.swift.
 void StatisticsTest::detail_days_filter_empty_totals() {
     using niratan::statistics::detail_days;
     const auto zone = fixed_zone();
@@ -827,7 +821,6 @@ void StatisticsTest::detail_days_filter_empty_totals() {
     QCOMPARE(days.front().total(), (ReadingTotal{400, 195.5}));
 }
 
-// ReadingSessionLog.editing/deleting in Models/Statistics.swift.
 void StatisticsTest::detail_edits_preserve_precision_and_tombstones() {
     using niratan::statistics::delete_detail_sessions;
     using niratan::statistics::edit_detail_session;

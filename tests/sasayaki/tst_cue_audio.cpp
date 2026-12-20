@@ -1,11 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Tests for the cue-audio range, cache key and ffmpeg arguments, following
-// Features/Sasayaki/SasayakiPlayer.swift (cueSentenceAudio, expandCue and
-// miningAudioCache), Core/AnkiAudioCompressor.swift (data) and
-// script/test_anki_audio_compression.swift (both formats, a non-empty output
-// and the extension per format).
-//
 // ffmpeg is replaced by a script that writes FAKE_OUTPUT to its last argument,
 // records its arguments in ARGS_FILE one per line and exits with FAKE_EXIT;
 // WRITE_OUTPUT=0 skips the file so a missing output can be tested.
@@ -425,8 +419,7 @@ void CueAudioTest::exporter_answers_in_order() {
     QCOMPARE(finished.at(1).at(0).toByteArray(), QByteArray("second"));
 }
 
-// SasayakiPlayer.cueSentenceAudio removes its temporary files in a defer,
-// so destroying the exporter while ffmpeg runs leaves none behind.
+// Destroying the exporter while ffmpeg runs leaves no temporary files behind.
 void CueAudioTest::exporter_destruction_removes_its_temporary_file() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());

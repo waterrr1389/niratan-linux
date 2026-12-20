@@ -1,23 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The main window's section sidebar, following
-// NativeMac/NativeMacSidebarView.swift `body`, and
-// NativeMac/NativeMacSection.swift `allCases`, `title`, `detail` and
-// `systemImage`. There is no manga (`book.pages`) row. Home, the dashboard
-// section, is the first row. There is no brand image inside the window: a
-// source-list caption "Niratan" stands over the rows.
-//
-// The column runs the window's full height on the sidebar tone. Its top row is
-// the window toolbar's sidebar part, holding the sidebar toggle at its
-// trailing edge as the macOS toolbar does; below it sit the caption and the
-// section rows, 16 from the leading edge as the List's content margin puts
-// them: a secondary 16 px glyph, the title and the caption detail.
-//
-// The list takes keyboard focus like a SwiftUI List(selection:): Up and Down
-// move the selection one section, clamped to the first and last. The window
-// owns the selection, so a click or key only reports the new section. The
-// selected row is always accent-filled, whichever list has the keyboard (see
-// SourceListRow).
+// Up and Down move the selection one section, clamped to the first and last.
+// The window owns the selection, so a click or key only reports the new
+// section. The selected row stays accent-filled whichever list has the keyboard
+// (see SourceListRow).
 pragma ComponentBehavior: Bound
 
 import QtQuick

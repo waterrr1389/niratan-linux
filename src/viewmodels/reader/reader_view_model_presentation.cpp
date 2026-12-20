@@ -1,16 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The reader overlays' text, following NativeMac/NativeReaderView.swift
-// (progressString, statisticsString, NativeReaderModel.pageProgress) and
-// Features/Reader/ReaderPageIndex.swift (progress). reader_presentation.h
-// owns the wording; this file supplies the values.
+// Supplies the values for the reader overlays' text; reader_presentation.h
+// owns the wording.
 //
-// ReaderPageIndex locates the table-of-contents chapter by the character each
-// measured page starts at. The web view measures those starts on the unscrolled
-// chapter and the bridge keeps them per spine, so a chapter boundary inside a
-// spine item is placed exactly. Until a spine's starts arrive, the count-only
-// measurement still covers a chapter that begins and ends on spine boundaries;
-// any other unmeasured range shows "…", as before measurement.
+// The table-of-contents chapter is located by the character each measured page
+// starts at. The web view measures those starts on the unscrolled chapter and
+// the bridge keeps them per spine, so a chapter boundary inside a spine item is
+// placed exactly. Until a spine's starts arrive, the count-only measurement
+// still covers a chapter that begins and ends on spine boundaries; any other
+// unmeasured range shows "…".
 
 #include "reader_view_model_state.h"
 
@@ -27,8 +25,8 @@ namespace presentation = reader_presentation;
 
 namespace {
 
-// ReaderPageIndex: the global first page of each spine from the measured page
-// counts, or an empty vector when no page is measured.
+// The global first page of each spine from the measured page counts, or an
+// empty vector when no page is measured.
 std::vector<int> spine_first_pages(const std::vector<int>& counts) {
     std::vector<int> first_pages(counts.size(), 0);
     int running = 0;
@@ -39,10 +37,10 @@ std::vector<int> spine_first_pages(const std::vector<int>& counts) {
     return first_pages;
 }
 
-// ReaderPageIndex.progress with the measured page starts: the chapter's first
-// page is the page starting exactly at the chapter's first character, else the
-// last page starting before it; its last page is the last page starting before
-// the chapter end, and the book end includes the final page.
+// The chapter's first page is the page starting exactly at the chapter's first
+// character, else the last page starting before it; its last page is the last
+// page starting before the chapter end, and the book end includes the final
+// page.
 std::optional<presentation::PageProgress>
 exact_page_progress(const reader::BookSession& session, const std::vector<std::vector<int>>& starts,
                     const std::vector<int>& counts, int page, int chapter_start,

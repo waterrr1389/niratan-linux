@@ -1,24 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The video library view model's local half, following
-// Features/Video/VideoLibraryViewModel.swift and the local-library cases of
-// Niratan's script/test_video_library_view_model.swift: continue watching,
-// search, sort, the unfinished and smart filters, source summaries,
-// organization metadata, folders, smart collections, needs-review rows,
-// selection batch actions and missing cleanup, playback state actions, the
-// filtered empty state, history refresh and clearing the selection.
+// The video library view model's local half: continue watching, search, sort, the
+// unfinished and smart filters, source summaries, organization metadata, folders,
+// smart collections, needs-review rows, selection batch actions and missing
+// cleanup, playback state actions, the filtered empty state, history refresh and
+// clearing the selection.
 //
 // Remote items, media servers and the YouTube link sheet are out of scope.
-// The two @AppStorage values of VideoLibraryView.swift live in settings.json
-// through player/video_settings.h.
-//
-// The row texts (sizeText, playbackText, modifiedText) follow
-// `ByteCountFormatter` (.file), `VideoTimeFormatter.string(from:)` and
-// `VideoLibraryPlaybackText.state`.
-//
-// The section header rules, collapsibleSections and itemCount follow
-// VideoLibraryView.swift `usesCollapsibleSections`, `duplicateSectionHeaderID`
-// and `shouldHideSingleSectionHeader`.
 
 #include "data_root.h"
 #include "services/player/playback_history.h"

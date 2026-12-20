@@ -92,11 +92,11 @@ struct DictionaryPopupModel::State {
 
 namespace {
 
-// Seconds from 1970-01-01 to Swift's reference date 2001-01-01, both UTC.
+// Seconds from 1970-01-01 to the stored reference date 2001-01-01, both UTC.
 constexpr double reference_date_offset = 978307200;
 
-// The Unicode scalar count of a match, which popup.js uses to highlight the
-// selected characters (Swift's matchedText.count counts grapheme clusters).
+// The Unicode scalar count of a match, which the popup uses to highlight the
+// selected characters.
 int matched_character_count(const std::string& matched) {
     return static_cast<int>(QString::fromStdString(matched).toUcs4().size());
 }
@@ -131,9 +131,9 @@ struct DictionarySets {
     std::vector<std::string> excluded;
 };
 
-// DictionaryManager.loadCollapsedDictionaries and excludedDictionaries for the
-// active profile: the collapse set only in Custom mode, and the resolved term
-// dictionaries whose category is exclude in list order, disabled ones included.
+// For the active profile: the collapse set only in Custom mode, and the
+// resolved term dictionaries whose category is exclude in list order, disabled
+// ones included.
 DictionarySets dictionary_sets(const DictionaryStore& store,
                                const profiles::DictionaryProfileSettings& settings) {
     DictionarySets sets;
@@ -487,7 +487,7 @@ void DictionaryPopupModel::lookup(const QString& text) {
     }
     state_->settings_watch.reload();
     run_lookup();
-    // runLookup: a search with results is remembered (addToSearchHistory).
+    // A search with results is remembered.
     if (state_->search_history && has_results()) {
         const double now =
             double(QDateTime::currentMSecsSinceEpoch()) / 1000 - reference_date_offset;
@@ -553,8 +553,8 @@ void DictionaryPopupModel::run_lookup() {
                                      : std::nullopt,
         .search_text_size = state_->search_text_size,
     };
-    // PopupView.buildContent and DictionarySearchView.buildPopupPayload pass
-    // enabled sources in preference order, pairing each URL with its name.
+    // Enabled sources are passed in preference order, pairing each URL with its
+    // name.
     const auto audio = settings::GlobalSettings::at_data_root().audio_settings();
     for (const auto& source : audio.sources) {
         if (source.is_enabled) {
@@ -573,9 +573,8 @@ void DictionaryPopupModel::run_lookup() {
     config.theme.background = state_->background.name(QColor::HexRgb).toStdString();
     config.theme.text = state_->text_color.name(QColor::HexRgb).toStdString();
 
-    // PopupPresentationCoordinator.present passes the first result's matched
-    // input span to SelectionData.applyLookupMatch, so it is kept beside the
-    // HTML and cleared with the results.
+    // The first result's matched input span is kept beside the HTML and cleared
+    // with the results.
     state_->entries = entries;
     state_->matched_text = QString::fromStdString(outcome.entries.front().matched);
     state_->html = QString::fromStdString(popup_shell_html(
@@ -594,7 +593,7 @@ QVariantList DictionaryPopupModel::search_history() const {
     if (!state_->search_history) {
         return sections;
     }
-    // SearchHistoryView.sections: consecutive entries on one local day.
+    // One section per run of consecutive entries on one local day.
     const QDate today = QDate::currentDate();
     std::optional<QDate> day;
     QStringList terms;

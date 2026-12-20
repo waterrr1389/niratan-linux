@@ -1,20 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The profile list and its resolution, following Models/Profile.swift
-// (HoshiProfile, ProfileIndex, ProfileResolver.resolve(_:in:)).
+// The profile list and its resolution.
 //
 // A profile carries its dictionary language ID and an is_default flag. The
 // language is English only for the exact ID "en"; every other value falls
-// back to Japanese, as ContentLanguageProfile(rawValue:) ?? .japanese does.
-// The display name of the built-in default profile replaces the two legacy
-// names "Japanese" and "Japanese EPUB" with the localized "Japanese"; every
-// other name passes through.
+// back to Japanese. The display name of the built-in default profile replaces
+// the two legacy names "Japanese" and "Japanese EPUB" with the localized
+// "Japanese"; every other name passes through.
 //
 // Resolution is runtime-global: the active profile ID is looked up first,
 // then the default profile ID, then the first entry of the list, and finally
 // the built-in default. Profile IDs are expected to be unique; a duplicate
-// keeps the first entry, where Swift's Dictionary(uniqueKeysWithValues:)
-// would trap.
+// keeps the first entry.
 
 #pragma once
 

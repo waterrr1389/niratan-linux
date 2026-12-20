@@ -1,8 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Spin box in the Niratan control style, after the macOS text field with a
-// stepper: a rounded field with the value and stacked up and down chevrons at
-// the trailing edge.
 import QtQuick
 import QtQuick.Templates as T
 import Niratan

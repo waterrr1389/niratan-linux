@@ -1,11 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Row projection for the video library: source-relative organization, the
-// row map QML binds to, the sort comparators, search matching and smart-rule
-// evaluation, following VideoLibraryViewModel.swift `rows(for:)`,
-// `organization`, `looksLikeSeason`, `sortRows`, `recentPlaybackSort`,
-// `titleSort`, `seriesSort`, `VideoLibraryRow.matches` and
-// `smartRules`/`smartRule`/`matchesText`/`matchesBool`/`playbackStateTokens`.
 
 #include "viewmodels/video/video_library_rows.h"
 
@@ -25,7 +18,7 @@
 namespace niratan::viewmodels::detail {
 namespace {
 
-// Date.distantPast, the value Swift substitutes for a missing date.
+// Substituted for a missing date.
 constexpr qint64 kDistantPastSeconds = -62'135'596'800;
 
 QString folded(const QString& text) {
@@ -152,8 +145,7 @@ QVariantMap playback_map(const player::PlaybackState& state) {
     return map;
 }
 
-// VideoLibraryPlaybackText.state: the remaining time follows playback_map's
-// `remaining` rule.
+// The remaining time follows playback_map's `remaining` rule.
 QString playback_text(const std::optional<player::PlaybackState>& playback) {
     if (!playback) {
         return {};
@@ -177,8 +169,8 @@ QString plain_number(double value) {
     return QString::fromLatin1(buffer, result.ptr - buffer);
 }
 
-// VideoLibraryView.duplicateSectionHeaderID: the id of the one section a
-// mode generates, whose header would only repeat the page title.
+// The id of the one section a mode generates, whose header would only repeat
+// the page title.
 QString duplicate_header_id(const QString& mode) {
     static const QHash<QString, QString> ids{
         {QStringLiteral("continueWatching"), QStringLiteral("continue")},

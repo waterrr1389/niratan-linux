@@ -1,11 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The video capture PopupView.mineEntry runs between preflight and the add,
-// following Features/Popup/PopupView.swift (mineEntry, miningContextProvider),
-// Features/Video/VideoPlayerScreen.swift (popupView),
-// Features/Video/VideoMiningCoordinator.swift (context),
-// Features/Video/VideoMiningMediaStore.swift and +Audio.swift, and the needs
-// flags and media compression settings of Core/AnkiManager.swift.
+// The video capture a mine runs between preflight and the add.
 //
 // One capture is active at a time; start runs the media-directory lookup,
 // then the requested media. Capture callbacks complete on the calling thread
@@ -27,10 +22,10 @@
 // the same way. Without a usable media directory the capture writes the
 // still and the clip to temporary paths and reports those paths for upload.
 //
-// The still and the clip run one after the other; the card sees the same
-// names and messages either way. imageCompressionQuality reaches the
-// deterministic name but not the still, which mpv writes directly. There is
-// no temporary-directory naming scheme and no 24-hour sweep.
+// The still and the clip run one after the other. imageCompressionQuality
+// reaches the deterministic name but not the still, which mpv writes
+// directly. There is no temporary-directory naming scheme and no 24-hour
+// sweep.
 
 #pragma once
 

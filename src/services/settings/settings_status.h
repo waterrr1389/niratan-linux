@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Result codes shared by the settings stores.
 
 #pragma once
 

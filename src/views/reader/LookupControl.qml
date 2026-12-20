@@ -1,9 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// One lookup popup control, following Features/Popup/PopupView.swift
-// (actionBar's historyBackButton, historyForwardButton and popupCloseButton,
-// sasayakiControls): a 52x32 hit area with a secondary 16 pt glyph. An
-// inactive control is drawn at the Swift 0.3 opacity and takes no taps.
 
 import QtQuick
 import Niratan

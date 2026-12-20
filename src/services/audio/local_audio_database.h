@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// AudioView.swift (audioDbURL, importAudioDb, deleteAudioDb, calcAudioDbSize)
-// and BookStorage.swift (copySecurityScopedFile, replaceFile, delete).
 // Import deletes the old database before copying; a failed copy leaves no
 // database. A missing destination is not an error on deletion.
 

@@ -10,8 +10,6 @@
 using niratan::audio::AudioRequest;
 using niratan::audio::parse_audio_request;
 
-// Features/Popup/PopupWebView.swift (AudioHandler) has no test script; the
-// cases follow its query parsing and timeout choice.
 class AudioRequestTest : public QObject {
     Q_OBJECT
 

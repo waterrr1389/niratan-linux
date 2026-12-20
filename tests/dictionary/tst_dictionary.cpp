@@ -176,7 +176,6 @@ void DictionaryTest::media_and_styles_are_available() {
     QVERIFY(styles.front().second.find(".probe { color: red; }") != std::string::npos);
 }
 
-// PopupWebView.swift: ImageHandler looks up the decoded dictionary and path.
 void DictionaryTest::resolves_popup_media_by_dictionary_and_decoded_path() {
     using niratan::dictionary::DictionaryMediaService;
     using niratan::dictionary::MediaStatus;
@@ -214,8 +213,7 @@ void DictionaryTest::resolves_popup_media_by_dictionary_and_decoded_path() {
     QCOMPARE(media.get(QUrl("dict://?dictionary=Probe")).status, MediaStatus::Invalid);
 }
 
-// DictionaryManager.updateDictionaries and loadDictionaries bump the
-// catalog generation; a remove does too.
+// Publishing and removing both bump the catalog generation.
 void DictionaryTest::publishing_bumps_the_content_generation() {
     QTemporaryDir root;
     QVERIFY(root.isValid());
@@ -238,8 +236,8 @@ void DictionaryTest::publishing_bumps_the_content_generation() {
     QVERIFY(niratan::dictionary::dictionary_content_generation() > generation_after);
 }
 
-// DictionaryManager.updateDictionaries (equal-title branch) rebuilds the
-// media query, so the popup serves the new revision's files.
+// A same-title update rebuilds the media query, so the popup serves the new
+// revision's files.
 void DictionaryTest::a_same_title_update_rebuilds_the_media_query() {
     using niratan::dictionary::MediaStatus;
 
@@ -268,8 +266,8 @@ void DictionaryTest::a_same_title_update_rebuilds_the_media_query() {
     QCOMPARE(media.get(image).bytes, QByteArray("PNG-TWO"));
 }
 
-// getDictionariesFromStorage(type:) creates the type directory and
-// deletes visible entries whose index.json does not decode.
+// A type scan creates the type directory and deletes visible entries whose
+// index.json does not decode.
 void DictionaryTest::a_type_scan_creates_and_cleans_its_directory() {
     QTemporaryDir root;
     QVERIFY(root.isValid());
@@ -497,6 +495,9 @@ void DictionaryTest::frequency_order_reranks_equal_traces() {
 // The Japanese lookups below follow hoshidicts upstream (Manhhao/hoshidicts
 // 34074bd): src/text_processor/text_processor.cpp for the preprocessors and
 // src/deinflector.cpp for the rules, both now under src/language/ja/.
+// Regression cases: emphatic sequences (aaf75c9, ad0be91), middle dots
+// (30ad52f, 3f0c2d9), historical kana (e2a007f), -やしない (8e89a5d)
+// and katakana boundaries (ad0be91).
 namespace {
 
 const niratan::dictionary::LookupEntry*
@@ -538,8 +539,7 @@ japanese_lookup(const QTemporaryDir& root, const QByteArray& term_bank, const st
 
 }  // namespace
 
-// collapse_emphatic_sequences (aaf75c9, guarded by ad0be91): an emphatic
-// っ inside a word is collapsed, so すっごい finds すごい.
+// An emphatic っ inside a word is collapsed, so すっごい finds すごい.
 void DictionaryTest::emphatic_sokuon_collapses_to_the_plain_word() {
     QTemporaryDir root;
     QVERIFY(root.isValid());
@@ -552,8 +552,8 @@ void DictionaryTest::emphatic_sokuon_collapses_to_the_plain_word() {
     QCOMPARE(entry->matched, std::string("すっごい"));
 }
 
-// strip_middle_dots (30ad52f, 3f0c2d9): a katakana middle dot between two
-// characters is dropped, so a name written with one finds the entry without.
+// A katakana middle dot between two characters is dropped, so a name written
+// with one finds the entry without.
 void DictionaryTest::middle_dot_between_katakana_is_ignored() {
     QTemporaryDir root;
     QVERIFY(root.isValid());
@@ -568,8 +568,7 @@ void DictionaryTest::middle_dot_between_katakana_is_ignored() {
     QCOMPARE(entry->matched, std::string("カルミナ・ブラーナ"));
 }
 
-// The -ふ group (e2a007f): the historical kana terminal form 思ふ
-// deinflects to the godan verb 思う.
+// The historical kana terminal form 思ふ deinflects to the godan verb 思う.
 void DictionaryTest::historical_kana_deinflects_to_the_modern_verb() {
     QTemporaryDir root;
     QVERIFY(root.isValid());
@@ -582,7 +581,6 @@ void DictionaryTest::historical_kana_deinflects_to_the_modern_verb() {
     QVERIFY(has_trace_step(*entry, "-ふ"));
 }
 
-// The -やしない group (8e89a5d): 書きやしない deinflects to 書く.
 void DictionaryTest::yashinai_deinflects_to_the_verb() {
     QTemporaryDir root;
     QVERIFY(root.isValid());
@@ -596,8 +594,8 @@ void DictionaryTest::yashinai_deinflects_to_the_verb() {
     QVERIFY(has_trace_step(*entry, "-やしない"));
 }
 
-// ad0be91: a match may not end inside a katakana word that follows kana, except for an entry
-// written in katakana.
+// A match may not end inside a katakana word that follows kana, except for an
+// entry written in katakana.
 void DictionaryTest::katakana_word_is_not_split_by_kana_conversion() {
     QTemporaryDir root;
     QVERIFY(root.isValid());

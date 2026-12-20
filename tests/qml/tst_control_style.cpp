@@ -168,7 +168,6 @@ void ControlStyleTest::check_dialog_buttons(QObject* dialog, const QString& canc
     }
 }
 
-// A dialog with standard buttons: Cancel then OK, inset from the edges.
 void ControlStyleTest::dialog_buttons_sit_inside_in_mac_order() {
     QQuickWindow window;
     window.resize(960, 640);
@@ -188,7 +187,6 @@ void ControlStyleTest::dialog_buttons_sit_inside_in_mac_order() {
     check_dialog_buttons(dialog, QStringLiteral("Cancel"), QStringLiteral("OK"));
 }
 
-// The "Fetch from Anki?" alert keeps OK inside the dialog's padding.
 void ControlStyleTest::anki_alert_buttons_sit_inside_in_mac_order() {
     QQuickWindow window;
     window.resize(960, 640);

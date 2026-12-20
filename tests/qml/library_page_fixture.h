@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Shared setup for the bookshelf page tests: LibraryPage.qml created in its
-// own 1100x680 window, sized to it, with its LibraryViewModel found. A test
-// runs create(), does what it needs before the window shows (finding items,
-// choosing a sort), then show(). Both steps check themselves with the test's
-// own assertions; a test calls them through NIRATAN_SETUP so a failed step
-// ends it.
+// own 1100x680 window. A test runs create(), does what it needs before the
+// window shows (finding items, choosing a sort), then show(). Both steps check
+// themselves with the test's assertions; a test calls them through
+// NIRATAN_SETUP so a failed step ends it.
 
 #pragma once
 

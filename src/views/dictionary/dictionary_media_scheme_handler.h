@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Adapts PopupWebView.swift's ImageHandler to WebEngine. The dict: scheme
-// resolves a dictionary name and media key; it never opens URL paths.
+// The dict: scheme resolves a dictionary name and media key; it never opens URL
+// paths.
 
 #pragma once
 

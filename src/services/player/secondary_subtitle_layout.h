@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Size and vertical position of the secondary subtitle (a Linux extension
-// drawn by mpv). The
-// settings are videoSecondarySubtitleFontSize and
+// drawn by mpv). The settings are videoSecondarySubtitleFontSize and
 // videoSecondarySubtitleVerticalPositionFraction (video_settings.h); the
 // Japanese line they are matched to is drawn by QML at videoSubtitleFontSize
-// logical pixels (Core/UserConfig.swift videoSubtitleFontSize).
+// logical pixels.
 //
 // Size. mpv shares sub-font-size between the primary and the secondary track,
 // and sub-font-size stays the primary's videoSubtitleFontSize so the primary's

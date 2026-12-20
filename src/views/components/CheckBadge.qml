@@ -1,8 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// checkmark.circle.fill as Features/Bookshelf/BookView.swift `ShelfBookCard`
-// marks a finished or chosen book: a white check on a filled circle of
-// `tint`.
 import QtQuick
 import Niratan
 

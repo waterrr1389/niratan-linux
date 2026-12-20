@@ -7,9 +7,7 @@
 
 namespace niratan::dictionary {
 
-// Profiles carry exactly two languages (Models/Profile.swift,
-// ContentLanguageProfile). Anything else falls back to Japanese, matching
-// LookupEngine.buildQuery's normalizedLanguageID.
+// Profiles carry exactly two languages. Anything else falls back to Japanese.
 inline std::string normalize_language_id(std::string_view id) {
     if (id == "en")
         return "en";

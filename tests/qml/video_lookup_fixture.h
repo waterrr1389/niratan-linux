@@ -63,8 +63,7 @@ inline QObject* popup_model_of(QQuickItem* surface) {
 }
 
 // The MiningViewModel of the step the card shows: the card's own at the root
-// step, the step's own at a nested one, as each child popup had one
-// (VideoPlayerScreen.popupView keeps one provider per popup).
+// step, the step's own at a nested one.
 inline QObject* mining_of(QQuickItem* surface) {
     return surface->property("activeMining").value<QObject*>();
 }

@@ -1,21 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Features/Settings/VideoSettingsView.swift body: the Playback, Video
-// Enhancement, Mining and Subtitle Mask cards. Subtitle Appearance lives in
-// the player Inspector, and there is no Anime4K. Every row reads and writes a
-// VideoSettingsViewModel property, which stores only its own key through
-// services/player/video_settings; the page forwards the model's
-// videoSettingsChanged so an open player reloads.
-//
-// Object names for the tests: settings-video, videoPlaybackSection,
-// videoEnhancementSection, videoMiningSection, videoMaskSection,
-// videoAutoPlayNextToggle, videoRememberPlaybackToggle, videoAutoPauseToggle,
-// videoGapFastForwardToggle, videoGapFastForwardSpeed, videoControlBarLayout,
-// videoSeekInterval, videoHardwareDecodingToggle, videoDeinterlaceToggle,
-// videoHdrToggle, videoEqualizer (repeated; settingKey),
-// videoEqualizerReset (repeated; settingKey), videoMiningLimit,
-// videoMaskToggle, videoMaskMode, videoMaskBlurRadius,
-// videoMaskHiddenOpacity.
+// Every row reads and writes a VideoSettingsViewModel property, which stores
+// only its own key through services/player/video_settings; the page forwards
+// the model's videoSettingsChanged so an open player reloads.
 
 pragma ComponentBehavior: Bound
 

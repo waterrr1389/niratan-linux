@@ -1,22 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The bookshelf's inner shelf column, following
-// Features/Bookshelf/LibraryShelfSidebar.swift `LibraryShelfSidebar` and
-// NativeMac/NativeReuseViews.swift `shelfSmartRows`: All Books, Currently
-// Reading and Unshelved with their count badges, then the "Shelves" section
-// with each shelf and its count, and a borderless New Shelf button along the
-// bottom. The window toolbar's title row sits above the list, carrying the
-// section title, since the column reaches the top of the window as Mac
-// Niratan's inner columns do.
-//
-// A shelf row's context menu offers Rename and Delete Shelf; deleting asks
-// first and keeps the books in the library. Rename starts an inline editor in
-// the row: the label becomes a focused text field with the current name and
-// placeholder "Shelf name", the folder glyph stays and the count badge hides.
-// Return and focus loss commit through LibraryViewModel.renameShelf (so empty
-// or unchanged names leave the shelf alone and a duplicate is rejected), and
-// Escape cancels. Shelf dragging is off while the editor is open. New Shelf
-// asks for the name in a dialog. There is no Google Drive row.
+// Inline rename commits on Return and focus loss through
+// LibraryViewModel.renameShelf and cancels on Escape. Shelf dragging is off
+// while the editor is open. Deleting a shelf keeps its books in the library.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -32,8 +18,7 @@ Rectangle {
     property real toolbarInset: 0
     readonly property int toolbarHeight: Theme.sourceListToolbarHeight
 
-    // LibraryShelfSidebar.editingShelfID and draftName: the shelf whose row
-    // holds the inline editor, and its text.
+    // The shelf whose row holds the inline editor, and its text.
     property string editingShelf: ""
     property string draftShelfName: ""
     readonly property bool shelfDraggingEnabled: editingShelf.length === 0
@@ -50,8 +35,7 @@ Rectangle {
         editingShelf = name
     }
 
-    // commitRename and cancelRename: a stale callback from a row that already
-    // stopped editing changes nothing.
+    // A stale callback from a row that already stopped editing changes nothing.
     function commitRename(name) {
         if (name !== editingShelf)
             return
@@ -85,7 +69,6 @@ Rectangle {
         }
     }
 
-    // LibraryShelfSidebar's confirmationDialog: a destructive Delete Shelf.
     AlertDialog {
         id: deleteShelfDialog
 

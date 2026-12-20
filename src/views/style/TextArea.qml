@@ -1,7 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Multi-line text area in the Niratan control style: the text field's fill and
-// focus ring around wrapped text.
 import QtQuick
 import QtQuick.Controls.impl
 import QtQuick.Templates as T

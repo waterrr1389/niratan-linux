@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// QML access to PlaybackEngine.swift `VideoPlaybackSpeed.normalized` and
-// `label` as services/player/playback_controls.h implements them
-// (`normalized_speed`, `speed_label`), so the control bar's speed pill and
-// the speed panel show the same value and label as the OSD, which reaches
-// them through PlayerPage.formatSpeed. The label has no "x" suffix.
+// QML access to `normalized_speed` and `speed_label` from
+// services/player/playback_controls.h, so the control bar's speed pill and the
+// speed panel show the same value and label as the OSD, which reaches them
+// through PlayerPage.formatSpeed. The label has no "x" suffix.
 //
 // QML name: PlayerSpeed, a singleton in the Niratan module.
 

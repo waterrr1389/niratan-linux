@@ -1,8 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Core/DictionaryManager.swift: importRecommendedDictionaries,
-// refreshAvailableDictionaryUpdates and updateDictionaries. Fetch index
-// bytes or a temporary archive; the archive lives through its callback.
 
 #pragma once
 

@@ -7,14 +7,14 @@
 namespace niratan::reader {
 namespace {
 
-// The sepia palettes that readerBackgroundColor and readerTextColor return.
+// The sepia palettes.
 constexpr char kSepiaDarkBackground[] = "#18150C";
 constexpr char kSepiaDarkText[] = "#F2E2C9";
 constexpr char kSepiaLightBackground[] = "#F2E2C9";
 constexpr char kSepiaLightText[] = "#332A1B";
 
-// Themes.colorScheme: only Light and Dark name an appearance, so every other
-// ui_theme leaves Custom following the system.
+// Only Light and Dark name an appearance, so every other ui_theme leaves Custom
+// following the system.
 bool custom_dark(const ThemeInput& input) {
     switch (input.ui_theme) {
         case Theme::light:
@@ -26,8 +26,8 @@ bool custom_dark(const ThemeInput& input) {
     }
 }
 
-// UserConfig.preferredColorScheme, then the system: Light and Dark force
-// theirs, Custom takes its ui_theme's, and System and Sepia follow the system.
+// Light and Dark force their appearance, Custom takes its ui_theme's, and
+// System and Sepia follow the system.
 bool resolved_dark(const ThemeInput& input) {
     switch (input.theme) {
         case Theme::light:
@@ -46,8 +46,8 @@ bool resolved_dark(const ThemeInput& input) {
 ResolvedTheme resolve_theme(const ThemeInput& input) {
     const bool dark = resolved_dark(input);
 
-    // Dark sepia comes first, as in readerBackgroundColor; the light palette
-    // is only reachable in a light appearance.
+    // Dark sepia comes first; the light palette is only reachable in a light
+    // appearance.
     if (input.theme == Theme::sepia && dark) {
         return {true, kSepiaDarkBackground, kSepiaDarkText};
     }

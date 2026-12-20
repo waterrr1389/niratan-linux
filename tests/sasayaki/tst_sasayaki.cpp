@@ -31,9 +31,7 @@ using niratan::sasayaki::SasayakiMatch;
 using niratan::sasayaki::SasayakiMatchData;
 using niratan::sasayaki::SasayakiPlaybackData;
 
-// Models/Sasayaki.swift and Features/Sasayaki/{SasayakiParser,SasayakiSRT}.swift
-// are the specification; script/test_sasayaki_text_matcher.swift supplies the
-// legacy documents that omit contextInferred.
+// Legacy documents that omit contextInferred must keep loading.
 namespace {
 
 SasayakiCue cue(const std::string& id, double start, double end, const std::string& text) {
@@ -399,8 +397,8 @@ void SasayakiTest::match_data_ignores_extra_keys() {
     QCOMPARE(decoded->matches[0].id, std::string("a"));
 }
 
-// SasayakiMatch.readerProgress clamps start over the chapter count to
-// 0...1 and reads an unknown chapter count as 0.
+// Reader progress clamps start over the chapter count to 0...1 and reads an
+// unknown chapter count as 0.
 void SasayakiTest::reader_progress_clamps_to_the_chapter() {
     SasayakiMatch match;
     const auto progress = [&match](int start, int chapter_character_count) {

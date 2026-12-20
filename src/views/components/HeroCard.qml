@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// An accent-washed card, following Features/Reader/StatisticsView.swift
-// `sessionHero`: padding 16, radius 16, filled with the accent at 12% while
-// `active` and 6% otherwise. Children stack in a column 10 apart and take
-// the card's inner width.
+// Children stack in a column and take the card's inner width.
 
 import QtQuick
 import Niratan

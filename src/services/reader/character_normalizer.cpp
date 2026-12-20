@@ -11,9 +11,8 @@
 namespace niratan::reader {
 namespace {
 
-// Characters the reader counts, following the explicit ranges in
-// Util/ReaderCharacterNormalizer.swift. The Unicode properties are matched by
-// range so the result does not depend on the Unicode tables of the regex engine.
+// Characters the reader counts. The Unicode properties are matched by range so
+// the result does not depend on the Unicode tables of the regex engine.
 bool is_countable(char32_t code_point) {
     return (code_point >= 0x0030 && code_point <= 0x0039)   // 0-9
         || (code_point >= 0x0041 && code_point <= 0x005A)   // A-Z
@@ -73,8 +72,8 @@ QString decoded_references(const QString& text) {
     }
     result.append(text.mid(copied));
 
-    // Chained replacements in the Swift order, so an escaped reference stays
-    // escaped rather than decoding twice.
+    // The replacement order keeps an escaped reference escaped rather than
+    // decoding twice.
     result.replace(QStringLiteral("&quot;"), QStringLiteral("\""));
     result.replace(QStringLiteral("&apos;"), QStringLiteral("'"));
     result.replace(QStringLiteral("&nbsp;"), QStringLiteral(" "));
@@ -89,8 +88,8 @@ QString filtered(const QString& markup) {
                                                QRegularExpression::DotMatchesEverythingOption);
     static const QRegularExpression rt_regex(QStringLiteral("<rt[^>]*>.*?</rt>"),
                                              QRegularExpression::DotMatchesEverythingOption);
-    // Swift uses the same pattern without the case-insensitive option, so an
-    // upper-case <SCRIPT> block stays in the count.
+    // Case-sensitive on purpose: an upper-case <SCRIPT> block stays in the
+    // count, and stored character offsets depend on it.
     static const QRegularExpression script_style_regex(
         QStringLiteral("<(script|style)[^>]*>.*?</\\1>"),
         QRegularExpression::DotMatchesEverythingOption);

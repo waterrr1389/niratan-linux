@@ -23,8 +23,8 @@ void set_error(std::string* error, std::string message);
 QString attribute_value(const QXmlStreamAttributes& attributes, const QString& name);
 
 // The document's bytes without leading tab, LF, CR and space bytes, which
-// would otherwise put an XML declaration out of place (Hoshi Reader
-// AEXMLDocument.init(trimming:)). Nothing else is stripped.
+// would otherwise put an XML declaration out of place. Nothing else is
+// stripped.
 QByteArray trimmed_xml(const std::string& xml);
 
 // Turns an href from the package into a container path: percent-decoded once,

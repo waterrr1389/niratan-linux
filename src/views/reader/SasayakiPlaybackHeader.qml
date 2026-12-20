@@ -1,15 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The playback header of the Sasayaki inspector, following
-// Features/Sasayaki/SasayakiSheet.swift (playbackHeader, audiobookCover,
-// audioControls, formatTime): the audiobook cover beside the title and artist,
-// a scrubber over elapsed and remaining time, and the transport row of skip,
-// previous cue, play/pause, next cue and skip controls. It is shown only while
-// audio is loaded; the panel owns the tab content and keeps playback state
-// across tab switches.
-//
-// The cover falls back to the book cover and then to a waveform glyph. Glass
-// is flat, so the cover draws no shadow.
 
 pragma ComponentBehavior: Bound
 

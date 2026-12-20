@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Cue lookup for the audiobook player, following Features/Sasayaki/
-// SasayakiPlayer.swift (CueTimeline: cue(at:), nextCueMatch(after:),
-// prevCueMatch(before:) and findCue(_:)).
+// Cue lookup for the audiobook player.
 //
 // Cues are kept in ascending start-time order. The constructor sorts them
 // stably, which preserves the input order of equal starts; sasayaki_match.json
-// is written in start order, so the sort is a no-op for match data but keeps a
-// subtitle file that is not ordered behaving like the Swift timeline.
+// is written in start order, so the sort is a no-op for match data but orders a
+// subtitle file that is not.
 //
 // Times are audio seconds. The player applies the playback delay before the
 // lookup: the lookup time is position - delay, and a seek target is a cue's
@@ -27,9 +25,8 @@
 // before the insertion point of time, so an exact start match yields the
 // previous cue rather than the match itself.
 //
-// Non-finite times are not special-cased. Swift's comparisons are false for
-// NaN, which makes every lookup fail; the ordered comparisons here behave the
-// same way.
+// Non-finite times are not special-cased: ordered comparisons with NaN are
+// false.
 
 #pragma once
 

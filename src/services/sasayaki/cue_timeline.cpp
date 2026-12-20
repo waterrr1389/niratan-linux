@@ -8,8 +8,8 @@
 namespace niratan::sasayaki {
 namespace {
 
-// SasayakiPlayer.CueTimeline.cue(at:) accepts a start within this many seconds
-// of the lookup time in either direction.
+// cue_at() accepts a start within this many seconds of the lookup time in
+// either direction.
 constexpr double start_tolerance = 0.01;
 
 }  // namespace

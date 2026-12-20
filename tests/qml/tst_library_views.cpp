@@ -1,12 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // The bookshelf's search field and inline shelf rename, and the reader's
-// focus-mode key, following NativeMac/NativeReuseViews.swift (`body`,
-// `displayedSection`, `ContentUnavailableView.search`),
-// Features/Bookshelf/LibraryShelfSidebar.swift (`shelfRow`, `beginRename`,
-// `commitRename`, `cancelRename`, the `.onMove` gate) and
-// Features/Reader/ReaderShortcutActions.swift (`toggleFocusMode`) with
-// NativeReaderView's `handleReaderToggleFocusModeShortcut`.
+// focus-mode key.
 //
 // The library has three books: "Alpha", "Beta" shown as "Gamma", and "Zeta"
 // shown as "Delta", so a query can match either the stored or the displayed
@@ -240,8 +235,6 @@ bool LibraryViewsTest::begin_rename(const QString& name) {
     return rename->property("visible").toBool() && QMetaObject::invokeMethod(rename, "triggered");
 }
 
-// The toolbar field narrows the sorted shelf by either title, turns
-// cover reordering off, and clearing it restores both.
 void LibraryViewsTest::search_narrows_the_shelf_and_marks_it_filtered() {
     QVERIFY(show_page(QUrl(QStringLiteral("qrc:/qt/qml/Niratan/src/views/pages/LibraryPage.qml")),
                       1100, 720));
@@ -303,9 +296,6 @@ void LibraryViewsTest::no_results_names_the_query() {
     QCOMPARE(named(QStringLiteral("libraryBookGrid"))->property("count").toInt(), 3);
 }
 
-// The context menu's Rename starts an inline editor holding the name
-// with its placeholder, Return commits and follows the selection, Escape and
-// an empty name change nothing, and a duplicate is rejected.
 void LibraryViewsTest::inline_rename_commits_and_cancels() {
     QVERIFY(show_page(QUrl(QStringLiteral("qrc:/qt/qml/Niratan/src/views/pages/LibraryPage.qml")),
                       1100, 720));
@@ -320,8 +310,7 @@ void LibraryViewsTest::inline_rename_commits_and_cancels() {
     QMetaObject::invokeMethod(row, "clicked");
     QTRY_COMPARE(model->selected_shelf(), QStringLiteral("shelf:Shelf A"));
 
-    // A double click starts the same inline editor (LibraryShelfSidebar's
-    // primaryAction).
+    // A double click starts the same inline editor.
     row = shelf_row(QStringLiteral("Shelf A"));
     QVERIFY(row);
     const QPoint row_point =
@@ -434,9 +423,8 @@ int main(int argc, char* argv[]) {
     return QTest::qExec(&test, argc, argv);
 }
 
-// NovelLibraryPageViewModel.ExportNovelAsync: the export save dialog starts
-// in Downloads with the book's base name and the .epub extension, as one
-// well-formed file URL.
+// The export save dialog starts in Downloads with the book's base name and the
+// .epub extension, as one well-formed file URL.
 void LibraryViewsTest::export_starts_in_downloads() {
     QVERIFY(show_page(QUrl(QStringLiteral("qrc:/qt/qml/Niratan/src/views/pages/LibraryPage.qml")),
                       1100, 720));

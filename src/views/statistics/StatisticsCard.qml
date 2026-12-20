@@ -1,10 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The card surface of the statistics dashboard, following the
-// `nativeGlassCardSurface` cards in
-// Features/Bookshelf/StatisticsDashboardView.swift (StatisticsDashboardCard):
-// the kit's GlassSurface holding a full-width, leading-aligned column padded
-// by the dashboard's card padding on every edge.
 
 pragma ComponentBehavior: Bound
 

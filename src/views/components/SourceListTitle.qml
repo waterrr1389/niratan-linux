@@ -1,10 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The title of a sidebar column in its toolbar band, as Mac Niratan names an
-// inner library column (Features/Video/VideoLibraryView.swift
-// `VideoLibrarySidebarView`, Features/Bookshelf/LibraryShelfSidebar.swift):
-// bold on one line, vertically centred in the toolbar height. `leadingInset`
-// adds room for window controls drawn over the band.
+// `leadingInset` adds room for window controls drawn over the band.
 import QtQuick
 import Niratan
 

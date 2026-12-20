@@ -1,7 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The recommended dictionaries for each content language, following
-// DictionaryRecommendation.all and forLanguage in Models/Dictionary.swift.
 
 #include "models/dictionary/dictionary_recommendation.h"
 
@@ -39,8 +36,7 @@ class DictionaryRecommendationTest : public QObject {
     void for_language_keeps_the_table_order();
 };
 
-// Twelve entries in declaration order with the exact names, types, URLs
-// and languages of Models/Dictionary.swift.
+// Twelve entries in declaration order with exact names, types, URLs and languages.
 void DictionaryRecommendationTest::the_table_is_swifts_declaration_order() {
     const std::vector<DictionaryRecommendation> expected = {
         entry("jmdict", "JMdict", DictionaryType::term,

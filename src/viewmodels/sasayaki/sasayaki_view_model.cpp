@@ -232,9 +232,9 @@ bool SasayakiViewModel::openAudio(const QUrl& file) {
     }
 
     save_playback(state_->position);
-    // SasayakiPlayer.teardown then setupPlayer: the flushed position stays,
-    // and a pending seek, the stop time and the displayed cue belong to the
-    // previous file. The stop and setSource zero reports are suppressed.
+    // The flushed position stays, and a pending seek, the stop time and the
+    // displayed cue belong to the previous file. The stop and setSource zero
+    // reports are suppressed.
     state_->reloading = true;
     if (state_->player != nullptr) {
         state_->player->stop();
@@ -391,8 +391,8 @@ void SasayakiViewModel::reloadSasayakiSettings() {
     state_->auto_pause = settings.auto_pause;
 }
 
-// SasayakiPlayer.reloadPlayback: re-read the sidecar position, delay and rate
-// after a sync wrote them, and seek a loaded player to the new position.
+// Re-read the sidecar position, delay and rate after a sync wrote them, and
+// seek a loaded player to the new position.
 void SasayakiViewModel::reloadPlayback() {
     if (!state_->has_root) {
         return;

@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Features/Settings/ProfilesView.swift: body, profileRow and profileEditor.
 // Profile activation affects the next load of reader and dictionary settings.
 
 pragma ComponentBehavior: Bound

@@ -1,16 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The physical feedback of a card in a grid (a book, a video poster): it lifts,
-// grows and casts a deeper shadow while hovered or dragged, and sinks while
-// pressed. Each input has its own 0..1 progress on a Spring, so reversing any
-// of them halfway turns around from where it is: hover on Snappy, press on
-// Snappy going down and Bouncy coming back, drag on Bouncy.
+// Hover, press and drag feedback for a card in a grid. Each input has its own
+// 0..1 progress on a Spring, so reversing any of them halfway turns around
+// from where it is: hover on Snappy, press on Snappy going down and Bouncy
+// coming back, drag on Bouncy.
 //
 // The card reads `offset` (its y within its cell, negative is up),
-// `cardScale` (its scale) and `shadow` (the share of its deep shadow to show). Hover and
-// drag combine by the larger of each, not their sum, so a hovered card that is
-// dragged lifts exactly to the drag values; the press sink multiplies on top.
-// The card-specific distances and scales are passed in.
+// `cardScale` (its scale) and `shadow` (the share of its deep shadow to show).
+// Hover and drag combine by the larger of each, not their sum, so a hovered
+// card that is dragged lifts exactly to the drag values; the press sink
+// multiplies on top. The card-specific distances and scales are passed in.
 import QtQuick
 import Niratan
 

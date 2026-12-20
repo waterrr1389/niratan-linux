@@ -1,30 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The dictionary detail page as Features/Dictionary/DictionarySearchView.swift
-// lays it out: `DictionarySearchBar` is the page's first content below a
-// deliberate top gap that takes the place of the macOS window-toolbar band,
-// the popup document fills the rest, and there is no title band, back control
-// or page toolbar (`NativeMac/NativeMacDetailView.swift` dictionary case,
-// `NativeMac/NativeReuseViews.swift` `NativeDictionaryReuseView.body`).
+// The dictionary detail page: the search bar is the page's first content below
+// a deliberate top gap, the popup document fills the rest, and there is no
+// title band, back control or page toolbar.
 //
-// The search field is the shared SearchBar component, so the clear control and
-// the Return path are the ones the component provides
-// (`DictionarySearchBar.body`, `CustomSearchField.body`,
-// `DictionarySearchTextFieldBridge.swift`). Return runs one lookup; the model
-// trims the text and an empty or whitespace-only query clears the results
-// (`DictionarySearchView.runLookup`).
+// Return runs one lookup; the model trims the text, and an empty or
+// whitespace-only query clears the results.
 //
 // Pages are created inside a shown, active offscreen window because the focus
-// behaviours are the page's own (`DictionarySearchView.onAppear` with
-// `initialAutofocus: false`). The data root points at a temporary directory
+// behaviours are the page's own. The data root points at a temporary directory
 // with the Probe dictionary installed, so the lookup tests never read the
 // user's dictionaries or profiles.
 //
 // Besides the visible layout, the tests drive the WebChannel bridge the way
 // the popup script does (its inline lookup must answer from the current
 // entries) and switch the active profile while a query is displayed, because
-// the Mac page reruns a searched query after a profile change
-// (`DictionarySearchView.onChange(profileRepository.index.globalActiveProfileId)`).
+// the page reruns a searched query after a profile change.
 
 #include "../viewmodels/data_root.h"
 #include "../viewmodels/setup_step.h"
@@ -233,9 +224,8 @@ void DictionaryViewTest::open_dictionary_section(QQmlApplicationEngine& engine,
     QVERIFY2(page != nullptr, "the search bar has no page parent");
 }
 
-// The bar is the page's first content; no "Dictionary" heading text
-// and no PageHeader band exist, and the field is the shared one with an empty
-// placeholder.
+// The bar is the page's first content; no "Dictionary" heading text and no
+// PageHeader band exist, and the field has an empty placeholder.
 void DictionaryViewTest::page_has_no_title_band() {
     QQuickWindow window;
     QString error;
@@ -263,11 +253,8 @@ void DictionaryViewTest::page_has_no_title_band() {
              "the search field has a placeholder");
 }
 
-// The bar is the toolbar field, placed as the video library's is:
-// a deliberate gap (at least Theme.spacingSm, 8 px) below the page top, the
-// 12 px Theme.libraryToolbarInset at both ends, and the results surface and
-// mining toast start at or below its bottom, so neither overlaps it at the
-// default and minimum sizes.
+// The search bar shares the video library toolbar's top gap and side insets.
+// Results and the mining toast must clear the bar at both window sizes.
 void DictionaryViewTest::search_bar_keeps_a_top_gap() {
     const auto verify = [](QQuickItem* page) {
         constexpr qreal minimum_top_gap = 8.0;  // Theme.spacingSm
@@ -342,8 +329,6 @@ void DictionaryViewTest::search_bar_keeps_a_top_gap() {
     QVERIFY2(warnings.isEmpty(), qPrintable(warnings));
 }
 
-// The clear control follows the text, clears it and returns focus to the
-// field.
 void DictionaryViewTest::clear_control_clears_and_refocuses() {
     QQuickWindow window;
     QString error;
@@ -367,8 +352,6 @@ void DictionaryViewTest::clear_control_clears_and_refocuses() {
     QTRY_VERIFY2(field->hasActiveFocus(), "clearing did not return focus to the field");
 }
 
-// Return submits the query once and the results surface follows the model;
-// a whitespace-only query clears it.
 void DictionaryViewTest::submit_looks_up_the_query() {
     QQuickWindow window;
     QString error;
@@ -408,8 +391,7 @@ void DictionaryViewTest::submit_looks_up_the_query() {
     QVERIFY2(warnings.isEmpty(), qPrintable(warnings));
 }
 
-// DictionarySearchView.body's PopupWebView passes the query heading; the
-// page's model is the only host that enables it.
+// The dictionary page is the only host that enables the query heading.
 void DictionaryViewTest::dictionary_page_shows_the_query_heading() {
     QQuickWindow window;
     QString error;
@@ -438,10 +420,8 @@ void DictionaryViewTest::dictionary_page_shows_the_query_heading() {
     QVERIFY2(warnings.isEmpty(), qPrintable(warnings));
 }
 
-// The page's WebChannel bridge answers the document's inline lookup from
-// the current entry maps (PopupWebView.Coordinator.userContentController and
-// DictionarySearchView.body's PopupWebView closures); the test drives the
-// bridge exactly as the script does.
+// The page's WebChannel bridge answers the document's inline lookup from the
+// current entry maps; the test drives the bridge as the popup script does.
 void DictionaryViewTest::bridge_answers_its_inline_lookups() {
     QQuickWindow window;
     QString error;
@@ -467,9 +447,9 @@ void DictionaryViewTest::bridge_answers_its_inline_lookups() {
     QCOMPARE(entries.at(0).toMap().value("expression").toString(), QStringLiteral("decide"));
 }
 
-// A searched page follows an active-profile switch without another
-// Return: DictionarySettingsWatch reruns the saved query with the new
-// profile's configuration (DictionarySearchView.onChange(globalActiveProfileId)).
+// A searched page follows an active-profile switch without another Return:
+// DictionarySettingsWatch reruns the saved query with the new profile's
+// configuration.
 void DictionaryViewTest::profile_switch_reloads_the_searched_page() {
     QQuickWindow window;
     QString error;
@@ -498,8 +478,7 @@ void DictionaryViewTest::profile_switch_reloads_the_searched_page() {
     QVERIFY(!profiles.set_active_profile(std::string("default-ja")).has_value());
 }
 
-// The section does not autofocus the field (NativeDictionaryReuseView
-// passes initialAutofocus: false); a click focuses it.
+// The section does not autofocus the field; a click focuses it.
 void DictionaryViewTest::page_opens_without_focusing_the_field() {
     QQuickWindow window;
     QString error;
@@ -595,9 +574,6 @@ void DictionaryViewTest::collapsed_sidebar_insets_the_search_bar() {
     QVERIFY2(warnings.isEmpty(), qPrintable(warnings));
 }
 
-// The page keeps its first-content bar below a top gap, the empty
-// placeholder and the results below the bar at the default and minimum window
-// sizes.
 void DictionaryViewTest::aligned_page_checks_after_the_shell_change() {
     for (const QSize& size : {QSize(960, 640), QSize(900, 620)}) {
         QQuickWindow window;

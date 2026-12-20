@@ -1,12 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The per-book statistics editor of the dashboard, following
-// `StatisticsBookDetailPanel` in Features/Bookshelf/StatisticsDashboardView.swift:
-// the book's cover and title, its recorded days, the selected day's sessions,
-// the session editor and the three delete actions. It is a modal card with
-// the kit's panel header, list rows, fields and buttons; the delete actions
-// confirm through StatisticsDeleteDialog. `host` is the dashboard page, which
-// formats the values.
+// `host` is the dashboard page, which formats the values.
 
 pragma ComponentBehavior: Bound
 
@@ -282,7 +276,6 @@ Dialog {
         }
     }
 
-    // A selectable list row: a callout title over a caption detail.
     component DetailRow: InspectorListRow {
         id: row
 
@@ -312,7 +305,6 @@ Dialog {
         }
     }
 
-    // A numeric session field at the kit's field height.
     component NumberField: TextField {
         implicitHeight: Theme.fieldHeight
         Accessible.name: placeholderText

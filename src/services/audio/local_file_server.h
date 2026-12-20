@@ -1,10 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The local media server, following Core/LocalFileServer.swift (respond,
-// getCover, getSasayakiAudio, getAudioSources, getAudio, mimeType(forAudioFile:),
-// parseRequest, send, setCover, setSasayakiAudio, setAudioServer, clearMedia,
-// startServer, stopServer, scheduleStartRetry) and Core/LocalAudioEndpoint.swift.
-//
 // Routes, matched against the decoded request path in this order:
 //   /cover/cover.        the cover bytes, application/octet-stream
 //   /sasayaki/audio.m4a  the Sasayaki audio, audio/x-m4a
@@ -17,29 +12,23 @@
 // and 404 for a blob. The source list is:
 //   {"type":"audioSourceList","audioSources":[]}
 // or one entry {"name": source, "url": "http://localhost:<port>/localaudio/
-// <source>/<percent-encoded file>"}. The empty body and the entry use the same
-// JSON escaping rules as JSONSerialization: quote, backslash and control
-// characters are escaped, everything else is UTF-8.
+// <source>/<percent-encoded file>"}. The empty body and the entry escape quote,
+// backslash and control characters; everything else is UTF-8.
 //
-// The path and query are percent-decoded like Foundation's URLComponents.
-// The file part is decoded a second time because the Swift handler calls
-// removingPercentEncoding on it after the path was already decoded. Repeated
-// query names keep the last value, as the Swift dictionary assignment does.
-// The raw source is not decoded again and is inserted into the URL verbatim.
-// A malformed percent sequence is decoded as far as QUrl can; Swift's
-// removingPercentEncoding returns nil and keeps the original text instead.
+// The path and query are percent-decoded once, and the file part a second time.
+// Repeated query names keep the last value. The raw source is not decoded again
+// and is inserted into the URL verbatim. A malformed percent sequence is
+// decoded as far as QUrl can.
 //
 // Every response is HTTP/1.1 with Content-Type, Content-Length and
 // Connection: close. One request per connection.
 //
-// Lifecycle follows the Swift server: the listener runs while there is a
-// cover, Sasayaki audio or enabled local audio, and stops when none remain.
-// A failed listen is retried up to ten times, 300 ms apart, while there is
-// something to serve. Unlike NWListener, the listener binds all interfaces but
-// drops connections whose peer is not loopback, so the media stays on the
-// machine; this is a Linux hardening decision and the only transport
-// difference. The port is fixed at 18765 unless a caller passes another one
-// for tests.
+// The listener runs while there is a cover, Sasayaki audio or enabled local
+// audio, and stops when none remain. A failed listen is retried up to ten
+// times, 300 ms apart, while there is something to serve. The listener binds
+// all interfaces but drops connections whose peer is not loopback, so the media
+// stays on the machine. The port is fixed at 18765 unless a caller passes
+// another one for tests.
 //
 // The caller reads the cover file and passes the bytes; this class does not
 // touch files other than the local audio database path.

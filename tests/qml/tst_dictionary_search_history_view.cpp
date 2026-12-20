@@ -1,13 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Flow, search history: the dictionary page in the real MainWindow, driven
-// with real keys and clicks. Follows Hoshi Reader d7bdfdc
-// Features/Dictionary/DictionarySearchView.swift (runLookup,
-// addToSearchHistory, the overlay shown while lastQuery is empty, onSelect,
-// onClear, SearchHistoryView) and 185bcf5 (onDelete), with removal through a
-// visible Remove control and a context menu. The data root is a
-// temporary directory holding a Probe dictionary that answers "decide" and
-// "school".
+// Search history on the dictionary page in the real MainWindow, driven with
+// real keys and clicks; an entry is removed through a visible Remove control
+// or a context menu. The data root is a temporary directory holding a Probe
+// dictionary that answers "decide" and "school".
 
 #include "../viewmodels/data_root.h"
 
@@ -199,7 +195,6 @@ void DictionarySearchHistoryViewTest::submit(const QString& text) {
     QTest::keyClick(window_, Qt::Key_Return);
 }
 
-// Search, select, remove and clear through the real window.
 void DictionarySearchHistoryViewTest::search_select_remove_and_clear() {
     QQmlEngine engine;
     QQmlComponent component(&engine);

@@ -1,13 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Follows Features/Popup/PopupWebView.swift (Coordinator.userContentController
-// and updateUIView), Features/Popup/PopupView.swift (buildContent, onMine,
-// onMiningFeedback, mineEntry, showMiningToast and showAnkiNoteButton),
-// Features/Popup/AnkiMining.swift (preflightAnkiMining, mineAnkiEntry and
-// webPayload), Core/AnkiManager.swift (duplicateLookup, openNotesInAnki) and
-// Features/Popup/popup.js (mineEntry, mineEntryAtIndex, openAnkiNoteAtIndex,
-// createEntryHeader and applyAnkiDuplicateLookup).
-//
 // Mining accepts any string-to-string map, including absent or extra keys.
 // Capture the active profile and the host context for the attempt. The
 // services own profile activation, deck/model and duplicate preflight, and
@@ -28,9 +20,8 @@
 // and clearVideoContext, so a reader or dictionary mine never carries video
 // fields.
 //
-// A video mine follows PopupView.mineEntry: preflight first, then the capture,
-// then the add with the same preflight already passed. The capture follows
-// VideoMiningCoordinator.context: needs flags come from the field mappings,
+// A video mine runs preflight first, then the capture, then the add with the
+// same preflight already passed. Needs flags come from the field mappings,
 // getMediaDirPath is requested only when a capture is needed, the frame and
 // clip carry the deterministic direct-media names, and an existing
 // destination is reused without a new capture. A requested screenshot emits
@@ -40,7 +31,6 @@
 // reach the add as uploads. Only one capture answers a screenshot at a time,
 // so a later video mine waits in request order for the pending one to finish;
 // the completed capture is released before its add and the next capture start.
-// The card sees the same names, fields and failure messages as Swift.
 //
 // Screenshot and clip failures fail the add with the capture's message.
 //
@@ -56,13 +46,13 @@
 // because mpv writes it directly as a JPEG. An AVIF request captures a JPEG
 // still, and AVIF tokens remain name-only.
 //
-// PopupView.mineEntry adds after its preflight whether or not the popup still
-// shows. A mine whose host is destroyed during the preflight goes on to the
-// add or the queue when it has no video context and no Sasayaki cue (those
-// need the page that owns the host; the video layer keeps such hosts alive);
-// its result goes to the feedback target's toast, as does the result of a
-// released host the video layer keeps alive for its capture. Each mine holds
-// the shared backend until its completion is gone.
+// The add follows its preflight whether or not the popup still shows. A mine
+// whose host is destroyed during the preflight goes on to the add or the
+// queue when it has no video context and no Sasayaki cue (those need the page
+// that owns the host; the video layer keeps such hosts alive); its result
+// goes to the feedback target's toast, as does the result of a released host
+// the video layer keeps alive for its capture. Each mine holds the shared
+// backend until its completion is gone.
 //
 // A popup reserves its mine (reserveMine) before the word audio loads, so a
 // selection or Back in the card meanwhile does not move the mine to the step

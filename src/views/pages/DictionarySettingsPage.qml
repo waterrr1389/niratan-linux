@@ -1,17 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Features/Settings/DictionaryView.swift: body, DictionaryBehaviorSettingsSections,
-// dictionaryTypePicker, DictionaryCategoryPicker and CollapsedDictionariesSheet.
-// Rows reorder by dragging their handle (dictionaryReorderGesture), and the row
-// menu keeps Move Up and Move Down for the keyboard. The library does not
-// expose revision captions.
 //
-// The Lookup card follows DictionaryBehaviorSettingsSections in order:
-// Frequency Sorting writes one of LookupFrequencySortOrder's raw strings, and
-// while the order is not Auto a Frequency Dictionary picker and the ranking
-// footer appear. The picker lists None first when the stored name is not an
-// enabled title, carrying the stored name so choosing it changes nothing, then
-// the enabled titles in resolved order. The Search Text card's Text Size row
-// writes the resolved searchTextSize.
+// The row menu keeps Move Up and Move Down for keyboard reordering. The
+// Frequency Dictionary picker lists None first when the stored name is not an
+// enabled title, carrying the stored name so choosing it changes nothing.
 
 pragma ComponentBehavior: Bound
 

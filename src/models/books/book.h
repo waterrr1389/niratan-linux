@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Library data, following Models/Book.swift (SortOption, BookReorder,
-// BookMetadata, Bookmark, BookInfo, BookShelf) and the files
-// Core/BookStorage.swift reads and writes.
+// Library data and its stored files.
 //
 // A book lives in Books/<folder>/. metadata.json holds BookMetadata,
 // bookmark.json the reading position, bookinfo.json the character totals,
@@ -10,13 +8,13 @@
 // Book order and shelves are stored next to the book directories, in
 // Books/book_order.json and Books/shelves.json.
 //
-// Dates are seconds since 2001-01-01T00:00:00Z, which is what Foundation's
-// deferred JSON date strategy writes; callers convert to and from the local
-// clock. Identifiers are UUID strings in Foundation's uppercase form.
+// Dates are seconds since 2001-01-01T00:00:00Z, the stored format shared with
+// the Apple application; callers convert to and from the local clock.
+// Identifiers are uppercase UUID strings.
 //
-// The JSON codecs follow synthesized Codable: required keys must be present
-// with the right type, optional keys may be absent, and extra keys are
-// ignored. A wrong document is rejected as a whole rather than repaired.
+// In the JSON codecs required keys must be present with the right type,
+// optional keys may be absent, and extra keys are ignored. A wrong document is
+// rejected as a whole rather than repaired.
 
 #pragma once
 
@@ -38,8 +36,8 @@ namespace niratan::books {
 
 enum class SortOption { recent, title, manual };
 
-// The library order of a dragged book, following BookReorder. Empty when the
-// book was dropped on itself.
+// The library order of a dragged book. Empty when the book was dropped on
+// itself.
 std::optional<int> reorder_destination(int source_index, int target_index);
 
 // The drag payload a shelf drop carries.
@@ -62,14 +60,14 @@ struct BookMetadata {
     std::optional<int> character_count;
     std::optional<std::int64_t> modified;
 
-    // renamedTitle ?? title
+    // The renamed title when set, otherwise the title.
     std::string display_title() const;
 
     bool operator==(const BookMetadata&) const = default;
 };
 
-// Models/Highlight.swift (Highlight): character is book-global; offset is
-// chapter-local raw DOM text. They use different counting rules.
+// character is book-global; offset is chapter-local raw DOM text. They use
+// different counting rules.
 struct Highlight {
     std::string id;
     int character;
@@ -77,10 +75,8 @@ struct Highlight {
     std::string text;
     std::string color;
     double created_at;
-    // Models/Highlight.swift's `textFurigana`, between `text` and `color` in
-    // the Codable keys. It is the last member here so existing aggregate
-    // initialisers keep their meaning; the codec writes the key in Swift's
-    // position.
+    // The codec writes this key between "text" and "color". It is the last
+    // member so positional aggregate initialisers keep their meaning.
     std::optional<std::string> text_furigana;
     bool operator==(const Highlight&) const = default;
 };
@@ -113,8 +109,7 @@ QJsonDocument shelves_to_json(const std::vector<BookShelf>& shelves);
 std::optional<std::vector<std::string>> book_order_from_json(const QJsonDocument& document);
 QJsonDocument book_order_to_json(const std::vector<std::string>& order);
 
-// A book counts as in progress when 0 < progress < 0.999, following the
-// library's reading filter.
+// A book counts as in progress when 0 < progress < 0.999.
 bool is_in_progress(double progress);
 
 }  // namespace niratan::books

@@ -13,9 +13,6 @@ using niratan::profiles::language_id;
 using niratan::profiles::normalize_language;
 using niratan::profiles::raw_characters;
 
-// Models/Profile.swift (ContentLanguageProfile: normalize(_:),
-// displayCount(forRawCharacters:), rawCharacters(forDisplayCount:)) has no
-// test script of its own, so the cases follow its branches directly.
 class ContentLanguageTest : public QObject {
     Q_OBJECT
 

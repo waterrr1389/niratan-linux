@@ -149,9 +149,7 @@ std::optional<QUrl> best_subtitle_sidecar(const QUrl& media_url) {
         }
         return collator.compare(left.fileName(), right.fileName()) < 0;
     };
-    // On a case-insensitive volume the exact loop above already matches
-    // <stem>.SRT for <stem>.srt. On Linux the same stem with another extension
-    // case is a second pass before the language-suffixed candidates.
+    // Try case variants of the extension before language-suffixed candidates.
     for (QList<QFileInfo>* list : {&same_stem, &candidates}) {
         if (list->isEmpty()) {
             continue;

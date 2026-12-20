@@ -1,15 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Profile index mutations and normalization without IO, following
-// Core/ProfileRepository.swift (isSafeProfileID, normalized, createProfile,
-// renameProfile, deleteProfile, setGlobalActiveProfile, setPrimaryProfile).
+// Profile index mutations and normalization without IO.
 //
-// Every successful mutation ends with normalize_profile_index, because the
-// Swift repository calls Self.normalized inside persistIndex. That means an
-// operation can be accepted and still have an unsafe profile dropped, a
-// legacy default name replaced, or a missing primary profile filled in.
+// Every successful mutation ends with normalize_profile_index, so an operation
+// can be accepted and still have an unsafe profile dropped, a legacy default
+// name replaced, or a missing primary profile filled in.
 //
-// normalize_profile_index mirrors normalized(_:):
+// normalize_profile_index:
 //   1. drop profiles whose ID is not safe;
 //   2. an empty list becomes the built-in Japanese profile;
 //   3. the built-in profile present: its legacy names "Japanese" and

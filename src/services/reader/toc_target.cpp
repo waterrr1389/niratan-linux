@@ -30,9 +30,9 @@ std::string percent_decoded(std::string_view text) {
 
 namespace {
 
-// The value of the tag's id attribute, else xml:id, following
-// ReaderChapterIndex.attributeValues: attribute names are lowercased and the
-// first spelling of a name wins. Character references are still encoded.
+// The value of the tag's id attribute, else xml:id: attribute names are
+// lowercased and the first spelling of a name wins. Character references are
+// still encoded.
 std::optional<QString> tag_identifier(const QString& tag) {
     static const QRegularExpression attribute_regex(QStringLiteral(
         R"regex(\s([A-Za-z_:][A-Za-z0-9_.:-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'))regex"));
@@ -70,8 +70,7 @@ TocTarget split_target(const std::string& href) {
     const std::string raw_path =
         fragment_at == std::string::npos ? href : href.substr(0, fragment_at);
 
-    // Strip query string: normalizedChapterPath splits on "?" before
-    // removingPercentEncoding.
+    // Strip the query string before percent-decoding.
     const std::size_t query_at = raw_path.find('?');
     const std::string path_no_query =
         query_at == std::string::npos ? raw_path : raw_path.substr(0, query_at);
@@ -87,7 +86,7 @@ TocTarget split_target(const std::string& href) {
         return TocTarget{path, std::nullopt};
     }
     const std::string fragment = href.substr(fragment_at + 1);
-    // Swift's target(from:) drops an empty fragment, so "#" alone is no target.
+    // An empty fragment is dropped, so "#" alone is no target.
     return TocTarget{path, fragment.empty() ? std::nullopt : std::optional<std::string>(fragment)};
 }
 

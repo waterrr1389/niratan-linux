@@ -1,7 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Models/Dictionary.swift: DictionaryIndex, shouldOfferUpdate and
-// updateCapableIndex; script/test_dictionary_reorder.swift.
 
 #include "models/dictionary/dictionary_index.h"
 

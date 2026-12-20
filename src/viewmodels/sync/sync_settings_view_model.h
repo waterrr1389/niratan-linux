@@ -1,37 +1,33 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SyncView.swift connection actions; NativeReaderView.configure and
-// BookshelfViewModel.syncBook. Only TTU sync is effective.
+// Only TTU sync is effective.
 // Failed GlobalSettings writes keep the old value and set error.
 // The model owns auth and one shared Drive/sync stack; the app injects
 // the browser opener. Manual sync uses importOnly=false; reader open uses true.
 //
 // Reader auto sync
 // ----------------
-// Following NativeReaderView.configure's autoSyncEnabled and
-// SyncManager.syncBook, auto sync runs only when sync is enabled, Auto Sync is
-// on and the provider is ttu; a Google Drive provider never auto-syncs a
-// reader. syncReaderOpen is NativeReaderModel.syncOnOpenIfNeeded: one
-// import-only sync per open of a book, with the same book data, statistics,
-// statistics mode and audiobook options the settings store holds. Each call is
-// one open of the book; the page calls it once per bookChanged, so a settings
-// change or a page turn never repeats it. It does nothing while sync is
-// disabled, Auto Sync is off or the provider is not ttu. readerSyncFinished
-// reports the result and whether the sync imported something; the page replays
-// it through ReaderViewModel.readerSyncFinished, which reloads only for an
-// import. syncReaderClose is flushAutoSync's export: with auto sync on and the
-// reader having persisted a bookmark or a pending playback save, it sends the
-// bookmark, statistics and audiobook unless the progress decision below says
-// otherwise. While another sync runs it waits for it and then runs (see Upload
-// while reading). Both reader commands report failures through syncError
-// without raising syncFailed, and neither blocks the reader or its window.
+// Auto sync runs only when sync is enabled, Auto Sync is on and the provider
+// is ttu; a Google Drive provider never auto-syncs a reader. syncReaderOpen
+// runs one import-only sync per open of a book, with the same book data,
+// statistics, statistics mode and audiobook options the settings store holds.
+// Each call is one open of the book; the page calls it once per bookChanged,
+// so a settings change or a page turn never repeats it. It does nothing while
+// sync is disabled, Auto Sync is off or the provider is not ttu.
+// readerSyncFinished reports the result and whether the sync imported
+// something; the page replays it through ReaderViewModel.readerSyncFinished,
+// which reloads only for an import. syncReaderClose exports: with auto sync on
+// and the reader having persisted a bookmark or a pending playback save, it
+// sends the bookmark, statistics and audiobook unless the progress decision
+// below says otherwise. While another sync runs it waits for it and then runs
+// (see Upload while reading). Both reader commands report failures through
+// syncError without raising syncFailed, and neither blocks the reader or its
+// window.
 //
 // Upload while reading
 // --------------------
-// Following NativeMac/NativeReaderView.swift (scheduleAutoExport,
-// runAutoExport, flushAutoSync; persistBookmark and setupSasayakiPlayer's
-// onPlayback call scheduleAutoExport). readerBookmarkSaved is relayed for
-// every bookmark write and readerPlaybackSaved for every playback position
-// write, the latter only counting while Sasayaki and its sync are on
+// readerBookmarkSaved is relayed for every bookmark write and
+// readerPlaybackSaved for every playback position write, the latter only
+// counting while Sasayaki and its sync are on
 // (syncAudioBook). Either does nothing unless auto_sync_enabled(). Otherwise
 // it marks an upload pending for the book and, when no delay is running,
 // starts one of 30 s (set_reader_upload_delay changes it); later saves do not

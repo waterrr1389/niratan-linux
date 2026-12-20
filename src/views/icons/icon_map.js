@@ -1,15 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The one mapping from Niratan's SF Symbol names to Phosphor Icons 2.1.1
-// assets. Every entry is keyed by the name Swift passes to
-// `Image(systemName:)` and holds the Phosphor weight and basename; a filled SF
-// symbol maps to the Phosphor fill weight, and a glyph macOS draws heavy (the
-// check mark) to the bold weight. Files of a weight other than regular carry
-// it as a suffix, so `xmark.circle.fill` names `x-circle` and resolves to
-// `fill/x-circle-fill.svg`.
-// Page modules add the rows their Swift views draw.
-// The window.* rows are ours, not SF Symbols: the frameless windows' title
-// buttons in Phosphor's light weight, thin as a title bar's glyphs.
+// Maps SF Symbol names, the icon keys used across the app, to Phosphor Icons
+// 2.1.1 assets by weight and basename. Files of a weight other than regular carry
+// it as a suffix: `x-circle` in fill is `fill/x-circle-fill.svg`.
+// The window.* rows are not SF Symbols: the frameless windows' title buttons in
+// Phosphor's light weight.
 
 .pragma library
 
@@ -50,7 +45,6 @@ var icons = {
     "chevron.down": { weight: "regular", name: "caret-down" },
     "chevron.up": { weight: "regular", name: "caret-up" },
     "checkmark": { weight: "bold", name: "check" },
-    // AboutView.linkRow draws it at footnote semibold.
     "arrow.up.right": { weight: "bold", name: "arrow-up-right" },
     "sidebar.leading": { weight: "regular", name: "sidebar-simple" },
     "sidebar.trailing": { weight: "regular", name: "sidebar-simple", mirror: true },

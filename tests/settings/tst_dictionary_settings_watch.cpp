@@ -1,10 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Tests for DictionarySettingsWatch: the active profile's dictionary
-// settings as Core/ProfileSettingsStore.swift loads them and
-// Core/UserConfig.swift applies them (apply(dictionaryProfileSettings:)),
-// with the content language of ContentLanguageProfile in
-// Models/Profile.swift.
 
 #include "services/settings/dictionary_settings_watch.h"
 
@@ -159,9 +153,8 @@ class DictionarySettingsWatchTest : public QObject {
         QCOMPARE(watch.settings(), default_dictionary_settings());
     }
 
-    // Core/DictionaryManager.swift loadDictionaries and
-    // loadCollapsedDictionaries read the profile's two dictionary files, so a
-    // change to either reaches the open popup.
+    // The popup reads both of the profile's dictionary files, so a change to
+    // either reaches the open popup.
     void configWrite_emitsChanged() {
         QTemporaryDir dir;
         write_settings(dir, "default-ja", 7);

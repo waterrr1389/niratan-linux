@@ -1,8 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Busy indicator in the Niratan control style, after the macOS spinning
-// progress indicator: twelve spokes in the secondary label colour, fading
-// around the circle while the wheel turns.
 pragma ComponentBehavior: Bound
 
 import QtQuick

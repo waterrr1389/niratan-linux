@@ -1,26 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The profile store, following Core/ProfileRepository.swift
-// (ProfileRepository: init, profile(id:), activeProfile, createProfile,
-// renameProfile, deleteProfile, setGlobalActiveProfile, setPrimaryProfile,
-// persistIndex, copyProfileOwnedFiles, profileDirectory).
+// The profile store. The app directory holds Profiles/profiles.json and one
+// directory per profile, named "profile-<uuid>" with a lowercase UUID when
+// created here. Creation copies the profile-owned files of the source profile
+// before persisting; deletion removes the directory only after the index was
+// written.
 //
-// The app directory holds Profiles/profiles.json and one directory per
-// profile. Creation generates "profile-<uuid>" with a lowercase UUID, makes
-// the directory, copies the five profile-owned files that exist in the
-// source profile, and then persists. Deletion removes the directory only
-// after the index was written.
+// A damaged profiles.json is reported as an invalid read and left untouched
+// for recovery: the repository starts from ProfileIndex::initial. A missing
+// file is written with the normalized initial index.
 //
-// A damaged profiles.json is reported as an invalid read and left untouched:
-// the repository starts from ProfileIndex::initial but does not overwrite the
-// file, so the user can recover it. A missing file is written with the
-// normalized initial index.
-//
-// Every mutation works on a copy and rolls back when the write fails, so an
-// error leaves both the index and the disk as they were. Nothing here
-// migrates the legacy macOS files (Dictionaries/config.json, the old video
-// profile or the UserDefaults video preference), which would need a Linux
-// settings store.
+// Every mutation works on a copy and keeps the old index when the write fails.
+// Legacy macOS settings (Dictionaries/config.json, the old video profile and
+// the UserDefaults video preference) are not migrated.
 
 #pragma once
 

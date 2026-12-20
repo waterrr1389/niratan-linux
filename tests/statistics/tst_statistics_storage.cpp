@@ -44,10 +44,8 @@ using niratan::statistics::StatisticsReadResult;
 using niratan::statistics::StatisticsSyncMode;
 using niratan::statistics::TimestampedSession;
 
-// Core/StatisticsStorage.swift defines the two files, the reconciliation at
-// load and the import rules; Models/Statistics.swift defines the legacy
-// conversion and the derived rows. Fixtures pin every instant and the Replace
-// stamp, so nothing here reads the clock.
+// Fixtures pin every instant and the Replace stamp, so nothing here reads the
+// clock.
 namespace {
 
 QTimeZone utc_zone() {
@@ -270,9 +268,8 @@ void StatisticsStorageTest::first_load_converts_legacy_daily_rows() {
     QCOMPARE(loaded.daily.front().date_key, std::string("2026-01-05"));
     QCOMPARE(loaded.daily.front().title, std::string("My Book"));
 
-    // StatisticsStorage.load writes a pending reconcile, so the legacy
-    // daily file leaves a converted statistics_sessions.json and a re-derived
-    // statistics.json (Core/StatisticsStorage.swift, load and write).
+    // Loading writes a pending reconcile, so the legacy daily file leaves a
+    // converted statistics_sessions.json and a re-derived statistics.json.
     QVERIFY(std::filesystem::exists(sessions_path(root)));
     const std::optional<QJsonDocument> sessions_document = read_document(sessions_path(root));
     QVERIFY(sessions_document.has_value());
@@ -298,7 +295,7 @@ void StatisticsStorageTest::first_load_converts_legacy_daily_rows() {
     QCOMPARE(first_written.value(QLatin1StringView("charactersRead")).toInt(), 1200);
 
     // A second load finds nothing pending and the same records: the write
-    // stamped exportedDaily with the derived rows (StatisticsStorage.reconciled).
+    // stamped exportedDaily with the derived rows.
     const StatisticsReadResult again = load_statistics(root, 0, zone);
     QVERIFY(!again.needs_save);
     QVERIFY(again.records == loaded.records);
@@ -631,9 +628,8 @@ void StatisticsStorageTest::damaged_files_are_treated_as_missing() {
 void StatisticsStorageTest::daily_view_reads_sessions_without_writing() {
     const QTimeZone zone = utc_zone();
 
-    // StatisticsStorage.dailyStatistics applies the same reconcile in
-    // memory, so an external daily row is visible and nothing is written
-    // (Core/StatisticsStorage.swift, reconciled and dailyStatistics).
+    // Reading the daily statistics applies the same reconcile in memory, so an
+    // external daily row is visible and nothing is written.
     {
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
@@ -666,8 +662,7 @@ void StatisticsStorageTest::daily_view_reads_sessions_without_writing() {
     }
 
     // Without a sessions file the stored rows are converted and derived
-    // in memory, and no sessions file appears
-    // (StatisticsStorage.dailyStatistics, ReadingSessionLog.legacySessions).
+    // in memory, and no sessions file appears.
     {
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
@@ -689,8 +684,7 @@ void StatisticsStorageTest::daily_view_reads_sessions_without_writing() {
     }
 
     // A changed reset minute regroups the same sessions instead of
-    // duplicating them, and its own export is not re-imported
-    // (StatisticsStorage.dailyStatistics and reconciled).
+    // duplicating them, and its own export is not re-imported.
     {
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
@@ -713,9 +707,8 @@ void StatisticsStorageTest::daily_view_reads_sessions_without_writing() {
     }
 }
 
-// StatisticsStorage.reconciled merges external daily rows into the
-// records, and StatisticsStorage.load persists them with the sessions
-// (ReadingSessionLog.importingDaily(.merge), StatisticsEditor.deduplicated).
+// Loading merges external daily rows into the records and persists them with
+// the sessions.
 void StatisticsStorageTest::load_persists_merged_daily_rows() {
     const QTimeZone zone = utc_zone();
 
@@ -816,8 +809,8 @@ void StatisticsStorageTest::load_persists_merged_daily_rows() {
     }
 }
 
-// ReadingSessionLog.importingDaily imports a foreign row whose legacy id is
-// already used by a record on another day under a fresh session id.
+// Importing a foreign row whose legacy id is already used by a record on
+// another day gives it a fresh session id.
 void StatisticsStorageTest::merge_import_gives_a_taken_legacy_id_a_fresh_session() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
@@ -851,8 +844,8 @@ void StatisticsStorageTest::merge_import_gives_a_taken_legacy_id_a_fresh_session
     QCOMPARE(imported->value->characters_read, 500);
 }
 
-// StatisticsStorage.load swallows a failed reconcile write and still
-// returns the reconciled records.
+// A failed reconcile write is swallowed and the reconciled records are still
+// returned.
 void StatisticsStorageTest::load_returns_records_when_the_reconcile_write_fails() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
@@ -882,8 +875,8 @@ void StatisticsStorageTest::load_returns_records_when_the_reconcile_write_fails(
         1200);
 }
 
-// Rows carry StatisticsStorage.title(root:daily:), the resolved title,
-// not one held by the caller, through save and write.
+// Rows carry the resolved title, not one held by the caller, through save and
+// write.
 void StatisticsStorageTest::save_writes_the_resolved_title() {
     const QTimeZone zone = utc_zone();
     ReadingSessionRecords records;
@@ -942,8 +935,7 @@ void StatisticsStorageTest::save_writes_the_resolved_title() {
     }
 }
 
-// StatisticsStorage.importDaily stores the first supplied row's title:
-// title: statistics.first?.title ?? title(root:daily:).
+// An import stores the first supplied row's title.
 void StatisticsStorageTest::import_writes_the_first_supplied_title() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
@@ -962,10 +954,9 @@ void StatisticsStorageTest::import_writes_the_first_supplied_title() {
     QCOMPARE(row.value(QLatin1StringView("lastStatisticModified")).toInteger(), qint64(5000));
 }
 
-// StatisticsStorage.write writes statistics_sessions.json first, then
-// statistics.json; a daily failure leaves the new sessions file and reports
-// the error. StatisticsStorage.encode replaces a damaged target wholesale,
-// which is what makes the written sessions observable here.
+// statistics_sessions.json is written first, then statistics.json; a daily
+// failure leaves the new sessions file and reports the error. A damaged target
+// is replaced wholesale, which makes the written sessions observable here.
 void StatisticsStorageTest::write_order_keeps_the_sessions_when_the_daily_write_fails() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
@@ -1000,9 +991,9 @@ void StatisticsStorageTest::write_order_keeps_the_sessions_when_the_daily_write_
     QVERIFY(loaded.records == records);
 }
 
-// StatisticsStorage.encode writes through Data.write(options: .atomic),
-// so a target whose bytes are not a parseable JSON document is still replaced
-// by save_statistics and by a pending reconcile in load_statistics.
+// Writes are atomic replacements, so a target whose bytes are not a parseable
+// JSON document is still replaced by save_statistics and by a pending
+// reconcile in load_statistics.
 void StatisticsStorageTest::damaged_targets_are_replaced() {
     const QTimeZone zone = utc_zone();
     ReadingSessionRecords records;
@@ -1057,9 +1048,9 @@ void StatisticsStorageTest::damaged_targets_are_replaced() {
     }
 }
 
-// StatisticsStorage.dailyStatistics is nil when the reconciled records are
-// empty and statistics.json did not decode; a book with neither file is an
-// empty view, not corrupt.
+// The daily view is null when the reconciled records are empty and
+// statistics.json did not decode; a book with neither file is an empty view,
+// not corrupt.
 void StatisticsStorageTest::dashboard_read_is_null_without_reconcilable_statistics() {
     const QTimeZone zone = utc_zone();
 
@@ -1098,7 +1089,7 @@ void StatisticsStorageTest::dashboard_read_is_null_without_reconcilable_statisti
         QVERIFY(read_dashboard_statistics(root, 0, zone)->empty());
     }
 
-    // A decodable empty daily array is still a document: an empty view, not nil.
+    // A decodable empty daily array is still a document: an empty view, not null.
     {
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
@@ -1110,7 +1101,7 @@ void StatisticsStorageTest::dashboard_read_is_null_without_reconcilable_statisti
         QVERIFY(daily->empty());
     }
 
-    // Both files damaged: nil.
+    // Both files damaged: null.
     {
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
@@ -1121,9 +1112,9 @@ void StatisticsStorageTest::dashboard_read_is_null_without_reconcilable_statisti
     }
 }
 
-// StatisticsStorage.SessionsFile and Timestamped's synthesized Codable:
-// the value key is required, null is a tombstone, a missing key rejects the
-// whole sessions file, and both top-level keys are required.
+// The sessions file format shared with macOS: the value key is required, null
+// is a tombstone, a missing key rejects the whole file, and both top-level keys
+// are required.
 void StatisticsStorageTest::sessions_record_requires_a_value_key() {
     const QTimeZone zone = utc_zone();
 

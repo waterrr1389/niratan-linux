@@ -190,7 +190,6 @@ void DictionaryPopupModelTest::invalid_audio_url_is_reported() {
     QVERIFY(!model.audio_error().isEmpty());
 }
 
-// PopupView.buildContent and DictionarySearchView.buildPopupPayload.
 void DictionaryPopupModelTest::popup_receives_ordered_enabled_audio_sources() {
     TempDataRoot root;
     QVERIFY(root.isValid());
@@ -245,8 +244,8 @@ void DictionaryPopupModelTest::popup_receives_autoplay_and_playback_mode() {
     QVERIFY(model.html().contains(QStringLiteral("window.audioPlaybackMode = \"mix\";")));
 }
 
-// The shell carries the five mining globals from the active
-// profile; useAnkiConnect is the computed constant true.
+// The shell carries the five mining globals from the active profile;
+// useAnkiConnect is always true.
 void DictionaryPopupModelTest::shell_globals_come_from_the_anki_configuration() {
     ProfileRepository profiles{niratan::storage::data_root()};
     AnkiConfigStore config{niratan::storage::data_root(), profiles};
@@ -337,8 +336,8 @@ void DictionaryPopupModelTest::the_query_follows_the_active_profile_configuratio
     QVERIFY(model.has_results());
 }
 
-// PopupView.buildContent carries DictionaryManager.collapsedDictionaries
-// only in Custom mode and DictionaryManager.excludedDictionaries always.
+// The popup carries collapsed dictionaries only in Custom mode and excluded
+// dictionaries always.
 void DictionaryPopupModelTest::collapsed_and_excluded_dictionaries_reach_the_shell() {
     ProfileRepository profiles{niratan::storage::data_root()};
     QVERIFY(!profiles.set_active_profile("default-ja").has_value());
@@ -387,7 +386,7 @@ void DictionaryPopupModelTest::collapsed_and_excluded_dictionaries_reach_the_she
         string_array(array_section(bare.html(), QStringLiteral("excludedDictionaries"))).isEmpty());
 }
 
-// UserConfig.searchTextSize sizes the page's search field.
+// The search text size setting sizes the page's search field.
 void DictionaryPopupModelTest::search_text_size_comes_from_the_profile() {
     ProfileRepository profiles{niratan::storage::data_root()};
     QVERIFY(!profiles.set_active_profile("default-ja").has_value());
@@ -447,8 +446,8 @@ void DictionaryPopupModelTest::page_query_heading_shows_the_query_and_size() {
     QVERIFY(model.html().contains(QStringLiteral("min-height: calc(31px * 1.4)")));
 }
 
-// DictionaryManager.reloadActiveProfileDictionaryState; an open popup
-// picks up dictionary_config.json and collapsed.json edits from another window.
+// An open popup picks up dictionary_config.json and collapsed.json edits from
+// another window.
 void DictionaryPopupModelTest::dictionary_file_edits_render_the_open_popup() {
     ProfileRepository profiles{niratan::storage::data_root()};
     QVERIFY(!profiles.set_active_profile("default-ja").has_value());
@@ -483,9 +482,8 @@ void DictionaryPopupModelTest::dictionary_file_edits_render_the_open_popup() {
     QTRY_VERIFY_WITH_TIMEOUT(!model.has_results(), 5000);
 }
 
-// PopupWebView.Coordinator (getEntries, lookupRedirect, queryTextSelected)
-// and DictionarySearchView.onRedirect/onQueryTextSelected; PopupModels.applyLookupMatch
-// counts the matched text.
+// Entry queries, link redirects and text selections from the popup script; the
+// match length counts the matched text.
 void DictionaryPopupModelTest::inline_lookup_requests_answer_from_the_current_entries() {
     NIRATAN_SETUP(use_probe_profile());
 
@@ -527,7 +525,7 @@ void DictionaryPopupModelTest::inline_lookup_requests_answer_from_the_current_en
     QVERIFY(model.has_results());
 }
 
-// PopupView.backCount/forwardCount, popup.js redirect/navigate.
+// Back and forward counts follow redirect and navigate in popup_history.js.
 void DictionaryPopupModelTest::history_counts_mirror_the_script_stacks() {
     NIRATAN_SETUP(use_probe_profile());
 
@@ -554,7 +552,7 @@ void DictionaryPopupModelTest::history_counts_mirror_the_script_stacks() {
     QCOMPARE(model.lookupRedirect(QStringLiteral("zzzz")), 0);
     QCOMPARE(model.back_count(), 0);
 
-    // PopupView.onRedirect: a redirect that returns entries is one back step.
+    // A redirect that returns entries is one back step.
     history.clear();
     QCOMPARE(model.lookupRedirect(QStringLiteral("decide")), 1);
     QCOMPARE(model.back_count(), 1);
@@ -632,11 +630,10 @@ QStringList released_names(const QSignalSpy& spy) {
 
 }  // namespace
 
-// Unlike Swift's PopupPresentationCoordinator.present, a selection inside the
-// card looks the text up in the same card as one more step of the history
-// popup.js keeps (redirect, backStack, forwardStack). The
-// step carries the host's data for it, the root step has none, and a
-// selection without entries changes nothing.
+// A selection inside the card looks the text up in the same card as one more step
+// of the history the popup keeps (redirect, backStack, forwardStack). The step
+// carries the host's data for it, the root step has none, and a selection without
+// entries changes nothing.
 void DictionaryPopupModelTest::a_selection_is_a_history_step_carrying_its_value() {
     NIRATAN_SETUP(use_probe_profile());
 

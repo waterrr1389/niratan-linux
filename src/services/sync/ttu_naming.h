@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Features/Sync/TtuSyncNaming.swift: sanitize, desanitize and statisticsFileName.
 // For UTF-8 titles, mark a final space, then a final dot in the result, then
 // replace stars, then percent-encode each remaining reserved scalar as %HH
 // with uppercase hex. The reserved scalars are ASCII and matched bytewise.

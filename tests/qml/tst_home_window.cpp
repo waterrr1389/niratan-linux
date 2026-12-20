@@ -1,12 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The main window opens on Home,
-// titled "Home"; the sidebar's first row is Home, a real click on a row and
-// the Down key change the section; the page fits the default window; Home's
-// Today card pushes the Statistics page on Home's own stack and its Back
-// returns to Home; Continue reading opens the book in the reader window as
-// the shelf does; Today's off-state link opens Settings on its Statistics
-// form. Every interaction is real input on the real window.
+// Home in the real main window, driven by real input.
 //
 // The view model singletons keep the data root they were created with, so
 // one temporary root serves the whole executable and cleanup() empties it.

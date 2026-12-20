@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Decoding follows the synthesized Codable conformance in Models/Profile.swift:
-// every key is required and a wrongly typed value rejects the whole document
+// Every key is required and a wrongly typed value rejects the whole document
 // rather than falling back to a default. Extra keys are ignored at every
 // level. Order and contents are preserved, because normalization belongs to
 // the repository.
@@ -25,8 +24,8 @@ namespace {
 
 using json::text;
 
-// A missing key is indistinguishable from a wrongly typed one: Codable treats
-// both as a decoding failure, so the caller only needs nullopt.
+// A missing key and a wrongly typed one are both decoding failures, so the
+// caller only needs nullopt.
 std::optional<std::string> string_at(const QJsonObject& object, QLatin1StringView key) {
     const QJsonValue value = object.value(key);
     if (!value.isString()) {

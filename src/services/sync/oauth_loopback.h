@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// GoogleDriveLoopbackAuthorization.swift: authorize, cancel, PKCE and Session.
 // One active authorization uses an OS-assigned 127.0.0.1 port, S256 (never
 // exposing the verifier to the browser), state, offline access and consent.
 // The callback must be GET, with the exact loopback Host, path /, no fragment,

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Follows Core/AnkiManager.swift (addNote, the word audio URLSession request).
 // Mining accepts http, https and file sources. Failed fetches supply no bytes;
 // HTTP response bodies are data even when the status indicates an error.
 
@@ -21,8 +20,7 @@ class WebAudioDownload {
     using Callback = std::function<void(std::optional<QByteArray>)>;
 
     // The transfer timeout bounds a host that accepts the connection and then
-    // stalls, as URLSession's default request timeout does for addNote's word
-    // audio.
+    // stalls.
     explicit WebAudioDownload(
         std::chrono::milliseconds transfer_timeout = std::chrono::milliseconds(60000));
 

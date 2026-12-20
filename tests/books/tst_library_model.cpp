@@ -42,11 +42,8 @@ using niratan::books::SortOption;
 using niratan::books::unique_shelf_name;
 using niratan::books::unshelved_books;
 
-// Features/Bookshelf/BookshelfViewModel.swift and LibraryShelfSelection.swift
-// state the ordering, shelving and progress rules. Each test names the rule it
-// holds, including the places where the port deliberately differs from macOS:
-// a clamped progress quotient and byte-equal shelf keys where Swift compares
-// canonically equivalent spellings as the same name.
+// The progress quotient is clamped and shelf keys compare
+// bytewise, so canonically equivalent spellings are different names.
 namespace {
 
 BookMetadata metadata(std::string id, std::string title, double last_access = 0.0) {
@@ -64,8 +61,8 @@ LibraryBook library_book(std::string id, std::string title, double last_access =
     return book;
 }
 
-// The pair loadBookProgress divides: a bookmark character count and a bookinfo
-// total. bookmark.progress is set to a value the model must ignore.
+// Progress divides a bookmark character count by a bookinfo total.
+// bookmark.progress is set to a value the model must ignore.
 void set_progress(LibraryBook& book, int characters, int total) {
     Bookmark bookmark;
     bookmark.progress = 0.5;
@@ -156,8 +153,7 @@ void LibraryModelTest::recent_sort_keeps_the_newest_first_and_breaks_ties_by_tit
         // Date.distantPast, the timestamp of a book that was never opened.
         library_book("d", "Delta", -63114076800.0),
         library_book("e", "Apple", 300.0),
-        // A NaN date makes Swift's comparison unordered; here it is defined to
-        // sort after every real date.
+        // A NaN sorts after every real date.
         library_book("n", "Nan", std::numeric_limits<double>::quiet_NaN()),
     };
     const std::vector<std::string> manual_order;
@@ -269,8 +265,7 @@ void LibraryModelTest::shelf_name_availability_ignores_case() {
     QVERIFY(shelf_name_available("Favourites", names, being_renamed));
     QVERIFY(shelf_name_available("Favourites ", names));
 
-    // U+00C5 and "A" + U+030A are one name to Swift's String equality. Shelf
-    // keys compare bytewise here, so they stay two names.
+    // Bytewise shelf keys distinguish U+00C5 from "A" + U+030A.
     const std::string composed = "\xC3\x85";
     const std::vector<std::string> canonical_names{composed};
     QVERIFY(shelf_name_available("A\xCC\x8A", canonical_names));
@@ -680,8 +675,8 @@ void LibraryModelTest::move_book_before_reorders_only_the_manual_slice() {
     QCOMPARE(all_library.manual_order, expected_all);
 }
 
-// BookshelfViewModel.moveShelves uses Array.move with an IndexSet and an
-// insertion offset in the original shelf list.
+// A shelf move takes a set of indices and an insertion offset in the original
+// shelf list.
 void LibraryModelTest::move_shelves_uses_original_insertion_offsets() {
     const BookShelf a{"A", {"a"}};
     const BookShelf b{"B", {"b", "c"}};

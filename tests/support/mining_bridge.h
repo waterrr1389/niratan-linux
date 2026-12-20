@@ -4,7 +4,7 @@
 // feedback payload the view model sends back through it.
 //
 // MiningBridgeProbe exposes the same methods the dictionaryBridge of
-// ReaderLookupSurface.qml and VideoLookupSurface.qml does, so popup.js reaches
+// ReaderLookupSurface.qml and VideoLookupSurface.qml does, so the popup reaches
 // the view model unchanged; each call is re-emitted as a signal the test
 // connects to, and replyReady carries the view model's answer back. A test
 // target that uses it lists this header among its sources so AUTOMOC sees

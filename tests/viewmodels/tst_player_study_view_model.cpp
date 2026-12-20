@@ -1,15 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The video study sidebar: VideoStudySearch matching, SubtitleTranscriptView's
-// search results and following resets, and VideoMiningHistorySidebar's current
-// chapter progress over raw playback time.
+// The video study sidebar: transcript search, search results and following resets,
+// and the mining history's current chapter progress over raw playback time.
 //
-// The mining gate follows Features/Video/VideoPlayerScreen.swift
-// canMineCurrentSubtitle: the history limit, a local video, a loaded document
-// and an active cue, never the subtitle visibility.
+// Mining the current subtitle needs room within the history limit, a local video,
+// a loaded document and an active cue, never subtitle visibility.
 //
 // The secondary subtitle is mpv's secondary-sid and never reaches this model:
-// rows follow SubtitleTranscriptView.transcriptRow with secondary nil, and
 // search matches the Japanese text only.
 
 #include "viewmodels/player/player_study_view_model.h"
@@ -240,8 +237,7 @@ void PlayerStudyViewModelTest::minedFormatComesFromTheParsedDocument() {
     QCOMPARE(embedded_items.front().subtitle_source_name, std::string("video.mkv"));
 }
 
-// VideoPlayerScreen.canMineCurrentSubtitle does not consult
-// areSubtitlesVisible; hiding the overlay keeps the mine available.
+// Hiding the subtitle overlay keeps mining available.
 void PlayerStudyViewModelTest::can_mine_ignores_subtitle_visibility() {
     PlayerStudyViewModel model;
     model.setVideo(QUrl::fromLocalFile(QStringLiteral("/tmp/clip.mkv")));
@@ -257,8 +253,8 @@ void PlayerStudyViewModelTest::can_mine_ignores_subtitle_visibility() {
     QVERIFY(model.can_mine());
 }
 
-// PlaybackEngine.VideoPlaybackSource.title: the last component without
-// its final extension; no dot and a leading dot keep the whole name.
+// The source title is the last path component without its final extension; no dot
+// and a leading dot keep the whole name.
 void PlayerStudyViewModelTest::mined_titles_keep_the_full_stemless_name() {
     for (const char* path : {"/tmp/Episode", "/tmp/.mkv"}) {
         const std::string expected = QFileInfo(QString::fromLatin1(path)).fileName().toStdString();
@@ -339,8 +335,8 @@ void PlayerStudyViewModelTest::relativeSeek_stopsAtEndedRowAndDoesNotWrap() {
     model.setSubtitleDocument(file("/tmp/overlap.srt"), kEndedRowHidesEarlierOverlap, true);
     model.updatePlayback(4.0, 0.0);
 
-    // The examined short cue ended before 4.0, so the earlier long overlap is
-    // not the containing row (Subtitle.rowIndex(containing:)).
+    // The examined short cue ended before 4.0, so the earlier long overlap is not
+    // the containing row.
     QVERIFY(model.seekPreviousSubtitleCue());
     QCOMPARE(seeks.size(), 1);
     QCOMPARE(seeks.takeFirst().front().toDouble(), 0.0);
@@ -813,9 +809,8 @@ void PlayerStudyViewModelTest::historyJumpReportsMissingSources() {
     QCOMPARE(subtitle_requests.size(), 0);
 }
 
-// The model has no secondary input, overlay text or visibility, and its rows
-// carry only the Japanese text and highlights, as transcriptRow draws a row
-// whose secondary is nil.
+// The model has no secondary input, overlay text or visibility, and its rows carry
+// only the Japanese text and highlights.
 void PlayerStudyViewModelTest::secondaryNeverReachesTheTranscript() {
     const QMetaObject& meta = PlayerStudyViewModel::staticMetaObject;
     for (const char* property :

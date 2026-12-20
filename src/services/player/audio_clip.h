@@ -1,31 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Cut the cue's padded range from the video's selected audio stream and
-// encode it for the card. Follows Features/Video/Playback/
-// VideoAudioClipExporter.swift (VideoAudioClipExporter.export, the end > start
-// guard and VideoAudioClipExporterError.failed),
-// Features/Video/Playback/HSMpvClient.mm
-// (exportAudioFromURL:toURL:startTime:endTime:httpHeaders:audioTrackID:
-// errorMessage: and its vid=no, aid, audio-channels=mono, oac=aac, of=mp4,
-// oacopts=b=64k options), Core/AnkiAudioCompressor.swift
-// (AnkiAudioCompressor.data, both formats and the clamped bitrate),
-// Features/Video/VideoMiningMediaStore+Audio.swift (preparedAudioClip, the
-// destination extension), Models/Anki.swift
-// (AnkiAudioCompressionFormat.fileExtension) and
-// Features/Video/VideoMiningCoordinator.swift (context, where every export
-// failure becomes the card's audio error).
-//
-// One ffmpeg pass cuts and encodes the clip at
+// Cuts the cue's padded range from the video's selected audio stream and
+// encodes it for the card in one ffmpeg pass, at
 // <output_stem>.<format extension>, where the stem carries no extension:
 //   -nostdin -y -i <source> -ss <start> -t <duration> [-map 0:<index>]
 //   -vn -ac 1 -c:a <codec> -b:a <bitrate>k <output>
 // The start is max(0, start), the duration is end - max(0, start), and both
 // are printed with six decimals in the C locale. A non-negative
 // audio_stream_index maps that ffmpeg stream, which is the video's mpv
-// ff-index for the selected audio track; a negative index omits -map and lets
-// ffmpeg pick the default audio stream, Swift's aid=auto. The bitrate is
+// ff-index for the selected audio track (not mpv's track id); a negative index
+// omits -map and lets ffmpeg pick the default audio stream. The bitrate is
 // clamped to 32...192 kbps. AAC writes m4a with codec "aac", MP3 writes mp3
-// with codec "libmp3lame".
+// with codec "libmp3lame". Only a local file path is exported; remote sources
+// and HTTP headers are not supported.
 //
 // start removes any file already at the output path, runs ffmpeg and emits
 // finished exactly once per start, possibly before start returns. A successful
@@ -39,16 +26,6 @@
 //
 // Callers run one export at a time and start the next only after finished.
 // There is no cancel.
-//
-// Recorded differences:
-//   - The bytes differ from Swift's: this one ffmpeg pass encodes mono audio
-//     directly, where Swift exports mpv AAC to WAV and re-encodes with
-//     AVFoundation AAC or SwiftLAME MP3. Extension, mono, the bitrate setting
-//     and the range match.
-//   - The stream is selected with ffmpeg's -map and mpv's ff-index, where
-//     Swift passes mpv's track id as aid.
-//   - Only a local file path is exported; remote sources and HTTP headers are
-//     not supported.
 
 #pragma once
 

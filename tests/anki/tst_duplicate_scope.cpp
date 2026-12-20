@@ -9,8 +9,6 @@ using niratan::anki::DuplicateOptions;
 using niratan::anki::DuplicateScope;
 using niratan::anki::DuplicateScopeOptions;
 
-// Cases follow script/test_anki_connect_options.swift, which specifies
-// DuplicateScope.ankiConnectOptions.
 class DuplicateScopeTest : public QObject {
     Q_OBJECT
 
@@ -48,8 +46,8 @@ void DuplicateScopeTest::a_deck_without_a_separator_is_its_own_root() {
     QCOMPARE(options.scope_options->deck_name, std::string("Mining"));
 }
 
-// String.split drops empty pieces, so leading separators do not make an
-// empty root, and a name with no piece at all stays whole.
+// Empty pieces are dropped, so leading separators do not make an empty root,
+// and a name with no piece at all stays whole.
 void DuplicateScopeTest::leading_separators_do_not_make_an_empty_root() {
     const auto root = [](std::string_view deck) {
         return duplicate_options(DuplicateScope::deck_root, deck, false, false)

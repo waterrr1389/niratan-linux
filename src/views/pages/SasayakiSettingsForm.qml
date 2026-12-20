@@ -1,23 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The app-level Sasayaki settings form inside the Settings page, following
-// Features/Settings/SasayakiSettingsView.swift (body: the Enable card and its
-// footer, the Settings card, the Command Center card, the Light Theme and Dark
-// Theme cards) and Core/UserConfig.swift (enableSasayaki,
-// readerShowSasayakiToggle, sasayakiAutoScroll, sasayakiAutoPause,
-// sasayakiSkipControls and the four colours with their init defaults).
-//
-// Every card below Enable appears only while Enable is on, as in Swift. Each
-// toggle writes through SasayakiSettingsViewModel's setter: the three reader
-// booleans to the active profile's reader settings and the global keys to the
-// global settings document. A colour pick renormalizes the stored hex and
-// rebuilds the reader palette through ReaderViewModel, as the panel's own
-// settings tab does.
-//
-// The instructions refer to the desktop context menu instead of a long press.
-//
-// The card and row chrome follows NativeMac/NativeReuseViews.swift
-// (NativeSettingsSectionCard, NativeSettingsRow, NativeSettingsToggle).
+// Reader toggles are written to the active profile's reader settings and global
+// keys to the global settings document.
 
 pragma ComponentBehavior: Bound
 

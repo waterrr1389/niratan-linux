@@ -1,12 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The Anki settings page in the real MainWindow with real mouse events.
-// Follows Hoshi Reader 3faf24c Features/Settings/Anki/AnkiView.swift (the
-// "Waiting to Send" section) and AnkiQueueView.swift (rows, onDelete with
-// deleteDisabled(isSending), Send Now, the empty state, the title), and
-// 8a2bac8 AnkiView.swift and AnkiConnectView.swift (sections gated on
-// availableDecks instead of isConnected), with removal through a visible
-// Remove control and a context menu.
+// The Anki settings page in the real MainWindow with real mouse events: the
+// "Waiting to Send" queue and the card sections gated on known decks. A queued
+// card is removed through a visible Remove control or a context menu.
 
 #include <QAccessible>
 #include <QColor>
@@ -245,8 +241,8 @@ QQuickItem* SettingsAnkiQueueTest::open_queue_page() {
     return opened ? page : nullptr;
 }
 
-// AnkiView 3faf24c shows "Waiting to Send" with the count only for a
-// non-empty queue, and the link opens "Queued Cards".
+// "Waiting to Send" shows with the count only for a non-empty queue, and the
+// link opens "Queued Cards".
 void SettingsAnkiQueueTest::waiting_row_follows_the_queue_and_opens_queued_cards() {
     QVERIFY(save_settings(anki_->url(), false));
     anki_->server.close();
@@ -407,8 +403,8 @@ void SettingsAnkiQueueTest::send_now_disables_while_sending_then_shows_the_empty
     QCOMPARE(stored_words(), QStringList{});
 }
 
-// 8a2bac8 gates the card sections on availableDecks; Refresh shows when
-// connected or when decks exist. A deck change made offline is saved.
+// The card sections are gated on the known decks; Refresh shows when connected
+// or when decks exist. A deck change made offline is saved.
 void SettingsAnkiQueueTest::saved_decks_show_the_sections_while_disconnected() {
     QVERIFY(save_settings(anki_->url(), true));
     anki_->server.close();

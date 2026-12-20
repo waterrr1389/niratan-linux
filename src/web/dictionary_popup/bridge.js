@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Features/Popup/PopupWebView.swift (Coordinator.userContentController):
-// request/reply handlers settle the page's promises; feedback and selection
-// are one-way. The inline lookup handlers (getEntries, lookupRedirect,
-// queryTextSelected) work the same way the mining handlers do.
+// Request/reply handlers settle the page's promises; feedback and selection
+// are one-way.
 // hoshiShowSelectionStep relies on popup_history.js's global redirect.
 
 (() => {
@@ -88,10 +86,10 @@
                 { entryCount: 0, matchedCharacterCount: 0 })
         };
         messageHandlers.textSelected = { postMessage: data => bridge.textSelected?.(data) };
-        // PopupView.onTapOutside: a tap inside the popup that hits no word.
+        // A tap inside the popup that hits no word.
         messageHandlers.tapOutside = { postMessage: () => bridge.popupTapped?.() };
         // A tap on the document outside the entries is no word either; the
-        // entries' own taps are decided by popup.js.
+        // entries' own taps are decided by popup_render.js.
         document.addEventListener('click', event => {
             if (!document.getElementById('entries-container')?.contains(event.target)) {
                 messageHandlers.tapOutside.postMessage(null);

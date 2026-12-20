@@ -1,8 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// List row in the Niratan control style, after macOS source list and table
-// rows: a rounded hover tint, and the accent fill with white text while
-// highlighted.
 import QtQuick
 import QtQuick.Controls.impl
 import QtQuick.Templates as T
@@ -49,8 +45,7 @@ T.ItemDelegate {
         border.width: control.visualFocus ? Theme.focusRingWidth : 0
         border.color: Theme.accent
 
-        // Beneath the focus ring and the highlight, where the fill it
-        // replaces lay.
+        // Beneath the focus ring and the highlight.
         StateTint {
             z: -1
             button: control

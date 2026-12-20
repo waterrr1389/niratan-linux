@@ -1,19 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Flow test: a reader settings edit reaches an open book, following
-// Features/Settings/AppearanceView.swift (the Layout card's Mouse Wheel Page
-// Turn toggle and the Display card's Show Statistics Toggle, Show Reading
-// Speed and Show Reading Time), Core/UserConfig.swift
-// (readerWheelPageTurnEnabled, readerShowStatisticsToggle,
-// readerShowReadingSpeed, readerShowReadingTime and readerProfileSettings()),
-// NativeMac/NativeReaderView.swift (the registerWheelNavigation injection,
-// which is false in continuous mode) and the Linux
+// Flow test: a reader settings edit reaches an open book through
 // ReaderSettingsWatch, which reloads reader_settings.json into the open
-// ReaderViewModel.
-//
-// The global statistics switch is written to settings.json first, as
-// tests/flows/tst_flow_statistics.cpp does. Hoshi Reader has no continuous
-// scroll-speed setting, so the document must not grow one.
+// ReaderViewModel. The global statistics switch is written to settings.json
+// first. There is no continuous scroll-speed setting, so the document must not
+// grow one.
 
 #include "viewmodels/reader/reader_view_model.h"
 #include "viewmodels/settings/settings_view_model.h"

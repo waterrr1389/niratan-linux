@@ -1,22 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The statistics dashboard page, following
-// Features/Bookshelf/StatisticsDashboardView.swift: `body` (the fixed header
-// above the scrolling cards), `header`, `dashboardLayout`,
-// `fullWidthTrendSection`, `trendSection`, `todaySection`,
-// `targetSettingsSection`, `weekSection`, `calendarSection`,
-// `selectedRangeSection`, `speedSummarySection`, `bookRankingSection`,
-// `shelfComparisonSection`, `emptyDashboardState`,
-// `loadingDashboardPlaceholder`, `dashboardLayoutWithLoadingOverlay` and
-// `isInitialSnapshotLoading`. NativeMac/NativeReuseViews.swift
-// `NativeBookshelfReuseView.body` and `toolbarContent` place the dashboard in
-// the bookshelf and supply the back toolbar item, and
-// NativeMac/NativeMacRootView.swift gives the window toolbar.
-//
-// Only load, the default-window single-column order, loading/empty state and
-// wiring are asserted; no pixel size or colour is. The data root is temporary
-// and written directly in the stored format, so no test reads the user's
-// library.
+// The statistics dashboard page. Only load, the default-window single-column
+// order, loading/empty state and wiring are asserted; no pixel size or colour
+// is. The data root is temporary and written directly in the stored format, so
+// no test reads the user's library.
 //
 // The dashboard's StatisticsViewModel is a process singleton, so one temporary
 // root lives for the whole executable and every page shares it. The loading
@@ -246,7 +233,7 @@ class StatisticsViewTest : public QObject {
    private:
     std::unique_ptr<QObject> create_page(QQuickWindow& window, const QSize& page_size,
                                          QString& error);
-    // The page at the detail size in `window`, checked as each case did.
+    // The page at the detail size in `window`.
     void open_page(QQuickWindow& window, std::unique_ptr<QObject>& object, QQuickItem*& page);
 
     std::unique_ptr<niratan::test::TempDataRoot> root_;
@@ -392,8 +379,8 @@ void StatisticsViewTest::page_loads_with_a_fixed_header() {
     QVERIFY2(warnings.isEmpty(), qPrintable(warnings));
 }
 
-// At the default window width the cards are Swift's single-column order,
-// Range & Trend is full width first, and Selected Range has its own card.
+// At the default window width the cards are in a single column, Range & Trend
+// is full width first, and Selected Range has its own card.
 void StatisticsViewTest::cards_follow_the_swift_order() {
     QVERIFY(ensure_fixture());
     auto* model = StatisticsViewModel::instance();

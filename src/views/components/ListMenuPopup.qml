@@ -1,13 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The open menu of a MenuPicker over a long list such as the installed font
-// families. Follows NativeMac/NativeReuseViews.swift NativeGlassMenuPicker
-// like the regular picker menu and keeps its look: the style's floating
-// surface, compact MenuItem rows and a trailing checkmark on the current row.
-// Rows come from a ListView bound to the model only while the popup is open,
-// so a closed picker holds no rows and an open one only those in view.
-// activated is emitted when the user chooses a row with the mouse or with
-// Return, Enter or Space; opening, scrolling and dismissing choose nothing.
+// The menu of a MenuPicker over a long list, such as the installed font
+// families. Rows are bound to the model only while the popup is open, so a
+// closed picker holds no rows and an open one only those in view. activated is
+// emitted when the user chooses a row with the mouse or with Return, Enter or
+// Space; opening, scrolling and dismissing choose nothing.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -101,7 +98,6 @@ T.Popup {
         implicitHeight: 24
     }
 
-    // Opens and closes as the regular picker menu does.
     Style.MenuMotion {
         id: motion
 

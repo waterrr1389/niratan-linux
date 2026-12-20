@@ -1,44 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Reader setting setters, following Features/Settings/AppearanceView.swift
-// (nativeAppearanceContent: Font Size Stepper 16...40, Text Speed Slider
-// 25...100 step 5, Horizontal Padding Stepper 0...80, Vertical Padding Stepper
-// 0...50, Line Height Slider 1.0...2.5 step 0.05, Character Spacing Slider
-// -10...10 step 1 as a percent, Paragraph Spacing Slider 0...3 step 0.1) and
-// Core/UserConfig.swift (the didSet persists the received value unchanged).
+// Reader and app setting setters. A bounded setter stores what its control can
+// show: clamp to the range, round to the step with std::round, then persist.
+// Values read from an existing file are not re-clamped, so a second model on the
+// same data folder must see the stored value unchanged.
 //
-// A bounded setter stores what its Appearance control can show: clamp to the
-// range, round to the step with std::round, then persist. Values read from an
-// existing file are not re-clamped, as with Swift's Codable load, so a second
-// model on the same data folder must see the stored value unchanged.
+// Each popup edit saves the whole active reader document, so the other reader
+// fields survive it. The swipe values are kept for profile compatibility only;
+// Linux shows neither row.
 //
-// The popup cases follow the Popup card of AppearanceView.nativeAppearanceContent
-// (Width Slider 100...1400 step 10, Height Slider 100...800 step 10, Scale
-// Slider 0.8...1.5 step 0.05, Swipe Threshold Slider 20...80 step 5 that stays
-// visible only while Swipe to Dismiss is on, and the four toggles) and the
-// defaults and keys of UserConfig.swift. Each edit saves the whole active
-// reader document, so the other reader fields survive a popup edit. The swipe
-// values are kept for profile compatibility only; Linux shows neither row.
+// Colours are stored as uppercase #RRGGBB, or #RRGGBBAA when alpha is not 255,
+// and default to opaque white, black and #999999.
 //
-// The colour cases follow the Theme card colour rows of
-// AppearanceView.nativeAppearanceContent (Background Color, Text Color, Info
-// Color while the theme is Custom), the three colour properties of
-// Core/UserConfig.swift with the UserConfig.init defaults (opaque white,
-// opaque black, opaque #999999), and Core/ColorHexCodec.swift as the stored
-// form: uppercase #RRGGBB, or #RRGGBBAA when alpha is not 255.
+// The wheel page turn and statistics display toggles are stored under
+// wheelPageTurnEnabled, showStatisticsToggle, showReadingSpeed and showReadingTime
+// in the active profile's reader_settings.json.
 //
-// The display cases follow the Layout card's Mouse Wheel Page Turn toggle
-// (UserConfig.readerWheelPageTurnEnabled default true) and
-// the Display card's Show Statistics Toggle, Show Reading Speed and Show
-// Reading Time toggles (defaults false in
-// UserConfig.init and ReaderProfileSettings.defaults), stored under
-// wheelPageTurnEnabled, showStatisticsToggle, showReadingSpeed and
-// showReadingTime in the active profile's reader_settings.json.
-//
-// The interface animation speed cases follow the Animation Speed row, which
-// has no Swift counterpart: the global
-// settings.json key interfaceAnimationSpeed, 0.5 to 2 in steps of 0.25,
-// default 1, shared by every SettingsViewModel and kept out of the profile.
+// The interface animation speed is the global settings.json key
+// interfaceAnimationSpeed, 0.5 to 2 in steps of 0.25, default 1, shared by every
+// SettingsViewModel and kept out of the profile.
 
 #include "viewmodels/settings/settings_view_model.h"
 
@@ -172,7 +152,7 @@ class SettingsViewModelTest : public QObject {
     void interface_animation_speed_is_not_per_profile();
 };
 
-// The Font Size Stepper is 16...40 with no off-step values.
+// Font Size is 16...40 with no off-step values.
 void SettingsViewModelTest::fontSize_keeps_its_stepper_range() {
     TempDataRoot data;
     QVERIFY(data.isValid());
@@ -276,7 +256,7 @@ void SettingsViewModelTest::paragraphSpacing_rounds_to_the_step_and_clamps() {
     expect_round_trip(set, get, 2.96, 3.0);
 }
 
-// A fresh data root returns the UserConfig.init defaults.
+// A fresh data root returns the defaults.
 void SettingsViewModelTest::popup_defaults() {
     TempDataRoot data;
     QVERIFY(data.isValid());
@@ -415,8 +395,7 @@ void SettingsViewModelTest::popup_edits_keep_the_other_reader_settings() {
     QCOMPARE(second.popupSwipeToDismiss(), true);
 }
 
-// UserConfig.init returns opaque white, black and #999999 from a fresh
-// data root.
+// A fresh data root returns opaque white, black and #999999.
 void SettingsViewModelTest::custom_colors_default() {
     TempDataRoot data;
     QVERIFY(data.isValid());
@@ -427,8 +406,7 @@ void SettingsViewModelTest::custom_colors_default() {
     QCOMPARE(model.customInfoColor(), QColor(153, 153, 153));
 }
 
-// A set colour is stored as ColorHexCodec writes it and a fresh model
-// returns it unchanged.
+// A set colour is stored in hex form and a fresh model returns it unchanged.
 void SettingsViewModelTest::custom_colors_store_color_hex() {
     TempDataRoot data;
     QVERIFY(data.isValid());
@@ -466,8 +444,8 @@ void SettingsViewModelTest::custom_colors_store_color_hex() {
              QStringLiteral("#00000000"));
 }
 
-// The three values are written under the Swift keys of the active
-// profile's reader_settings.json, the document the reader loads.
+// The three values are written under their persisted keys in the active profile's
+// reader_settings.json, the document the reader loads.
 void SettingsViewModelTest::custom_colors_keys_and_reader_read() {
     TempDataRoot data;
     QVERIFY(data.isValid());
@@ -492,8 +470,8 @@ void SettingsViewModelTest::custom_colors_keys_and_reader_read() {
     QCOMPARE(QString::fromStdString(decoded->custom_info_color), QStringLiteral("#00000000"));
 }
 
-// A value ColorHexCodec cannot parse reads as that key's UserConfig.init
-// default, and the other keys keep their stored values.
+// A value that cannot be parsed reads as that key's default, and the other keys
+// keep their stored values.
 void SettingsViewModelTest::custom_colors_invalid_value_uses_default() {
     TempDataRoot data;
     QVERIFY(data.isValid());
@@ -535,8 +513,7 @@ void SettingsViewModelTest::custom_colors_edit_keeps_other_reader_settings() {
     QCOMPARE(second.customInfoColor(), QColor(0, 0, 0, 0));
 }
 
-// UserConfig.init and ReaderProfileSettings.defaults: the wheel flag is on,
-// the three statistics rows are off.
+// The wheel flag defaults on, the three statistics rows off.
 void SettingsViewModelTest::reader_display_defaults() {
     TempDataRoot data;
     QVERIFY(data.isValid());
@@ -548,8 +525,8 @@ void SettingsViewModelTest::reader_display_defaults() {
     QCOMPARE(model.showReadingTime(), false);
 }
 
-// Each value round-trips through a fresh model and is stored under its
-// Swift key.
+// Each value round-trips through a fresh model and is stored under its persisted
+// key.
 void SettingsViewModelTest::reader_display_round_trip() {
     TempDataRoot data;
     QVERIFY(data.isValid());
@@ -596,9 +573,9 @@ void SettingsViewModelTest::reader_display_edits_keep_the_other_reader_settings(
     QCOMPARE(second.showReadingTime(), true);
 }
 
-// UserConfig.init and LookupFrequencySortOrder: a missing or unknown stored
-// order reads Auto; the setter accepts only the three raw strings, stores the
-// accepted one under frequencySortOrder and leaves an unknown string unchanged.
+// A missing or unknown stored frequency sort order reads Auto; the setter accepts
+// only the three raw strings, stores the accepted one under frequencySortOrder and
+// leaves an unknown string unchanged.
 void SettingsViewModelTest::frequency_sort_order_defaults_and_rejects_unknown() {
     TempDataRoot data;
     QVERIFY(data.isValid());
@@ -643,9 +620,9 @@ void SettingsViewModelTest::frequency_sort_order_defaults_and_rejects_unknown() 
     QCOMPARE(absent.frequencySortOrder(), QStringLiteral("Auto"));
 }
 
-// UserConfig.frequencySortDictionary: absent reads empty, any received
-// string is stored unchanged under frequencySortDictionary, and the empty
-// string clears the choice.
+// The frequency sort dictionary reads empty when absent, any received string is
+// stored unchanged under frequencySortDictionary, and the empty string clears the
+// choice.
 void SettingsViewModelTest::frequency_sort_dictionary_round_trips_and_clears() {
     TempDataRoot data;
     QVERIFY(data.isValid());
@@ -676,9 +653,8 @@ void SettingsViewModelTest::frequency_sort_dictionary_round_trips_and_clears() {
     QCOMPARE(unknown.frequencySortDictionary(), QStringLiteral("No Such Dictionary"));
 }
 
-// The Search Text Stepper is 12...48 with no off-step values; the getter
-// returns a stored value unchanged (UserConfig.init) and the setter keeps the
-// other dictionary key.
+// Search Text is 12...48 with no off-step values; the getter returns a stored
+// value unchanged and the setter keeps the other dictionary key.
 void SettingsViewModelTest::search_text_size_clamps_and_keeps_the_other_dictionary_settings() {
     TempDataRoot data;
     QVERIFY(data.isValid());
@@ -709,8 +685,7 @@ void SettingsViewModelTest::search_text_size_clamps_and_keeps_the_other_dictiona
     QCOMPARE(object->value(QStringLiteral("maxResults")).toInt(), 20);
 }
 
-// ProfileSettingsStore.shared: the Appearance form's settings model and its
-// Sasayaki model use one store.
+// The Appearance form's settings model and its Sasayaki model use one store.
 void SettingsViewModelTest::settings_and_sasayaki_models_share_one_store() {
     TempDataRoot data;
     QVERIFY(data.isValid());
@@ -722,9 +697,8 @@ void SettingsViewModelTest::settings_and_sasayaki_models_share_one_store() {
 
 namespace {
 
-// Two profiles with distinct reader settings; the second is made active after
-// the models are built, as ProfileRepository.setGlobalActiveProfile does
-// while the Settings page is kept.
+// Two profiles with distinct reader settings; the second is made active after the
+// models are built, as happens while the Settings page is kept.
 struct SwitchedProfiles {
     std::string first;
     std::string second;
@@ -760,10 +734,9 @@ bool activate(const std::string& id) {
 
 }  // namespace
 
-// ProfileSettingsStore.activate and persistReaderSettings: after a switch,
-// a Sasayaki toggle edit and an Appearance edit both land in the active
-// profile, neither restores the other's field or the old profile's values,
-// and the previous profile's file is unchanged.
+// After a profile switch, a Sasayaki toggle edit and an Appearance edit both land
+// in the active profile, neither restores the other's field or the old profile's
+// values, and the previous profile's file is unchanged.
 void SettingsViewModelTest::interleaved_edits_after_a_profile_switch_target_the_active_profile() {
     TempDataRoot data;
     QVERIFY(data.isValid());
@@ -821,10 +794,9 @@ void SettingsViewModelTest::reload_reads_the_switched_profile_and_refreshes_sasa
     QCOMPARE(sasayaki.show_sasayaki_toggle(), true);
 }
 
-// ProfileSettingsStore.activate loads the new profile's settings and
-// UserConfig keeps each dictionary field independent: after a switch without
-// reload, a Max Results edit (DictionaryView) changes only maxResults in the
-// active profile and leaves the previous profile's file alone.
+// Each dictionary field is independent: after a profile switch without reload, a
+// Max Results edit changes only maxResults in the active profile and leaves the
+// previous profile's file alone.
 void SettingsViewModelTest::dictionary_edit_after_a_profile_switch_keeps_the_other_fields() {
     TempDataRoot data;
     QVERIFY(data.isValid());
@@ -854,10 +826,9 @@ void SettingsViewModelTest::dictionary_edit_after_a_profile_switch_keeps_the_oth
     QCOMPARE(stored_second->scan_length, 24);
 }
 
-// FontManager.storedFonts and AppearanceView's Font row: imported fonts are
-// listed by name, an import copies the file into Fonts, deleting the selected
-// imported font resets the selection to the default, and a failure sets the
-// page's error line while the list stays unchanged.
+// Imported fonts are listed by name, an import copies the file into Fonts,
+// deleting the selected imported font resets the selection to the default, and a
+// failure sets the page's error line while the list stays unchanged.
 void SettingsViewModelTest::imported_fonts_import_and_delete() {
     TempDataRoot data;
     QVERIFY(data.isValid());

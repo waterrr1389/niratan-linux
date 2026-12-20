@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The typed dictionary library, following Core/DictionaryManager.swift
-// (getDictionariesFromStorage(type:), importDictionary(from:)) and
-// Models/Dictionary.swift (DictionaryType, DictionaryIndex).
-//
 // Dictionaries live under <root>/<Type>/<title>, one directory per type the
-// imported archive supplies; the directories are DictionaryType.rawValue.
+// imported archive supplies.
 // A type scan creates its directory when missing, skips hidden entries,
 // deletes every non-directory entry and every directory whose index.json does
 // not decode as DictionaryIndex, and returns the survivors in filesystem
@@ -41,8 +37,8 @@
 namespace niratan::dictionary {
 
 // A process-wide counter bumped after every successful publish and after a
-// successful remove, following DictionaryManager.dictionaryCatalogGeneration:
-// a lookup or media query rebuilds when it differs from the one it saw.
+// successful remove: a lookup or media query rebuilds when it differs from the
+// one it saw.
 std::uint64_t dictionary_content_generation();
 
 struct ImportOutcome {

@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// EPUB export: NovelExportFileName.CreateBaseName and
-// NovelLibraryService.ExportEpubAsync from Niratan-win, reached through
-// BookStorage.export_epub and the book's stored EPUB name
-// (BookCell.bookExportURL). The private files stay untouched: export only
-// copies bytes to a chosen destination.
+// EPUB export behaviour follows Niratan-win. The private files stay untouched:
+// export only copies bytes to a chosen destination.
 
 #include "services/books/book_storage.h"
 
@@ -69,9 +66,9 @@ class BookExportTest : public QObject {
     void export_refuses_the_source_itself();
 };
 
-// NovelExportFileName.CreateBaseName: trim, strip every trailing ".epub"
-// case-insensitively, replace Windows-invalid and control characters, trim,
-// drop trailing dots, and fall back to "book".
+// The base name is trimmed, loses every trailing ".epub" case-insensitively, has
+// Windows-invalid and control characters replaced, is trimmed again, loses
+// trailing dots, and falls back to "book".
 void BookExportTest::base_name_follows_the_niratan_win_rules() {
     QCOMPARE(export_base_name("  My Book  "), std::string("My Book"));
     QCOMPARE(export_base_name("Title.epub"), std::string("Title"));
@@ -87,8 +84,7 @@ void BookExportTest::base_name_follows_the_niratan_win_rules() {
     QCOMPARE(export_base_name("日本語"), std::string("日本語"));
 }
 
-// ExportEpubAsync copies the stored EPUB and leaves metadata, order and
-// shelves alone.
+// Export copies the stored EPUB and leaves metadata, order and shelves alone.
 void BookExportTest::export_copies_the_private_epub_without_touching_the_library() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());

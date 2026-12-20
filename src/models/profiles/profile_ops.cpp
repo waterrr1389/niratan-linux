@@ -35,8 +35,7 @@ bool has_id(const ProfileIndex& index, std::string_view profile_id) {
     return find_profile(index, profile_id) != nullptr;
 }
 
-// Names are trimmed by Unicode whitespace and newlines, as
-// NSString.trimmingCharacters(in: .whitespacesAndNewlines) does.
+// Names are trimmed by Unicode whitespace and newlines.
 std::optional<std::string> trimmed_name(const std::string& name) {
     const QString trimmed = QString::fromStdString(name).trimmed();
     if (trimmed.isEmpty()) {

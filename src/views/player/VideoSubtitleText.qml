@@ -1,41 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// One subtitle row inside VideoSubtitleOverlay, following
-// Features/Video/Subtitles/SubtitleOverlayView.swift (SubtitleCueMaskRow: the
-// text, the edge recipe, the black rounded background and the mask) and
-// InteractiveSubtitleTextView.swift (ClickableSubtitleTextView: the text
-// bounds grown by 10 px horizontally and 8 px vertically, mouseDown to lookup
-// and the lookup highlight range).
+// One subtitle row inside VideoSubtitleOverlay.
 //
-// The row draws the cue text with the stored font family, size (clamped
-// 12...72), weight, colour and edge. The edge recipe repeats
-// Core/VideoSubtitleEdgeStyle.swift VideoSubtitleEdgeRecipe.make because the
-// service lives below QML: the strength is clamped 0...1, the scale is
-// clamp(size / 36, 0.5, 2), the shadow radius is min(8, 6 * strength * scale)
-// for Soft Shadow and the outline is min(4, 2.5 * strength * scale) for Clear
-// Outline, min(2.5, 1.5 * outline) for High Contrast. Qt draws an outline at
-// its own fixed width; the shadow is a blurred copy behind the text. The
-// background is a black rounded rectangle (radius 8) at the clamped opacity
-// unless the background is disabled.
+// The edge recipe duplicates the service's because the service lives below
+// QML: strength clamps to 0...1, scale is clamp(size / 36, 0.5, 2), the Soft
+// Shadow radius is min(8, 6 * strength * scale), the Clear Outline width is
+// min(4, 2.5 * strength * scale) and High Contrast uses
+// min(2.5, 1.5 * outline). Qt draws an outline at its own fixed width.
 //
-// Lookup: a click inside the grown text bounds emits clicked with the UTF-16
-// offset and the rectangle of the clicked character (a TextEdit mirrors the
-// text for positionAt and positionToRectangle). Shift-hover updates the view
-// model's shift/hover state and restarts one timer at hoverDelayMs; the timer
-// rechecks pointerMoved and emits the same click. Pressing or releasing Shift
-// while over the text starts or cancels that timer, as the flags monitor does.
-// The lookup highlight is drawn as a coloured span over
-// highlightStart/highlightLength of the cue text when the cue matches
-// highlightedCueId. Stored colours are CSS-ordered #RRGGBBAA; QML and the
-// rich-text parser both read #AARRGGBB, so they are reordered here.
-//
-// Mask: the row is blurred by the clamped blur radius or drawn at the clamped
-// hidden opacity while the mask is enabled and not revealed.
-//
-// Rows are plain text with the cue's own line breaks;
-// Swift's NSTextView measurement (glyph bounds, usedRect insets) is
-// approximated by QML text metrics, so row heights and click offsets can
-// differ by a pixel. The lookup text and the UTF-16 offset are the same.
+// Stored colours are CSS-ordered #RRGGBBAA; QML and the rich-text parser both
+// read #AARRGGBB, so they are reordered here. Rows are plain text with the
+// cue's own line breaks.
 
 pragma ComponentBehavior: Bound
 
@@ -72,7 +47,6 @@ Item {
     readonly property real fontSize: Math.min(72, Math.max(12,
         row.settings.videoSubtitleFontSize))
     readonly property real weight: row.settings.videoSubtitleFontWeight
-    // Core/VideoSubtitleEdgeStyle.swift: VideoSubtitleEdgeRecipe.make.
     readonly property var edge: {
         const strength = isFinite(row.settings.videoSubtitleEdgeStrength)
             ? Math.min(1, Math.max(0, row.settings.videoSubtitleEdgeStrength)) : 0.5
@@ -96,12 +70,11 @@ Item {
     readonly property real bandInsetX: 14
     readonly property real bandInsetY: 6
     readonly property real bandWidth: Math.max(0, row.width - 2 * row.bandInsetX)
-    // The text view spans the band; the glyph area is what Swift measures
-    // for hit testing and the lookup anchor.
+    // The text view spans the band; the glyph area is used for hit testing and
+    // the lookup anchor.
     readonly property real usedWidth: Math.min(row.bandWidth, naturalText.implicitWidth)
     readonly property real usedLeft: row.bandInsetX + (row.bandWidth - row.usedWidth) / 2
-    // VideoSubtitleEdgeRecipe.layoutAllowance: the background and row keep the
-    // room the outline or shadow needs.
+    // The background and row keep the room the outline or shadow needs.
     readonly property real bandHeight: textItem.height
         + Math.ceil(Math.max(row.edge.shadow * 2, row.edge.outline * 2))
 
@@ -123,16 +96,15 @@ Item {
 
     signal clicked(int utf16Offset, rect characterRect)
 
-    // Swift's performLookup: the clicked glyph's rect in the text view,
-    // grown to at least 1x1.
+    // The clicked glyph's rect in the text view, grown to at least 1x1.
     function characterRect(offset) {
         const position = offsetter.positionToRectangle(offset)
         return Qt.rect(offsetter.x + position.x, offsetter.y + position.y,
                        Math.max(1, position.width), Math.max(1, position.height))
     }
 
-    // InteractiveSubtitleTextView.handleModifierFlagsChanged: pressing Shift
-    // over the text starts a hover lookup and releasing it cancels one.
+    // Pressing Shift over the text starts a hover lookup and releasing it cancels
+    // one.
     onShiftPressedChanged: {
         if (row.shiftPressed && mouseArea.containsMouse) {
             row.lookupModel.setShiftPressed(true)
@@ -197,8 +169,8 @@ Item {
         wrapMode: Text.NoWrap
     }
 
-    // Soft Shadow: a blurred black copy behind the text (NSShadow with a zero
-    // offset and the recipe's blur radius).
+    // Soft Shadow: a blurred black copy behind the text, with zero offset and the
+    // recipe's blur radius.
     Text {
         x: row.bandInsetX
         y: row.bandInsetY
@@ -268,11 +240,10 @@ Item {
         property real lastX: 0
         property real lastY: 0
 
-        // glyphIndex(for:in:) answers the character whose box holds the
-        // point; positionAt answers the nearest caret position, which is the
-        // next character's for the right half of a glyph.
-        // A point right of a line's end lands on that line's last character,
-        // as glyphIndex answers the nearest glyph.
+        // Returns the character whose box holds the point; positionAt answers the
+        // nearest caret position, which is the next character's for the right half of
+        // a glyph.
+        // A point right of a line's end lands on that line's last character.
         function offsetAt(x, y) {
             const point = mouseArea.mapToItem(offsetter, x, y)
             let offset = Math.max(0, offsetter.positionAt(point.x, point.y))
@@ -329,7 +300,7 @@ Item {
         }
     }
 
-    // SubtitleCueMaskRow's .onHover covers the whole row, not just the glyphs.
+    // Hover covers the whole row, not just the glyphs.
     HoverHandler {
         onHoveredChanged: row.hovering = hovered
     }

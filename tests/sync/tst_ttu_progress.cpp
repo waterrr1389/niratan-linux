@@ -1,9 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The ttu progress decision of services/sync/ttu_progress.h: resolve_progress,
-// bookmark_milliseconds and push_timestamp. Swift's ttu sync has no conflict
-// rule (SyncManager.determineSyncDirection lets the newer date win); the
-// table here is the rule the header states, and the no-baseline rows keep
-// determineSyncDirection's answers.
+// Without a baseline, resolve_progress keeps determine_direction's answers.
 
 #include "services/sync/ttu_progress.h"
 
@@ -45,7 +41,7 @@ class TtuProgressTest : public QObject {
         QCOMPARE(sync::bookmark_milliseconds({1, 0.5, 10, std::nullopt}), std::nullopt);
     }
 
-    // Without a baseline the newer date wins, as determineSyncDirection.
+    // Without a baseline the newer date wins, as determine_direction.
     void no_baseline_lets_the_newer_date_win_data() {
         QTest::addColumn<qint64>("local");
         QTest::addColumn<qint64>("remote");

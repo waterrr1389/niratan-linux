@@ -1,33 +1,26 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The lookup card both lookup surfaces build on: the reader's
-// (ReaderLookupSurface.qml) and the video's (player/VideoLookupSurface.qml).
-// Follows Features/Popup/PopupView.swift (body's 8 px card with a hairline
-// border, popupContent and mineEntry) and PopupWebView.swift
-// (Coordinator.userContentController). Each surface adds its own placement
-// and header and names the item the results sit under (resultsAnchor).
+// The lookup card both the reader's and the video's lookup surfaces build on.
+// Each surface adds its own placement and header and names the item the results
+// sit under (resultsAnchor).
 //
-// A selection inside the document (PopupWebView.Coordinator.didReceive) is
-// looked up in this same card as one more history step
-// (DictionaryPopupModel.lookupSelection), with its own MiningViewModel the
-// host creates for the selection's sentence (stepMining) and disposes of when
-// the step leaves the history (releaseMining). A mine binds to the step shown
-// when it starts (reserveMine), before its word audio loads, so a selection
-// or Back meanwhile does not move it; the reservation outlives the step.
+// A selection inside the document is looked up in this same card (LookupSteps).
+// A mine binds to the step shown when it starts (reserveMine), before its word
+// audio loads, so a selection or Back meanwhile does not move it; the reservation
+// outlives the step.
 //
-// Motion: the host says `shown`,
-// not `visible`. The card pops in from the looked-up word, growing from
-// Theme.lookupEnterScale at the point of the card nearest the selection
-// anchor while it fades in (Spring.Bouncy), and closes with a quicker fade and
-// shrink to Theme.lookupExitScale (Spring.Snappy). Input, reservations and
-// the document token end the moment it starts closing; only the old document
-// stays on screen until the exit ends. A lookup during the close enters
-// afresh with its own content; one while the card is open and settled swaps
-// the document in place. A nested step (Back, Forward, a selection in the
-// card) swaps the results without motion: the document paints the new
-// entries after QML learns of the step, and nothing tells QML when that paint
-// lands, so a nudge started here would move and fade the old entries and let
-// the new ones pop in mid-motion.
+// Motion: the host says `shown`, not `visible`. The card pops in from the
+// looked-up word, growing from Theme.lookupEnterScale at the point of the card
+// nearest the selection anchor while it fades in (Spring.Bouncy), and closes with
+// a quicker fade and shrink to Theme.lookupExitScale (Spring.Snappy). Input,
+// reservations and the document token end the moment it starts closing; only the
+// old document stays on screen until the exit ends. A lookup during the close
+// enters afresh with its own content; one while the card is open and settled
+// swaps the document in place. A nested step (Back, Forward, a selection in the
+// card) swaps the results without motion: the document paints the new entries
+// after QML learns of the step, and nothing tells QML when that paint lands, so a
+// nudge started here would move and fade the old entries and let the new ones pop
+// in mid-motion.
 
 pragma ComponentBehavior: Bound
 
@@ -36,8 +29,6 @@ import QtWebChannel
 import QtWebEngine
 import Niratan
 
-// PopupView.body: the opaque card of Theme.popupBackground with
-// Theme.lookupRadius continuous corners and a 1 px textPrimary hairline.
 ContinuousRectangle {
     id: surface
 
@@ -79,12 +70,10 @@ ContinuousRectangle {
     // The closing card's exit ended; it is no longer visible.
     signal exitFinished()
 
-    // PopupView.popupContent's showsActionBar: history shows the bar too, so
-    // nested steps can always be navigated.
+    // History shows the bar too, so nested steps can always be navigated.
     readonly property bool showsActionBar: ReaderViewModel.popupActionBar
         || popupModel.canGoBack || popupModel.canGoForward
 
-    // PopupModels.swift, PopupLayout: popupPadding and screenBorderPadding.
     readonly property int gap: 4
     readonly property int borderInset: Theme.lookupBorderInset
 
@@ -111,9 +100,9 @@ ContinuousRectangle {
 
     visible: shown || animating
     enabled: shown
-    // PopupView.body: an opaque card in both popupDisableTransparency states;
-    // only the entrance and exit fade it. The results web view fades with the
-    // frame through the layer, which exists only while the card moves.
+    // The card is opaque in both popupDisableTransparency states; only the
+    // entrance and exit fade it. The results web view fades with the frame through
+    // the layer, which exists only while the card moves.
     opacity: Math.max(Theme.webViewLeastOpacity, Math.min(1, reveal))
     layer.enabled: animating
 
@@ -304,7 +293,6 @@ ContinuousRectangle {
             surface.activeMining.miningFeedback(result)
         }
 
-        // PopupWebView.Coordinator's inline lookup handlers.
         function getEntries(requestId: int, data: var): void {
             dictionaryBridge.replyReady(requestId,
                                         surface.popupModel.getEntries(data.start, data.count))
@@ -319,7 +307,6 @@ ContinuousRectangle {
                                         surface.popupModel.queryTextSelected(String(data.text)))
         }
 
-        // PopupWebView.Coordinator.didReceive: looked up in this card.
         function textSelected(data: var): void {
             lookupSteps.select(String(data.text), String(data.sentence))
         }

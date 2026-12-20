@@ -131,8 +131,7 @@ CueAudioExporter::~CueAudioExporter() {
         process_->kill();
         process_->waitForFinished(1000);
     }
-    // SasayakiPlayer.cueSentenceAudio's defer: the temporary output lives only
-    // for the export.
+    // The temporary output lives only for the export.
     QFile::remove(output_path_);
 }
 

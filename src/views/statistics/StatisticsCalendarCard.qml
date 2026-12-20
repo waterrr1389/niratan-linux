@@ -1,10 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The Reading Calendar card of the statistics dashboard, following
-// `calendarSection` in Features/Bookshelf/StatisticsDashboardView.swift: one
-// cell per day of the recent-year window, the selected day outlined and the
-// current range tinted. The weeks scroll horizontally instead of shrinking the
-// cells.
+// The weeks scroll horizontally instead of shrinking the cells.
 
 pragma ComponentBehavior: Bound
 
@@ -79,7 +75,6 @@ StatisticsCard {
         }
         card.outlineShown = found
     }
-    // A day cell's fill: its reading tint, or the empty track.
     function cellFill(day) {
         return day.factor > 0 ? card.host.tint(Theme.accent, day.factor) : Theme.trackBackground
     }

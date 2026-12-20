@@ -2,9 +2,8 @@
 //
 // The three Theme card colour accessors of SettingsViewModel. See the class
 // comment in settings_view_model.h for the stored keys and the ColorHexCodec
-// rule. A getter parses the stored string and falls back to the key's
-// UserConfig.init default when it does not decode; the stored text is not
-// rewritten by a read.
+// rule. A getter parses the stored string and falls back to the key's default
+// when it does not decode; the stored text is not rewritten by a read.
 
 #include "settings_view_model.h"
 

@@ -1,18 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// File drops over the player, following
-// Features/Video/VideoPlayerScreen+Opening.swift `handleDroppedItems`,
-// `handleDroppedFileURLs` and `loadDroppedMedia`,
-// Features/Video/VideoPlayerScreen.swift's `.onDrop` on `observedContent`,
-// `subtitleFileExtensions` and `loadDroppedSubtitle`, and
-// Features/Video/VideoMediaTypes.swift `supportedExtensions`/`isMediaFile`.
-//
 // The first media file wins and takes the first subtitle file from the same
 // drop; without a media file, a subtitle loads into the video that is already
 // open. Any other file, a remote URL, or a drop over an open lookup popup does
 // nothing. Extensions are compared case-insensitively.
-//
-// Object names: playerDropArea.
 
 import QtQuick
 

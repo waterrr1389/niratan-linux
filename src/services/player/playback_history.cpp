@@ -27,7 +27,7 @@ const QString kPositions = QStringLiteral("positions");
 const QString kStates = QStringLiteral("playbackStates");
 const QString kSelections = QStringLiteral("subtitleSelections");
 const QString kSubtitlePaths = QStringLiteral("externalSubtitlePaths");
-// Linux-only; Swift's Snapshot decoder ignores it.
+// Linux-only; Niratan's snapshot decoder ignores it.
 const QString kSecondarySelections = QStringLiteral("secondarySubtitleSelections");
 const QString kSecondaryPaths = QStringLiteral("secondarySubtitlePaths");
 
@@ -56,7 +56,7 @@ bool valid_state(const QJsonValue& value) {
         decode_resume_options(state.value("resumeOptions").toObject()).has_value();
 }
 
-// Whether the document decodes as a Swift Snapshot; one bad member fails the
+// Whether the document decodes as a Niratan snapshot; one bad member fails the
 // whole decode there.
 bool valid_snapshot(const QJsonObject& document) {
     for (const auto& member : {kPositions, kStates, kSelections, kSubtitlePaths}) {
@@ -143,8 +143,7 @@ void remove_member_entry(QJsonObject& document, const QString& member, const QSt
     document.insert(member, entries);
 }
 
-// VideoSubtitleSelection's Codable form, shared by the primary and the
-// secondary selection members.
+// Selection encoding shared by the primary and the secondary selection members.
 std::optional<SubtitleSelection> decode_selection(const QJsonObject& entry) {
     if (entry.value("off").isObject() || entry.value("externalDisabled").isObject()) {
         return SubtitleSelection{};

@@ -2,14 +2,9 @@
 //
 // The shared implementation of MiningViewModel: the AnkiConnect transport
 // wrapper, the backend shared by every host (saved words, active settings and
-// media cache, like AnkiManager.shared), and the per-host State. Split out so
-// the capture and sasayaki splits reach the same backend and document state
-// without widening mining_view_model.h.
-//
-// Follows PopupWebView.swift (Coordinator.userContentController's shared
-// coordinator and per-host context), Features/Popup/PopupView.swift
-// (buildContent and mineEntry) and Core/AnkiManager.swift (the shared
-// AnkiManager configuration and saved words).
+// media cache), and the per-host State. Split out so the capture and sasayaki
+// splits reach the same backend and document state without widening
+// mining_view_model.h.
 
 #pragma once
 
@@ -102,8 +97,8 @@ inline void reload_connection(anki::AnkiConfigStore& config,
     }
 }
 
-// The two hosts share the saved words, active Anki settings and media cache,
-// like AnkiManager.shared. Toasts and document context belong to each host.
+// Hosts share the saved words, active Anki settings and media cache. Toasts
+// and document context belong to each host.
 class MiningBackend {
    public:
     explicit MiningBackend(profiles::ProfileRepository profile_repository)

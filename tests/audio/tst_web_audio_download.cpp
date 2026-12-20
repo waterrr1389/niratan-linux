@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Core/AnkiManager.swift addNote: the word audio download feeds attachment
-// bytes. The mining scheme rule also accepts file URLs but excludes data URLs.
+// The mining scheme rule also accepts file URLs but excludes data URLs.
 
 #include "services/audio/web_audio_download.h"
 
@@ -66,8 +65,8 @@ void WebAudioDownloadTest::missing_file_is_not_an_attachment() {
     QTRY_VERIFY(finished);
 }
 
-// AnkiManager.addNote's URLSession request times out, so a host that
-// accepts the connection and then stalls supplies no bytes.
+// The request times out, so a host that accepts the connection and then stalls
+// supplies no bytes.
 void WebAudioDownloadTest::a_stalled_connection_times_out() {
     QCOMPARE(WebAudioDownload().transfer_timeout().count(), qint64(60000));
     WebAudioDownload download(std::chrono::milliseconds(50));

@@ -1,13 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The Range & Trend card of the statistics dashboard, following
-// `fullWidthTrendSection`/`trendSection` in
-// Features/Bookshelf/StatisticsDashboardView.swift: the range, time grain,
-// metric and style pickers, the hint and the chart. It stays first and full
-// width above the dashboard columns, and carries no range metric tiles of its
-// own. Bars and lines are drawn on a Canvas. The plot fits
-// the card's width with gridlines at the y ticks, as Swift Charts lays out
-// StatisticsTrendChartView, rather than scrolling sideways.
+// The plot fits the card's width rather than scrolling sideways.
 
 pragma ComponentBehavior: Bound
 
@@ -109,9 +102,8 @@ StatisticsCard {
         title: qsTr("Range & Trend")
     }
 
-    // trendSection's filters: each picker under its caption, the four in one
-    // row while they fit and otherwise in a two-column grid, so both pickers
-    // of a column start at the same x.
+    // The pickers sit in one row while they fit and otherwise in a two-column
+    // grid, so both pickers of a column start at the same x.
     GridLayout {
         id: controls
 
@@ -231,7 +223,6 @@ StatisticsCard {
                 width: parent.width
                 height: parent.height - Theme.trendLabelHeight
 
-                // Swift Charts' default horizontal gridlines at the y ticks.
                 Repeater {
                     model: card.ticks
 
@@ -386,7 +377,6 @@ StatisticsCard {
         }
     }
 
-    // trendControl: a caption2 semibold secondary caption over its picker.
     component PickerGroup: Column {
         id: group
 
@@ -403,7 +393,6 @@ StatisticsCard {
         }
     }
 
-    // The chart's axis and period labels.
     component AxisLabel: StyledLabel {
         textStyle: Theme.caption2Font
         secondary: true

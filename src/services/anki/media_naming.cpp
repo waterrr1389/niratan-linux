@@ -15,8 +15,8 @@ namespace {
 // Returned when the sanitized name has nothing left but separators.
 constexpr std::string_view kDefaultMediaName = "hoshi_media";
 
-// The characters of the Swift allowed set are all ASCII, so any byte at or
-// above 0x80 is disallowed and consumes its whole UTF-8 sequence.
+// The allowed characters are all ASCII, so any byte at or above 0x80 is
+// disallowed and consumes its whole UTF-8 sequence.
 bool is_allowed_ascii(char byte) {
     return (byte >= 'a' && byte <= 'z') || (byte >= 'A' && byte <= 'Z') ||
         (byte >= '0' && byte <= '9') || byte == '-' || byte == '_' || byte == '.';
@@ -37,10 +37,9 @@ std::size_t sequence_length(unsigned char lead) {
     return 4;
 }
 
-// URL(fileURLWithPath:).lastPathComponent ignores trailing '/' and keeps the
-// text after the last remaining '/', or the whole string when the path has no
-// separator. A path of only separators ends up empty here and gets the default
-// name, as the "/" component does after replacement.
+// Ignores trailing '/' and keeps the text after the last remaining '/', or the
+// whole string when the path has no separator. A path of only separators ends up
+// empty here and gets the default name.
 std::string_view last_path_component(std::string_view path) {
     while (!path.empty() && path.back() == '/') {
         path.remove_suffix(1);
@@ -100,8 +99,8 @@ std::string safe_media_extension(std::string_view extension, std::string_view fa
     if (extension.empty()) {
         return std::string(fallback);
     }
-    // Swift lowers the extension before sanitizing it, so non-ASCII letters
-    // fold to their own characters first and are then replaced one by one.
+    // Lowercase before sanitizing, so non-ASCII letters fold to their own
+    // characters first and are then replaced one by one.
     const QString lowered =
         QString::fromUtf8(extension.data(), static_cast<qsizetype>(extension.size())).toLower();
     const QByteArray lowered_utf8 = lowered.toUtf8();

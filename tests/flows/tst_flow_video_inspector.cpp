@@ -1,8 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// VideoInspectorView.subtitleSourcesSection and subtitleTimingSection,
-// VideoPlayerScreen+Opening.openVideo and VideoPlayerScreen+Subtitles
-// (handleSubtitleImport, selectSubtitleTrack, applySubtitlesOff).
 
 #include "viewmodels/player/player_inspector_view_model.h"
 #include "views/player/mpv_item.h"

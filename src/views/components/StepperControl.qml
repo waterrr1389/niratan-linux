@@ -1,15 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// A value text followed by a two-half stepper, 8 apart. Follows
-// Features/Settings/VideoSettingsView.swift Default Seek Interval row (cards:
-// the value in body tabular digits secondary, then a labels-hidden Stepper)
-// and the Features/Video/VideoInspectorView.swift Subtitle Weight Stepper
-// (compact: callout semibold tabular digits secondary). A press on the up or
-// down half emits stepped with value plus or minus stepSize clamped to
-// [from, to], so a value off the step grid still reaches a bound; a half is
-// disabled at its bound, and both are disabled unless stepSize is positive.
-// The page writes the value back and formats valueText.
-// Editable integer settings also accept a typed value through stepped.
+// A value text followed by a two-half stepper. A press on the up or down half
+// emits stepped with value plus or minus stepSize clamped to [from, to], so a
+// value off the step grid still reaches a bound; a half is disabled at its
+// bound, and both are disabled unless stepSize is positive. The page writes the
+// value back and formats valueText. Editable integer settings also accept a
+// typed value through stepped.
 import QtQuick
 import QtQuick.Controls
 import Niratan

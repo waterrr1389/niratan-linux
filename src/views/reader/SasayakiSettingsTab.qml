@@ -1,26 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The Settings tab of the Sasayaki panel, following
-// Features/Sasayaki/SasayakiSheet.swift (settingsTab, SasayakiPlaybackLimits)
-// and Core/UserConfig.swift (readerShowSasayakiToggle, sasayakiAutoScroll,
-// sasayakiAutoPause and the four colours), in the `.inspector` presentation of
-// NativeMac/NativeReuseViews.swift (NativeSettingsForm, NativeSettingsSectionCard,
-// NativeSettingsRow, NativeSettingsToggle, NativeSettingsSeparator).
-//
-// The Playback card shows Delay as "%+.2fs" and Speed as "%.2fx", both
-// monospaced semibold, over sliders of -2...2 and 0.5...2.5, step 0.05, with
-// 12 horizontal and 10 vertical padding and 8 px spacing. A slider writes when
-// the drag ends or on a keyboard or wheel change, then re-binds its value to
-// the model so later model changes show.
-//
-// The Settings card holds the three toggles. Auto-Scroll and Auto-Pause on
-// Lookup also re-read the player's cached values. The Light Theme and Dark
-// Theme cards show Text Color and Background Color; a pick writes its
-// normalizing setter and rebuilds the reader document so cue colours change
-// without reopening the book.
-//
-// The colour control is a swatch that opens a ColorDialog; it keeps the
-// #RRGGBBAA order the settings store uses.
+// A slider writes when the drag ends or on a keyboard or wheel change, not on
+// every drag step. A colour pick rebuilds the reader document so cue colours
+// change without reopening the book. Stored colours use #RRGGBBAA order.
 
 pragma ComponentBehavior: Bound
 
@@ -35,11 +17,9 @@ Item {
     required property SasayakiViewModel player
     required property SasayakiSettingsViewModel settings
 
-    // NativeSettingsSeparator renders nothing in the inspector presentation
-    // (`if presentation != .inspector`), so no in-card separator is drawn; the
-    // section card's bottom hairline is the only divider.
+    // No in-card separators: the section card's bottom hairline is the only
+    // divider.
 
-    // A toggle row that writes on change and re-binds to the model.
     component ToggleRow: InspectorFormRow {
         id: toggleRow
 
@@ -70,9 +50,6 @@ Item {
         }
     }
 
-    // A Playback slider row: the title and the value text over a slider of
-    // step 0.05. The slider writes when the drag ends or on a keyboard or
-    // wheel change, then re-binds its value to the model.
     component PlaybackSliderRow: ColumnLayout {
         id: row
 
@@ -233,9 +210,7 @@ Item {
         }
     }
 
-    // A label row whose accessory is the colour swatch, as a hidden-label
-    // ColorPicker shows it. The store keeps #RRGGBBAA; the swatch needs
-    // #AARRGGBB.
+    // The store keeps #RRGGBBAA; the swatch needs #AARRGGBB.
     component ColorRow: InspectorFormRow {
         id: colorRow
 

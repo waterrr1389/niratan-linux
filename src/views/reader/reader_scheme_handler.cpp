@@ -42,8 +42,8 @@ void ReaderSchemeHandler::requestStarted(QWebEngineUrlRequestJob* job) {
         return;
     }
 
-    // reader://font/<file name> answers a font imported into Fonts/, the way
-    // Swift's local-resources:/// answers a stored font for @font-face.
+    // reader://font/<file name> answers a font imported into Fonts/, for
+    // @font-face.
     if (url.host() == QLatin1String("font")) {
         const auto font = view_model_->font_resource(path);
         if (!font.has_value()) {

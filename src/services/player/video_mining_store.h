@@ -2,11 +2,7 @@
 //
 // Coordination of direct-media files that more than one card may want, so a
 // repeated mine waits for the first capture instead of generating the same
-// file again. Follows Features/Video/VideoMiningMediaStore.swift
-// (directMediaURL, claimDirectMediaGeneration,
-// waitForDirectMediaGeneration, finishDirectMediaGeneration, replaceMediaItem)
-// and Core/AnkiManager.swift (writeDirectMedia reusing an existing
-// destination).
+// file again.
 //
 // path_for is the media directory and the file name joined; the name is not
 // sanitized here. claim owns a destination only while its file is absent and
@@ -17,18 +13,16 @@
 // releases ownership, so a failed generation can be claimed again.
 //
 // replace moves the temporary file when the destination is absent (copying
-// and removing it when it is on another filesystem, as FileManager does) and, when
-// the destination already exists, discards the temporary file and keeps the
-// destination, reporting true in both cases. A missing temporary file reports
-// false and leaves the destination untouched.
+// and removing it when it is on another filesystem) and, when the destination
+// already exists, discards the temporary file and keeps the destination,
+// reporting true in both cases. A missing temporary file reports false and
+// leaves the destination untouched.
 //
 // One thread: wait callbacks run inline from wait_for or finish, and may call
 // back into the store. The store must outlive pending waits.
 //
-// Recorded difference: ownership and waiter keys are the destination strings
-// as given, where Swift standardizes the file URL first. The producer builds
-// one path per media name and passes that same path to claim, wait_for and
-// finish, so the two agree for every input this port produces.
+// Ownership and waiter keys are the destination strings as given, not
+// standardized, so callers pass the same path to claim, wait_for and finish.
 
 #pragma once
 

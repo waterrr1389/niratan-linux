@@ -1,10 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The process-wide offline Anki queue, following Hoshi Reader 3faf24c:
-// Core/Anki/AnkiQueue.swift (AnkiQueue.shared), Core/Anki/AnkiManager.swift
-// (init, pingAnkiConnect, addNoteAnkiConnect's ping after queueing) and
-// App/HoshiReader.swift (the ping when the scene becomes active), with
-// Niratan's Core/AnkiManager.swift handleAppBecameActive as the Linux trigger.
+// The process-wide offline Anki queue.
 //
 // One AnkiQueueBackend per data root holds the NoteQueue, the shared
 // AnkiReachability and the NoteQueueSender. shared() returns the live one or
@@ -15,14 +11,13 @@
 // each send pass, so a new address or API key saved by the settings page is
 // used from the next one on.
 //
-// ping (pingAnkiConnect) sends one "version" request. Any reply marks
-// AnkiConnect reachable and starts a send pass; an unreachable failure marks
-// it unreachable and sends nothing else. The backend pings only when the
-// queue is not empty: at start() and when the application becomes active
-// (ping_if_queued), and after a note was queued (the mining host calls ping).
-// There is no background retry loop. A settings page ping that connects calls
-// anki_connect_answered, which marks AnkiConnect reachable and starts a send
-// pass.
+// ping sends one "version" request. Any reply marks AnkiConnect reachable and
+// starts a send pass; an unreachable failure marks it unreachable and sends
+// nothing else. The backend pings only when the queue is not empty: at start()
+// and when the application becomes active (ping_if_queued), and after a note
+// was queued (the mining host calls ping). There is no background retry loop.
+// A settings page ping that connects calls anki_connect_answered, which marks
+// AnkiConnect reachable and starts a send pass.
 
 #pragma once
 
@@ -62,7 +57,7 @@ class AnkiQueueBackend : public QObject {
     // sendQueuedNotes with the stored configuration.
     void send_queued_notes();
 
-    // AnkiQueue.isSending: true from the start of a send pass to its end.
+    // True from the start of a send pass to its end.
     bool sending() const;
 
    signals:

@@ -1,11 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// A small text field on a rounded field surface, following
-// Features/Video/VideoInspectorView.swift `VideoInspectorFieldSurface`: the
-// value in caption semibold tabular digits, then a secondary `suffix` or a
-// tertiary `glyph` on the trailing side (the speed field's `x`, the offset
-// field's keyboard).
-//
 // `edited(text)` follows each keystroke and `accepted(text)` a Return; the
 // page owns the value and writes `text` back.
 

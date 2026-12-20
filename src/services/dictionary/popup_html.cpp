@@ -1,18 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Follows Features/Popup/PopupView.swift (buildContent), PopupWebView.swift
-// (constructHtml) and Niratan-win's Services/Dictionary/PopupHtmlGenerator.cs
-// (GenerateHtml).
-//
-// Markup and the global assignments before the popup script are fixed by
-// popup.js. Serialized data goes through escaped_json because a literal "</"
+// Serialized data goes through escaped_json because a literal "</"
 // inside a script element ends that element early; "<\/" is the same JSON
 // string value. The stylesheet and the two scripts are trusted assets and are
 // inserted unchanged.
 //
-// Script order follows constructHtml: the globals script (scanNonJapaneseText,
-// scanLength, kanjiLookupEnabled and twoColumnLayout among them), selection.js,
-// the language assignment, then popup.js. Every inline script carries the same
+// Script order: the globals script (scanNonJapaneseText, scanLength,
+// kanjiLookupEnabled and twoColumnLayout among them), selection.js, the
+// language assignment, then the popup bundle. Every inline script carries the same
 // nonce.
 
 #include "popup_html.h"
@@ -97,9 +92,8 @@ std::string popup_shell_html(const QJsonArray& entries, const QJsonObject& dicti
     html += "<div id=\"popup-viewport\">\n";
     html += "<div id=\"popup-error\" style=\"display:none;\"></div>\n";
     html += "<div id=\"entries-container\">";
-    // DictionarySearchView.buildPopupPayload: the query heading and its
-    // divider are the first children of the entries container, and the size
-    // comes from searchTextSize. The heading text is filled by popup.js from
+    // The query heading and its divider are the first children of the entries
+    // container. The popup fills the heading text from
     // window.dictionaryQuerySource.
     if (config.display.query_source) {
         const std::string size = std::to_string(config.display.search_text_size);
@@ -124,8 +118,8 @@ std::string popup_shell_html(const QJsonArray& entries, const QJsonObject& dicti
     html += ";\n";
 
     const PopupDisplaySettings& display = config.display;
-    // DictionaryManager.collapsedDictionaries only reaches Custom mode;
-    // excludedDictionaries is every mode.
+    // Collapsed titles only reach Custom mode; excluded titles reach every
+    // mode.
     html += "window.collapsedDictionaries = ";
     html += escaped_json(QJsonDocument(json_string_array(display.collapsed_dictionaries)));
     html += ";\nwindow.excludedDictionaries = ";
@@ -160,7 +154,7 @@ std::string popup_shell_html(const QJsonArray& entries, const QJsonObject& dicti
     html += js_bool(display.kanji_lookup_enabled);
     html += ";\n";
     // Only the dictionary page passes a query source, so the reader and video
-    // documents (PopupView.buildContent) keep no assignment.
+    // documents keep no assignment.
     if (display.query_source) {
         html += "window.dictionaryQuerySource = ";
         html += json_string(*display.query_source);
@@ -195,7 +189,7 @@ std::string popup_shell_html(const QJsonArray& entries, const QJsonObject& dicti
     html += ";\n";
 
     // selection.js defines window.hoshiSelection; the assignment that follows
-    // gives the document the active profile's language before popup.js runs.
+    // gives the document the active profile's language before the popup runs.
     html += "</script>\n<script nonce=\"" + nonce + "\">";
     html += selection_js;
     html += "</script>\n<script nonce=\"" + nonce + "\">window.hoshiSelection.language = '";

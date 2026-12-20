@@ -177,8 +177,8 @@ void ReaderViewModel::revealAfterLoadFailure(const QString& url) {
     if (!state_->session || QUrl(url) != QUrl(chapter_url()) || !state_->restoring) {
         return;
     }
-    // NativeReaderView.handleRestoreCompleted runs for every completion, the fallback included:
-    // the load ends, the fragment is spent and the player is told. No page position is reported.
+    // Every completion, the fallback included, ends the load, spends the fragment
+    // and tells the player. No page position is reported.
     finish_restore(nullptr);
 }
 
@@ -248,8 +248,8 @@ bool ReaderViewModel::openBook(const QString& folder) {
         return false;
     }
 
-    // ReaderWindowCoordinator.requestOpen: the outgoing book's view flushes its
-    // bookmark and statistics session before the new identity replaces it.
+    // The outgoing book's view flushes its bookmark and statistics session before
+    // the new identity replaces it.
     const std::int64_t now = now_milliseconds();
     persist_bookmark();
     if (state_->tracker) {
@@ -308,8 +308,8 @@ bool ReaderViewModel::openBook(const QString& folder) {
     state_->chapter_index = std::min(std::max(chapter, 0), state_->session->spine_count() - 1);
     state_->chapter_progress = clamp_progress(progress);
     if (state_->tracker) {
-        // startTracking's resetTrackingBaseline anchors at the position the
-        // book opens at, so the first report credits the jump from it.
+        // Tracking is anchored at the position the book opens at, so the first report
+        // credits the jump from it.
         state_->tracker->update_position(character_offset(), now_milliseconds());
     }
     state_->fragment.clear();
@@ -592,8 +592,8 @@ std::string ReaderViewModel::shell_document(const std::string& path) {
     input.appearance.blur_images = state_->settings.blur_images;
     input.appearance.selected_font = state_->settings.selected_font;
     input.appearance.font_size = state_->settings.font_size;
-    // FontManager.fontfaceCSS: the @font-face blocks of the imported fonts,
-    // read per document build so an import shows without reopening the book.
+    // The @font-face blocks of the imported fonts, read per document build so an
+    // import shows without reopening the book.
     input.font_face_css = font_face_css().toStdString();
     input.appearance.horizontal_padding = state_->settings.horizontal_padding;
     input.appearance.vertical_padding = state_->settings.vertical_padding;

@@ -1,10 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// State and commands for the Sasayaki audiobook player, following
-// Features/Sasayaki/SasayakiPlayer.swift (SasayakiPlayer) and
-// Features/Sasayaki/SasayakiSheet.swift (the playback header, the audio and
-// subtitle pickers, the cue list and the rate and delay settings), and
-// Features/Sasayaki/SasayakiMatchView.swift (matchFile and matchRate).
+// State and commands for the Sasayaki audiobook player.
 //
 // The model owns one QMediaPlayer and plays a file the user picks from outside
 // the book folder. It does not decode subtitles or match text: parse_cues()
@@ -29,30 +25,27 @@
 // match file the SRT still drives playback and the cue list, but it has no
 // chapter index or character offsets, so applyCuesJson() returns [].
 //
-// Persistence mirrors SasayakiPlayer.savePlayback: the position is written on
-// each whole-second tick, on seek and on pause, with the delay and rate; the
-// audio path is written when an audio file is opened. A damaged sidecar is
-// left untouched and its defaults are used.
+// The position is written on each whole-second tick, on seek and on pause,
+// with the delay and rate; the audio path is written when an audio file is
+// opened. A damaged sidecar is left untouched and its defaults are used.
 //
 // Audiobook metadata and chapters come from services/audiobook when an audio
-// file becomes the source, following SasayakiPlayer.loadAudiobookMetadata:
-// the previous values are cleared, then the embedded title, artist and artwork
-// and the chpl chapter list replace them, with isLoadingAudiobookChapters true
-// while reading and chapters exposed as maps of id, title, startTime and
-// endTime (null when unknown). currentAudiobookChapterId follows
-// SasayakiPlayer.currentAudiobookChapterID. The sasayakiAutoScroll and
-// sasayakiAutoPause preferences are read from the global settings document on
-// every book load and by reloadSasayakiSettings(); a cue change reveals only
+// file becomes the source: the previous values are cleared, then the embedded
+// title, artist and artwork and the chpl chapter list replace them, with
+// isLoadingAudiobookChapters true while reading and chapters exposed as maps
+// of id, title, startTime and endTime (null when unknown). The sasayakiAutoScroll
+// and sasayakiAutoPause preferences are read from the global settings document
+// on every book load and by reloadSasayakiSettings(); a cue change reveals only
 // when auto-scroll is on and playback has started. requestCueAudio exports the
 // popup cue's sentence for the card through services/sasayaki/cue_audio;
 // transcription is not part of this class.
 //
-// Playback keeps SasayakiPlayer's seek landing: a seek stores its target, the
-// start-playback, update-cue and stop-time options and persists the target
-// before moving the player; the next position tick within 0.75 s applies them,
-// and the 1500 ms timer only drops a target that never landed. playCue(cueId,
-// stop) arms the cue's end + delay as that stop time. flushPlayback writes a
-// pending target as-is and never samples a paused player.
+// A seek stores its target, the start-playback, update-cue and stop-time
+// options and persists the target before moving the player; the next position
+// tick within 0.75 s applies them, and the 1500 ms timer only drops a target
+// that never landed. playCue(cueId, stop) arms the cue's end + delay as that
+// stop time. flushPlayback writes a pending target as-is and never samples a
+// paused player.
 //
 // The reader side is driven from ReaderPage, which owns this model: after each
 // chapter loads the page runs applyCuesScript(), which hands applyCuesJson() to
@@ -65,27 +58,26 @@
 // ranges, and the model re-emits activeCueChanged even if the current cue ID
 // is unchanged. The model never touches the web view.
 //
-// The lookup popup asks findPopupCue() for the cue under the selection. It is
-// SasayakiPlayer.findCue over the match data, only while audio is loaded, and
-// carries the cue's reader progress so the popup can write the bookmark with
+// The lookup popup asks findPopupCue() for the cue under the selection. It
+// searches the match data, only while audio is loaded, and carries the cue's
+// reader progress so the popup can write the bookmark with
 // ReaderViewModel.syncBookmarkToProgress before playCue(stop: false). An empty
 // map means no cue or no audio.
 //
-// Cue following mirrors SasayakiPlayer.navigateToCue, prepareTransition and
-// handleRestoreCompleted. A cue in the open chapter seeks to its start + delay.
-// A cue in another chapter remembers it as the pending cue, with the reveal
-// flag, and asks ReaderViewModel to load that chapter at the cue's reader
-// progress; the model pauses before that load and resumes after the restore
-// when playback was running or the cue asked to start it. The page calls
+// Cue following: a cue in the open chapter seeks to its start + delay. A cue
+// in another chapter remembers it as the pending cue, with the reveal flag,
+// and asks ReaderViewModel to load that chapter at the cue's reader progress;
+// the model pauses before that load and resumes after the restore when
+// playback was running or the cue asked to start it. The page calls
 // prepareTransition() for every reader-initiated chapter change (the
 // chapterTransitionStarted signal) and restoreCompleted() after it installs
 // the restored chapter's cue ranges. Without match data the displayed cue does
 // not change, while the SRT timeline still seeks and navigates.
 //
-// playbackSaved follows SasayakiPlayer's onPlayback callback: it is emitted
-// after each write of the playback position (a position tick, a seek that
-// lands, a flush), not after a rate or delay change, which is saved without
-// it. The page relays it to SyncSettingsViewModel.readerPlaybackSaved.
+// playbackSaved is emitted after each write of the playback position (a
+// position tick, a seek that lands, a flush), not after a rate or delay change,
+// which is saved without it. The page relays it to
+// SyncSettingsViewModel.readerPlaybackSaved.
 
 #pragma once
 
@@ -198,7 +190,7 @@ class SasayakiViewModel : public QObject {
     Q_INVOKABLE void pause();
     Q_INVOKABLE void togglePlayback();
     Q_INVOKABLE void seek(double seconds);
-    // SasayakiPlayer.skip(forward:): 15 s, clamped to the duration.
+    // 15 s, clamped to the duration.
     Q_INVOKABLE void skipForward(bool forward);
     // Seeks to the chapter's start (no delay) and clears a pending stop.
     Q_INVOKABLE void seekToAudiobookChapter(int chapterId);
@@ -219,19 +211,17 @@ class SasayakiViewModel : public QObject {
     // Persists a pending seek target as-is, or the playing position. A paused
     // player writes nothing.
     Q_INVOKABLE void flushPlayback();
-    // SasayakiPlayer.prepareTransition: remember whether playback was running,
-    // mark the chapter transition, clear the stop boundary and the displayed
-    // cue, and pause a playing player. Called by the page before a
-    // reader-initiated chapter change.
+    // Remember whether playback was running, mark the chapter transition, clear
+    // the stop boundary and the displayed cue, and pause a playing player. Called
+    // by the page before a reader-initiated chapter change.
     Q_INVOKABLE void prepareTransition();
-    // SasayakiPlayer.handleRestoreCompleted(currentIndex:): choose the cue of
-    // the restored chapter, display it, and resume playback when the
-    // transition was playing. A book without match data leaves every flag
+    // Choose the cue of the restored chapter, display it, and resume playback when
+    // the transition was playing. A book without match data leaves every flag
     // untouched.
     Q_INVOKABLE void restoreCompleted(int currentIndex);
-    // SasayakiPlayer.reloadPlayback: re-read the sidecar position, delay and
-    // rate after a sync wrote them, and seek a loaded player. Called by the
-    // reader page when an imported open sync brought a new audiobook position.
+    // Re-read the sidecar position, delay and rate after a sync wrote them, and
+    // seek a loaded player. Called by the reader page when an imported open sync
+    // brought a new audiobook position.
     Q_INVOKABLE void reloadPlayback();
     // Re-reads auto-scroll and auto-pause from the global settings document.
     Q_INVOKABLE void reloadSasayakiSettings();
@@ -240,15 +230,13 @@ class SasayakiViewModel : public QObject {
     // a compact JSON array of {id, start, length}. Empty without match data.
     Q_INVOKABLE QString applyCuesJson() const;
 
-    // NativeReaderView's .applySasayakiCues: "window.hoshiReader.
-    // applySasayakiCues(<applyCuesJson()>);", also for a chapter without cues.
-    // Empty while no book is open or there is no match.
+    // "window.hoshiReader.applySasayakiCues(<applyCuesJson()>);", also for a
+    // chapter without cues. Empty while no book is open or there is no match.
     Q_INVOKABLE QString applyCuesScript() const;
 
-    // NativeReaderView's .highlightSasayakiCue and .clearSasayakiCue:
     // "window.hoshiReader.highlightSasayakiCue(<cueId as a JSON string>,
-    // <reveal>)" for a nonempty id, "window.hoshiReader.clearSasayakiCue()"
-    // for an empty one. Empty while no book is open or there is no match.
+    // <reveal>)" for a nonempty id, "window.hoshiReader.clearSasayakiCue()" for an
+    // empty one. Empty while no book is open or there is no match.
     Q_INVOKABLE QString highlightCueScript(const QString& cueId, bool reveal) const;
 
     // The popup cue at the reader chapter and selection character offset, or
@@ -306,8 +294,7 @@ class SasayakiViewModel : public QObject {
     void rebuild_timeline(bool refresh_highlight = false);
     void rebuild_cue_list();
     void update_cue(bool refresh_highlight = false);
-    // SasayakiPlayer.tick: landing options first, then stop, persistence and
-    // the cue.
+    // Landing options first, then stop, persistence and the cue.
     void position_tick(double seconds);
     void apply_position(double seconds);
     void persist_position(double seconds);
@@ -317,7 +304,6 @@ class SasayakiViewModel : public QObject {
               std::optional<double> stop_playback_time);
     void navigate_to_cue(const sasayaki::SasayakiCue& cue);
     void navigate_to_cue(const sasayaki::SasayakiCue& cue, bool start_playback);
-    // SasayakiPlayer.displayCue and clearDisplayedCue.
     void display_cue(const sasayaki::SasayakiCue& cue, bool reveal);
     void clear_displayed_cue();
     void set_error(const QString& message);

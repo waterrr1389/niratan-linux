@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The reader:// scheme, following the file URLs NativeReaderView loads from
-// the extracted EPUB: reader://book/<container path> serves one entry of the
+// The reader:// scheme: reader://book/<container path> serves one entry of the
 // open book, with the injected stylesheet and script for spine documents.
 //
 // register_reader_url_schemes must run before QGuiApplication is created, as

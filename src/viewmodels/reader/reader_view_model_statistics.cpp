@@ -77,8 +77,7 @@ void ReaderViewModel::tickTracking() {
     }
 }
 
-// NativeReaderView.updateProgress and onSaveBookmark with persistBookmark:
-// the reported position becomes the bookmark and the reading position. A
+// The reported position becomes the bookmark and the reading position. A
 // pending chapter load does not drop a report, because the page posts progress
 // only after its own restore completes.
 void ReaderViewModel::updateChapterProgress(double progress) {
@@ -91,8 +90,8 @@ void ReaderViewModel::updateChapterProgress(double progress) {
     }
     state_->chapter_progress = clamped;
     if (state_->tracker) {
-        // The tracker works on the book's global character offset, as
-        // statisticsCharacterPosition does. Restores bypass this path.
+        // The tracker works on the book's global character offset. Restores bypass
+        // this path.
         state_->tracker->update_position(
             state_->session->character_offset(state_->chapter_index, clamped), now_milliseconds());
     }
@@ -102,8 +101,8 @@ void ReaderViewModel::updateChapterProgress(double progress) {
 }
 
 void ReaderViewModel::setReaderActive(bool active) {
-    // NativeReaderView.reconcileStatisticsFocus: flushStats when the context
-    // becomes inactive, but only from a session that was tracking and running.
+    // Stats are flushed when the context becomes inactive, but only from a session
+    // that was tracking and running.
     const bool was_tracking =
         state_->tracker && state_->tracker->is_tracking() && !state_->tracker->is_paused();
     state_->reader_active = active;
@@ -146,8 +145,8 @@ void ReaderViewModel::refresh_statistics(bool notify) {
     const int session_minutes = static_cast<int>(std::max(session.reading_time, 0.0) / 60);
     const double session_seconds = std::max(session.reading_time, 0.0);
     const bool tracking = state_->tracker && state_->tracker->is_tracking();
-    // statisticsString rounds to the nearest minute, so its text can change
-    // while the truncated minutes stay the same.
+    // The overlay rounds to the nearest minute, so its text can change while the
+    // truncated minutes stay the same.
     const auto shown_minutes = [](double seconds) { return std::nearbyint(seconds / 60.0); };
     if (!notify && state_->statistics_today_characters == today_characters &&
         state_->statistics_today_seconds == today_seconds &&

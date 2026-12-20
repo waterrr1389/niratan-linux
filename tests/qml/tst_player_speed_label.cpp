@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // The speed label the control bar's pill and the speed panel show, and the
-// normalized speed the panel emits, follow PlaybackEngine.swift
-// `VideoPlaybackSpeed.normalized` and `label` as services/player
-// playback_controls implements them (`normalized_speed`, `speed_label`), the
-// same functions the OSD reaches through PlayerPage.formatSpeed. The test loads
-// VideoControlBar and VideoSpeedPanel and drives their QML functions
-// (`normalizedSpeed`/`speedLabel`, `normalized`/`label`) with the C++ output
-// as the expected value.
+// normalized speed the panel emits, match services/player playback_controls
+// (`normalized_speed`, `speed_label`), which the OSD also reaches through
+// PlayerPage.formatSpeed. The test drives the QML functions of VideoControlBar
+// and VideoSpeedPanel (`normalizedSpeed`/`speedLabel`, `normalized`/`label`)
+// with the C++ output as the expected value.
 
 #include "services/player/playback_controls.h"
 

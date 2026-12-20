@@ -24,8 +24,8 @@ using json::required_number;
 using json::required_string;
 using json::text;
 
-// SasayakiMatch.contextInferred is Bool? in Swift; the producer writes only
-// true, so the flat field reads an absent or null key as false.
+// The producer writes contextInferred only as true, so the flat field reads an
+// absent or null key as false.
 bool optional_boolean(const QJsonObject& object, QLatin1StringView key, bool* out) {
     const QJsonValue value = object.value(key);
     if (value.isUndefined() || value.isNull()) {

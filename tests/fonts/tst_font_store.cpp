@@ -1,14 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Imported reader fonts, following Core/FontManager.swift (fontsDirectory,
-// storedFonts, storedFontUrl, importFont, deleteFont, isDefaultFont,
-// defaultFonts, cssFontName, resourceName, fontfaceCSS) and the copy helpers in
-// Core/BookStorage.swift. The store reads and writes <app>/Fonts, so the test
-// points the data root at a temporary directory.
-//
-// Swift's storedFonts lists whatever contentsOfDirectory returns except the
-// System directory; this port skips a directory whose name looks like a font,
-// because such an entry is neither servable nor deletable.
+// Imported reader fonts. The store reads and writes <app>/Fonts, so the test
+// points the data root at a temporary directory. A directory whose name looks
+// like a font is skipped, because such an entry is neither servable nor
+// deletable.
 
 #include "services/fonts/font_store.h"
 

@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The glossary HTML the popup script builds for Anki fields, following
-// Features/Popup/popup.js (constructGlossaryHtml, constructSingleGlossaryHtml)
-// at Niratan 609d2d7. The popup shell from services/dictionary/popup_html
-// runs in a headless page; both functions read window.lookupEntries,
+// The glossary HTML the popup script builds for Anki fields. The shell runs in a
+// headless page; constructGlossaryHtml and constructSingleGlossaryHtml read
+// window.lookupEntries,
 // window.dictionaryStyles, window.excludedDictionaries and
 // window.compactGlossariesAnki, which the test assigns.
 

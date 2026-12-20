@@ -67,8 +67,7 @@ void ReaderSelectionTest::initTestCase() {
 // selection.js findParagraph, createWalker and getSentence.
 // selection.js sentenceDelimiters, trailingSentenceChars and getSentence.
 // selection.js getSentence and brackets.
-// list-item rows: Hoshi Reader 7feff96 selection.js findParagraph, where any li
-// is a container.
+// list-item rows: any li is a container.
 void ReaderSelectionTest::get_sentence_data() {
     QTest::addColumn<QString>("html");
     QTest::addColumn<int>("offset");
@@ -202,7 +201,7 @@ void ReaderSelectionTest::shift_hover_looks_up_at_the_pointer() {
 
 // selection.js selectTextAtPoint, findEnglishWordStart,
 // isScanBoundaryAt, isEnglishScanBoundaryAt, getSentence and miningContextForSelection.
-// list-item rows: Hoshi Reader 7feff96 findParagraph bounds the scan walker at any li.
+// list-item rows: any li bounds the scan walker.
 void ReaderSelectionTest::lookup_and_sentence_are_different_spans_data() {
     QTest::addColumn<QString>("html");
     QTest::addColumn<int>("offset");

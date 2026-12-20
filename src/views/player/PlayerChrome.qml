@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The player page's on-screen display and the auto-hide of its playback
-// chrome, following VideoPlayerScreen+OSD.swift and
-// VideoPlayerScreen+Chrome.swift. The OSD text and the chrome visibility
-// stay page properties; this object sets them and owns their timers.
+// The player page's on-screen display and playback chrome auto-hide. The OSD
+// text and chrome visibility stay page properties; this object sets them and
+// owns their timers.
 
 pragma ComponentBehavior: Bound
 
@@ -45,8 +44,7 @@ QtObject {
         osdTimer.restart()
     }
 
-    // VideoPlayerScreen+Chrome.swift: reveal on pointer movement and on the
-    // episode commands; hiding is scheduled only once a video is loaded.
+    // Hiding is scheduled only once a video is loaded.
     function notePointerMovement() {
         player.chromeVisible = true
         chrome.scheduleHide()
@@ -72,9 +70,8 @@ QtObject {
         player.chromeVisible = false
     }
 
-    // VideoPlayerScreen.updateTimelinePreview / clearTimelinePreview mirror:
-    // the capsule keeps the chrome visible without scheduling its hide, and
-    // the auto-hide resumes once the capsule clears.
+    // The preview capsule keeps the chrome visible without scheduling its hide;
+    // auto-hide resumes once it clears.
     function refreshTimelinePreviewChrome() {
         if (player.timelinePreviewActive) {
             player.chromeVisible = true

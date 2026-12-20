@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Features/Settings/AnkiView.swift and AnkiConnectView.swift, Core/AnkiManager.swift,
-// Models/Anki.swift and script/test_anki_settings_persistence.swift: settings
-// commands save through the real store and use a loopback AnkiConnect stub.
+// Settings commands save through the real store and use a loopback AnkiConnect stub.
 
 #include "viewmodels/anki/anki_settings_view_model.h"
 
@@ -113,7 +111,6 @@ class AnkiSettingsViewModelTest : public QObject {
     void send_now_pings_and_sending_spans_the_pass();
 };
 
-// AnkiManager.loadProfile, apply, loadTransport and AnkiView bindings.
 void AnkiSettingsViewModelTest::open_projects_profile_settings_and_shared_lists() {
     Fixture f;
     auto& settings = f.store.settings();
@@ -147,7 +144,7 @@ void AnkiSettingsViewModelTest::open_projects_profile_settings_and_shared_lists(
     QVERIFY(model.compact_glossaries());
 }
 
-// AnkiManager.ensureAnkiConnectURL; Swift's default Address binding.
+// An empty Address falls back to the default URL.
 void AnkiSettingsViewModelTest::open_repairs_missing_and_whitespace_addresses() {
     Fixture f;
     QVERIFY(f.data.isValid());
@@ -173,7 +170,7 @@ void AnkiSettingsViewModelTest::open_repairs_missing_and_whitespace_addresses() 
     model.close();
 }
 
-// AnkiManager text setters and testTextBindingsPersistEveryEdit.
+// Every text edit is persisted as typed.
 void AnkiSettingsViewModelTest::text_edits_persist_immediately() {
     Fixture f;
     QVERIFY(f.save());
@@ -201,8 +198,7 @@ void AnkiSettingsViewModelTest::text_edits_persist_immediately() {
     QCOMPARE(persisted.field_mappings.at("Word"), std::string{});
 }
 
-// AnkiManager.loadProfile, activateProfile, loadTransport and
-// ProfileRepository.ankiConfigURL; Linux applies the change on the next open.
+// Each profile has its own Anki configuration; a change applies on the next open.
 void AnkiSettingsViewModelTest::next_open_loads_new_active_profile_but_keeps_shared_values() {
     Fixture f;
     f.store.settings().tags = "original tags";
@@ -239,7 +235,6 @@ void AnkiSettingsViewModelTest::next_open_loads_new_active_profile_but_keeps_sha
     QCOMPARE(model.available_note_types(), QStringList{"Custom"});
 }
 
-// AnkiView Connect button, AnkiManager.ensureAnkiConnectURL and save.
 void AnkiSettingsViewModelTest::connect_repairs_blank_address_before_the_request() {
     Fixture f;
     QVERIFY(f.save());
@@ -258,8 +253,7 @@ void AnkiSettingsViewModelTest::connect_repairs_blank_address_before_the_request
     model.close();
 }
 
-// AnkiView.onAppear and AnkiManager.refreshAnkiConnectStatus: even a
-// null version result counts as success; Linux does not schedule retries.
+// Even a null version result counts as success; no retry is scheduled.
 void AnkiSettingsViewModelTest::open_and_connect_ping_without_retries() {
     Fixture f;
     QVERIFY(f.save());
@@ -299,7 +293,7 @@ void AnkiSettingsViewModelTest::open_and_connect_ping_without_retries() {
     QCOMPARE(status.size(), 2);
 }
 
-// AnkiManager.fetchAnkiConnect exits after the failed status request.
+// A failed status request ends the fetch.
 void AnkiSettingsViewModelTest::failed_fetch_ping_keeps_metadata_and_shows_error() {
     Fixture f;
     QVERIFY(f.save());
@@ -316,14 +310,13 @@ void AnkiSettingsViewModelTest::failed_fetch_ping_keeps_metadata_and_shows_error
     QCOMPARE(f.saved(), initial);
 }
 
-// AnkiManager.fetchAnkiConnect short-circuits the two `[String]` casts.
+// A failed or malformed name list ends the fetch early.
 void AnkiSettingsViewModelTest::fetch_short_circuits_on_a_bad_list_data() {
     QTest::addColumn<bool>("bad_decks");
     QTest::newRow("invalid decks stop before models") << true;
     QTest::newRow("invalid models stop before field requests") << false;
 }
 
-// AnkiManager.fetchAnkiConnect.
 void AnkiSettingsViewModelTest::fetch_short_circuits_on_a_bad_list() {
     QFETCH(bool, bad_decks);
     Fixture f;
@@ -346,7 +339,6 @@ void AnkiSettingsViewModelTest::fetch_short_circuits_on_a_bad_list() {
     QCOMPARE(f.saved(), initial);
 }
 
-// AnkiManager.fetchAnkiConnect and applyFetchedAnkiMetadata.
 void AnkiSettingsViewModelTest::fetch_requests_fields_in_order_and_applies_usable_metadata() {
     Fixture f;
     f.store.settings().field_mappings = {
@@ -395,7 +387,7 @@ void AnkiSettingsViewModelTest::fetch_requests_fields_in_order_and_applies_usabl
                                                  {"ExpressionReading", "{reading}"}}));
 }
 
-// AnkiManager.applyFetchedAnkiMetadata rejects metadata with no usable models.
+// Metadata with no usable models is rejected.
 void AnkiSettingsViewModelTest::fetch_with_no_usable_models_keeps_saved_metadata() {
     Fixture f;
     QVERIFY(f.save());
@@ -414,7 +406,6 @@ void AnkiSettingsViewModelTest::fetch_with_no_usable_models_keeps_saved_metadata
     QCOMPARE(f.saved(), initial);
 }
 
-// AnkiManager.fetchAnkiConnect's catch and AnkiView's Error alert.
 void AnkiSettingsViewModelTest::fetch_request_error_is_shown_until_dismissed() {
     Fixture f;
     QVERIFY(f.save());
@@ -432,7 +423,7 @@ void AnkiSettingsViewModelTest::fetch_request_error_is_shown_until_dismissed() {
     QVERIFY(model.error_message().isEmpty());
 }
 
-// AnkiView's Deck picker calls AnkiManager.save without autofilling.
+// Picking a deck saves without autofilling.
 void AnkiSettingsViewModelTest::selecting_deck_saves_without_touching_mappings() {
     Fixture f;
     QVERIFY(f.save());
@@ -445,8 +436,7 @@ void AnkiSettingsViewModelTest::selecting_deck_saves_without_touching_mappings()
     QCOMPARE(persisted.field_mappings, f.store.settings().field_mappings);
 }
 
-// AnkiView's Model picker, AnkiManager.autofillFieldMappings and
-// AnkiFieldTemplate.autofilledMappings, including its unknown-template return.
+// Picking a model autofills the field mappings; an unknown template is left alone.
 void AnkiSettingsViewModelTest::selecting_model_autofills_template_and_keeps_custom_mappings() {
     Fixture f;
     f.store.settings().available_note_types.push_back(
@@ -471,8 +461,8 @@ void AnkiSettingsViewModelTest::selecting_model_autofills_template_and_keeps_cus
     QCOMPARE(other.field_mappings, lapis.field_mappings);
 }
 
-// AnkiView checkbox and DuplicateScope picker save bindings,
-// including Compact Glossaries, which is saved like the media switches.
+// Checkboxes and the duplicate scope save at once; Compact Glossaries saves like
+// the media switches.
 void AnkiSettingsViewModelTest::toggles_and_duplicate_scope_save_immediately() {
     Fixture f;
     QVERIFY(f.save());
@@ -502,7 +492,6 @@ void AnkiSettingsViewModelTest::toggles_and_duplicate_scope_save_immediately() {
     QVERIFY(f.saved().compact_glossaries);
 }
 
-// AnkiView.availableHandlebars, its field menu and the clear button.
 void AnkiSettingsViewModelTest::mapping_menu_uses_active_dictionaries_and_saves_choices() {
     Fixture f;
     QVERIFY(f.save());
@@ -530,8 +519,7 @@ void AnkiSettingsViewModelTest::mapping_menu_uses_active_dictionaries_and_saves_
     QVERIFY(persisted.field_mappings.at("Word").empty());
 }
 
-// AnkiView Apply Defaults alert, AnkiManager.applyDefaultFieldMappings,
-// and AnkiFieldTemplate.hasDefaults, appliedDefaultMappings and clearsMapping.
+// Apply Defaults applies the template's default mappings, only where it has them.
 void AnkiSettingsViewModelTest::defaults_require_a_supported_model_and_save_only_changes() {
     Fixture f;
     f.store.settings().available_note_types.insert(
@@ -570,8 +558,7 @@ void AnkiSettingsViewModelTest::defaults_require_a_supported_model_and_save_only
     QVERIFY(model.error_message().isEmpty());
 }
 
-// AnkiManager.ankiConnectRequest, duplicateLookup and addNoteAnkiConnect
-// use the same saved transport as the settings request.
+// Duplicate lookup and add-note use the same saved transport as the settings request.
 void AnkiSettingsViewModelTest::next_settings_and_mining_requests_use_saved_transport() {
     Fixture f;
     QVERIFY(f.save());
@@ -605,7 +592,7 @@ void AnkiSettingsViewModelTest::next_settings_and_mining_requests_use_saved_tran
     QVERIFY(f.anki.requests.isEmpty());
 }
 
-// AnkiView error presentation with the accepted Linux save-failure policy.
+// A save failure is shown in the page's error.
 void AnkiSettingsViewModelTest::a_failed_save_shows_the_store_error() {
     Fixture f;
     QVERIFY(f.save());
@@ -626,7 +613,7 @@ void AnkiSettingsViewModelTest::a_failed_save_shows_the_store_error() {
     QVERIFY(model.error_message().isEmpty());
 }
 
-// AnkiView.onDisappear calls AnkiManager.save even without a new edit.
+// Closing the page saves even without a new edit.
 void AnkiSettingsViewModelTest::closing_saves_again() {
     Fixture f;
     QVERIFY(f.save());
@@ -641,8 +628,8 @@ void AnkiSettingsViewModelTest::closing_saves_again() {
     QCOMPARE(f.saved().selected_deck, std::optional<std::string>("Reading"));
 }
 
-// AnkiManager.init and activateProfile autofillFieldMappings, saving
-// only if it returns true. A failed version cannot account for that save.
+// Loading or activating a profile autofills field mappings and saves only when they
+// change. A failed version cannot account for that save.
 void AnkiSettingsViewModelTest::open_saves_only_changed_autofill_mappings() {
     Fixture f;
     f.store.settings().selected_note_type = "Lapis";
@@ -682,9 +669,8 @@ void AnkiSettingsViewModelTest::open_saves_only_changed_autofill_mappings() {
     QCOMPARE(other.readAll(), unchanged);
 }
 
-// Hoshi Reader b087375 AnkiAdvancedView.fallbackOptions and fallbackField: the
-// menu lists None and five handlebars, the text field binds verbatim, and
-// AnkiManager.save runs on every pick and submit.
+// Advanced fallback field: the menu lists None and five handlebars, the text field
+// binds verbatim, and every pick and submit saves.
 void AnkiSettingsViewModelTest::popup_selection_text_fallback_saves_verbatim_at_once() {
     Fixture f;
     f.store.settings().popup_selection_text_fallback = "{bilingual-definition}";
@@ -721,8 +707,8 @@ QJsonArray multi_actions(const AnkiStub& anki) {
 
 }  // namespace
 
-// Hoshi Reader 3faf24c pingAnkiConnect sends the queue once AnkiConnect
-// answers; the settings page's open ping and Connect are that ping here.
+// The queue is sent once AnkiConnect answers; the settings page's open ping and
+// Connect are such pings.
 void AnkiSettingsViewModelTest::a_connecting_ping_sends_the_shared_queue() {
     Fixture f;
     QVERIFY(f.save());
@@ -746,8 +732,8 @@ void AnkiSettingsViewModelTest::a_connecting_ping_sends_the_shared_queue() {
     QCOMPARE(f.anki.actions(), (QStringList{"version", "multi"}));
 }
 
-// ankiConnectRequest reads ankiConnectConfig per request, so the queue's
-// next ping and send use the address and key the settings page saved.
+// The AnkiConnect config is read per request, so the queue's next ping and send
+// use the address and key the settings page saved.
 void AnkiSettingsViewModelTest::the_queue_transport_follows_the_saved_address_and_key() {
     Fixture f;
     QVERIFY(f.save());
@@ -803,8 +789,8 @@ QJsonArray stored_queue() {
 
 }  // namespace
 
-// AnkiView and AnkiQueueView observe AnkiQueue.shared.notes: the rows are
-// the queue in order and follow every writer, including a send pass.
+// The queue rows are the queued notes in order and follow every writer, including
+// a send pass.
 void AnkiSettingsViewModelTest::queued_notes_follow_the_shared_queue() {
     Fixture f;
     QVERIFY(f.save());
@@ -842,7 +828,7 @@ void AnkiSettingsViewModelTest::queued_notes_follow_the_shared_queue() {
     QVERIFY(changed.size() >= 5);
 }
 
-// AnkiQueueView onDelete -> removeQueued, deleteDisabled(isSending).
+// Removing a queued note is disabled while sending.
 void AnkiSettingsViewModelTest::remove_queued_drops_that_row_and_its_unshared_media() {
     Fixture f;
     QVERIFY(f.save());
@@ -886,8 +872,8 @@ void AnkiSettingsViewModelTest::remove_queued_drops_that_row_and_its_unshared_me
     QVERIFY(queue.notes().empty());
 }
 
-// "Send Now" runs pingAnkiConnect, even while AnkiConnect was last seen
-// unreachable; the button is .disabled(isSending).
+// "Send Now" pings even while AnkiConnect was last seen unreachable; the button is
+// disabled while sending.
 void AnkiSettingsViewModelTest::send_now_pings_and_sending_spans_the_pass() {
     Fixture f;
     QVERIFY(f.save());

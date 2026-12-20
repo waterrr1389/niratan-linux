@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// A row of leading action buttons, 8 apart. Follows
-// NativeMac/NativeReuseViews.swift NativeSettingsButtonRow: at least 48 high
-// with padding 16 in cards, 36 high without padding in the compact density,
-// which follows the enclosing FormSection unless set. Buttons that do not
-// fit the row's width wrap onto another line rather than leave the card.
+// The density follows the enclosing FormSection unless set. Buttons that do
+// not fit the row's width wrap onto another line rather than leave the card.
 import QtQuick
 import Niratan
 

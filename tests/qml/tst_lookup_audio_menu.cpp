@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Features/Popup/PopupWebView.swift (showAudioSourceMenu, audioSourceSelected)
-// serves the popup in the reader, the video player and the dictionary page
-// alike, so a right click on a word's audio button opens the source menu in
-// all three. Each lookup surface must route the page's audioSourceMenu message
-// through its bridge to DictionaryPopupModel, open the menu the model then
-// requests, and close it when the lookup is hidden.
+// The popup in the reader, the video player and the dictionary page opens the
+// audio source menu on a right click on a word's audio button. Each lookup
+// surface must route the page's audioSourceMenu message through its bridge to
+// DictionaryPopupModel, open the menu the model then requests, and close it
+// when the lookup is hidden.
 
 #include "views/dictionary/audio_scheme_handler.h"
 #include "views/reader/reader_scheme_handler.h"
@@ -78,8 +77,6 @@ std::unique_ptr<QObject> create(QQmlEngine& engine, const QString& path,
     return object;
 }
 
-// The page posts audioSourceMenu through the bridge for the looked-up entry;
-// the surface opens its menu with the names and closes it once hidden.
 void check_audio_menu(QObject* root, DictionaryPopupModel* model) {
     QVERIFY(root != nullptr);
     QVERIFY(model != nullptr);

@@ -1,8 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Features/Settings/AppearanceView.swift: the Display card of
-// AppearanceView.nativeAppearanceContent. The three statistics rows follow
-// Progress Position while the global statistics switch is on, before Show
-// Sasayaki Toggle, as in Swift's body.
 
 pragma ComponentBehavior: Bound
 

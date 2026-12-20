@@ -1,12 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The Highlights tab of the Go to panel, following
-// Features/Reader/Search/ReaderGoToView.swift (highlightsTab,
-// highlightSections): highlights grouped by their chapter label, each row
-// showing the trimmed text beside its colour bar and the display-unit
-// position. Choosing a row jumps and closes the inspector through
-// jumpRequested; the row's context menu deletes it and keeps the inspector
-// open. An empty book shows "No Highlights".
 
 pragma ComponentBehavior: Bound
 
@@ -26,7 +18,7 @@ Item {
         section.delegate: ListSectionHeader {
             required property string section
             width: ListView.view.width
-            // highlightsTab draws no header for an unnamed chapter.
+            // An unnamed chapter has no header.
             visible: section.length > 0
             height: visible ? implicitHeight : 0
             compact: true

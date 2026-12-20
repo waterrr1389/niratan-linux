@@ -1,9 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The player page's control bar wiring: VideoControlBar (VideoControlsView.swift)
-// with the page's playback snapshot bound in and its intents routed to the
-// page, its commands, the study and Inspector models and the open menu. The
-// page places it (anchors, y, z) and names it videoControlBar.
 
 pragma ComponentBehavior: Bound
 

@@ -1,16 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Tests for PlayerLookupViewModel and ShiftHoverLookupState, following
-// Features/Video/VideoLookupCoordinator.swift, Features/Popup/
-// PopupPresentationCoordinator.swift (present, applyLookupMatch),
-// Features/Video/Subtitles/VideoShiftHoverLookupState.swift and
-// script/test_video_subtitle_selection.swift / test_video_shift_hover_lookup
-// cases that reach the video path.
+// Tests for PlayerLookupViewModel and ShiftHoverLookupState.
 //
-// A temporary data root holds one imported dictionary with the terms the
-// clips need (decide, 星, 😀, don't) and one English profile whose config
-// enables the dictionary; the Japanese profile's scan length is 8 for the
-// emoji/leading-space candidate case.
+// A temporary data root holds one imported dictionary with the terms the clips
+// need (decide, 星, 😀, don't) and one English profile whose config enables the
+// dictionary; the Japanese profile's scan length is 8 for the emoji/leading-space
+// candidate case.
 
 #include "viewmodels/player/player_lookup_view_model.h"
 
@@ -380,8 +375,8 @@ void PlayerLookupViewModelTest::b8_resume_uses_the_pause_flag() {
     QVERIFY(!model.lookupAt(QStringLiteral("1"), 0).isEmpty());
     QCOMPARE(pause.count(), 1);
 
-    // The page reports playing again while the popup is open; closing still
-    // plays once, because Swift plays whenever the pause was remembered.
+    // The page reports playing again while the popup is open; closing still plays
+    // once, because a remembered pause always resumes.
     model.setPlaying(true);
     QSignalSpy play(&model, &PlayerLookupViewModel::playRequested);
     model.closeLookup();

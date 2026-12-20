@@ -1,9 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The lookup popup's Sasayaki cue, following Features/Sasayaki/SasayakiPlayer.swift
-// (findCue(chapterIndex:offset:)) and NativeMac/NativeReaderView.swift
-// (handleSelection's normalizedOffset lookup and syncBookmarkToSasayakiCue).
-//
 // findPopupCue is only answered while audio is loaded and the book has match
 // data: without them a selection has no cue. The cue covers start ..<
 // start + length in the reader's current chapter; an offset in a gap or at a

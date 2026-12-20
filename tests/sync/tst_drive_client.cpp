@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// GoogleDriveHandler.swift: performRequest, performDownloadRequest, findRootFolder,
-// GoogleDriveError, session, uploadCoverImage and the Codable DTOs.
 
 #include "fakes/fake_drive_server.h"
 #include "services/sync/drive_client.h"

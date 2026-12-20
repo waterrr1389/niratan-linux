@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The bookshelf's multi-file import progress, following
-// BookshelfViewModel.importBooks: while several files import in order the page
-// shows "Importing k / n...", where k is the next 1-based file, and the label
-// clears when the batch ends. A single file shows no progress. The duplicate
-// first file is skipped silently, as processImport reports it.
+// While several files import in order the bookshelf shows "Importing k / n...",
+// where k is the next 1-based file, and the label clears when the batch ends.
+// A single file shows no progress. A duplicate file is skipped silently.
 
 #include "models/books/book.h"
 #include "services/books/book_storage.h"

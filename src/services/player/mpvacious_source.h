@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // The text a video card's {document-title} carries: the mpvacious MiscInfo
-// "%n EP%d (%t)", so video cards group with cards made in mpv. This differs
-// from Niratan; book cards and {video-file-name} keep Niratan's text.
+// "%n EP%d (%t)", so video cards group with cards made in mpv. Book cards and
+// {video-file-name} use their own text.
 //
 // Follows the mpvacious fork subs2srs (b926c18):
 // anki/note_exporter.lua (substitute_fmt, its tag_format,

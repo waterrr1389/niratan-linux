@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Same-spine link adaptation for ReaderPage, following NativeReaderView's
-// jumpToLink same-spine branch and WebKit coordinator's internal jump
-// handling. A QString fragment reaches QML as "" whether the activated URL
-// omitted it or ended with '#', so presence is read from the URL itself. The
-// browser runs the jump, waits for the async reader method, and reports the
-// settled progress with the initiating token; only that revision is accepted.
+// Same-spine link jumps for ReaderPage. A QString fragment reaches QML as ""
+// whether the activated URL omitted it or ended with '#', so presence is read
+// from the URL itself. The browser runs the jump, waits for the async reader
+// method, and reports the settled progress with the initiating token; only that
+// revision is accepted.
 
 .pragma library
 

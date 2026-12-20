@@ -7,9 +7,8 @@
 // file in another folder.
 //
 // The window opens the clip; Niratan's sidecar policy makes the Japanese file
-// the primary, following VideoPlayerScreen+Subtitles.swift. The test then
-// opens the Chinese file as the secondary subtitle and reads mpv's own
-// properties back through the engine (MpvItem.mpvProperty): secondary-sid
+// the primary. The test then opens the Chinese file as the secondary subtitle
+// and reads mpv's own properties back through the engine (MpvItem.mpvProperty): secondary-sid
 // names the added track while sid stays the Japanese one, Shift+V flips
 // secondary-sub-visibility and stores videoSecondarySubtitleVisible, the
 // secondary offset writes secondary-sub-delay, changing the primary keeps
@@ -366,8 +365,7 @@ void VideoTranslationFlowTest::secondary_subtitle_follows_mpv_and_is_remembered(
 }
 
 // The secondary subtitle's size and position, through the Inspector's Subtitle
-// Appearance rows (VideoInspectorView.subtitleAppearanceSection Font Size and
-// Vertical Position, copied as Secondary rows) to mpv's own properties. mpv
+// Appearance Secondary rows to mpv's own properties. mpv
 // keeps sub-font-size, sub-scale and sub-pos for the primary; the secondary is
 // sized by secondary-sub-scale with sub-scale-by-window off, so its on-screen
 // size follows its own number, survives a change of the primary's and does not

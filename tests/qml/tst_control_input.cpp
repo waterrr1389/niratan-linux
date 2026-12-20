@@ -4,9 +4,8 @@
 // rule 1 and the Qt TapHandler page (`gesturePolicy`, ReleaseWithinBounds):
 // a button activates when it is released inside, however far the pointer
 // slid on the way, cancels when released outside, and keeps its press from
-// whatever lies beneath it. SourceListRow follows
-// Features/Bookshelf/LibraryShelfSidebar.swift shelfRow: a click selects at
-// once, a double click also renames, a right click opens the menu.
+// whatever lies beneath it. On a SourceListRow a click selects at once, a
+// double click also renames and a right click opens the menu.
 //
 // Every gesture is real mouse input sent to a shown window, moved in small
 // steps while the button is held.
@@ -285,9 +284,9 @@ void ControlInputTest::sliding_click_activates_and_keeps_the_press() {
                             .arg(leaked)));
 }
 
-// LibraryShelfSidebar.shelfRow: a single click selects at once, without
-// waiting for a possible second click; a double click selects and renames; a
-// right click opens the menu only.
+// A single click selects at once, without waiting for a possible second
+// click; a double click selects and renames; a right click opens the menu
+// only.
 void ControlInputTest::source_row_tells_clicks_apart() {
     std::unique_ptr<QQuickWindow> window = make_window();
     QVERIFY(window != nullptr);

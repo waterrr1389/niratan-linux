@@ -1,24 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// One poster card in the video library grid, following
-// Features/Video/VideoLibraryView.swift `VideoLibraryPosterCardView`,
-// `VideoLibraryPosterArtworkView`, `VideoLibraryProgressTrack`,
-// `VideoLibraryPlaybackText.state` and `.location`, `VideoThumbnailImageView`
-// and `VideoLibraryItemContextMenu` (local branch).
-//
-// The card draws the item's cached frame over its 16:9 film placeholder (the
-// placeholder alone without a URL) with the favorite star, the
-// playback overlay (a check and "Watched", otherwise the remaining time or
-// position and a progress track), a play glyph on hover, an accent ring when
-// selected, the two-line display title and the "parentFolder · fileSize" line.
 // The size and playback texts come formatted in the row data (sizeText,
-// playbackText). Clicking opens; the context menu matches the list row's.
-//
-// Motion is the book card's: the card lifts and grows a little while hovered
-// and sinks while pressed (CardLift; no shadow, posters have none), the play
-// glyph fades in and out with the hover (HoverFade), and the card takes part
-// in the library's staggered entrance (GridEntrance, driven by
-// VideoLibraryContent).
+// playbackText). Motion is the book card's (CardLift without a shadow,
+// HoverFade on the play glyph, and GridEntrance, driven by VideoLibraryContent).
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -74,8 +58,7 @@ VideoLibraryItem {
         height: implicitHeight
         source: card.thumbnailUrl
 
-        // The playback scrim keeps the overlay legible on the placeholder;
-        // VideoLibraryPosterArtworkView's LinearGradient runs clear to black.
+        // The scrim keeps the playback overlay legible on the placeholder.
         Rectangle {
             anchors.left: parent.left
             anchors.right: parent.right
@@ -148,7 +131,6 @@ VideoLibraryItem {
             }
         }
 
-        // The play glyph appears on hover, as VideoLibraryPosterCardView does.
         MediaCue {
             id: playCue
 

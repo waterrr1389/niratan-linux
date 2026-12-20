@@ -39,8 +39,8 @@ bool is_media_file(const QString& path) {
 }
 
 int localized_standard_compare(const QString& left, const QString& right) {
-    // QCollator keeps the locale rules and is a little costly to build, so it
-    // lives once per thread; the system locale is the one Foundation uses.
+    // QCollator is a little costly to build, so one lives per thread, with the
+    // system locale.
     thread_local const QCollator collator = [] {
         QCollator value{QLocale()};
         value.setCaseSensitivity(Qt::CaseInsensitive);

@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Private TTU sync sidecar operations following SyncManager.swift.
 
 #pragma once
 
@@ -12,7 +11,7 @@ namespace niratan::sync::detail {
 using Error = std::optional<GoogleDriveError>;
 using Rows = std::vector<statistics::Statistics>;
 
-// Await every operation, then report errors in Swift's await order.
+// Await every operation, then report the first error in slot order.
 template <std::size_t Count> struct Batch {
     std::size_t remaining = Count;
     std::array<Error, Count> errors;

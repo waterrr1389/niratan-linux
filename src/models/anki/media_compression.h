@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Models/Anki.swift: AnkiImageCompressionFormat and AnkiAudioCompressionFormat.
 
 #pragma once
 

@@ -1,16 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Lookups inside the video popup. Unlike Features/Popup/
-// PopupPresentationCoordinator.swift (present), a selection inside the card
-// looks the text up in the same card as one more step of its history, and the
-// card keeps its place. The rest follows Features/Video/VideoPlayerScreen.swift
-// (popupView's miningContextProvider),
-// Features/Video/VideoLookupCoordinator.swift (dismiss, closeAll,
-// shouldResumePlayback), Features/Popup/PopupView.swift (actionBar,
-// historyBackButton, historyForwardButton, mineEntry) and
-// Features/Video/VideoMiningSelectionResolution.swift (resolve: a provider that
-// passes no selection mines the cue's text). Each step mines as the child popup
-// it replaces did, through its own MiningViewModel (activeMining).
+// Lookups inside the video popup. A selection inside the card looks the text up
+// in the same card as one more step of its history, and the card keeps its
+// place. Each step mines through its own MiningViewModel (activeMining), and a
+// step that passes no selection mines the cue's text.
 //
 // The real VideoWindow gets a subtitle cue; real mouse events click the cue
 // and then a word inside the popup's own document. The card is the
@@ -97,9 +90,8 @@ void VideoNestedLookupTest::a_word_in_a_video_popup_looks_it_up_in_place() {
     QCOMPARE(stack().size(), qsizetype(1));
 }
 
-// VideoLookupCoordinator.dismiss and closeAll: moving through the
-// steps never touches playback; closing the card resumes the pause the root
-// lookup recorded, once.
+// Moving through the steps never touches playback; closing the card resumes
+// the pause the root lookup recorded, once.
 void VideoNestedLookupTest::closing_after_nested_steps_resumes_only_the_root_pause() {
     QVERIFY(open_window(true));
     QSignalSpy pause(lookup_, SIGNAL(pauseRequested()));
@@ -203,9 +195,8 @@ void VideoNestedLookupTest::the_first_popup_page_fits_its_card() {
         5000);
 }
 
-// VideoControlsView.floatingControls: the controlDragSurface behind the
-// floating bar is hit-testable, so a click on its padding stays on the bar
-// and never toggles playback on the stage beneath.
+// The drag surface behind the floating bar is hit-testable, so a click on its
+// padding stays on the bar and never toggles playback on the stage beneath.
 void VideoNestedLookupTest::floating_bar_padding_does_not_reach_the_video() {
     QVERIFY(open_window(true));
     QQuickItem* stage = find_type(window_->contentItem(), QLatin1StringView("PlayerStageInput"));
@@ -300,8 +291,8 @@ void VideoNestedLookupTest::floating_bar_hover_reports() {
     QVERIFY(hover.first().first().toBool());
 }
 
-// VideoControlsView.compactBottomScrim does not hit-test: in the compact
-// layout a click between the row's clusters still reaches the stage.
+// The compact bottom scrim does not hit-test: in the compact layout a click
+// between the row's clusters still reaches the stage.
 void VideoNestedLookupTest::compact_bar_padding_reaches_the_video() {
     QVERIFY(open_window(true));
     QQuickItem* stage = find_type(window_->contentItem(), QLatin1StringView("PlayerStageInput"));
@@ -321,8 +312,8 @@ void VideoNestedLookupTest::compact_bar_padding_reaches_the_video() {
                               QGuiApplication::styleHints()->mouseDoubleClickInterval() + 500);
 }
 
-// VideoPlayerScreen leaves with its window, popups included; the port keeps
-// the window, so closing it closes the lookup and a reopened window shows none.
+// The window is kept when closed, so closing it closes the lookup and a
+// reopened window shows none.
 void VideoNestedLookupTest::closing_the_window_closes_its_popups() {
     QVERIFY(open_window(true));
     QVERIFY(open_root());
@@ -344,8 +335,8 @@ void VideoNestedLookupTest::closing_the_window_closes_its_popups() {
     QTRY_COMPARE(stack().size(), qsizetype(0));
 }
 
-// VideoPlayerScreen's popup onTapOutside: a tap inside the card that hits
-// no word keeps the card and the step it shows, and never resumes playback.
+// A tap inside the card that hits no word keeps the card and the step it
+// shows, and never resumes playback.
 void VideoNestedLookupTest::a_tap_on_no_word_keeps_the_step() {
     QVERIFY(open_window(true));
     QSignalSpy play(lookup_, SIGNAL(playRequested()));
@@ -367,11 +358,10 @@ void VideoNestedLookupTest::a_tap_on_no_word_keeps_the_step() {
     QCOMPARE(play.size(), 0);
 }
 
-// VideoPlayerScreen.popupView's miningContextProvider ignores the popup's
-// own sentence (`_`), and VideoMiningSelectionResolution.resolve falls back to
-// the cue text, so a mine at a nested step mines the active cue rather than
-// the selection, as the child popup did; back at the root step the root's
-// mine carries the same cue fields for its own entry.
+// The mining context ignores the popup's own sentence and falls back to the
+// cue text, so a mine at a nested step mines the active cue rather than the
+// selection; back at the root step the root's mine carries the same cue fields
+// for its own entry.
 void VideoNestedLookupTest::each_step_mines_the_cue_sentence() {
     QVERIFY(open_window(true));
     AnkiStub anki;
@@ -426,10 +416,9 @@ void VideoNestedLookupTest::each_step_mines_the_cue_sentence() {
     QCOMPARE(fields.value("Sentence").toString(), QStringLiteral("星を見る"));
 }
 
-// VideoPlayerScreen.popupView's miningContextProvider answers its own
-// popup, and VideoMiningCoordinator.context takes a fresh capture per call: a
-// nested step's screenshot request reaches the engine and the step's own
-// answer completes the card.
+// Each popup answers its own mining context and takes a fresh capture per
+// mine: a nested step's screenshot request reaches the engine and the step's
+// own answer completes the card.
 void VideoNestedLookupTest::a_nested_mine_with_a_screenshot_adds_the_card() {
     QVERIFY(open_window(true));
     AnkiStub anki;
@@ -455,8 +444,8 @@ void VideoNestedLookupTest::a_nested_mine_with_a_screenshot_adds_the_card() {
              qPrintable(fields.value("Picture").toString()));
 }
 
-// PopupView.mineEntry's task owns its capture, so closing the card while a
-// nested step's screenshot is pending does not drop the attempt.
+// A mine owns its capture, so closing the card while a nested step's
+// screenshot is pending does not drop the attempt.
 void VideoNestedLookupTest::closing_the_card_keeps_a_nested_pending_mine() {
     QVERIFY(open_window(true));
     AnkiStub anki;
@@ -500,9 +489,9 @@ void VideoNestedLookupTest::closing_the_card_keeps_a_nested_pending_mine() {
     QCOMPARE(fields.value("Expression").toString(), QStringLiteral("空"));
 }
 
-// PopupView.mineEntry's task owns the capture from the command to its
-// reply, so a card that closes while a nested step's media directory is still
-// unanswered keeps mining.
+// The mine owns the capture from the command to its reply, so a card that
+// closes while a nested step's media directory is still unanswered keeps
+// mining.
 void VideoNestedLookupTest::closing_the_card_before_a_nested_screenshot_request_keeps_the_mine() {
     QVERIFY(open_window(true));
     AnkiStub anki;
@@ -719,10 +708,10 @@ void VideoNestedLookupTest::a_replaced_document_cannot_reserve_a_mine() {
     QVERIFY(!anki.actions().contains(QStringLiteral("addNote")));
 }
 
-// PopupView.mineEntry asks the popup's miningContextProvider after the
-// duplicate preflight. Closing the root popup during that preflight clears the
-// layer's video context for later mines; this mine keeps the context it
-// started with and still captures its frame.
+// The mining context is requested after the duplicate preflight. Closing the
+// root popup during that preflight clears the layer's video context for later
+// mines; this mine keeps the context it started with and still captures its
+// frame.
 void VideoNestedLookupTest::
     closing_the_root_card_during_the_duplicate_check_keeps_its_video_fields() {
     QVERIFY(open_window(true));

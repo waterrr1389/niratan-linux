@@ -71,7 +71,7 @@ std::string trim(const std::string& text) {
     return QString::fromStdString(text).trimmed().toStdString();
 }
 
-// URL.pathExtension.lowercased() == "epub": the extension of the local path.
+// The local path ends in the "epub" extension, case-insensitively.
 bool is_epub_file(const QUrl& url) {
     const QString path = url.toLocalFile();
     return !path.isEmpty() &&
@@ -274,8 +274,8 @@ void LibraryViewModel::refresh() {
 }
 
 void LibraryViewModel::importBooks(const QList<QUrl>& files) {
-    // BookshelfViewModel.importBooks: one file imports directly; several show
-    // the next 1-based file while the batch runs.
+    // One file imports directly; several show the next 1-based file while the
+    // batch runs.
     const bool show_progress = files.size() > 1;
     const auto update_progress = [this](const QString& text) {
         if (import_progress_ == text) {

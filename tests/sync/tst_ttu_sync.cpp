@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// GoogleDriveHandler.swift and SyncManager.swift: TTU Drive I/O and sync rules.
-// script/test_sasayaki_sync_contract.swift: import-only audio before synced return.
 
 #include "fakes/ttu_fixture.h"
 #include "models/sasayaki/sasayaki.h"

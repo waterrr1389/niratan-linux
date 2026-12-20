@@ -1,15 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// A colour swatch that opens a colour dialog with alpha on the current colour.
-// Follows SwiftUI ColorPicker with labels hidden as used in
-// Features/Settings/AppearanceView.swift (Background, Text and Info Color rows)
-// and Features/Video/VideoInspectorView.swift colorRow. The well is 44 by 24
-// at radius 6 with a hairline; a translucent colour is drawn over a
-// checkerboard so its alpha shows. picked is emitted when the dialog is
-// accepted; the page writes `color` back. The dialog is created on the first
-// open, so a page of wells costs no dialogs until one is used; each open
-// starts from the well's colour at that moment. close(), or the well being
-// hidden, dismisses an open dialog without emitting picked.
+// A colour swatch that opens a colour dialog with alpha. picked is emitted
+// when the dialog is accepted; the page writes `color` back. The dialog is
+// created on the first open, so a page of wells costs no dialogs until one is
+// used; each open starts from the well's colour at that moment. close(), or
+// the well being hidden, dismisses an open dialog without emitting picked.
 pragma ComponentBehavior: Bound
 
 import QtQuick

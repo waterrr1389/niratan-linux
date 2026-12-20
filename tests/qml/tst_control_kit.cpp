@@ -1,16 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // The control kit in src/views/components and its sample sheet
-// (src/views/theme/ControlKitSheet.qml), following
-// NativeMac/NativeReuseViews.swift (NativeSettingsForm,
-// NativeSettingsSectionCard.cardsBody, NativeSettingsRow,
-// NativeSettingsSubtitledLabel, NativeSettingsToggle, NativeSettingsSliderRow,
-// NativeGlassMenuPicker, NativeGlassSegmentedPicker, NativeSettingsButtonRow,
-// NativeSettingsActionButtonStyle, NativeSettingsSeparator),
-// NativeMac/NativeReaderInspector.swift (NativeReaderInspectorHeader) and
-// Features/Video/VideoInspectorView.swift (body, inspectorSection, labeledRow,
-// rowLabel, sliderContent, toggleRow, colorRow, rowDivider), with the Theme's
-// own text sizes and row heights.
+// (src/views/theme/ControlKitSheet.qml).
 //
 // Layout values are not frozen here: the tests assert relations between items
 // and the Theme tokens, except where the design fixes a value (the type scale,
@@ -324,7 +315,6 @@ void ControlKitTest::components_load() {
     QVERIFY(is_kit(created, name));
 }
 
-// The Theme's type scale and the weight tokens.
 void ControlKitTest::type_scale() {
     struct Style {
         const char* token;
@@ -411,7 +401,6 @@ void ControlKitTest::styled_label() {
     QVERIFY(!font_of(label("body")).isFeatureSet(tabular));
 }
 
-// A row takes the density of its section.
 void ControlKitTest::row_density_follows_section() {
     std::unique_ptr<QQuickWindow> window = make_window();
     QVERIFY(window != nullptr);
@@ -730,7 +719,6 @@ void ControlKitTest::controls_emit_on_user_action() {
         return scene->findChild<QQuickItem*>(QString::fromLatin1(name));
     };
 
-    // Toggle.
     QQuickItem* toggle = find("toggle");
     QVERIFY(toggle != nullptr);
     QQuickItem* track = item_property(toggle, "trailingItem");
@@ -744,7 +732,6 @@ void ControlKitTest::controls_emit_on_user_action() {
     QTest::qWait(20);
     QCOMPARE(toggled.count(), 1);
 
-    // Slider.
     QQuickItem* slider_row = find("slider");
     QVERIFY(slider_row != nullptr);
     QQuickItem* slider = item_property(slider_row, "slider");
@@ -763,7 +750,6 @@ void ControlKitTest::controls_emit_on_user_action() {
     QVERIFY2(last >= 4 && last <= 6 && std::abs(last - std::round(last)) < 1e-9,
              qPrintable(QStringLiteral("dragged to the middle, moved(%1)").arg(last)));
 
-    // Stepper.
     QQuickItem* stepper_row = find("stepper");
     QVERIFY(stepper_row != nullptr);
     QQuickItem* stepper = item_property(stepper_row, "trailingItem");
@@ -793,7 +779,6 @@ void ControlKitTest::controls_emit_on_user_action() {
     QTest::qWait(20);
     QCOMPARE(stepped.count(), 2);
 
-    // Segmented picker.
     QQuickItem* segments = find("segments");
     QVERIFY(segments != nullptr);
     QSignalSpy activated(segments, SIGNAL(activated(int)));
@@ -825,7 +810,6 @@ void ControlKitTest::controls_emit_on_user_action() {
     QTest::qWait(20);
     QCOMPARE(limited_activated.count(), 0);
 
-    // Menu picker.
     QQuickItem* picker = find("menu");
     QVERIFY(picker != nullptr && picker->width() > 0);
     QSignalSpy chosen(picker, SIGNAL(activated(int)));
@@ -853,7 +837,6 @@ void ControlKitTest::controls_emit_on_user_action() {
     QTRY_COMPARE(chosen.count(), 1);
     QCOMPARE(chosen.first().first().toInt(), 2);
 
-    // Buttons.
     QQuickItem* button = find("button");
     QQuickItem* disabled = find("disabled");
     QVERIFY(button != nullptr && disabled != nullptr);

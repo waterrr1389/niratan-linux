@@ -1,13 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Features/Settings/AppearanceView.swift: AppearanceView.nativeAppearanceContent.
-// The Theme card also holds Invert Sepia in Dark Mode and, as its last row,
-// Animation Speed, the app-wide interface animation speed; AppearanceView has
-// neither.
 //
-// Built from the control kit. Sliders show their value with the decimals and
-// suffix NativeSettingsSliderRow formats; integer settings are
-// steppers. A segmented row too narrow for its label and segments (the
-// reader's side panel) stacks the segments below the label, as the kit does.
+// A segmented row too narrow for its label and segments (the reader's side
+// panel) stacks the segments below the label, as the kit does.
 
 pragma ComponentBehavior: Bound
 
@@ -32,9 +26,8 @@ PanelScaffold {
     // The imported font the delete confirmation asks about.
     property string fontToDelete
 
-    // AppearanceView.availableFonts through uniqueFonts: installed families,
-    // then each imported font once; a family installed and imported both
-    // appears in the installed position.
+    // Installed families, then each imported font once; a family installed and
+    // imported both appears in the installed position.
     function uniqueFonts(values) {
         const seen = []
         for (let index = 0; index < values.length; ++index) {
@@ -184,8 +177,6 @@ PanelScaffold {
             currentIndex: Math.max(0, model.indexOf(form.settingsModel.selectedFont))
             onActivated: index => form.settingsModel.selectedFont = model[index]
 
-            // AppearanceView's Font row: a red trash for the selected imported
-            // font, and the plus that opens Import Font.
             GlyphButton {
                 objectName: "appearanceFontDelete"
                 glyph: "trash"
@@ -437,8 +428,6 @@ PanelScaffold {
         // profile untouched.
     }
 
-    // AppearanceView's delete confirmation: title hidden, the message names the
-    // font, Delete is destructive.
     AlertDialog {
         id: fontDeleteDialog
 
@@ -450,8 +439,7 @@ PanelScaffold {
         onAccepted: form.settingsModel.deleteFont(form.fontToDelete)
     }
 
-    // AppearanceView's fileImporter for [.font]: the Linux picker offers the
-    // font extensions the reader can serve.
+    // The picker offers the font extensions the reader can serve.
     FileDialog {
         id: fontImportDialog
 

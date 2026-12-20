@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of script/test_ttu_sync_naming.swift.
 
 #include "services/sync/ttu_naming.h"
 

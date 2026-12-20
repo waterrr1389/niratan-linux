@@ -1,12 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The lookup popup's cue audio for the card, following
-// Features/Sasayaki/SasayakiPlayer.swift (cueSentenceAudio, expandCue,
-// rateAdjustedComposition and miningAudioCache),
-// Core/AnkiAudioCompressor.swift
-// (data(from:format:bitrateKbps:destinationURL:)), Models/Anki.swift
-// (AnkiAudioCompressionFormat.fileExtension) and
-// Util/ReaderCharacterNormalizer.swift (filteredText).
+// The lookup popup's cue audio for the card.
 //
 // expand_cue keeps the cue's chapter in stored order, finds the cue by id and
 // widens the range over neighbours whose filtered text the filtered sentence
@@ -40,10 +34,6 @@
 // non-zero exit, a missing or empty output file, and an end not greater than
 // the start answer empty bytes without a message, so the card is still added
 // without audio.
-//
-// The bytes differ from Swift's: one ffmpeg pass encodes mono with atempo,
-// where Swift exports mp4 AAC and re-encodes with AVFoundation or SwiftLAME.
-// Extension, mono, bitrate, range and the pitch-preserving rate match.
 
 #pragma once
 

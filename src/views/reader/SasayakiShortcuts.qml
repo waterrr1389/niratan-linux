@@ -1,18 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The five Sasayaki shortcuts, following NativeMac/NativeReaderView.swift
-// (sasayakiShortcutHandlers, canHandleSasayakiShortcut, toggleSasayakiPlayback,
-// playPreviousSasayakiCue, playNextSasayakiCue, replaySasayakiCue and
-// jumpToSasayakiCue) and Features/Sasayaki/SasayakiShortcutActions.swift:
 // `[` previous cue, `p` play/pause, `]` next cue, `r` replay the popup cue and
-// `j` jump to it.
-//
-// The page's `active` already covers canHandleSasayakiShortcut's scope: the
-// Sasayaki sheet is allowed, no other reader sheet is open, and Sasayaki is
-// enabled. The actions need loaded audio as well; `r` and `j` also need the
-// lookup popup's cue. `p` clears the lookup's remembered pause before toggling,
-// as toggleSasayakiPlayback does. The page hands its unhandled keys to
-// handleKey, which reports whether it consumed the key.
+// `j` jump to it. The page's `active` covers the reader scope (which sheets are
+// open, whether Sasayaki is enabled); loaded audio is checked here. `p` clears
+// the lookup's remembered pause before toggling. handleKey takes the page's
+// unhandled keys and reports whether it consumed one.
 
 pragma ComponentBehavior: Bound
 
@@ -21,8 +13,7 @@ import QtQuick
 QtObject {
     id: shortcuts
 
-    // ReaderLookupSurface: the player, the popup cue, the remembered pause and
-    // the three control actions it owns.
+    // ReaderLookupSurface
     required property var surface
     property bool active: false
 

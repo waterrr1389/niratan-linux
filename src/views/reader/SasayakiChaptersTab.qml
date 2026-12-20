@@ -1,17 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The Chapters tab of the Sasayaki panel, following
-// Features/Sasayaki/SasayakiSheet.swift (chaptersTab, formatChapterTime) and
-// NativeMac/NativeReaderInspector.swift (NativeReaderInspectorRowBody: 9 px
-// radius, accent 0.18 fill when selected, primary 0.06 on hover, 10/7 padding).
-//
-// The row marker is the current chapter's speaker glyph in the accent colour
-// at 11 px, otherwise a 4 px circle at half-opacity secondary, both in a 14 px
-// column. The title stays semibold while current and wraps to two lines; the
-// start time uses the monospaced caption style and sits at least 8 px away.
-// A click seeks to the chapter's start and clears a pending stop, through
-// SasayakiViewModel.seekToAudiobookChapter.
-//
+
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -93,7 +81,6 @@ Item {
         }
     }
 
-    // ContentUnavailableView's list.bullet glyph over its title, centred.
     ListStatus {
         visible: !root.player.isLoadingAudiobookChapters && root.player.chapters.length === 0
         symbol: "list.bullet"

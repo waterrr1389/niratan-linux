@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// A book cover on a Home card, `width` wide at the shelf's cover aspect: the
-// cover cropped into the shelf's rounded shape over the grey placeholder the
-// shelf shows while a cover decodes or when a book has none. `surroundColor`
-// is the card colour around it, which covers the image's corners.
+// `surroundColor` is the card colour around the cover, which covers the
+// image's corners.
 import QtQuick
 import Niratan
 

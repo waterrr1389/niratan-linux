@@ -1,21 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Reading and writing a profile's dictionary files, following
-// Core/DictionaryManager.swift (loadDictionaryConfig, loadCollapsedDictionaries,
-// saveDictionaryConfig, saveCollapsedDictionaries, toggleCollapsedDictionary)
-// and Core/ProfileRepository.swift (dictionaryConfigURL,
-// collapsedDictionariesURL).
-//
 // A missing, unreadable or invalid file is no config (nullopt) and the empty
-// collapsed set, never an error; Swift's `try?` and its catch read the same
-// way. The writers create the parent directory when missing and replace the
-// target atomically, as Swift writes with `.atomic`; a failed write returns
-// false and leaves any previous file in place. The profile directory is what
-// the caller passes, so no legacy Dictionaries/config.json mirror is written.
+// collapsed set, never an error. The writers create the parent directory when
+// missing and replace the target atomically; a failed write returns false and
+// leaves any previous file in place. The profile directory is what the caller
+// passes, so no legacy Dictionaries/config.json mirror is written.
 //
 // toggle_collapsed_dictionary loads the set, inserts or erases the title and
-// saves it. It returns the resulting set even when the write failed, matching
-// Swift's in-memory mutation before saveCollapsedDictionaries.
+// saves it. It returns the resulting set even when the write failed.
 
 #pragma once
 

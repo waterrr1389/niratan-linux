@@ -1,13 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The duplicate decision before an Anki card is added, following
-// Core/AnkiManager.swift (duplicateLookup(word:), duplicateNoteIDs(matching:),
-// duplicateSearchQuery, loadWords, addWord, saveWords, the ankiWords constant
-// and AnkiDuplicateLookupResult) and Models/Anki.swift (DuplicateScope).
-//
-// DuplicateLookupService is the module object. It loads the saved words once from
-// <data root>/anki_words.json and keeps them in memory across lookups, as
-// AnkiManager's savedWords does. A lookup answers with mining_gate's
+// The duplicate decision before an Anki card is added. DuplicateLookupService
+// loads the saved words once from <data root>/anki_words.json and keeps them in
+// memory across lookups. A lookup answers with mining_gate's
 // DuplicateLookupResult: whether the word is a duplicate and the AnkiConnect
 // note IDs that matched. Decision order:
 //   1. The saved-word answer is `is_duplicate` = the word is in the in-memory
@@ -15,8 +10,7 @@
 //   2. The lookup needs a selected note type that names a note type in
 //      available_note_types and has at least one field, and a selected deck.
 //      Without both, it answers with the saved-word answer and sends no
-//      request. A present empty string counts as selected, as Swift's
-//      `String?` does.
+//      request. A present empty string counts as selected.
 //   3. Otherwise it sends canAddNotesWithErrorDetail for the selected deck,
 //      note type, first field and the word, built by anki_requests, with the
 //      settings' duplicate scope and check-all-models. Only the verdict is
@@ -34,24 +28,22 @@
 //      answers a duplicate with no IDs because the word is now in memory.
 //
 // Without a transport the canAddNotesWithErrorDetail options carry the deck
-// scope, while the findNotes query uses the collection scope; that is what a
-// nil ankiConnectConfig produces in Swift. A loaded configuration always has a
-// transport, so this only matters to a caller that builds settings by hand.
+// scope, while the findNotes query uses the collection scope. A loaded
+// configuration always has a transport, so this only matters to a caller that
+// builds settings by hand.
 //
-// The word is the note's expression; the mining caller derives it as
-// `content["expression"] ?? ""`. This module reads no content.
+// The word is the note's expression, supplied by the mining caller. This module
+// reads no content.
 //
 // Saved words: anki_words.json holds a JSON array of strings. A file that is
 // missing, unreadable, not valid JSON or holds a non-string member loads as an
-// empty set; the whole decode fails in Swift, so one bad member empties the
-// set. add_saved_word inserts into the in-memory set and writes the whole set,
-// so the insertion survives a failed write for later lookups, as Swift's
-// in-memory `savedWords` does. An empty word is stored as an empty string.
-// Swift's Set order is not defined, so the port writes the distinct words
-// sorted by byte value; reading them back gives the same set.
+// empty set. add_saved_word inserts into the in-memory set and writes the whole
+// set, so the insertion survives a failed write for later lookups. An empty
+// word is stored as an empty string. The distinct words are written as compact
+// JSON, sorted by byte value.
 //
 // With the offline queue (the constructor taking a NoteQueue and an
-// AnkiReachability, Hoshi Reader 3faf24c AnkiManager.checkDuplicates):
+// AnkiReachability):
 //   - A queue match is a queued entry matching (pending_matches) the word
 //     with the selected note type, the selected deck, the transport's scope
 //     and check-all-models (collection and false without a transport); there
@@ -63,25 +55,13 @@
 //     reachability, and a queue match turns any answer into a duplicate,
 //     keeping the IDs found; a can_add verdict does not clear it.
 //
-// Recorded differences:
-// - Without the queue a failed request does not touch connectivity
-//   (isAnkiConnectReachable and scheduleAnkiConnectReconnect); the lookup
-//   reports and nothing else.
-// - add_saved_word reports whether the write succeeded. Swift's `try?
-//   saveWords` discards that result, and callers here ignore it as well; only
-//   the saved-word file is affected.
-// - The canAdd verdict is read from the first array element only (see
-//   anki_requests), so `[{"canAdd": false}, 5]` is cannot_add here while
-//   Swift's `result as? [[String: Any]]` makes it indeterminate.
-// - The saved-word set and the note-type match compare bytes, so a decomposed
-//   and a precomposed spelling are two entries here; Swift's Set<String>
-//   treats canonically equivalent spellings as one. Normal input does not
-//   reach this. The file is compact JSON, as JSONEncoder writes it.
-// - The module writes anki_words.json itself through QSaveFile: the bytes go
-//   to a temporary file in the data root and replace the target atomically on
-//   commit, and an existing file is replaced even when it is damaged or not
-//   valid JSON, as Swift's `try? write` does. Parent directories are created
-//   first. A write that fails leaves the previous file in place.
+// Without the queue a failed request does not touch connectivity; the lookup
+// reports and nothing else. The saved-word set and the note-type match compare
+// bytes, so a decomposed and a precomposed spelling are two entries.
+//
+// anki_words.json is written through QSaveFile: an existing file is replaced
+// atomically even when it is damaged or not valid JSON. Parent directories are
+// created first. A write that fails leaves the previous file in place.
 
 #pragma once
 

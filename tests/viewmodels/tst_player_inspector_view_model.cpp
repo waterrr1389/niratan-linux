@@ -1,11 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The Inspector's episode list (VideoPlaylist.swift), track rows
-// (VideoInspectorView.trackSection), subtitle timing (VideoSubtitleTiming),
-// audio timing and playback speed (VideoPlaybackSpeed), through
-// PlayerInspectorViewModel. Episode navigation follows
-// VideoPlaylist.previousURL/nextURL and VideoPlayerViewModel's
-// playPrevious/playNext/openPlaylistItem.
 
 #include "services/video/video_playlist.h"
 #include "viewmodels/player/player_inspector_view_model.h"
@@ -196,8 +189,7 @@ void PlayerInspectorViewModelTest::episodeRowsAndSelection() {
     QVERIFY(model.current_episode().isEmpty());
 }
 
-// playPreviousEpisode and playNextEpisode follow VideoPlaylist's
-// previousURL and nextURL in the Inspector's order: one step, exact URL, no
+// Previous and next episode follow the Inspector's order: one step, exact URL, no
 // wrap, and nothing without a current episode or at either end.
 void PlayerInspectorViewModelTest::adjacentEpisodeNavigation() {
     auto directory = three_episode_folder();
@@ -262,7 +254,7 @@ void PlayerInspectorViewModelTest::adjacentEpisodeNavigation() {
     QVERIFY(!idle.playNextEpisode());
 }
 
-// Neighbors follow Foundation's natural order, not plain byte order.
+// Neighbors follow natural filename order, not plain byte order.
 void PlayerInspectorViewModelTest::adjacentEpisodeNaturalOrder() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
@@ -353,8 +345,8 @@ void PlayerInspectorViewModelTest::trackRows() {
 }
 
 void PlayerInspectorViewModelTest::untitledTrackRows() {
-    // HSMpvClient assigns a title from the raw type and ID before
-    // VideoTrack.displayName appends a nonempty language.
+    // A title is assigned from the raw type and ID before the display name appends
+    // a nonempty language.
     PlayerInspectorViewModel model;
     model.setTracks(QVariantList{
         track(QStringLiteral("video"), 1, QString(), QString(), QStringLiteral("h264"), true),
@@ -474,8 +466,8 @@ void PlayerInspectorViewModelTest::subtitleTimingCommands() {
     }
 }
 
-// The secondary subtitle list (Linux extension): Off, then the subtitle rows
-// with Subtitle Track's details, selected by isSecondary, the primary disabled.
+// The secondary subtitle list: Off, then the subtitle rows with Subtitle Track's
+// details, selected by isSecondary, the primary disabled.
 void PlayerInspectorViewModelTest::secondaryTrackRows() {
     PlayerInspectorViewModel model;
     model.setTracks(QVariantList{

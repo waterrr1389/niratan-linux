@@ -1,11 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Replaces the handlebars of one card field mapping with their values,
-// matching Core/AnkiManager.swift (handlebarRegex, handlebarToValue,
-// categoryGlossary) and VideoMiningContext.value(for:) in Models/Anki.swift,
-// with {furigana} from Hoshi Reader ebb85c7 and the {popup-selection-text}
-// fallback from Hoshi Reader b087375 (AnkiManager.handlebarToValue,
-// fallbackHandlebars, resolveFallback).
+// Replaces the handlebars of one card field mapping with their values.
+// {furigana} follows Hoshi Reader ebb85c7 and the {popup-selection-text}
+// fallback Hoshi Reader b087375.
 //
 // Handlebars are found with the pattern {.*?}: from each '{' the shortest run
 // up to the next '}' that holds no line break. A '{' without such a '}' is
@@ -13,7 +10,7 @@
 // "{{a}". Text outside matches is copied unchanged. A handlebar with no value
 // source, known or not, becomes an empty string.
 //
-// Values: content keys come from miningContent in Features/Popup/popup.js.
+// Values: content keys come from miningContent in popup_mining.js.
 //   {expression} expression, {reading} reading, {furigana} furigana,
 //   {furigana-plain} furiganaPlain, {glossary} glossary, {glossary-first}
 //   glossaryFirst, {frequencies} frequenciesHtml, {frequency-harmonic-rank}
@@ -26,9 +23,9 @@
 //     holding exactly that handlebar would be, except that {selected-glossary},
 //     {selected-glossary-brief}, {selected-glossary-no-dictionary} and
 //     {popup-selection-text} give empty. The fallback is not a template: text
-//     around a handlebar, or two handlebars, give empty. As in Swift, a
-//     fallback starting with "{single-glossary-" drops its last character as
-//     the closing brace without checking it.
+//     around a handlebar, or two handlebars, give empty. A fallback starting
+//     with "{single-glossary-" drops its last character as the closing brace
+//     without checking it.
 //   - The -brief variants of {glossary} and {glossary-first} apply
 //     strip_glossary_headers, the -no-dictionary variants strip_dictionary_name.
 //   - {sentence} is the context sentence with every occurrence of content

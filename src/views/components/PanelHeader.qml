@@ -1,11 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// An inspector header. Follows NativeMac/NativeReaderInspector.swift
-// NativeReaderInspectorHeader: a title3 semibold title with an optional one-
-// line caption subtitle 2 below, the trailing `accessory` items, then a close
-// NativeGlassCircleButton (xmark, diameter 28, glyph 11) emitting
-// closeRequested; items 8 apart, padding 18 at the sides, 16 on top and 10
-// below.
+
 import QtQuick
 import Niratan
 

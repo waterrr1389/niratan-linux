@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The interface animation speed, the Animation Speed slider of the
-// Appearance settings: one process-wide source of the setting. The value
-// lives in the global settings document under
-// interfaceAnimationSpeed (settings::GlobalSettings), so it is not synced and
-// not per profile.
+// The interface animation speed (the Animation Speed slider of the Appearance
+// settings): one process-wide source of the setting. The value lives in the
+// global settings document under interfaceAnimationSpeed
+// (settings::GlobalSettings), so it is not synced and not per profile.
 //
 // speed() reads the stored value on every call, without a cache, so it
 // always follows the current data root. save() stores the snapped value and,

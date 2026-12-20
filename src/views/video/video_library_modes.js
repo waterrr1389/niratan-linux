@@ -1,12 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The video library's display modes, following
-// Features/Video/VideoLibraryView.swift `VideoLibraryDisplayMode.libraryModes`,
-// `.organizationModes`, `.sidebarSystemImage` and `.titleKey`. Each entry
-// holds the mode key the view model takes, its title and its SF Symbol, in
-// Swift's order. Missing belongs to the library modes but is kept apart:
-// the sidebar shows it only while it has items or is selected, and the title
-// menu lists it after the other library modes.
+// Each entry holds the mode key the view model takes, its title and its SF
+// Symbol, in display order. Missing belongs to the library modes but is kept
+// apart: the sidebar shows it only while it has items or is selected, and the
+// title menu lists it after the other library modes.
 
 .pragma library
 

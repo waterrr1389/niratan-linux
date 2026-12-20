@@ -284,8 +284,8 @@ void PopupBridgeTest::play_word_audio_reaches_the_bridge() {
              QStringLiteral("https://example.test/audio.mp3"));
 }
 
-// Features/Popup/popup.js playEntryAudio passes entry.reading only, while
-// fetchAudioList keeps the reading || expression fallback.
+// Playback passes entry.reading only, while fetching the audio list falls back to
+// the expression.
 void PopupBridgeTest::play_entry_audio_uses_the_entry_reading() {
     const auto assets = niratan::dictionary::load_popup_assets();
     QVERIFY(!assets.js.empty());
@@ -332,15 +332,13 @@ void PopupBridgeTest::play_entry_audio_uses_the_entry_reading() {
 
     QTRY_COMPARE_WITH_TIMEOUT(audio_spy.count(), 1, 10000);
     QCOMPARE(audio_spy.first().first().toString(), QStringLiteral("http://localhost/audio.mp3"));
-    // fetchAudioList falls back to the expression; playEntryAudio passes the
-    // empty reading unchanged.
+    // The list fetch falls back to the expression; playback passes the empty reading
+    // unchanged.
     QCOMPARE(evaluate(page, QStringLiteral("String(window.audioProbe[0])")),
              QStringLiteral("decide"));
     QCOMPARE(evaluate(page, QStringLiteral("String(window.audioProbe[1])")), QString());
 }
 
-// PopupWebView.Coordinator.userContentController (async),
-// AnkiMiningResult.webPayload and popup.js miningContent/mineEntry.
 void PopupBridgeTest::mine_entry_posts_a_string_map_and_awaits_its_payload() {
     MiningPopup popup;
     QSignalSpy received(&popup.probe, &MiningBridgeProbe::mineReceived);
@@ -362,7 +360,6 @@ void PopupBridgeTest::mine_entry_posts_a_string_map_and_awaits_its_payload() {
     )JS"));
     QTRY_COMPARE_WITH_TIMEOUT(received.size(), 1, 2000);
     const auto body = QJsonValue::fromVariant(received.first().at(1)).toObject();
-    // Hoshi Reader ebb85c7 mineEntry adds furigana.
     QStringList keys{"expression",
                      "reading",
                      "matched",
@@ -401,8 +398,8 @@ void PopupBridgeTest::mine_entry_posts_a_string_map_and_awaits_its_payload() {
              QJsonObject::fromVariantMap(payload));
 }
 
-// Hoshi Reader ebb85c7 popup.js constructFurigana: one <ruby> per segmentFurigana
-// segment with a reading, the bare text otherwise, nothing escaped.
+// One <ruby> per furigana segment with a reading, the bare text otherwise,
+// nothing escaped.
 void PopupBridgeTest::furigana_wraps_each_reading_segment_in_ruby() {
     MiningPopup popup;
     QVERIFY(popup.load());
@@ -419,8 +416,6 @@ void PopupBridgeTest::furigana_wraps_each_reading_segment_in_ruby() {
                          "お<ruby>茶<rt>ちゃ</rt></ruby>", "ひらがな", "<b>&"}));
 }
 
-// PopupWebView.Coordinator.userContentController,
-// AnkiDuplicateLookupResult.webPayload and popup.js createEntryHeader/applyAnkiDuplicateLookup.
 void PopupBridgeTest::duplicate_check_awaits_its_payload_and_reveals_note_button() {
     MiningPopup popup;
     QSignalSpy received(&popup.probe, &MiningBridgeProbe::duplicateReceived);
@@ -462,8 +457,6 @@ void PopupBridgeTest::duplicate_check_awaits_its_payload_and_reveals_note_button
              QJsonObject::fromVariantMap(absent));
 }
 
-// PopupWebView.updateUIView/userContentController
-// and popup.js showAnkiNoteButton/openAnkiNoteAtIndex.
 void PopupBridgeTest::open_anki_note_posts_the_button_ids() {
     MiningPopup popup;
     QSignalSpy received(&popup.probe, &MiningBridgeProbe::openReceived);
@@ -488,8 +481,6 @@ void PopupBridgeTest::open_anki_note_posts_the_button_ids() {
         QStringLiteral("false"), 2000);
 }
 
-// PopupWebView.Coordinator.userContentController (one-way),
-// PopupView.onMiningFeedback and popup.js mineEntryAtIndex/showAnkiNoteButton.
 void PopupBridgeTest::mining_feedback_posts_pending_before_mining() {
     MiningPopup popup;
     QStringList order;
@@ -520,7 +511,7 @@ void PopupBridgeTest::mining_feedback_posts_pending_before_mining() {
              QStringLiteral("9007199254740993"));
 }
 
-// PopupWebView.Coordinator.userContentController returns a failure when onMine is nil.
+// A host without a mine callback answers with a failure.
 void PopupBridgeTest::missing_mine_callback_resolves_with_failure() {
     DictionaryBridgeProbe audio_only;
     MiningPopup popup;
@@ -538,8 +529,8 @@ void PopupBridgeTest::missing_mine_callback_resolves_with_failure() {
     QCOMPARE(QJsonDocument::fromJson(popup.js("window.mineReply").toUtf8()).object(), expected);
 }
 
-// PopupWebView.constructHtml loads selection.js before the language
-// assignment, so the popup document owns window.hoshiSelection.
+// selection.js loads before the language assignment, so the popup document owns
+// window.hoshiSelection.
 void PopupBridgeTest::the_shell_defines_the_selection_object() {
     const auto assets = niratan::dictionary::load_popup_assets();
     QVERIFY(!assets.selection.empty());
@@ -562,8 +553,7 @@ void PopupBridgeTest::the_shell_defines_the_selection_object() {
              QStringLiteral("function"));
 }
 
-// PopupWebView.Coordinator.getEntries, lookupRedirect and
-// queryTextSelected settle the page's promises; textSelected is one-way.
+// Entry and lookup requests settle the page's promises; textSelected is one-way.
 void PopupBridgeTest::inline_lookup_requests_reach_the_bridge() {
     MiningPopup popup;
     QSignalSpy entries(&popup.probe, &MiningBridgeProbe::entriesReceived);
@@ -631,9 +621,9 @@ void PopupBridgeTest::inline_lookup_requests_reach_the_bridge() {
              QStringLiteral("decide"));
 }
 
-// popup.js redirect pushes one back snapshot and clears forward;
+// A redirect pushes one back snapshot and clears forward;
 // window.navigateBack/navigateForward move one snapshot and do nothing on an
-// empty stack (PopupView's backTrigger and forwardTrigger).
+// empty stack.
 void PopupBridgeTest::history_navigation_moves_between_snapshots() {
     MiningPopup popup;
     QVERIFY(popup.load());
@@ -658,10 +648,9 @@ void PopupBridgeTest::history_navigation_moves_between_snapshots() {
     QCOMPARE(depth(), QStringLiteral("2,0"));
 }
 
-// PopupWebView.Coordinator.didReceive textSelected carries the
-// selected text, its sentence and the rectangle in the document. A card host
-// looks the text up in place; the dictionary page anchors its card at the
-// rectangle of a selection in its own results.
+// textSelected carries the selected text, its sentence and the rectangle in the
+// document. A card host looks the text up in place; the dictionary page anchors
+// its card at the rectangle of a selection in its own results.
 void PopupBridgeTest::a_popup_selection_posts_its_text_sentence_and_rect() {
     MiningPopup popup;
     QSignalSpy selected(&popup.probe, &MiningBridgeProbe::textSelectedReceived);
@@ -702,11 +691,10 @@ void PopupBridgeTest::a_popup_selection_posts_its_text_sentence_and_rect() {
     QVERIFY(rect.value(QStringLiteral("y")).toDouble() >= 0);
 }
 
-// Unlike Swift's PopupPresentationCoordinator.present, the host answers a
-// selection with entries by showing them in the same document as one more
-// history step. The selection's highlight goes first, so the step it came from
-// shows none when Back restores it, and forward steps are dropped as popup.js
-// redirect drops them.
+// The host answers a selection with entries by showing them in the same document
+// as one more history step. The selection's highlight goes first, so the step it
+// came from shows none when Back restores it, and forward steps are dropped as
+// a redirect drops them.
 void PopupBridgeTest::a_selection_step_clears_the_selection_and_redirects() {
     MiningPopup popup;
     QVERIFY(popup.load());
@@ -728,10 +716,9 @@ void PopupBridgeTest::a_selection_step_clears_the_selection_and_redirects() {
     QCOMPARE(popup.js(QStringLiteral("String(window.entryCount)")), QStringLiteral("1"));
 }
 
-// Unlike Swift's popup.js, whose redirect and restore drop the word-audio
-// choices, a history snapshot keeps each step's chosen audio source
-// (audioUrls, audioLists) and dictionary (selectedDictionaries), so a step
-// shows and mines its own choice again after Back or Forward.
+// A history snapshot keeps each step's chosen audio source (audioUrls,
+// audioLists) and dictionary (selectedDictionaries), so a step shows and mines
+// its own choice again after Back or Forward.
 void PopupBridgeTest::each_step_keeps_its_word_audio_choice() {
     MiningPopup popup;
     QSignalSpy mine(&popup.probe, &MiningBridgeProbe::mineReceived);
@@ -822,7 +809,7 @@ void PopupBridgeTest::a_card_mine_reserves_its_step_before_the_word_audio() {
     QCOMPARE(mine.size(), 1);
 }
 
-// popup.js renderPopup plays the first entry's audio 70 ms after rendering
+// renderPopup plays the first entry's audio 70 ms after rendering
 // it. Back within that time shows another step, which the late callback must
 // not play.
 void PopupBridgeTest::a_late_autoplay_does_not_play_a_restored_step() {
@@ -875,7 +862,7 @@ void PopupBridgeTest::redirect_while_decide_audio_waits(MiningPopup& popup) {
                               QStringLiteral("other"), 2000);
 }
 
-// popup.js miningContent reads the word audio and the chosen dictionary of
+// miningContent reads the word audio and the chosen dictionary of
 // the entry it mines. A link redirect while the source lookup waits shows
 // another word, whose own recording plays; the note still carries the mined
 // word's recording and dictionary.
@@ -901,7 +888,7 @@ void PopupBridgeTest::a_mine_keeps_its_steps_audio_while_the_step_changes() {
     QCOMPARE(body.value(QStringLiteral("selectedDictionary")).toString(), QStringLiteral("Mined"));
 }
 
-// popup.js fetchAudioList caches the sources of the entry it was asked for.
+// fetchAudioList caches the sources of the entry it was asked for.
 // When the step changes while the list loads, the list stays with the step it
 // belongs to, so a source chosen on the new step mines the new word.
 void PopupBridgeTest::an_audio_list_stays_with_the_step_that_asked_for_it() {

@@ -1,15 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The surface every Home card shares: the inspector's soft section fill on
-// the page background (no border, no shadow) with the compact section radius,
-// the dashboard's card padding, an optional caption (HomeCaption) and a
-// column for the card's content, top-aligned unless `fillsHeight` gives the
-// content the card's whole height. The page lays the card out; its
-// implicitHeight is the content's.
-//
-// Motion: the card is a HomePressable (hover lift and press sink while
-// `interactive`), and enter(order) plays the shelf's staggered entrance
-// (GridEntrance with the card entrance rise) held back `order` steps.
+// The shared Home card surface. The page lays the card out; its implicitHeight
+// is the content's. enter(order) plays the staggered entrance, held back
+// `order` steps.
 import QtQuick
 import QtQuick.Layouts
 import Niratan

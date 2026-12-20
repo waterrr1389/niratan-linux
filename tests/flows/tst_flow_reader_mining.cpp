@@ -4,20 +4,7 @@
 //
 // The test drives the same view models and services the pages use, with a
 // loopback AnkiConnect stub and a headless QWebEnginePage for the popup
-// bridge, from the settings page to the addNote request:
-//
-// - Features/Settings/AnkiView.swift (Connect, Fetch, the Deck and Model
-//   pickers, the field mapping menu and Tags) and Core/AnkiManager.swift
-//   (loadTransport, refreshAnkiConnectStatus, fetchAnkiConnect,
-//   applyFetchedAnkiMetadata, save).
-// - NativeMac/NativeReaderView.swift (NativeReaderWebView.Coordinator's
-//   textSelected, NativeReaderModel.title/coverURL and popupLayer),
-//   Features/Popup/PopupView.swift (mineEntry and its document context),
-//   Features/Popup/PopupWebView.swift (Coordinator.userContentController) and
-//   Features/Popup/popup.js (miningContent, mineEntry and mineEntryAtIndex).
-// - Core/AnkiManager.swift (duplicateLookup, mineAnkiEntry and
-//   addNoteAnkiConnect) and Models/Anki.swift (DuplicateScope.ankiConnectOptions
-//   and MiningContext).
+// bridge, from the settings page to the addNote request.
 //
 // The reader page's wiring is mirrored where the views are not loaded:
 // ReaderPage.qml's onLookupRequested sets the mining context from
@@ -123,7 +110,7 @@ bool install_dictionary(const std::filesystem::path& data_root) {
 
 // The imported EPUB has no cover, and its library title equals the EPUB title.
 // Give it both a cover file and a renamed library title so the card's
-// {book-cover} and {document-title} distinguish Swift's sources.
+// {book-cover} and {document-title} show which cover and title they use.
 bool install_book_extras(const QString& data_root, const QString& folder) {
     const BookStorage storage(data_root.toStdString());
     const auto directory = storage.book_directory(folder.toStdString());
@@ -193,7 +180,7 @@ void FlowReaderMiningTest::cleanupTestCase() {
 }
 
 // Settings fetch and the saved picks, the reader selection and the popup
-// entries, popup.js mineEntry content, the duplicate preflight, the addNote
+// entries, mineEntry content, the duplicate preflight, the addNote
 // card, the reply, toast and saved word, and the second mine.
 void FlowReaderMiningTest::connect_reader_lookup_and_add_the_card() {
     const std::filesystem::path data_root = niratan::storage::data_root();
@@ -416,8 +403,8 @@ void FlowReaderMiningTest::connect_reader_lookup_and_add_the_card() {
                                {"options", QJsonObject{{"duplicateScope", "collection"}}}}}}}));
     QCOMPARE(anki_.params(QStringLiteral("addNote")).keys(), QStringList{"note"});
 
-    // AnkiManager.addNoteAnkiConnect: the note is the exact card the reader
-    // context, the entry content and the saved mapping produce.
+    // The note is the exact card the reader context, the entry content and the
+    // saved mapping produce.
     QCOMPARE(anki_.actions().count(QStringLiteral("addNote")), qsizetype(1));
     const auto note =
         anki_.params(QStringLiteral("addNote")).value(QStringLiteral("note")).toObject();
@@ -478,9 +465,8 @@ void FlowReaderMiningTest::connect_reader_lookup_and_add_the_card() {
     QCOMPARE(anki_.actions().count(QStringLiteral("addNote")), qsizetype(0));
 
     // The reader context: the selection's sentence, the EPUB title and the
-    // book's cover reach the card, as NativeReaderView.popupLayer passes
-    // documentTitle and coverURL and textSelected supplies the sentence. The
-    // whole note is compared so one card shows every field at once.
+    // book's cover reach the card. The whole note is compared so one card shows
+    // every field at once.
     const auto sha1 =
         QString::fromLatin1(QCryptographicHash::hash(kCover, QCryptographicHash::Sha1).toHex());
     const QJsonObject picture{
@@ -515,9 +501,8 @@ int main(int argc, char* argv[]) {
     return QTest::qExec(&test, argc, argv);
 }
 
-// AnkiManager.handlebarToValue .sasayakiAudio and
-// LocalFileServer.setSasayakiAudio: the exact field carries the attachment and
-// a composite mapping the media server's URL.
+// A Sasayaki audio field carries the attachment, and a composite mapping the
+// media server's URL.
 void FlowReaderMiningTest::a_composite_sasayaki_audio_mapping_uses_the_server_url() {
     const std::filesystem::path data_root = niratan::storage::data_root();
     ProfileRepository profiles{data_root};

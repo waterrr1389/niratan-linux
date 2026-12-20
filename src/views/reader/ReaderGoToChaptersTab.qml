@@ -1,16 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The Chapters tab of the Go to panel, following
-// Features/Reader/Search/ReaderGoToView.swift (chaptersTab, scrollToCurrentChapter)
-// and Features/Reader/ChapterListView/ChapterListViewModel.swift
-// (generateRows, flattenTOC): one row per table-of-contents entry with the
-// indent level, the display-unit character count, and the current chapter
-// selected. Choosing a row jumps to its spine item and fragment and closes the
-// inspector through jumpRequested.
-//
-// ReaderViewModel.chapters supplies the table-of-contents rows; a book without
-// a table of contents has none and shows No Chapters, as ChapterListViewModel
-// produces no rows from an empty TOC.
 
 pragma ComponentBehavior: Bound
 

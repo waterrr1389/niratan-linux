@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Re-ranking of lookup results by one frequency dictionary, matching
-// LookupEngine.sortedByFrequencyDictionary. The library already ranked the
-// results; this only breaks ties.
+// Re-ranking of lookup results by one frequency dictionary. The library already
+// ranked the results; this only breaks ties.
 //
 // A result ranks ahead of another when its matched text is longer, then when
 // its best trace key precedes the other's lexicographically. The trace key is

@@ -1,11 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The video library view model's thumbnail surface. Follows
-// Features/Video/VideoLibraryView.swift (`VideoThumbnailImageView.body`,
-// `thumbnailTaskID`, `VideoThumbnailPlaceholderView`) and
-// VideoThumbnailScheduler as described in thumbnail_scheduler.h: publish one
-// `file:` URL per item path, keep published URLs across suspension, remember
-// refused requests and retry them after the last suspension clears.
+// Publishes one `file:` URL per item path, keeps published URLs across
+// suspension, remembers refused requests and retries them after the last
+// suspension clears (see thumbnail_scheduler.h).
 
 #include "viewmodels/video/video_library_view_model.h"
 

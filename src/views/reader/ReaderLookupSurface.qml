@@ -1,39 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Follows Features/Popup/PopupView.swift (body's 8 px card with a hairline
-// border, popupContent, actionBar, sasayakiControls, mineEntry's sasayakiCue
-// and the wasPaused/onPause/onSasayakiJumpDismiss wiring),
-// Core/AnkiManager.swift (needsSasayakiAudio), PopupWebView.swift
-// (Coordinator.userContentController, updateUIView) and
-// NativeMac/NativeReaderView.swift (handleSelection's cue and auto-pause,
-// closePopup(resumePausedPlayback:)).
+// Nested steps mine without a Sasayaki cue, and only the root lookup pauses or
+// resumes playback. The Sasayaki controls of the root lookup's cue stay at every
+// step under the root's rule (a cue and audio), so the bar keeps its shape while
+// navigating.
 //
-// A selection inside the popup's document (PopupWebView.Coordinator.
-// didReceive) is looked up in this same card as one more history step
-// (DictionaryPopupModel.lookupSelection) instead of a child popup on top; the
-// card keeps its place, size and controls. Each nested step mines with its
-// own MiningViewModel, which the host creates for the selection's sentence
-// (stepMining), and without a Sasayaki cue, and only the root lookup pauses
-// or resumes playback. The Sasayaki controls of the root lookup's cue stay at
-// every step under the root's rule (a cue and audio), so the bar keeps its
-// shape while navigating. activeMining is the model of the step shown. The
-// action bar holds back and forward chevrons before Close
-// (PopupView.actionBar), enabled by the popup model's history counts.
-//
-// The card is a solid surface in both popupDisableTransparency states (the
-// setting keeps its stored value but the popup is never translucent), and the
-// Sasayaki jump control draws forward.fill because the bundled Phosphor set
-// has no forward.frame glyph. The Sasayaki row keeps clear of the chevrons
-// and Close instead of overlapping them. There is no swipe to dismiss.
+// The card is solid in both popupDisableTransparency states: the setting keeps its
+// stored value but the popup is never translucent. Phosphor has no forward.frame
+// glyph, so the Sasayaki jump control draws forward.fill.
 
 pragma ComponentBehavior: Bound
 
 import QtQuick
 import Niratan
 
-// PopupView.body: the shared lookup card (LookupCard.qml);
-// PopupView.actionBar and sasayakiControls(for:includesActionBar:) share one
-// top row above the results, each control a 52x32 hit area.
 LookupCard {
     id: surface
 
@@ -41,8 +21,7 @@ LookupCard {
 
     // Absent on the dictionary page, which has no audiobook.
     property SasayakiViewModel player: null
-    // The cue captured at selection time and the pause this lookup recorded
-    // (NativeReaderPopup.sasayakiCue and NativeReaderModel.wasPaused).
+    // The cue captured at selection time and the pause this lookup recorded.
     property var popupCue: ({})
     property bool wasPaused: false
     // The root lookup's cue, which the controls play at every step; a
@@ -55,7 +34,7 @@ LookupCard {
     readonly property bool cuePlaying: player !== null && (player.playing || wasPaused)
     signal dismissRequested(bool resumePausedPlayback)
 
-    // PopupModels.swift: PopupLayout positions the surface in reader coordinates.
+    // The surface is positioned in reader coordinates.
     readonly property real leftSpace: selectionAnchor.x - gap
     readonly property real anchorRight: selectionAnchor.x + selectionAnchor.width
     readonly property real anchorBottom: selectionAnchor.y + selectionAnchor.height
@@ -70,22 +49,21 @@ LookupCard {
     readonly property real insetHeight: (parent ? parent.height : 0) - 2 * borderInset
 
     function showResults(html: string): void {
-        // NativeReaderView.handleSelection pauses only once results exist.
+        // Playback pauses only once results exist.
         if (player !== null && player.playing)
             wasPaused = player.pauseForLookup()
         surface.showDocument(html)
     }
 
-    // NativeReaderView.handleSelection: the selection's offset picks the cue of
-    // the reader's current chapter before the popup is built.
+    // The selection's offset picks the cue of the reader's current chapter before
+    // the popup is built.
     function captureCue(): void {
         popupCue = ReaderViewModel.lookupOffset >= 0
             ? player.findPopupCue(ReaderViewModel.chapterIndex, ReaderViewModel.lookupOffset)
             : ({})
     }
 
-    // NativeReaderView.closePopup(resumePausedPlayback:): only a recorded pause
-    // resumes, and every close forgets it.
+    // Only a recorded pause resumes, and every close forgets it.
     function dismiss(resumePausedPlayback: bool): void {
         const recorded = wasPaused
         wasPaused = false
@@ -99,7 +77,7 @@ LookupCard {
         player.togglePlayback()
     }
 
-    // PopupView.sasayakiControls: all three stop word audio first.
+    // All three stop word audio first.
     function replayCue(): void {
         if (!hasPopupCue)
             return
@@ -117,9 +95,8 @@ LookupCard {
             player.togglePlayback()
     }
 
-    // NativeReaderView.onSasayakiJumpDismiss and jumpToSasayakiCue: sync the
-    // bookmark at the cue's reader progress, play without a stop, and close
-    // without resuming.
+    // Jumping syncs the bookmark at the cue's reader progress, plays without a
+    // stop, and closes without resuming.
     function jumpToCue(): void {
         if (!hasPopupCue)
             return
@@ -148,8 +125,8 @@ LookupCard {
     }
 
     resultsAnchor: controlsDivider
-    // PopupView.mineEntry: the selection's cue goes with the mine, and an
-    // empty id means this step has no cue audio.
+    // The selection's cue goes with the mine, and an empty id means this step has
+    // no cue audio.
     prepareMine: () => surface.activeMining.setSasayakiCue(
         surface.atRoot && surface.popupCue.id !== undefined ? surface.popupCue.id : "")
 
@@ -166,8 +143,7 @@ LookupCard {
                 Math.min(parent.height - height - borderInset, fullWidth
                          ? parent.height : vertical ? selectionAnchor.y : placeBelow
                          ? anchorBottom + gap : selectionAnchor.y - gap - height))))
-    // PopupView.actionBar and sasayakiControls(for:includesActionBar:): one
-    // row above the results; the Sasayaki controls replace the bar and share
+    // One row above the results; the Sasayaki controls replace the bar and share
     // its row with the chevrons and Close when the action bar is on.
     Item {
         id: controlsRow
@@ -181,11 +157,10 @@ LookupCard {
                            Math.max(0, surface.height - Theme.lookupContentInsets))
                 : 0
 
-        // Swift's ZStack centres the Sasayaki row over the action bar, which
-        // at 320 px puts Jump over Close's leading edge. Here the row keeps
-        // Close's slot free on both sides and narrows its spacing to fit; in
-        // a popup too narrow even for that, every control narrows so all of
-        // them stay whole and none overlaps another.
+        // Centring the Sasayaki row over the action bar would put Jump over Close's
+        // leading edge at 320 px. The row keeps Close's slot free on both sides and
+        // narrows its spacing to fit; in a popup too narrow even for that, every control
+        // narrows so all of them stay whole and none overlaps another.
         readonly property int controlCount: (surface.showsSasayakiControls ? 3 : 0)
                                             + (surface.showsActionBar ? 3 : 0)
         readonly property real closeInset: surface.showsActionBar ? Theme.lookupCloseInset : 0

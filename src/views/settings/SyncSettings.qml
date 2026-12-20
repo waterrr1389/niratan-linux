@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SyncView.swift: the TTU-only Syncing form; no Provider or shared-library card.
 // The process SyncSettingsViewModel owns credentials and the shared Drive cache.
 // Rows delegate to that model, with no file access or browser sign-in in QML.
 

@@ -1,8 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The state SyncSettingsViewModel's two source files share, and the helpers
-// it is built with. Module-private: nothing outside src/viewmodels/sync
-// includes it.
+// Module-private to src/viewmodels/sync.
 
 #pragma once
 
@@ -164,7 +161,7 @@ struct SyncSettingsViewModel::State {
         }
     }
 
-    // runAutoExport: sends the pending upload after the running sync, with
+    // Sends the pending upload after the running sync, with
     // the close's push_only decision. Failures are swallowed; a conflict asks
     // in the reader unless its question there was put off.
     void upload_pending(SyncSettingsViewModel& view) {
@@ -199,7 +196,7 @@ struct SyncSettingsViewModel::State {
             });
     }
 
-    // scheduleAutoExport: marks the upload pending; a running delay is not
+    // Marks the upload pending; a running delay is not
     // restarted.
     void schedule_upload(const QString& folder, bool playback) {
         upload_playback = playback || (upload_playback && upload_folder == folder);

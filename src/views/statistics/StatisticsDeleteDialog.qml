@@ -1,11 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The delete confirmation of the statistics dashboard, following the three
-// confirmationDialog blocks in Features/Bookshelf/StatisticsDashboardView.swift
-// (body) and their deleteSelectedSession, deleteSelectedDay and
-// deleteAllStatistics actions: the title and message depend on the scope, and
-// the destructive action is confirmed before the host performs the deletion.
-// It is the kit's alert with a destructive default button.
 
 pragma ComponentBehavior: Bound
 

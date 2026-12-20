@@ -13,8 +13,7 @@
 namespace niratan::video {
 namespace {
 
-// VideoPlaylist.swift supportedExtensions, in its order. This is narrower
-// than the library scan set: the inspector lists exactly what Swift plays.
+// Narrower than the library scan set: what the inspector's playlist plays.
 QStringList playlist_extensions() {
     return {QStringLiteral("3gp"),  QStringLiteral("aac"),  QStringLiteral("avi"),
             QStringLiteral("flac"), QStringLiteral("flv"),  QStringLiteral("m4a"),
@@ -25,8 +24,7 @@ QStringList playlist_extensions() {
             QStringLiteral("webm"), QStringLiteral("wmv")};
 }
 
-// URL.pathExtension: the text after the final dot, empty for dotless and
-// leading-dot names.
+// The text after the final dot, empty for dotless and leading-dot names.
 QString path_extension(const QUrl& url) {
     const QString name = url.fileName();
     const qsizetype dot = name.lastIndexOf(u'.');
@@ -36,8 +34,8 @@ QString path_extension(const QUrl& url) {
     return name.mid(dot + 1).toLower();
 }
 
-// URL.standardizedFileURL comparison input: a cleaned absolute local path,
-// leaving a non-local URL as its text.
+// Comparison form: a cleaned absolute local path; a non-local URL stays as its
+// text.
 QString standardized_path(const QUrl& url) {
     if (!url.isLocalFile()) {
         return url.toString();
@@ -50,8 +48,7 @@ QString standardized_path(const QUrl& url) {
 QList<QUrl> playlist_directory_urls(const QString& directoryPath) {
     QList<QUrl> urls;
     const QDir directory(directoryPath);
-    // QDir::Files skips hidden entries; the listing order stays unspecified,
-    // as FileManager's does.
+    // QDir::Files skips hidden entries; the listing order is unspecified.
     const QFileInfoList entries =
         directory.entryInfoList(QDir::Files | QDir::NoDotAndDotDot, QDir::NoSort);
     urls.reserve(entries.size());

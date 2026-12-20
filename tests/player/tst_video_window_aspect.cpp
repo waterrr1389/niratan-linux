@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Window aspect arithmetic, following
-// Features/Video/VideoWindowChromeController.swift `VideoWindowAspectLayout`
-// and script/test_video_window_aspect_layout.swift. The cases below are the
-// Swift script's window-sizing cases with the Linux content-size convention:
-// no title-bar decoration, since the desktop owns the window frame.
+// Sizes are content sizes with no title-bar decoration, since the desktop owns
+// the window frame.
 
 #include "models/video_window_aspect.h"
 

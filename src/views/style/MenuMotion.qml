@@ -1,12 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// How a menu opens and closes, shared by the style's Menu, the ComboBox's
-// list and the kit's ListMenuPopup: it grows from popupEnterScale with a
-// fade over motionFast, from the edge or corner nearest the point it was
-// opened at, and closes at once (see exit below). A menu opened
-// below its trigger grows from its top, one Qt flipped above it from its
-// bottom, a context menu from the corner at the pointer and a submenu from
-// the side of its parent item.
+// Opening and closing of a menu: it grows from the edge or corner nearest the
+// point it was opened at.
 //
 //     MenuMotion { id: motion; menu: control }
 //     transformOrigin: motion.origin
@@ -26,8 +21,6 @@ QtObject {
     // and popup.y.
     readonly property Item placed: motion.menu.background?.parent ?? null
 
-    // The transform origin at the menu's edge or corner nearest the point it
-    // was asked to open at.
     readonly property int origin: {
         const item = motion.placed
         const anchor = motion.menu.parent

@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// TOC href parsing and fragment-offset scanning for BookSession::open,
-// following Features/Reader/ReaderChapterIndex.swift: target(from:),
-// normalizedChapterPath(_:), fragmentOffsets(chapterMarkup:fragments:),
-// attributeValues(_:), and decodedFragmentIdentifier(_:).
+// TOC href parsing and fragment-offset scanning for BookSession::open.
 //
 // split_target normalizes and percent-decodes the path, strips the query
 // string, and removes leading "./" prefixes. The fragment is kept raw so the
@@ -11,7 +8,7 @@
 //
 // fragment_offsets maps each decoded fragment to its readable character offset
 // inside one chapter's markup. Every fragment not found in the markup gets
-// offset 0, as ReaderChapterIndex does.
+// offset 0.
 
 #pragma once
 

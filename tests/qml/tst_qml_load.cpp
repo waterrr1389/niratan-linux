@@ -226,9 +226,8 @@ std::unique_ptr<QObject> QmlLoadTest::create_page(const QString& page, QQuickWin
     return object;
 }
 
-// PopupView.swift popupContent and VideoPlayerScreen.swift popupView: the
-// video lookup surface is its own item and loads with the two models the page
-// supplies, before any lookup exists.
+// The video lookup surface is its own item and loads with the two models the
+// page supplies, before any lookup exists.
 void QmlLoadTest::video_lookup_surface_loads() {
     QQuickWindow window;
     window.resize(960, 640);
@@ -255,10 +254,9 @@ void QmlLoadTest::video_lookup_surface_loads() {
     QVERIFY2(warnings.isEmpty(), qPrintable(warnings));
 }
 
-// Features/Settings/AnkiView.swift body: the connection card exists before any
-// connection, with Address, the masked API key from AnkiConnectView.swift, the
-// status line and Connect. The sections behind AnkiManager.isConnected are not
-// created while the page is not connected.
+// The connection card exists before any connection, with Address, the masked
+// API key, the status line and Connect. The sections behind a connection are
+// not created while the page is not connected.
 void QmlLoadTest::anki_settings_page_connection_rows() {
     QQuickWindow window;
     window.resize(960, 640);
@@ -287,10 +285,9 @@ void QmlLoadTest::anki_settings_page_connection_rows() {
             qPrintable(text + QStringLiteral(" missing: ") + texts.join(QStringLiteral(" | "))));
     }
 
-    // With no saved decks (Hoshi 8a2bac8 availableDecks) and no connection,
-    // Refresh, AnkiConnect Settings, Config and Settings are absent; Fields
-    // also needs a selected note type. Deferred rows and the
-    // AnkiMobile footer sentence are not part of the page.
+    // With no saved decks and no connection, Refresh, AnkiConnect Settings, Config
+    // and Settings are absent; Fields also needs a selected note type. Deferred
+    // rows and the AnkiMobile footer sentence are not part of the page.
     const QStringList hidden{
         QStringLiteral("Refresh"),
         QStringLiteral("Fetch decks and models from AnkiConnect"),
@@ -312,7 +309,7 @@ void QmlLoadTest::anki_settings_page_connection_rows() {
         QStringLiteral("Audio Compression Format"),
         QStringLiteral("Image Format"),
         QStringLiteral("AnkiMobile callbacks are not used in the Mac app."),
-        // AnkiView 3faf24c: only with queued notes.
+        // Only with queued notes.
         QStringLiteral("Waiting to Send"),
     };
     for (const QString& text : hidden) {
@@ -320,7 +317,7 @@ void QmlLoadTest::anki_settings_page_connection_rows() {
                  qPrintable(text + QStringLiteral(" shown while not connected")));
     }
 
-    // AnkiConnectView.swift uses a SecureField: the key never shows in clear.
+    // The key never shows in clear.
     bool masked = false;
     for (QObject* child : item->findChildren<QObject*>()) {
         if (child->property("placeholderText").toString() == QStringLiteral("API Key (optional)") &&
@@ -334,8 +331,8 @@ void QmlLoadTest::anki_settings_page_connection_rows() {
     QVERIFY2(warnings.isEmpty(), qPrintable(warnings));
 }
 
-// NativeSettingsReuseView: source-list order, Appearance by default, and
-// independently recreated details rather than pushed pages.
+// Source-list order, Appearance by default, and independently recreated
+// details rather than pushed pages.
 void QmlLoadTest::settings_column_switches_details() {
     QQmlComponent component(&engine_);
     component.loadFromModule(QStringLiteral("Niratan"), QStringLiteral("MainWindow"));
@@ -497,9 +494,6 @@ void QmlLoadTest::settings_fit_allows_only_vertical_scrolling() {
     QVERIFY(!fits_settings_viewport(*row, window_bounds));
 }
 
-// Features/Settings/DictionaryView.swift body, dictionaryTypePicker and
-// DictionaryCategoryPicker: the import button, the formats note, the four
-// type segments and the recommended list.
 void QmlLoadTest::dictionary_settings_page_lists_the_management_controls() {
     QQuickWindow window;
     window.resize(960, 640);
@@ -555,8 +549,7 @@ void QmlLoadTest::dictionary_settings_page_lists_the_management_controls() {
     QVERIFY2(warnings.isEmpty(), qPrintable(warnings));
 }
 
-// Features/Settings/DictionaryView.swift DictionaryBehaviorSettingsSections:
-// the Frequency Sorting picker writes the order, the conditional Frequency
+// The Frequency Sorting picker writes the order, the conditional Frequency
 // Dictionary picker offers the enabled titles with None first, and the Search
 // Text card's Text Size row writes the size. A local data root keeps the
 // page's SettingsViewModel out of the user's settings.
@@ -662,9 +655,6 @@ void QmlLoadTest::dictionary_settings_page_shows_sort_and_text_rows() {
     QVERIFY2(warnings.isEmpty(), qPrintable(warnings));
 }
 
-// Features/Settings/ProfilesView.swift body and profileRow: the Create row,
-// the Built-in marker, the language caption and the
-// footer sentence about per-profile settings.
 void QmlLoadTest::profiles_page_lists_the_management_controls() {
     QQuickWindow window;
     window.resize(960, 640);
@@ -694,7 +684,7 @@ void QmlLoadTest::profiles_page_lists_the_management_controls() {
     QVERIFY2(warnings.isEmpty(), qPrintable(warnings));
 }
 
-// ProfilesView.profileEditor closes only after the repository accepts the change.
+// The profile editor closes only after the repository accepts the change.
 void QmlLoadTest::profile_editor_stays_open_when_save_fails() {
     QTemporaryDir profile_root;
     QVERIFY(profile_root.isValid());
@@ -746,9 +736,9 @@ void QmlLoadTest::profile_editor_stays_open_when_save_fails() {
     QVERIFY2(warnings.isEmpty(), qPrintable(warnings));
 }
 
-// ProfilesView's delete confirmation, driven as a user does: right-click
-// the row, choose Delete, and confirm in the alert. Return does not confirm
-// and Escape cancels; only the Delete button removes the profile.
+// Delete confirmation, driven as a user does: right-click the row, choose
+// Delete, and confirm in the alert. Return does not confirm and Escape
+// cancels; only the Delete button removes the profile.
 void QmlLoadTest::profile_delete_confirms_with_its_button() {
     QTemporaryDir profile_root;
     QVERIFY(profile_root.isValid());
@@ -861,10 +851,10 @@ void QmlLoadTest::icon_table_entries_have_files() {
     QVERIFY2(rows > 20, "the icon table was not parsed");
 }
 
-// Every SF Symbol name the shared components
-// draw resolves through src/views/icons/icon_map.js to an existing Phosphor
-// SVG, and a name the table does not know reports itself as unknown with no
-// source. The mapping table itself is not duplicated here.
+// Each symbol name the shared components draw resolves through
+// src/views/icons/icon_map.js to an existing Phosphor SVG, and a name the
+// table does not know reports itself as unknown with no source. The mapping
+// table itself is not duplicated here.
 void QmlLoadTest::icon_table_resolves() {
     QQuickWindow window;
     window.resize(960, 640);
@@ -1058,9 +1048,8 @@ void QmlLoadTest::main_window_controls_fit() {
     QVERIFY2(offenders.isEmpty(), qPrintable(offenders.join(QLatin1Char('\n'))));
 }
 
-// NativeGlassMenuPicker over the installed families (AppearanceView Font row,
-// VideoInspectorView subtitleAppearanceSection): a closed font picker holds no
-// rows, an open one only those in view, and only choosing a row activates it.
+// A closed font picker holds no rows, an open one only those in view, and only
+// choosing a row activates it.
 void QmlLoadTest::font_pickers_create_rows_only_in_view() {
     QQmlComponent component(&engine_);
     component.loadFromModule(QStringLiteral("Niratan"), QStringLiteral("MainWindow"));
@@ -1148,10 +1137,9 @@ void QmlLoadTest::font_pickers_create_rows_only_in_view() {
     QTRY_VERIFY(!popup->property("visible").toBool());
 }
 
-// VideoInspectorView subtitleAppearanceSection and subtitleFontFamily: System
-// Default first, then the sorted families; a named family is stored as is and
-// System Default as the empty string. An unavailable stored name shows System
-// Default and stays stored until the user chooses.
+// System Default comes first, then the sorted families; a named family is
+// stored as is and System Default as the empty string. An unavailable stored
+// name shows System Default and stays stored until the user chooses.
 void QmlLoadTest::inspector_font_picker_stores_the_chosen_family() {
     QQmlComponent component(&engine_);
     component.setData(R"(
@@ -1254,9 +1242,8 @@ Window {
     QTRY_COMPARE(picker->property("currentIndex").toInt(), 0);
 }
 
-// NativeMacDetailView.selectedContent and NativeSettingsReuseView: Settings
-// shows only in its section and opens at Appearance. The shell and the
-// Appearance form are kept after the first visit; the other forms are not.
+// Settings shows only in its section and opens at Appearance. The shell and
+// the Appearance form are kept after the first visit; the other forms are not.
 void QmlLoadTest::settings_page_is_kept_after_the_first_visit() {
     QQmlComponent component(&engine_);
     component.loadFromModule(QStringLiteral("Niratan"), QStringLiteral("MainWindow"));
@@ -1331,9 +1318,9 @@ void QmlLoadTest::settings_page_is_kept_after_the_first_visit() {
     QCOMPARE(flick->property("contentY").toReal(), flick->property("originY").toReal());
 }
 
-// ProfileSettingsStore.activate: the kept Appearance form shows the active
-// profile's current reader settings each time it appears, whether Settings is
-// re-entered or Appearance is selected again inside Settings.
+// The kept Appearance form shows the active profile's current reader settings
+// each time it appears, whether Settings is re-entered or Appearance is
+// selected again inside Settings.
 void QmlLoadTest::kept_appearance_form_rereads_the_active_profile() {
     QQmlComponent component(&engine_);
     component.loadFromModule(QStringLiteral("Niratan"), QStringLiteral("MainWindow"));
@@ -1395,10 +1382,9 @@ qsizetype color_dialogs(QObject* root) {
 
 }  // namespace
 
-// SwiftUI ColorPicker as used by AppearanceView, SasayakiSettingsView and
-// VideoInspectorView: each well opens on its own current colour with alpha
-// and passes an accepted colour unchanged. On Linux the dialog exists only
-// after its well is first opened (mouse or Space); reject emits nothing.
+// Each colour well opens on its own current colour with alpha and passes an
+// accepted colour unchanged. On Linux the dialog exists only after its well is
+// first opened (mouse or Space); reject emits nothing.
 void QmlLoadTest::color_wells_create_their_dialog_on_open() {
     QQuickWindow window;
     window.resize(480, 240);

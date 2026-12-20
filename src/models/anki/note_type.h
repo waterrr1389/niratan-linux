@@ -1,7 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// An Anki note type and its field names in order, matching AnkiNoteType in
-// Models/Anki.swift.
 
 #pragma once
 

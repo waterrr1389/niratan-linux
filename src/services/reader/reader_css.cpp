@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The chapter stylesheet, assembled in the order of
-// NativeMac/NativeReaderView.swift (injectReader). The page size and the
-// resolved colours reach the page as CSS variables set by the host, so the
-// stylesheet only names those variables and never writes the literal values;
-// Colors is therefore not read here. Column and image lengths come from
-// services/reader/layout.h so their formulas live in one place.
+// The chapter stylesheet. The page size and the resolved colours reach the page
+// as CSS variables set by the host, so the stylesheet only names those
+// variables and never writes the literal values; Colors is therefore not read
+// here. Column and image lengths come from services/reader/layout.h so their
+// formulas live in one place.
 
 #include "reader_css.h"
 
@@ -23,8 +22,7 @@ using css_units::px;
 using css_units::vh;
 using css_units::vw;
 
-// Models/Highlight.swift, HighlightColor.css. Injection order follows
-// HighlightColor.allCases.
+// Injection order follows the HighlightColor case order.
 std::string highlight_colors() {
     struct Entry {
         const char* name;
@@ -66,8 +64,7 @@ std::string reader_css(const Appearance& appearance, const PageSize& page, const
 
     const bool vertical = appearance.vertical_writing;
     const bool continuous = appearance.continuous;
-    // UserConfig.paragraphMode and continuousMode cannot both hold; the guard
-    // mirrors injectReader's paragraphMode.
+    // Paragraph mode and continuous mode cannot both hold.
     const bool paragraph_mode = appearance.paragraph_mode && !continuous;
 
     LayoutInput input;
@@ -88,14 +85,13 @@ std::string reader_css(const Appearance& appearance, const PageSize& page, const
     css += "\n";
     css += "@media (prefers-color-scheme: light) { :root { --hoshi-text-color: #000; } }\n";
     css += "@media (prefers-color-scheme: dark) { :root { --hoshi-text-color: #fff; } }\n";
-    // contentSize: what css_sanitizer's content limits measure against.
+    // The sizes css_sanitizer's content limits measure against.
     if (!continuous) {
         css += vertical ? ":root { --hoshi-content-width: calc(var(--page-width, 100vw) - " +
                 vw(appearance.horizontal_padding) + "); }\n"
                         : ":root { --hoshi-content-height: " + layout.image_max_height + "; }\n";
     }
 
-    // globalSizingCss.
     if (continuous || !vertical) {
         css += "* {\n";
         css += "    max-width: 100% !important;\n";
@@ -111,7 +107,7 @@ std::string reader_css(const Appearance& appearance, const PageSize& page, const
     css += "    writing-mode: " + writing_mode + " !important;\n";
     css += "    -webkit-writing-mode: " + writing_mode + " !important;\n";
     if (continuous) {
-        // rootOverflowCss: the scroll axis depends on the writing direction.
+        // The scroll axis depends on the writing direction.
         css += vertical ? "    overflow-y: hidden !important;\n"
                         : "    overflow-x: hidden !important;\n";
     } else {
@@ -122,7 +118,6 @@ std::string reader_css(const Appearance& appearance, const PageSize& page, const
     }
     css += "}\n";
 
-    // paginatedHtmlHeightCss.
     if (!continuous) {
         css += "html {\n";
         css += "    height: var(--page-height, 100vh) !important;\n";
@@ -137,7 +132,7 @@ std::string reader_css(const Appearance& appearance, const PageSize& page, const
     css += "    font-size: " + px(appearance.font_size) + " !important;\n";
     css += "    -webkit-text-size-adjust: none !important;\n";
     css += "    box-sizing: border-box !important;\n";
-    // bodyColumnCss: continuous reading has no page to paginate.
+    // Continuous reading has no page to paginate.
     if (!continuous) {
         css += "    column-width: " + layout.column_width + " !important;\n";
         css += "    column-gap: " + layout.column_gap + " !important;\n";
@@ -150,7 +145,7 @@ std::string reader_css(const Appearance& appearance, const PageSize& page, const
     if (!layout.block_end_padding.empty()) {
         css += "    padding-bottom: " + layout.block_end_padding + " !important;\n";
     }
-    // horizontalOverflowCss: horizontal writing breaks inside the column.
+    // Horizontal writing breaks inside the column.
     if (!vertical) {
         css += "    column-fill: auto !important;\n";
         css += "    -webkit-column-fill: auto !important;\n";
@@ -162,16 +157,11 @@ std::string reader_css(const Appearance& appearance, const PageSize& page, const
     if (spread) {
         css += "    position: relative !important;\n";
     }
-    // advancedCss.
     if (appearance.layout_advanced) {
         css += "    line-height: " + number(appearance.line_height) + " !important;\n";
         css += "    letter-spacing: " + number(appearance.character_spacing / 100.0) +
             "em !important;\n";
     }
-    // gridCss. injectReader applies the start alignment in both writing
-    // directions; vertical writing keeps the publisher's alignment here, which
-    // tst_reader_css requires and which only changes the default alignment the
-    // publisher already sets.
     if (!appearance.justify_text) {
         css += "    text-align: start !important;\n";
         css += "    hanging-punctuation: allow-end !important;\n";
@@ -179,7 +169,7 @@ std::string reader_css(const Appearance& appearance, const PageSize& page, const
     }
     css += "}\n";
 
-    // publisherColumnResetCss: publisher column counts must not fight the page.
+    // Publisher column counts must not fight the page.
     if (!continuous) {
         css += "body * {\n";
         css += "    column-count: auto !important;\n";
@@ -187,7 +177,7 @@ std::string reader_css(const Appearance& appearance, const PageSize& page, const
         css += "}\n";
     }
 
-    // horizontalSpreadClipCss: hides the gutter between the two pages.
+    // Hides the gutter between the two pages.
     if (spread) {
         css += "body::before,\n";
         css += "body::after {\n";
@@ -208,7 +198,6 @@ std::string reader_css(const Appearance& appearance, const PageSize& page, const
         css += "}\n";
     }
 
-    // breakableTextCss.
     if (!vertical) {
         css += "p, div, span, li {\n";
         css += "    break-inside: auto !important;\n";
@@ -273,17 +262,16 @@ std::string reader_css(const Appearance& appearance, const PageSize& page, const
     css += "}\n";
     css += "ruby > rt, ruby > rp { -webkit-user-select: none; }\n";
 
-    // The rules are inert until the Toggle script adds the class, so
-    // injectReader always emits them, in both writing directions.
+    // The rules are inert until the Toggle script adds the class, so they are
+    // always emitted, in both writing directions.
     css += "ruby.furigana-hidden > rp,\n";
     css += "ruby.furigana-hidden > rt > * {\n";
     css += "    visibility: hidden !important;\n";
     css += "}\n";
-    // dimmedFuriganaCss.
     if (appearance.furigana_mode == "Dimmed") {
         css += "ruby > rt, ruby > rp { opacity: 0.4 !important; }\n";
     }
-    // hiddenFuriganaCss: the bar replaces the reading along the ruby axis.
+    // Hidden furigana: the bar replaces the reading along the ruby axis.
     {
         css += "ruby.furigana-hidden > rt {\n";
         css += "    color: transparent !important;\n";
@@ -302,15 +290,14 @@ std::string reader_css(const Appearance& appearance, const PageSize& page, const
 
     css += highlight_colors() + "\n";
 
-    // pageBreakCss.
     if (appearance.avoid_page_break) {
         css += "p {\n";
         css += "    break-inside: avoid !important;\n";
         css += "    -webkit-column-break-inside: avoid !important;\n";
         css += "}\n";
     }
-    // paragraphSpacingCss: only advanced layout changes paragraph margins, and
-    // vertical writing spends them on the inline axis.
+    // Only advanced layout changes paragraph margins, and vertical writing
+    // spends them on the inline axis.
     if (appearance.layout_advanced) {
         if (vertical) {
             css += "p {\n";
@@ -325,7 +312,6 @@ std::string reader_css(const Appearance& appearance, const PageSize& page, const
             css += "}\n";
         }
     }
-    // paragraphModeCss.
     if (paragraph_mode) {
         css += "body {\n";
         css += "    column-fill: auto !important;\n";

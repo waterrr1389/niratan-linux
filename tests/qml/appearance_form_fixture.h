@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Shared by the tests that drive the Appearance settings form in a window of
-// its own (tst_settings_appearance, tst_motion_speed): the window, the
-// searches its cases make, the warning check and the program setup.
+// its own (tst_settings_appearance, tst_motion_speed).
 //
 // - take_warnings: lets queued work run, then returns and clears the QML
 //   warnings collected so far.
@@ -16,10 +15,9 @@
 // - open_appearance: AppearanceSettings in a 720 wide window `height` tall,
 //   its detail found and settled; fails the calling case otherwise (use it
 //   through NIRATAN_SETUP).
-// - run_appearance_test: the program a form test runs, offscreen like
-//   tests/qml/tst_qml_load.cpp: URL schemes registered and QtWebEngineQuick
-//   initialized before the application object, the data root moved out of
-//   the user's home, then the Test object executed.
+// - run_appearance_test: the program a form test runs, offscreen, with URL
+//   schemes registered and QtWebEngineQuick initialized before the
+//   application object, and the data root moved out of the user's home.
 
 #pragma once
 

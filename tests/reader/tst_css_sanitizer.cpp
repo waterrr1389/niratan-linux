@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Follows Niratan 609d2d7 Util/CSSSanitizer.swift: calibreRule,
-// writingModeProperties, sanitizeCSS, sanitizeDeclaration and propertyName.
+// Follows Niratan 609d2d7 CSSSanitizer.
 
 #include "services/reader/css_sanitizer.h"
 
@@ -16,7 +15,7 @@ using niratan::reader::sanitize_css;
 
 namespace {
 
-// sanitizeCSS appends this once when any rule lost a line-height.
+// Appended once when any rule lost a line-height.
 const QByteArray kBodyLineHeight("\nbody { line-height: 1.65; }\n");
 
 }  // namespace
@@ -35,7 +34,7 @@ void CssSanitizerTest::calibre_rules_are_sanitized_data() {
     QTest::addColumn<QByteArray>("css");
     QTest::addColumn<QByteArray>("expected");
 
-    // calibreRule.
+    // Calibre rules.
     QTest::newRow("B1-calibre-with-digits")
         << QByteArray(".calibre1 {line-height:2}") << QByteArray(".calibre1 {}") + kBodyLineHeight;
     QTest::newRow("B1-bare-calibre-body-c-and-p-digits")
@@ -65,7 +64,7 @@ void CssSanitizerTest::calibre_rules_are_sanitized_data() {
         << QByteArray(".calibre1 { color: red; ; margin: 0 }")
         << QByteArray(".calibre1 { color: red; ; margin: 0 }");
 
-    // writingModeProperties and propertyName.
+    // Writing-mode properties.
     QTest::newRow("B3-writing-mode-name-is-trimmed-and-lowercased")
         << QByteArray(".c1{ Writing-Mode : vertical-rl;color:red}") << QByteArray(".c1{color:red}");
     QTest::newRow("B3-prefixed-writing-modes")
@@ -73,12 +72,12 @@ void CssSanitizerTest::calibre_rules_are_sanitized_data() {
                       "color:red}")
         << QByteArray(".c1{color:red}");
 
-    // didStripLineHeight.
+    // Line-height append.
     QTest::newRow("B4-body-line-height-is-appended-once")
         << QByteArray(".p1{line-height:2;color:red}\n.p2{line-height:3}")
         << QByteArray(".p1{color:red}\n.p2{}") + kBodyLineHeight;
 
-    // stripHeight.
+    // Height stripping.
     QTest::newRow("B5-height-goes-beside-a-writing-mode")
         << QByteArray(".c1{height:100%;writing-mode:vertical-rl}") << QByteArray(".c1{}");
     QTest::newRow("B5-height-stays-without-a-writing-mode")
@@ -101,7 +100,7 @@ void CssSanitizerTest::calibre_rules_are_sanitized_data() {
         << QByteArray(".c1{text-indent:0;color:red}")
         << QByteArray(".c1{ text-indent: 0;color:red}");
 
-    // propertyName without ":", untouched text, several rules, CRLF.
+    // A declaration without ":", untouched text, several rules, CRLF.
     QTest::newRow("B7-a-piece-without-colon-is-its-own-name")
         << QByteArray(".c1{ LINE-HEIGHT }") << QByteArray(".c1{}") + kBodyLineHeight;
     QTest::newRow("B7-text-outside-rules-is-untouched")
@@ -122,8 +121,7 @@ void CssSanitizerTest::calibre_rules_are_sanitized() {
     QCOMPARE(QByteArray::fromStdString(sanitize_css(css.toStdString())), expected);
 }
 
-// Hoshi Reader 6403ae3 CSSSanitizer: ruleBody, contentLimit and the limited
-// pass that sanitizeCSS runs after the calibre pass.
+// Hoshi Reader 6403ae3: the limited pass that runs after the calibre pass.
 void CssSanitizerTest::percentage_boxes_get_a_content_limit_data() {
     QTest::addColumn<QByteArray>("css");
     QTest::addColumn<QByteArray>("expected");
@@ -149,7 +147,7 @@ void CssSanitizerTest::percentage_boxes_get_a_content_limit_data() {
                       "#b{writing-mode:vertical-rl;height:50%;"
                       "max-height:calc(var(--hoshi-content-height) * 0.5)}");
 
-    // percent / 100 printed as Swift's Double description.
+    // Whole factors retain a decimal point.
     for (const auto& [percent, factor] :
          std::initializer_list<std::pair<const char*, const char*>>{{"200%", "2.0"},
                                                                     {"33%", "0.33"},

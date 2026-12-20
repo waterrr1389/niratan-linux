@@ -30,10 +30,7 @@ using niratan::profiles::ProfileIndex;
 using niratan::profiles::ProfileRepository;
 using niratan::storage::read_json_file;
 
-// Core/ProfileRepository.swift and script/test_profile_repository.swift
-// (testRepositoryMigrationAndPersistence, testProfileLifecycleAndPathSafety)
-// define the behaviour; the cases follow them, without the macOS legacy
-// migrations, which this layer does not implement.
+// Legacy macOS migrations are not implemented.
 namespace {
 
 std::filesystem::path app_dir(const QTemporaryDir& directory) {
@@ -123,9 +120,8 @@ void ProfileRepositoryTest::a_persisted_index_is_reloaded() {
     QCOMPARE(reopened.index().global_active_profile_id, reopened.index().profiles.back().id);
 }
 
-// ProfileRepository.init loads and normalizes the index; a decodable index
-// that normalization leaves unchanged is not rewritten, so its bytes and
-// modification time stay as they were.
+// A decodable index that normalization leaves unchanged is not rewritten, so its
+// bytes and modification time stay as they were.
 void ProfileRepositoryTest::a_normalized_index_is_left_untouched() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
@@ -153,8 +149,8 @@ void ProfileRepositoryTest::a_normalized_index_is_left_untouched() {
     QVERIFY(std::filesystem::last_write_time(index_file(directory)) == sentinel);
 }
 
-// ProfileRepository.init with persistIndex: an index that normalization
-// changes (the legacy built-in name "Japanese EPUB") is saved normalized.
+// An index that normalization changes (the legacy built-in name "Japanese EPUB")
+// is saved normalized.
 void ProfileRepositoryTest::a_changed_normalization_is_saved() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
@@ -342,9 +338,9 @@ void ProfileRepositoryTest::no_data_root_gives_no_repository() {
     QVERIFY(!repository.has_value());
 }
 
-// removeDictionaryReferences drops the file name from all four arrays of
-// every profile, renumbers each present array and rewrites the config; a
-// collapsed set loses the title only when it contained it.
+// Removing a dictionary drops its file name from all four arrays of every
+// profile, renumbers each present array and rewrites the config; a collapsed set
+// loses the title only when it contained it.
 void ProfileRepositoryTest::removing_a_dictionary_cleans_every_profile() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());

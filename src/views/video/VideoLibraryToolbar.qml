@@ -1,23 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The video library toolbar, following
-// Features/Video/VideoLibraryView.swift `videoToolbarContent` (local branch),
-// `searchTextBinding`, `VideoLibrarySortMenu`, `VideoLibraryLayoutPicker`,
-// `LibraryCoverSizeButton`, `VideoLibrarySourceToolbarButtons` (Refresh and
-// the Add menu's local-folder item) and `VideoLibraryView.presentFolderImporter`.
-//
-// In order: the search field ("Search Videos") writing `model.searchText`; the
-// Sort Videos menu (Recent Playback, File Name, Modified Date, Folder, the
-// current option checked) writing `sortOption`; the List/Posters picker
-// writing `layoutMode`; the cover-size control while posters are shown,
-// writing `posterSize` over 110...240 in steps of 10; Refresh calling
-// `refreshAllSources`, disabled without sources or while scanning; and the Add
-// menu with "Add Video Folder", which asks the page to open the directory
-// picker.
-//
-// The row is the page's top row, in place of the macOS window toolbar band.
-// Its content sits a Theme.spacingSm gap below the page top; the search
-// capsule and every trailing control keep one vertical centre.
+
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -150,9 +132,8 @@ Item {
         }
     }
 
-    // LibraryCoverSizeButton's popover, the kit's CoverSizeSlider. It is an in-tree panel so
-    // the page's test can reach the slider; the button toggles it and changing
-    // the layout closes it.
+    // The cover size popover is an in-tree panel so the page's test can reach the
+    // slider; the button toggles it and changing the layout closes it.
     ContinuousRectangle {
         id: coverSizePanel
 

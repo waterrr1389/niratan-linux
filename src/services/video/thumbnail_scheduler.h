@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Queue video poster generation with one job at a time and suspend it while
-// playback, a lookup popup or mining has priority, following
-// Features/Video/VideoThumbnailStore.swift: `VideoThumbnailScheduler`
-// (`maximumConcurrentJobs`, `thumbnailURL(for:requestMode:)`,
-// `suspend(reason:)`, `resume(reason:)`, `cancelPending`, `enqueue`,
-// `cancelPendingRequest`, `startNextIfNeeded`, `finishRunningJob`).
+// Queues video poster generation with one job at a time and suspends it while
+// playback, a lookup popup or mining has priority.
 //
 // `request` checks the cache before the request mode and the suspension
 // guards: a cached item resolves even while suspended and in cache-only mode.

@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// A label with a trailing value on one line, following
-// Features/Reader/StatisticsView.swift `remainingRow`: callout text, the
-// value in callout tabular digits, at least 8 apart. An empty value shows
-// "—" in the secondary colour.
+// A label with a trailing value on one line. An empty value shows "—" in the
+// secondary colour.
 
 import QtQuick
 import Niratan

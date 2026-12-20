@@ -1,7 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Menu separator in the Niratan control style: a hairline inset from the
-// menu's edges.
 import QtQuick
 import QtQuick.Templates as T
 import Niratan

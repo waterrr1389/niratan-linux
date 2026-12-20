@@ -2,17 +2,7 @@
 //
 // Video mining values that never touch mpv: the cue's audio clip range, the
 // deterministic Anki media names, the clicked cue's mining selection and the
-// video mining context the card builder reads. Follows
-// Features/Video/VideoAudioClipRange.swift (VideoAudioClipRange.resolve),
-// Models/Anki.swift (VideoMiningContext.deterministicMediaFilenames for both
-// the videoURL and identityKey overloads, millisecondRange, milliseconds,
-// sha1Hex, VideoMiningMediaFilenames, VideoScreenshotFormat,
-// AnkiAudioCompressionFormat.fileExtension, AnkiImageCompressionFormat and
-// AnkiAnimatedAVIFConfiguration),
-// Features/Video/VideoMiningSelectionResolution.swift (resolve with a nil
-// selectedContext), Features/Video/VideoMiningCoordinator.swift (context:
-// screenshotFormat, the VideoMiningContext fields and the two capture error
-// strings) and Models/Subtitle.swift (SubtitleCue).
+// video mining context the card builder reads.
 //
 // audio_clip_range pads a cue by subtitleDelay and padding: the start is
 // max(0, cueStart + subtitleDelay - padding), the end is cueEnd +
@@ -23,51 +13,39 @@
 // deterministic_media_filenames builds
 //   hoshi_video_frame_<sha1>_<startMs>-<endMs><tokens>.<ext>,
 //   hoshi_video_audio_<sha1>_<startMs>-<endMs><tokens>.<ext>,
-// with <sha1> the lowercase hex SHA-1 of identity_key's UTF-8 bytes and a
-// millisecond value max(0, round(time * 1000)) in decimal. The screenshot
-// range is the cue range, or for AVIF the screenshotStart/screenshotEnd
-// override with each absent field falling back to the cue field. The quality
-// percent is round(clamp(quality, 0.40, 0.95) * 100). PNG has no quality
-// token; JPEG has "_q<P>" unless P is 80. AVIF always starts with "_avif5",
-// then "_q<P>" unless P is 80, then "_h<H>" when the clamped maximum height is
-// not 350 and "_fps<F>" when the clamped frame rate is not 10. The audio
-// bitrate is clamped to 32...192 and adds "_<B>k" unless it is 64. Extensions
-// are png/jpg/avif and m4a/mp3. The same request always gives the same names.
+// with <sha1> the lowercase hex SHA-1 of identity_key's UTF-8 bytes (hashed
+// verbatim; a local file's key is its standardized path) and a millisecond
+// value max(0, round(time * 1000)) in decimal, clamped for a non-finite or
+// out-of-int64 time. The screenshot range is the cue range, or for AVIF the
+// screenshotStart/screenshotEnd override with each absent field falling back to
+// the cue field. The quality percent is round(clamp(quality, 0.40, 0.95) *
+// 100). PNG has no quality token; JPEG has "_q<P>" unless P is 80. AVIF always
+// starts with "_avif5", then "_q<P>" unless P is 80, then "_h<H>" when the
+// clamped maximum height is not 350 and "_fps<F>" when the clamped frame rate
+// is not 10. The audio bitrate is clamped to 32...192 and adds "_<B>k" unless
+// it is 64. Extensions are png/jpg/avif and m4a/mp3. The same request always
+// gives the same names.
 //
 // screenshot_format is png unless compress is set; a compressed JPEG or AVIF
 // request is a JPEG still, because there is no AVIF still encoder. The name
-// function still builds Swift's AVIF tokens.
+// function still builds the AVIF tokens.
 //
 // resolve_mining_selection takes the first cue whose id equals the clicked
 // cue's id, uses that cue's text and timing, and takes the previous and next
 // text from its neighbours in the list. An id absent from the list, an empty
 // list and either end leave the neighbour absent. Duplicate ids use the first
-// occurrence for the position. This is the no-selection branch of Swift's
-// resolve; there is no mining-context selection sheet.
+// occurrence for the position. There is no mining-context selection sheet.
 //
 // build_video_mining_context copies the selection into sentence and the
 // video's cue fields, sets the video file name ({video-file-name}) to the
-// video title as Swift does, sets documentTitle to mpvacious_source of mpv's
-// file name (with its extension) and the cue start, so video cards name their
-// source like mpvacious cards (see mpvacious_source.h), and passes each
-// captured file name and path through unchanged. A requested capture with
-// neither a file name nor a path carries Swift's
-// "Unable to capture the video screenshot." or "Unable to capture the
-// subtitle audio clip."; an unrequested capture stays silently empty. An
-// invalid clip range reaches the card as a requested capture with no file
-// and so gets the audio message too.
-//
-// Recorded differences:
-//   - identity_key is hashed verbatim; the caller passes
-//     VideoMediaIdentity.persistenceKey, whose local-file form is the
-//     standardized path, and this module does not standardize it again.
-//   - A non-finite or out-of-int64 time, where Swift's Int() traps, yields a
-//     clamped millisecond count instead; normal playback positions never
-//     reach it.
-//   - The mining-context selection branch (MiningContextSelection,
-//     addNext/addPrevious) is not ported.
-//   - documentTitle is the mpvacious MiscInfo text, not Swift's video title;
-//     book cards are unaffected.
+// video title, sets documentTitle to mpvacious_source of mpv's file name (with
+// its extension) and the cue start, so video cards name their source like
+// mpvacious cards (see mpvacious_source.h), and passes each captured file name
+// and path through unchanged. A requested capture with neither a file name nor
+// a path carries "Unable to capture the video screenshot." or "Unable to
+// capture the subtitle audio clip."; an unrequested capture stays silently
+// empty. An invalid clip range reaches the card as a requested capture with no
+// file and so gets the audio message too.
 
 #pragma once
 
@@ -97,13 +75,12 @@ std::optional<AudioClipRange> audio_clip_range(double cue_start, double cue_end,
 
 enum class VideoScreenshotFormat { png, jpeg, avif };
 
-// AnkiAnimatedAVIFConfiguration.clampedMaximumHeight and
-// clampedFramesPerSecond. An absent value uses 350 and 10.
+// An absent value uses 350 and 10.
 int clamped_avif_maximum_height(std::optional<int> value);
 int clamped_avif_frames_per_second(std::optional<int> value);
 
-// VideoMiningCoordinator.context's screenshotFormat: an uncompressed capture
-// stays PNG, and a compressed AVIF request falls back to a JPEG still.
+// An uncompressed capture stays PNG, and a compressed AVIF request falls back
+// to a JPEG still.
 VideoScreenshotFormat screenshot_format(bool compress, anki::ImageCompressionFormat format);
 
 struct MediaFilenameRequest {

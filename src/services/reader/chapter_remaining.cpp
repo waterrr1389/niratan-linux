@@ -1,16 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // The characters left in the table-of-contents chapter that holds the open
-// position, following NativeMac/NativeReaderView.swift
-// (displayedProgressChapterRange, displayedChapterCharactersRemaining) and
-// Features/Reader/ReaderChapterIndex.swift (chapterStarts, chapterRange,
-// ChapterRange.remaining).
-//
-// A BookSession member defined in its own source file. Starts are 0 plus
-// every contents entry, shifted by that entry's fragment offset and kept
-// inside the chapter that owns the entry. The lookup is kept inside the open
-// spine item, so the end of a chapter reports zero rather than borrowing the
-// next chapter's count.
+// position. Starts are 0 plus every contents entry, shifted by that entry's
+// fragment offset and kept inside the chapter that owns the entry. The lookup
+// is kept inside the open spine item, so the end of a chapter reports zero
+// rather than borrowing the next chapter's count.
 
 #include "book_session.h"
 

@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Profile and installed-catalog I/O for DictionarySettingsViewModel, following
-// Core/DictionaryManager.swift loadDictionaries and
-// applyActiveProfileDictionaryConfiguration. The returned context owns the
-// resolved lists for every type. These functions create no QObject and are
-// used both by the synchronous commands and by the initial worker load; the
-// view model applies their results on the GUI thread.
+// Profile and installed-catalog I/O for DictionarySettingsViewModel. The
+// returned context owns the resolved lists for every type. These functions
+// create no QObject and are used both by the synchronous commands and by the
+// initial worker load; the view model applies their results on the GUI
+// thread.
 
 #pragma once
 

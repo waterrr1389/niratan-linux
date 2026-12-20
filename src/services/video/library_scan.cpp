@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Folder scanning for the local video library, following
-// VideoLibraryStore.scanSource, scanItems, resolveSourceURL and
-// VideoLibraryStoreError. Hidden entries are skipped whole, directories are
-// walked recursively, and only regular files with a media extension become
-// items. Directory symlinks are not followed, which keeps a cycle out of the
-// walk; file symlinks count as their target, as `isRegularFile` resolves them.
+// Folder scanning for the local video library. Hidden entries are skipped
+// whole, directories are walked recursively, and only regular files with a
+// media extension become items. Directory symlinks are not followed, which
+// keeps a cycle out of the walk; file symlinks count as their target.
 
 #include "services/video/library_catalog.h"
 
@@ -34,7 +32,7 @@ QString source_unavailable_message(const QString& path) {
         u' ' + path;
 }
 
-// deletingPathExtension().lastPathComponent; an empty stem keeps the name.
+// The name without its last extension; an empty stem keeps the name.
 QString display_title(const QString& file_name) {
     const qsizetype dot = file_name.lastIndexOf(u'.');
     const QString stem = dot >= 0 ? file_name.left(dot) : file_name;

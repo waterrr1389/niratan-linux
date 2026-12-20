@@ -1,14 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The dictionary rows of Features/Settings/DictionaryView.swift: each row
-// leads with dictionaryReorderHandle and carries the category picker, the
-// enabled toggle and the row menu. dictionaryReorderGesture: a drag that
-// starts on a row's handle and has passed the drag distance moves the
-// dictionary onto each other visible row the pointer enters, as
-// updateDictionaryDrag does, and the release point counts once more, as
-// endDictionaryDrag does. One area over the list tracks the drag, because
-// every move rebuilds the rows; a press outside a handle passes through to
-// the row's controls.
+// One area over the list tracks the reorder drag, because every move rebuilds
+// the rows; a press outside a handle passes through to the row's controls.
 
 pragma ComponentBehavior: Bound
 
@@ -68,8 +61,8 @@ Item {
             return null
         }
 
-        // updateDictionaryDrag: once past the drag distance, entering
-        // another row moves the dragged dictionary onto it.
+        // Once past the drag distance, entering another row moves the dragged
+        // dictionary onto it.
         function track() {
             if (!reorder.dragging)
                 return
@@ -117,7 +110,7 @@ Item {
             if (reorder.source !== "")
                 reorder.follow(mouse)
         }
-        // endDictionaryDrag: the release point counts once more.
+        // The release point counts once more.
         onReleased: mouse => {
             if (reorder.source !== "")
                 reorder.follow(mouse)
@@ -213,8 +206,6 @@ Item {
                 }
             }
 
-            // dictionaryReorderHandle: the glyph column of the row, where a
-            // reorder drag starts.
             Item {
                 id: handleArea
 

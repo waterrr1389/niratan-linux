@@ -1,19 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// ReaderSearchEngine.swift (ReaderSearchIndex, ReaderSearchTextFilter) and
-// ReaderSearchEPUBAdapter.swift (ReaderSearchDocument.init): scan in spine
-// order, never match across spine boundaries, and keep snippet offsets separate
-// from readable-character offsets. As elsewhere in the reader, count scalars
-// rather than Swift grapheme clusters. Snippet offsets address UTF-16 for Qt.
+// Full-text search in spine order: matches never cross spine boundaries, and
+// snippet offsets are separate from readable-character offsets. Counts are in
+// Unicode scalars, as elsewhere in the reader; snippet offsets address UTF-16
+// for Qt.
 //
-// Chapter labels deliberately differ from ReaderSearchEPUBAdapter.swift
-// (chapterLabels) and ReaderGoToView.swift (groupedSearchResults), which
-// label a spine with its top-level contents entry and group per spine. Here
-// the deepest entry naming a spine labels it, so a nested book shows its
-// chapters rather than only its parts; a spine without an entry inherits the
-// label before it, as label(for:) does; and search_group_counts groups
-// consecutive hits by label, so a chapter split into several files shows one
-// header. Labels are display text only and reach no card, query or file.
+// The deepest contents entry naming a spine labels it, so a nested book shows
+// its chapters rather than only its parts; a spine without an entry inherits
+// the label before it. search_group_counts groups consecutive hits by label, so
+// a chapter split into several files shows one header. Labels are display text
+// only and reach no card, query or file.
 
 #pragma once
 

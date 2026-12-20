@@ -42,10 +42,6 @@ VideoMiningContext video() {
 
 }  // namespace
 
-// Core/AnkiManager.swift (handlebarToValue and the handlebar pattern) has no
-// test script of its own, so the cases follow its branches directly. The
-// {furigana} and {popup-selection-text} fallback cases follow Hoshi Reader
-// ebb85c7 and b087375 (handlebarToValue, fallbackHandlebars, resolveFallback).
 class FieldContentTest : public QObject {
     Q_OBJECT
 
@@ -161,7 +157,7 @@ void FieldContentTest::selected_glossary_and_its_fallback() {
     QCOMPARE(render("{selected-glossary-fallback}", {}, content, singles), std::string("first"));
 }
 
-// Models/Anki.swift spells these as selected-glossary-brief-fallback and
+// The handlebar names are selected-glossary-brief-fallback and
 // selected-glossary-no-dictionary-fallback; the reverse order is not a name.
 void FieldContentTest::selected_glossary_variants_use_the_swift_names() {
     const Strings singles = {{"A", kHeader}};
@@ -279,8 +275,7 @@ void FieldContentTest::timestamps_round_to_milliseconds() {
     QCOMPARE(video_timestamp(36000.25), std::string("10:00:00.250"));
 }
 
-// Hoshi ebb85c7 handlebarToValue case .furigana; it has no -brief or
-// -no-dictionary variant.
+// {furigana} has no -brief or -no-dictionary variant.
 void FieldContentTest::furigana_comes_from_content() {
     const Strings content = {{"furigana", "<ruby>決定<rt>けってい</rt></ruby>"},
                              {"furiganaPlain", "決定[けってい]"}};
@@ -291,7 +286,6 @@ void FieldContentTest::furigana_comes_from_content() {
     QCOMPARE(render("[{furigana-brief}{furigana-no-dictionary}]", {}, content), std::string("[]"));
 }
 
-// Hoshi b087375 handlebarToValue case .popupSelectionText.
 void FieldContentTest::a_non_empty_selection_ignores_the_fallback() {
     const Strings content = {{"popupSelectionText", "選択"}, {"glossaryFirst", "first"}};
     QCOMPARE(render_with_fallback("{popup-selection-text}", "{glossary-first}", content),
@@ -300,8 +294,7 @@ void FieldContentTest::a_non_empty_selection_ignores_the_fallback() {
              std::string("選択"));
 }
 
-// Hoshi b087375 resolveFallback calls handlebarToValue with the fallback
-// on the same context, content and single glossaries.
+// The fallback resolves on the same context, content and single glossaries.
 void FieldContentTest::an_empty_selection_resolves_the_fallback_handlebar() {
     const std::vector<TermDictionary> dictionaries = {{"M1", DictionaryCategory::monolingual},
                                                       {"B1", DictionaryCategory::bilingual}};
@@ -326,15 +319,14 @@ void FieldContentTest::an_empty_selection_resolves_the_fallback_handlebar() {
     QCOMPARE(resolve("{glossary-first}", singles), std::string("first"));
 }
 
-// resolveFallback with "" reaches handlebarToValue's final `return ""`.
 void FieldContentTest::the_default_fallback_is_empty() {
     const Strings content = {{"glossaryFirst", "first"}};
     QCOMPARE(render_with_fallback("[{popup-selection-text}]", "", content), std::string("[]"));
     QCOMPARE(render("[{popup-selection-text}]", {}, content), std::string("[]"));
 }
 
-// Hoshi b087375 fallbackHandlebars guards resolveFallback, so a selected
-// glossary that exists is still not used.
+// A selection cannot fall back to itself or to a selected-glossary field
+// without the -fallback suffix, even when a glossary is selected.
 void FieldContentTest::guarded_fallbacks_are_empty() {
     const Strings singles = {{"A", kHeader}};
     const Strings content = {{"selectedDictionary", "A"}, {"glossaryFirst", "first"}};
@@ -350,8 +342,8 @@ void FieldContentTest::guarded_fallbacks_are_empty() {
              kHeader);
 }
 
-// handlebarToValue takes the fallback as one raw value: the
-// single-glossary prefix test with dropLast, else Handlebars(rawValue:).
+// The fallback is one raw value: a single-glossary prefix drops the last
+// character, anything else must be a whole handlebar name.
 void FieldContentTest::the_fallback_is_one_whole_handlebar() {
     const Strings singles = {{"B", "b"}};
     const Strings content = {{"glossaryFirst", "first"}, {"reading", "R"}, {"expression", "E"}};
@@ -362,7 +354,7 @@ void FieldContentTest::the_fallback_is_one_whole_handlebar() {
         QCOMPARE(render_with_fallback("[{popup-selection-text}]", fallback, content, singles),
                  std::string("[]"));
     }
-    // Swift drops the last character of a single-glossary fallback unchecked.
+    // The last character of a single-glossary fallback is dropped unchecked.
     QCOMPARE(
         render_with_fallback("{popup-selection-text}", "{single-glossary-Bx", content, singles),
         std::string("b"));

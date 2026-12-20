@@ -16,8 +16,7 @@ bool is_combining_mark(const QChar character) {
     return character.category() == QChar::Mark_NonSpacing;
 }
 
-// Case- and diacritic-insensitive form used for tag de-duplication, as
-// `folding(options: [.caseInsensitive, .diacriticInsensitive])`.
+// Case- and diacritic-insensitive form used for tag de-duplication.
 QString folded(const QString& text) {
     const QString decomposed = text.normalized(QString::NormalizationForm_D);
     QString result;

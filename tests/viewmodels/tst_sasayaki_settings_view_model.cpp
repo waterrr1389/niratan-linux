@@ -1,12 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // The Sasayaki panel's settings bridge and the app-level Enable and Show Skip
-// switches, following Features/Sasayaki/SasayakiSheet.swift (settingsTab),
-// Features/Settings/SasayakiSettingsView.swift and the didSet observers of
-// enableSasayaki, sasayakiSkipControls, readerShowSasayakiToggle,
-// sasayakiAutoScroll, sasayakiAutoPause and the four sasayaki colours in
-// Core/UserConfig.swift. Each test runs in a temporary data root so the active
-// profile and both settings documents are real files.
+// switches. Each test runs in a temporary data root so the active profile and both
+// settings documents are real files.
 
 #include "viewmodels/sasayaki/sasayaki_settings_view_model.h"
 
@@ -88,9 +84,8 @@ void SasayakiSettingsViewModelTest::defaultsInFreshRoot() {
     QVERIFY(!std::filesystem::exists(settings_file()));
 }
 
-// enableSasayaki and sasayakiSkipControls: UserConfig.init's `?? false`
-// defaults, the two didSet observers each writing only their own key, and a
-// stored value of another type reading as false.
+// Enable and skip controls default to false, each setter writes only its own key,
+// and a stored value of another type reads as false.
 void SasayakiSettingsViewModelTest::enableAndSkipControls() {
     TempDataRoot data;
     QVERIFY(data.isValid());
@@ -296,10 +291,9 @@ void SasayakiSettingsViewModelTest::failedSaveLeavesValueAndBytesAlone() {
     QCOMPARE(read_text(reader_path), std::string("{bad reader"));
 }
 
-// UserConfig.readerShowSasayakiToggle is profile-owned through
-// readerProfileSettings; the other Sasayaki preferences stay in the global
-// settings document. After a profile switch the toggle lands in the active
-// profile's reader_settings.json, keeping that file's other fields.
+// The reader's Sasayaki toggle is profile-owned; the other Sasayaki preferences
+// stay in the global settings document. After a profile switch the toggle lands in
+// the active profile's reader_settings.json, keeping that file's other fields.
 void SasayakiSettingsViewModelTest::toggleFollowsTheActiveProfileAndPreferencesStayGlobal() {
     TempDataRoot data;
     QVERIFY(data.isValid());

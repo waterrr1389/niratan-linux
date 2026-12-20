@@ -14,9 +14,6 @@ using niratan::reader::Theme;
 using niratan::reader::theme_from_id;
 using niratan::reader::ThemeInput;
 
-// Cases follow NativeReaderView.readerBackgroundColor, readerTextColor and
-// effectiveReaderColorScheme, with the forced appearance from
-// UserConfig.preferredColorScheme and Themes.colorScheme.
 class ThemeTest : public QObject {
     Q_OBJECT
 
@@ -68,7 +65,6 @@ void ThemeTest::system_follows_the_system_appearance() {
     QCOMPARE(resolve_theme(base(Theme::system, true)), window(true));
 }
 
-// UserConfig.swift (theme, customBackgroundColor, customTextColor).
 void ThemeTest::stored_custom_palette_applies_css_colors() {
     ThemeInput input;
     input.theme = theme_from_id("Custom");
@@ -127,7 +123,7 @@ void ThemeTest::custom_takes_the_appearance_from_ui_theme() {
     input.ui_theme = Theme::dark;
     QCOMPARE(resolve_theme(input), custom(true));
 
-    // Themes.colorScheme is nil for anything but Light and Dark.
+    // A UI theme other than Light and Dark forces no color scheme.
     for (const auto ui : {Theme::system, Theme::sepia, Theme::custom}) {
         input = base(Theme::custom, true);
         input.ui_theme = ui;

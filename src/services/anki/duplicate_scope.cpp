@@ -4,10 +4,9 @@
 
 namespace niratan::anki {
 
-// deck.split(separator: "::", maxSplits: 1).first: empty pieces are dropped
-// and do not count as a split, so leading separators are skipped. A name made
-// only of separators has no piece and stays whole. "::" is ASCII, so byte
-// search cannot match inside a multibyte character.
+// The first non-empty piece between "::" separators, so leading separators are
+// skipped. A name made only of separators has no piece and stays whole. "::" is
+// ASCII, so byte search cannot match inside a multibyte character.
 std::string deck_root(std::string_view deck) {
     std::string_view rest = deck;
     while (rest.starts_with("::")) {

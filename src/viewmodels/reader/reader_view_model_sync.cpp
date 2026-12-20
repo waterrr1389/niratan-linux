@@ -11,10 +11,9 @@ bool ReaderViewModel::bookmark_edited() const {
     return state_->bookmark_edited;
 }
 
-// NativeReaderView.reloadBookmark: the stored chapter and progress replace the
-// open position, the statistics history is re-read, and the restored position
-// anchors the tracking baseline. Nothing is written and the jump credits no
-// reading.
+// The stored chapter and progress replace the open position, the statistics
+// history is re-read, and the restored position anchors the tracking baseline.
+// Nothing is written and the jump credits no reading.
 void ReaderViewModel::reloadBookmark() {
     if (!state_->session || !state_->has_book) {
         return;
@@ -28,8 +27,7 @@ void ReaderViewModel::reloadBookmark() {
     if (state_->tracker) {
         const std::int64_t now = now_milliseconds();
         state_->tracker->reload(now);
-        // resetTrackingBaseline at the restored position: the jump credits no
-        // characters and the interval before the reload no time.
+        // The jump credits no characters and the interval before the reload no time.
         state_->tracker->reset_position(character_offset(), now);
     }
     state_->fragment.clear();
@@ -49,10 +47,9 @@ void ReaderViewModel::readerSyncFinished(const QString& folder, bool imported) {
     emit audiobookReloadRequested();
 }
 
-// NativeReaderView.prepareForReaderLifecycleClose and runAutoExport's pending
-// flag: the close persists the bookmark and statistics, then consumes the
-// pending export so a later close without another bookmark write sends
-// nothing. The book stays open for a reopened window.
+// The close persists the bookmark and statistics, then consumes the pending
+// export so a later close without another bookmark write sends nothing. The
+// book stays open for a reopened window.
 void ReaderViewModel::prepareForClose() {
     if (!state_->has_book) {
         return;

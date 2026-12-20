@@ -1,7 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Non-interactive scroll indicator in the Niratan control style: the overlay
-// scroll bar's thumb, thinner.
 import QtQuick
 import QtQuick.Templates as T
 import Niratan

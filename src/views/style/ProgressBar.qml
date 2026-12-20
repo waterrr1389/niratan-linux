@@ -1,8 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Progress bar in the Niratan control style, after the macOS linear progress
-// indicator: a thin rounded track with an accent fill, or a sliding accent
-// segment while indeterminate.
 import QtQuick
 import QtQuick.Templates as T
 import Niratan

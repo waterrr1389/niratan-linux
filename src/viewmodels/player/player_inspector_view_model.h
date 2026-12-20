@@ -1,20 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// State for the video Inspector side panel, following
-// Features/Video/VideoInspectorView.swift (episodes, tracks, subtitle timing,
-// audio and speed), VideoInspectorState.swift, VideoPlaylist.swift,
-// VideoTrack.swift (`displayName`), HSMpvClient.mm (`emitTracksFromNode:`),
-// PlaybackEngine.swift (`VideoSubtitleTiming`, `VideoPlaybackSpeed`) and the
-// playlist, delay, speed and track commands of VideoPlayerViewModel.swift.
+// State for the video Inspector side panel.
 //
 // The model holds a copy of what the page shows; playback state arrives
 // through `setPlaybackState` and tracks through `setTracks`, both taken from
 // the mpv snapshot. Commands are signals the page forwards to the player, so
 // the model never calls mpv, opens a file or writes the playback history.
 //
-// `playPreviousEpisode` and `playNextEpisode` follow VideoPlaylist.previousURL
-// and nextURL: the neighbor at the current index minus or plus one in the
-// same naturally ordered episode list the Inspector shows. Without a current
+// `playPreviousEpisode` and `playNextEpisode` take the neighbor in the same
+// naturally ordered episode list the Inspector shows. Without a current
 // episode or outside the list they are unavailable and do nothing; they never
 // wrap. A successful command emits `episodeRequested` with the neighbor's
 // exact URL, the ordinary episode-open path the page already uses, which
@@ -25,22 +19,17 @@
 // Untitled track rows use the capitalized mpv type and ID before adding any
 // language suffix; supplied titles are unchanged.
 //
-// Display strings match Swift exactly where they show a stored or computed
-// value: the episode names, the `Now Playing · n / total` caption, the
-// `+50 ms` subtitle timing text, `%+.1f s` audio timing and the `0.3x` speed
-// label. Timing values round half away from zero and clamp; subtitle offsets
+// Timing values round half away from zero and clamp; subtitle offsets
 // clamp to +-60000 ms (slider to +-10000), audio delay to +-30 s. Text input
 // is trimmed, `,` becomes `.`, and a value that does not parse restores the
 // field without changing anything.
 //
-// The secondary subtitle is a Linux extension. `secondarySubtitleTracks` lists
-// Off, then the same subtitle rows and details as `subtitleTracks`; a row is
-// selected when mpv marks its track isSecondary (Off when none is), and the
-// current primary's row has `enabled` false because mpv cannot show one
-// track in both roles. The secondary offset follows the subtitle offset's
-// rules exactly (steps, +-60000 ms clamp, +-10000 ms slider, `+50 ms` text and
-// input parsing); it arrives through `setSecondaryDelay` and changes leave as
-// `secondaryDelayRequested`.
+// `secondarySubtitleTracks` lists Off, then the same subtitle rows and details
+// as `subtitleTracks`; a row is selected when mpv marks its track isSecondary
+// (Off when none is), and the current primary's row has `enabled` false because
+// mpv cannot show one track in both roles. The secondary offset follows the
+// subtitle offset's rules; it arrives through `setSecondaryDelay` and changes
+// leave as `secondaryDelayRequested`.
 //
 // The tab strip and its remembered selection are view state, not here.
 

@@ -1,13 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// One audio:// popup request, following AudioHandler in
-// Features/Popup/PopupWebView.swift.
-//
 // The request URL carries the real audio URL in its first "url" query item,
 // percent-decoded once. A missing, empty or unparsable target is rejected.
 // The transfer timeout is 5 seconds when the target host is exactly
-// "localhost" and 4 seconds otherwise, as the Swift handler does; no other
-// local host spelling is treated specially.
+// "localhost" and 4 seconds otherwise; no other local host spelling is treated
+// specially.
 
 #pragma once
 

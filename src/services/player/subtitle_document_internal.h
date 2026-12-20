@@ -16,9 +16,8 @@
 
 namespace niratan::player::detail {
 
-// Unicode White_Space, the union of Foundation's .whitespaces and .newlines
-// that Swift trims with, and also Character.isWhitespace used for timing
-// tokens.
+// Unicode White_Space, the union of Foundation's .whitespaces and .newlines,
+// also used for timing tokens.
 bool is_whitespace(QChar character);
 
 // Foundation's .whitespaces: Zs plus tab, which is one line trim in the

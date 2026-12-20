@@ -1,19 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Text for an embedded subtitle track, following VideoSubtitleTrackExtractor
-// .extract in Features/Video/Subtitles/VideoSubtitleTrackExtractor.swift and
-// the extraction task in VideoPlayerScreen+Subtitles.swift
-// (synchronizeSelectedSubtitleTrack, cancelSubtitleTrackExtraction).
-//
-// Swift demuxes the stream in process through HSSubtitleTrackExtractor and
-// keeps the packets for ASS reconstruction. Here ffmpeg converts the stream
-// at mpv's ff-index to SRT, which keeps only the cue text. The result is
-// cached under <data root>/Cache/video-subtitles/<sha256 of the video path>-
-// <track id>.srt, stamped with the video's modification time; a cache file
-// with the same time is reused without running ffmpeg. ffmpeg writes to a
-// temporary file beside the cache file, so a partial output never appears
-// under the cache name, and the output is discarded when the video changed
-// while it ran.
+// Text for an embedded subtitle track. ffmpeg converts the stream at mpv's
+// ff-index to SRT, which keeps only the cue text. The result is cached under
+// <data root>/Cache/video-subtitles/<sha256 of the video path>-<track id>.srt,
+// stamped with the video's modification time; a cache file with the same time
+// is reused without running ffmpeg. ffmpeg writes to a temporary file beside
+// the cache file, so a partial output never appears under the cache name, and
+// the output is discarded when the video changed while it ran.
 //
 // Subtitle documents, extracted or external, are read up to 16 MiB; a larger
 // or unreadable file is reported instead of being loaded.

@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The player window's full screen, following
-// Features/Video/VideoPlayerScreen.swift `toggleFullScreen`. macOS returns a
-// window to the state it entered full screen from; Linux does the same by
-// remembering whether it was maximized, since setting the visibility back to
-// Windowed would drop a maximized state.
+// Leaving full screen restores a maximized window: setting the visibility back
+// to Windowed would drop that state.
 
 import QtQuick
 

@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The player page's key handling: PlayerKeys decides which command a key
-// runs and how the event is accepted (VideoPlayerScreen+Shortcuts.swift,
-// VideoShortcutActions.swift); this object runs that command on the page,
-// its commands, the study model or the lookup layer.
+// PlayerKeys decides which command a key runs and how the event is accepted;
+// this object runs that command. Every command keeps its own guard.
 
 pragma ComponentBehavior: Bound
 
@@ -19,9 +17,6 @@ QtObject {
     required property VideoLookupLayer lookup
     required property PlayerStudyViewModel study
 
-    // VideoPlayerScreen+Shortcuts.swift and VideoShortcutActions.swift:
-    // PlayerKeys decides which command a key runs and whether the event is
-    // accepted; every command keeps its own guard.
     function handleKey(event) {
         dispatch.applyKeyDecision(event, PlayerKeys.keyPress(event.key, event.modifiers,
                                                              event.isAutoRepeat, player.fullScreen,

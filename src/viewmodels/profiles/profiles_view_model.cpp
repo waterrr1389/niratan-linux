@@ -28,8 +28,7 @@ using profiles::ProfileError;
 using profiles::ProfileIndex;
 using profiles::ProfileRepository;
 
-// ProfileRepositoryError.errorDescription, plus the storage failure the Qt
-// repository reports when the index cannot be written.
+// Includes the storage failure reported when the index cannot be written.
 QString message_for(ProfileError error) {
     switch (error) {
         case ProfileError::unsafe_profile_id:
@@ -48,10 +47,10 @@ QString message_for(ProfileError error) {
     return ProfilesViewModel::tr("Could not update the profile.");
 }
 
-// Core/AnkiManager.activateProfile for the profile that just became active:
-// load its Anki configuration, autofill the field mappings from its selected
-// note type, and write only when they changed. The outgoing profile is not
-// rewritten because every edit already saved.
+// For the profile that just became active: load its Anki configuration,
+// autofill the field mappings from its selected note type, and write only when
+// they changed. The outgoing profile is not rewritten because every edit
+// already saved.
 void autofill_active_profile(const ProfileRepository& repository) {
     anki::AnkiConfigStore store{storage::data_root(), repository};
     store.load();
@@ -149,8 +148,7 @@ bool ProfilesViewModel::createProfile(const QString& name, const QString& langua
         return fail(tr("Unknown profile language."));
     }
 
-    // The source is the profile that is active now, as ProfilesView.swift
-    // passes repository.activeProfile.id.
+    // The source is the profile that is active now.
     const std::string source = state_->repository->active_profile().id;
     const CreateProfileResult created =
         state_->repository->create_profile(name.toStdString(), *content_language, source);
@@ -200,8 +198,7 @@ bool ProfilesViewModel::deleteProfile(const QString& id) {
 }
 
 bool ProfilesViewModel::activateProfile(const QString& id) {
-    // AnkiManager.activateProfile's guard: the already active profile does
-    // nothing, so no autofill and no write.
+    // The already active profile does nothing, so no autofill and no write.
     return change_profiles([&id](ProfileRepository& repository) {
         return repository.set_active_profile(id.toStdString());
     });

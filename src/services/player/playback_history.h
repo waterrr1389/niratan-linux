@@ -1,38 +1,32 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Per-video playback progress, following VideoPlaybackHistoryStore.swift
-// (position, playbackState, savePlaybackState, updatePlaybackState,
-// markWatched, clearProgress, Snapshot, Storage) and VideoPlaybackState
-// (progress, isResumable) in the same file. Keys are
-// VideoMediaIdentity.persistenceKey for a local file: its absolute path.
+// Per-video playback progress. Keys are the local file's absolute path.
 //
-// The document is <data root>/video_playback_history.json with the Swift
-// Snapshot members:
+// The document is <data root>/video_playback_history.json, shared with
+// Niratan's format:
 //   positions              { key: seconds }            legacy restore points
 //   playbackStates         { key: VideoPlaybackState }
 //   subtitleSelections     { key: VideoSubtitleSelection }
 //   externalSubtitlePaths  { key: path }
-// and Linux-only members, which Swift's decoder ignores:
+// and Linux-only members, which Niratan's decoder ignores:
 //   secondarySubtitleSelections { key: VideoSubtitleSelection }  mpv's secondary-sid
 //   secondarySubtitlePaths      { key: absolute path }           older translation file
 // VideoPlaybackState encodes position, duration (omitted when unknown),
 // updatedAt as seconds since 2001-01-01 UTC (Foundation's default Date
 // coding), isFinished and resumeOptions. Resume options contain the per-video
-// speed, delays and audio selection (VideoPlaybackResumeOptions), plus the
-// Linux secondary subtitle delay (resume_options.h).
+// speed, delays and audio selection, plus the Linux secondary subtitle delay
+// (resume_options.h).
 //
-// Saving follows updatePlaybackState: a position under 2 s or an unknown
-// duration removes the entry, a position within 5 s of the end records a
-// finished state at the duration without resume options, and anything else
-// records the options and legacy position. A state is resumable when it is not finished, is
-// at least 2 s in and, with a known duration, under 98 % of it.
+// Saving: a position under 2 s or an unknown duration removes the entry, a
+// position within 5 s of the end records a finished state at the duration
+// without resume options, and anything else records the options and legacy
+// position. A state is resumable when it is not finished, is at least 2 s in
+// and, with a known duration, under 98 % of it.
 //
-// Swift migrates UserDefaults positions once into the file. The Linux
-// equivalent is the legacy <data root>/video_playback.json, whose entries
-// { path: { position } } become legacy positions the first time the new file
-// is read and found missing. Persistence failures are ignored, as in Swift;
-// a damaged document is never replaced (storage::write_json_file refuses),
-// where Swift would start over.
+// The legacy <data root>/video_playback.json entries { path: { position } }
+// become legacy positions the first time the new file is read and found
+// missing. Persistence failures are ignored; a damaged document is never
+// replaced (storage::write_json_file refuses).
 
 #pragma once
 
@@ -56,10 +50,9 @@ struct PlaybackState {
     bool finished = false;
     ResumeOptions resume_options;
 
-    // VideoPlaybackState.progress: 1 when finished, else position over a
-    // positive duration clamped to 0..1, else none.
+    // 1 when finished, else position over a positive duration clamped to 0..1,
+    // else none.
     std::optional<double> progress() const;
-    // VideoPlaybackState.isResumable.
     bool resumable() const;
 
     bool operator==(const PlaybackState&) const = default;
@@ -72,8 +65,8 @@ struct PlaybackOpenState {
     bool operator==(const PlaybackOpenState&) const = default;
 };
 
-// VideoSubtitleTrackIdentity matches the stream index (ID only when the
-// index was absent), then falls back to unique title/language/codec metadata.
+// Matches the stream index (ID only when the index was absent), then falls back
+// to unique title/language/codec metadata.
 struct SubtitleTrackIdentity {
     int id = 0;
     std::optional<int> stream_index;
@@ -84,8 +77,8 @@ struct SubtitleTrackIdentity {
     bool operator==(const SubtitleTrackIdentity&) const = default;
 };
 
-// VideoSubtitleSelection: monostate is explicit Off, QString is a local
-// external path. Unsupported remote selections are left in the document.
+// monostate is explicit Off, QString is a local external path. Unsupported
+// remote selections are left in the document.
 using SubtitleSelection = std::variant<std::monostate, SubtitleTrackIdentity, QString>;
 
 std::optional<int> matching_subtitle_track_id(const SubtitleTrackIdentity& identity,
@@ -99,28 +92,27 @@ class PlaybackHistory {
 
     explicit PlaybackHistory(std::filesystem::path file, std::filesystem::path legacy_file = {});
 
-    // playbackState(for:): the stored state, else a legacy position as a
-    // state with no duration and an updatedAt of Date.distantPast.
+    // The stored state, else a legacy position as a state with no duration and
+    // an updatedAt of 0001-01-01 UTC.
     std::optional<PlaybackState> state(const QString& key) const;
     // Resolve a library's keys from one snapshot, omitting absent entries.
     QHash<QString, PlaybackState> states_for(const QSet<QString>& keys) const;
-    // position(for:): the state's position when resumable, else the legacy
-    // position, else none.
+    // The state's position when resumable, else the legacy position, else none.
     std::optional<double> resume_position(const QString& key) const;
 
-    // VideoPlayerViewModel.openPlaylistItem: call after saving the outgoing
-    // file. Explicit starts clear progress even when remembering is disabled.
+    // Call after saving the outgoing file. Explicit starts clear progress even
+    // when remembering is disabled.
     PlaybackOpenState prepare_open(const QString& key, bool remember, bool from_beginning);
 
-    // savePlaybackState. Returns whether the document changed.
+    // Returns whether the document changed.
     bool save(const QString& key, double position, double duration,
               const QDateTime& now = QDateTime::currentDateTimeUtc());
     bool save(const QString& key, double position, double duration, const ResumeOptions& options,
               const QDateTime& now = QDateTime::currentDateTimeUtc());
-    // markWatched: a finished state at the duration (0 when unknown).
+    // A finished state at the duration (0 when unknown).
     bool mark_watched(const QString& key, std::optional<double> duration,
                       const QDateTime& now = QDateTime::currentDateTimeUtc());
-    // clearProgress: removes both the state and the legacy position.
+    // Removes both the state and the legacy position.
     bool clear(const QString& key);
 
     // Independent of playback progress, including an explicit start from zero.

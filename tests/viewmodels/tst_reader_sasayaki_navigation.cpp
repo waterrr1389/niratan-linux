@@ -1,10 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The reader half of Sasayaki cue following, following
-// NativeMac/NativeReaderView.swift (loadChapterForSasayaki,
-// establishProgrammaticDestination, persistBookmark, resetTrackingBaseline,
-// nextChapter, previousChapter, jumpToCharacter, jumpToChapter) and
-// SasayakiPlayer.pendingCue's readerProgress.
+// The reader half of Sasayaki cue following.
 //
 // The book "Cue" has two spine chapters of five and three readable characters,
 // so a cue offset maps onto a chapter count, a chapter index and the global
@@ -85,10 +81,8 @@ void ReaderSasayakiNavigationTest::cleanup() {
     }
 }
 
-// NativeReaderView.loadChapterForSasayaki and
-// establishProgrammaticDestination. The destination bookmark is written before
-// the restore and the character count adds the chapter's cue offset to the
-// chapters before it.
+// Loading a chapter for a cue writes the destination bookmark before the restore,
+// and the character count adds the chapter's cue offset to the chapters before it.
 void ReaderSasayakiNavigationTest::goToChapterAtWritesTheDestinationBookmark() {
     QVERIFY(open_book());
     QVERIFY(!stored_bookmark().has_value());
@@ -127,8 +121,8 @@ void ReaderSasayakiNavigationTest::chapterCharacterCount() {
     QCOMPARE(reader_->chapterCharacterCount(-1), 0);
 }
 
-// nextChapter, previousChapter, jumpToCharacter and jumpToChapter start a
-// transition; the Sasayaki chapter load does not repeat it.
+// Chapter and character jumps start a transition; the Sasayaki chapter load does
+// not repeat it.
 void ReaderSasayakiNavigationTest::readerChapterLoadsStartATransition() {
     QVERIFY(open_book());
     QSignalSpy transitions(reader_, &ReaderViewModel::chapterTransitionStarted);
@@ -163,9 +157,8 @@ void ReaderSasayakiNavigationTest::readerChapterLoadsStartATransition() {
     QCOMPARE(reader_->chapter_index(), 0);
 }
 
-// NativeReaderView.establishProgrammaticDestination resets the
-// statistics baseline at the destination, so the characters a cue jump
-// crosses are not credited (resetTrackingBaseline).
+// A cue jump resets the statistics baseline at the destination, so the characters
+// it crosses are not credited.
 void ReaderSasayakiNavigationTest::goToChapterAtResetsTheStatisticsBaseline() {
     QVERIFY(write_statistics_settings());
     QVERIFY(open_book());
@@ -186,9 +179,9 @@ void ReaderSasayakiNavigationTest::goToChapterAtResetsTheStatisticsBaseline() {
     QCOMPARE(reader_->statistics_today_characters(), 2);
 }
 
-// NativeReaderView.syncBookmarkToSasayakiCue's reader side. In the open
-// chapter the cue destination is stored without a reload; another chapter
-// loads at the cue's progress with its bookmark written first.
+// Syncing the bookmark to a cue: in the open chapter the destination is stored
+// without a reload; another chapter loads at the cue's progress with its bookmark
+// written first.
 void ReaderSasayakiNavigationTest::syncBookmarkToProgress() {
     const auto directory = BookStorage(niratan::storage::data_root()).book_directory("Cue");
     QVERIFY(directory.has_value());

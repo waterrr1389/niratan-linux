@@ -1,9 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The player page's study sidebar wiring: StudySidebar with mpv's tracks,
-// transcript and A-B loop bound in, and its requests routed to mpv, the
-// page and its commands. The page places it (anchors, z), opens it and
-// names it studySidebar.
 
 pragma ComponentBehavior: Bound
 

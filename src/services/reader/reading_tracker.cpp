@@ -12,8 +12,8 @@
 namespace niratan::reader {
 namespace {
 
-// A fresh record id. The case matches Swift's UUID.uuidString, so an id this
-// module writes is spelled like one the original model wrote.
+// A fresh record id, upper-case so it is spelled like the ids in stored and
+// synced records.
 std::string new_session_id() {
     return QUuid::createUuid().toString(QUuid::WithoutBraces).toUpper().toStdString();
 }
@@ -195,10 +195,9 @@ bool ReadingTracker::save(std::int64_t now_ms, std::string_view title) {
     const std::string previous_id = session_id_;
     apply_history(history_, now_ms);
     if (session_id_ != previous_id || !(current_session_ == previous_session)) {
-        // reloadStatisticsAfterExternalMutation calls resetTrackingBaseline
-        // after loadStatistics: the replaced session re-anchors at the retained
-        // position and this instant. A reload that keeps the live session, as
-        // saveStats does, leaves the baseline alone.
+        // A replaced session re-anchors at the retained position and this
+        // instant. A reload that keeps the live session leaves the baseline
+        // alone.
         last_timestamp_ms_ = now_ms;
     }
 
@@ -232,8 +231,8 @@ void ReadingTracker::reload(std::int64_t now_ms) {
     }
     reload_history();
     apply_history(history_, now_ms);
-    // resetTrackingBaseline keeps the retained position, so the interval before
-    // the reload is not credited after it.
+    // The retained position stays the anchor, so the interval before the reload
+    // is not credited after it.
     last_timestamp_ms_ = now_ms;
 }
 
@@ -283,9 +282,9 @@ void ReadingTracker::begin_tracking(std::int64_t now_ms) {
 
     tracking_ = true;
     paused_ = !context_active_;
-    // resetTrackingBaseline keeps the position the reader already reported,
-    // so the first active report credits the jump from it; without one the
-    // first report establishes the baseline.
+    // Anchor at the position the reader already reported, so the first active
+    // report credits the jump from it; without one the first report establishes
+    // the baseline.
     last_timestamp_ms_ = now_ms;
 }
 

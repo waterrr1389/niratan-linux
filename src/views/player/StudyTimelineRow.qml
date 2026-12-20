@@ -13,7 +13,7 @@ Button {
     required property string title
     property string detail: ""
     property bool selected: false
-    // 0 keeps every line; a positive limit elides like Swift's lineLimit.
+    // 0 keeps every line; a positive limit elides.
     property int titleLineLimit: 0
     // Transcript search ranges into `title`, in UTF-16 positions and order.
     property var highlights: []
@@ -28,8 +28,7 @@ Button {
             .replace(/\n/g, "<br/>")
     }
 
-    // VideoStudySearch.highlighted: the original characters with the matched
-    // ranges tinted, left to right.
+    // The original characters with the matched ranges tinted, left to right.
     function highlightedTitle() {
         const tint = Theme.videoSearchMatch
         const background = "rgba(" + Math.round(tint.r * 255) + "," + Math.round(tint.g * 255)

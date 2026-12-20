@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Glossary HTML clean-up for card fields, matching Core/AnkiManager.swift
-// (stripGlossaryHeaders, stripDictionaryName).
+// Glossary HTML clean-up for card fields.
 //
 // Glossary HTML is a list whose items start with a header:
 //   <li data-dictionary="NAME"><i>LABEL</i>

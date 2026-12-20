@@ -1,12 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Popup card accessors of SettingsViewModel, following the Popup card of
-// AppearanceView.nativeAppearanceContent (Width Slider 100...1400 step 10,
-// Height Slider 100...800 step 10, Scale Slider 0.8...1.5 step 0.05, Swipe
-// Threshold Slider 20...80 step 5 while Swipe to Dismiss is on, and the four
-// toggles) and the popup fields of Core/UserConfig.swift. Values stay in the
-// active profile's reader_settings.json under the Swift keys. The two swipe
-// values are kept for profile compatibility only; no page or popup uses them.
+// Popup card accessors of SettingsViewModel. Values stay in the active
+// profile's reader_settings.json under the persisted keys. The two swipe values
+// are kept for profile compatibility only; no page or popup uses them.
 
 #include "settings_view_model.h"
 

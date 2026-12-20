@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Features/Settings/StatisticsSettingsView.swift: body and resetTimeBinding.
 
 pragma ComponentBehavior: Bound
 
@@ -88,8 +87,8 @@ PanelScaffold {
         }
     }
 
-    // StatisticsSettingsView's Sync card, inside the statistics enable and the
-    // sync enable conditions, with the mode Swift's StatisticsSyncMode stores.
+    // Shown only with both statistics and sync enabled; the modes are the
+    // stored sync values.
     FormSection {
         objectName: "statisticsSyncSection"
         visible: settings.enableStatistics && SyncSettingsViewModel.enabled

@@ -1,10 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Audiobook metadata, chapter state and chapter commands of
-// SasayakiViewModel, following Features/Sasayaki/SasayakiPlayer.swift
-// (loadAudiobookMetadata, currentAudiobookChapterID, seekToAudiobookChapter,
-// teardown) and Features/Sasayaki/SasayakiAudiobookMetadata.swift.
-//
 // When an audio file becomes the source, open_audio_source resets the previous
 // values, then reads the embedded metadata and the chpl chapter list from that
 // path, in that order, marking isLoadingAudiobookChapters while the reads run.
@@ -98,16 +93,14 @@ QVariantList SasayakiViewModel::chapters() const {
 void SasayakiViewModel::open_audio_source() {
     state_->needs_initial_seek = true;
     ensure_player();
-    // SasayakiPlayer.setupPlayer: setSource reports the new, still unloaded
-    // stream as zero; the flushed position is kept and LoadedMedia seeks to it.
+    // setSource reports the new, still unloaded stream as zero; the flushed
+    // position is kept and LoadedMedia seeks to it.
     const bool was_reloading = state_->reloading;
     state_->reloading = true;
     state_->player->setSource(QUrl::fromLocalFile(state_->audio_path));
     state_->player->setPlaybackRate(state_->rate);
     state_->reloading = was_reloading;
 
-    // SasayakiPlayer.loadAudiobookMetadata resets first, reads metadata and
-    // then chapters, and clears the loading flag in the same task.
     state_->audiobook_metadata = {};
     state_->audiobook_chapters.clear();
     state_->loading_audiobook_chapters = true;

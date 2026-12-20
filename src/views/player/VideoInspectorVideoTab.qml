@@ -1,22 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The Inspector's Video tab, following VideoInspectorView.swift `videoTab`:
-// Playback Speed, Picture, Video Track, Loop, Video Enhancement and Picture
-// Adjustments (Anime4K is not drawn).
-//
-// Speed presets, slider and custom field all go through the Inspector model;
-// its `speedRequested` reaches the page through the panel. Picture writes
-// `engine.aspectRatio` and rotates. The track card selects mpv video tracks.
-// Loop writes `engine.looping` and drives the A-B range. Enhancement toggles
-// and the equalizer sliders write stored keys through `engine`; Reset writes 0
-// to all five adjustments (VideoEqualizerAdjustment.neutral).
-//
-// Object names: inspectorSpeedPreset (repeated; `speedValue`, `selected`),
-// inspectorSpeedSlider, inspectorSpeedField, inspectorAspectMenu,
-// inspectorRotateButton, inspectorLoopToggle, inspectorLoopStartButton,
-// inspectorLoopEndButton, inspectorLoopClearButton, inspectorABRange,
-// inspectorHardwareToggle, inspectorDeinterlaceToggle, inspectorHdrToggle,
-// inspectorEqualizer (repeated; `settingKey`), inspectorEqualizerReset.
 
 pragma ComponentBehavior: Bound
 
@@ -41,7 +23,6 @@ Column {
     readonly property bool hasABRange: engine.loopStart >= 0 && engine.loopEnd > engine.loopStart
     readonly property var aspectValues: ["-1", "16:9", "4:3", "1:1", "21:9"]
 
-    // VideoTimeFormatter.string(from:), in PlayerKeys.
     function formatTime(seconds) {
         return PlayerKeys.formatTime(seconds)
     }

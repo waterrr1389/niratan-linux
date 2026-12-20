@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Models/Book.swift: Bookmark records the reading position; BookInfo maps
-// between chapter progress and a book-global character count.
+// Bookmark records the reading position; BookInfo maps between chapter progress
+// and a book-global character count.
 
 #pragma once
 
@@ -39,9 +39,8 @@ struct BookInfo {
 
     bool operator==(const BookInfo&) const = default;
 
-    // BookInfo.resolveCharacterPosition: the spine index and the progress
-    // inside that chapter for a global character offset. nullopt when no
-    // chapter covers it.
+    // The spine index and the progress inside that chapter for a global
+    // character offset. nullopt when no chapter covers it.
     std::optional<std::pair<int, double>> resolve_character_position(int characters) const;
 };
 

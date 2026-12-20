@@ -69,9 +69,9 @@ class ReaderViewModel : public QObject {
     Q_PROPERTY(int popupHeight READ popup_height NOTIFY settingsChanged)
     Q_PROPERTY(double popupScale READ popup_scale NOTIFY settingsChanged)
     Q_PROPERTY(int popupWidth READ popup_width NOTIFY settingsChanged)
-    // The interface appearance, Core/UserConfig.swift `preferredColorScheme`:
-    // Light and Dark force theirs, Custom takes `uiTheme`, and System and
-    // Sepia (and any unknown value) yield "System", which follows the desktop.
+    // The interface appearance: Light and Dark force theirs, Custom takes
+    // `uiTheme`, and System and Sepia (and any unknown value) yield "System",
+    // which follows the desktop.
     Q_PROPERTY(QString interfaceTheme READ interface_theme NOTIFY settingsChanged)
     Q_PROPERTY(bool englishContent READ english_content NOTIFY settingsChanged)
     Q_PROPERTY(QString chapterUrl READ chapter_url NOTIFY chapterUrlChanged)
@@ -105,11 +105,10 @@ class ReaderViewModel : public QObject {
     Q_PROPERTY(bool tracking READ tracking NOTIFY statisticsChanged)
     Q_PROPERTY(
         QVariantMap statisticsInspector READ statistics_inspector NOTIFY statisticsInspectorChanged)
-    // The reader overlays' text, following NativeReaderView.progressString and
-    // statisticsString, and ReaderGoToView.progressText for the current
-    // position. reader_presentation.h owns the wording; these supply the
-    // book's raw counts, the table-of-contents chapter range, the measured
-    // pages and the session totals. Empty without a book.
+    // The reader overlays' text and the Go To position text.
+    // reader_presentation.h owns the wording; these supply the book's raw counts,
+    // the table-of-contents chapter range, the measured pages and the session
+    // totals. Empty without a book.
     Q_PROPERTY(QString progressText READ progress_text NOTIFY infoTextChanged)
     Q_PROPERTY(QString statisticsText READ statistics_text NOTIFY infoTextChanged)
     Q_PROPERTY(QString positionText READ position_text NOTIFY infoTextChanged)
@@ -129,8 +128,8 @@ class ReaderViewModel : public QObject {
     void setLocalAudioEnabled(bool enabled);
     bool localAudioEnabled() const;
     quint16 media_port() const;
-    // AnkiManager.handlebarToValue .sasayakiAudio: installs the cue clip on the
-    // book media server and returns the URL a composite mapping uses.
+    // Installs the cue clip on the book media server and returns the URL a
+    // composite mapping uses.
     Q_INVOKABLE QString installSasayakiAudio(const QByteArray& data);
     ~ReaderViewModel() override;
 
@@ -209,7 +208,7 @@ class ReaderViewModel : public QObject {
     Q_INVOKABLE void revealAfterLoadFailure(const QString& url);
     Q_INVOKABLE void setReaderColors(const QString& background, const QString& text);
     // Rebuilds the reader document so changed cue colours apply without
-    // reopening the book (NativeReaderView.updateSasayakiColors).
+    // reopening the book.
     Q_INVOKABLE void refreshSasayakiColors() { reload_document(); }
 
     bool vertical_writing() const;
@@ -228,8 +227,7 @@ class ReaderViewModel : public QObject {
     int statistics_session_minutes() const;
     bool statistics_enabled() const;
     bool tracking() const;
-    // The inspector's derived text, following Features/Reader/StatisticsView.swift
-    // (ReaderStatisticsContentView). Empty until a book is open with a tracker.
+    // The inspector's derived text. Empty until a book is open with a tracker.
     QVariantMap statistics_inspector() const;
     Q_INVOKABLE void toggleTracking();
     Q_INVOKABLE void tickTracking();
@@ -242,11 +240,11 @@ class ReaderViewModel : public QObject {
     QString back_target_text() const;
     QString forward_target_text() const;
     bool bookmark_edited() const;
-    // ReaderGoToView.progressText for a search result's raw character.
+    // Position text for a search result's raw character.
     Q_INVOKABLE QString positionTextAt(int rawCharacter) const;
-    // The Jump to alert's Go action: a valid display count jumps to its raw
-    // character and returns true; anything else changes nothing and returns
-    // false, which the page reports as Invalid input.
+    // A valid display count jumps to its raw character and returns true; anything
+    // else changes nothing and returns false, which the page reports as Invalid
+    // input.
     Q_INVOKABLE bool jumpToDisplayCount(const QString& input);
 
     // Imports the EPUB into Books and opens it. The title names the folder.
@@ -266,19 +264,18 @@ class ReaderViewModel : public QObject {
     // exact positions between stacks without crediting the jump as reading.
     Q_INVOKABLE void navigateBackwards();
     Q_INVOKABLE void navigateForwards();
-    // NativeReaderView.jumpToLink: true for a chapter link, which this model
-    // handles internally, and false for any other navigation.
+    // True for a chapter link, which this model handles internally, and false for
+    // any other navigation.
     Q_INVOKABLE bool jumpToLink(const QUrl& url);
-    // The progress the open document reached after a same-spine link jump;
-    // NativeReaderView.syncProgressAfterProgrammaticJump.
+    // The progress the open document reached after a same-spine link jump.
     Q_INVOKABLE void syncProgressAfterProgrammaticJump(double progress);
-    // The reader half of NativeReaderView.loadChapterForSasayaki: statistics
-    // are flushed at the old position, then the destination chapter and
-    // progress are stored with their bookmark before the document reloads.
+    // For a Sasayaki cue's chapter load: statistics are flushed at the old
+    // position, then the destination chapter and progress are stored with their
+    // bookmark before the document reloads.
     Q_INVOKABLE void goToChapterAt(int index, double progress);
-    // NativeReaderView.syncBookmarkToSasayakiCue's reader side: the same
-    // chapter stores the cue progress and resets the statistics baseline
-    // without reloading; another chapter loads at that progress.
+    // Moves the bookmark to a Sasayaki cue: the same chapter stores the cue
+    // progress and resets the statistics baseline without reloading; another
+    // chapter loads at that progress.
     Q_INVOKABLE void syncBookmarkToProgress(int index, double progress);
     // The chapter's readable characters; 0 for an unknown index or chapter.
     int chapterCharacterCount(int index) const;
@@ -294,20 +291,18 @@ class ReaderViewModel : public QObject {
     // individual page turns do not.
     Q_INVOKABLE void updateChapterProgress(double progress);
     Q_INVOKABLE void saveBookmark();
-    // NativeReaderView.reloadBookmark after an imported open sync: restore the
-    // position and statistics the sync wrote, without a bookmark write.
+    // After an imported open sync: restore the position and statistics the sync
+    // wrote, without a bookmark write.
     Q_INVOKABLE void reloadBookmark();
     // Only an import for the open folder reloads progress and statistics,
     // resets the tracking baseline and requests an audiobook reload.
     Q_INVOKABLE void readerSyncFinished(const QString& folder, bool imported);
-    // NativeReaderView.prepareForReaderLifecycleClose and the pending auto
-    // export: persist the bookmark and statistics, then consume the pending
-    // export without closing the book.
+    // Persist the bookmark and statistics, then consume the pending auto export
+    // without closing the book.
     Q_INVOKABLE void prepareForClose();
 
-    // The reader page's visibility, matching NativeReaderView's
-    // isReaderWindowActive. A hidden page pauses time; the statistics sheet
-    // does not hide the page.
+    // The reader page's visibility. A hidden page pauses time; the statistics
+    // sheet does not hide the page.
     Q_INVOKABLE void setReaderActive(bool active);
 
     // QWebChannel entry point for window.hoshiSend.

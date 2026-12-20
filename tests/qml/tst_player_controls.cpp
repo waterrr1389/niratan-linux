@@ -1,32 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The video control bar, following Features/Video/VideoControlsView.swift
-// (metrics, `ControlDensity`, the floating and compact control groups, the
-// progress strip, episode, volume and speed controls), VideoPlayerScreen.swift
-// (`videoSurface`, `shouldShowPlaybackChrome`), VideoPlayerScreen+Chrome.swift
-// (reveal and auto-hide) and Playback/PlaybackEngine.swift
-// (`VideoTimeFormatter`, `VideoPlaybackSpeed`).
-//
-// The tests cover the density thresholds, group membership at each density,
+// The video control bar: density thresholds, group membership at each density,
 // the time and speed labels, the volume glyph, the transport and utility
 // signals, the speed panel entry rules, the chrome fade and hit testing, and
 // the page wiring. They assert presence, order, visibility and wiring only,
-// never a pixel geometry value. The component interfaces the tests
-// rely on are documented in each QML file's header: `density`, `interactive`,
+// never a pixel geometry value. The component interfaces the tests rely on are
+// documented in each QML file's header: `density`, `interactive`,
 // `trackWidth`, the time and speed texts, the button object names and `tip`
 // strings, and the speed panel's `presets`, `speedValue`, `selected`,
 // `inputText` and `commitInput`.
 //
 // The page tests open a clip through VideoWindow.openVideo; playback does not
 // start, so the bar is not visible, but its controls still route their signals.
-// Episode navigation and autoplay follow VideoPlaylist.previousURL/nextURL,
-// VideoPlayerViewModel.playPrevious/playNext/openPlaylistItem,
-// VideoPlayerScreen+Shortcuts.swift, VideoShortcutActions.swift
-// previousEpisode/nextEpisode with Niratan-win's Ctrl+Shift mapping, and
-// UserConfig.videoAutoPlayNext through the page's playbackReady seam. The
-// subtitle gap fast-forward toggle follows VideoControlsView.swift
-// subtitleGapFastForwardButton, VideoShortcutActions.swift
-// toggleSubtitleGapFastForward and UserConfig.videoSubtitleGapFastForwardEnabled.
 
 #include "../viewmodels/data_root.h"
 #include "services/player/mining_history.h"
@@ -367,7 +352,6 @@ void PlayerControlsTest::compact_density_follows_the_stage_width() {
                           {285, "minimal"}});
 }
 
-// The floating bar's groups at each density.
 void PlayerControlsTest::floating_groups_follow_the_density() {
     QQmlApplicationEngine engine;
     QString error;
@@ -442,7 +426,6 @@ void PlayerControlsTest::floating_groups_follow_the_density() {
     }
 }
 
-// The compact bar's full row order and its condensed and minimal groups.
 void PlayerControlsTest::compact_groups_follow_the_density() {
     QQmlApplicationEngine engine;
     QString error;
@@ -507,7 +490,6 @@ void PlayerControlsTest::compact_groups_follow_the_density() {
     }
 }
 
-// VideoTimeFormatter.string and remainingTimeText.
 void PlayerControlsTest::progress_strip_labels_follow_swift() {
     QQmlApplicationEngine engine;
     QString error;
@@ -570,7 +552,6 @@ void PlayerControlsTest::progress_strip_labels_follow_swift() {
     QVERIFY(std::abs(seek_spy.first().first().toDouble() - 50.0) <= 1.0);
 }
 
-// volumeSymbolName.
 void PlayerControlsTest::volume_symbol_follows_swift() {
     QQmlApplicationEngine engine;
     QString error;
@@ -651,7 +632,6 @@ void PlayerControlsTest::playback_glyphs_and_transport_signals() {
     QCOMPARE(volume_spy.first().first().toDouble(), 42.0);
 }
 
-// The utility group's order, active states and intents.
 void PlayerControlsTest::utility_group_order_and_signals() {
     QQmlApplicationEngine engine;
     QString error;
@@ -731,7 +711,6 @@ void PlayerControlsTest::utility_group_order_and_signals() {
         !item_named(utility, QStringLiteral("mineSubtitleButton"))->property("enabled").toBool());
 }
 
-// Presets, the label and commitSpeedInput.
 void PlayerControlsTest::speed_panel_presets_and_entry() {
     QQmlApplicationEngine engine;
     QString error;
@@ -824,7 +803,6 @@ void PlayerControlsTest::speed_panel_presets_and_entry() {
     QCOMPARE(panel->property("inputText").toString(), QStringLiteral("1.5"));
 }
 
-// The pill shows VideoPlaybackSpeed.label plus "x".
 void PlayerControlsTest::speed_pill_follows_the_speed_label() {
     QQmlApplicationEngine engine;
     QString error;
@@ -902,7 +880,7 @@ QQuickItem* open_video_in_window(QQmlApplicationEngine& engine, const QString& v
     if (!created) {
         return nullptr;
     }
-    // VideoWindowPresenter.open: the window hands the request to PlayerPage.
+    // The window hands the open request to PlayerPage.
     if (!QMetaObject::invokeMethod(
             *video_window, "openVideo", Q_ARG(QVariant, QVariant(QUrl::fromLocalFile(video))),
             Q_ARG(QVariant, QVariant(QUrl())), Q_ARG(QVariant, QVariant(false)))) {
@@ -1186,7 +1164,8 @@ void PlayerControlsTest::page_hosts_the_bar_and_wires_the_actions() {
     QTRY_COMPARE(int(video_window->visibility()), int(QWindow::Windowed));
 }
 
-// The bar draws none of the old text buttons; their keyboard shortcuts work.
+// The bar draws no text buttons for these actions; their keyboard shortcuts
+// work.
 void PlayerControlsTest::legacy_controls_are_gone() {
     niratan::test::TempDataRoot root;
     QVERIFY(root.isValid());
@@ -1229,8 +1208,7 @@ void PlayerControlsTest::legacy_controls_are_gone() {
 
 // The round bar buttons reset the style's capsule inset, so each glyph keeps
 // its size instead of being squeezed into what the inset leaves of the
-// button, and the episode buttons share the play button's centre line, as
-// VideoControlsView.episodeControls' HStack centres them.
+// button, and the episode buttons share the play button's centre line.
 void PlayerControlsTest::bar_glyphs_keep_their_size() {
     QQmlApplicationEngine engine;
     QString error;
@@ -1275,8 +1253,8 @@ void PlayerControlsTest::bar_glyphs_keep_their_size() {
     QCOMPARE(center_y(QStringLiteral("previousButton")), play);
     QCOMPARE(center_y(QStringLiteral("nextButton")), play);
 
-    // primaryControlGroup: the trailing tools keep their width and push the
-    // episode group left rather than overlapping it.
+    // The trailing tools keep their width and push the episode group left rather
+    // than overlapping it.
     const auto scene_rect = [bar](const QString& name) {
         QQuickItem* item = item_named(bar, name);
         return item == nullptr ? QRectF() : item->mapRectToScene(item->boundingRect());
@@ -1364,8 +1342,8 @@ void PlayerControlsTest::episode_transport_navigation() {
 }
 
 // The ordinary episode open keeps Show 3's stored 12.0 s resumable state
-// instead of starting from the beginning. Swift prepares the pending restore
-// position on open and consumes it after loading, so the store is the check.
+// instead of starting from the beginning. The pending restore position is
+// consumed after loading, so the store is the check.
 void PlayerControlsTest::episode_open_preserves_resume_history() {
     niratan::test::TempDataRoot root;
     QVERIFY(root.isValid());
@@ -1542,9 +1520,8 @@ void PlayerControlsTest::autoplay_consumes_setting_at_eof() {
     QCOMPARE(spy.at(1).at(0).toUrl(), episode_url(folder, "Show 2.mkv"));
 }
 
-// The utility toggle and Shift+F (VideoShortcutActions.swift) change the
-// durable preference and its button state; a repeat or a focused text field
-// leaves the preference alone.
+// The utility toggle and Shift+F change the durable preference and its button
+// state; a repeat or a focused text field leaves the preference alone.
 void PlayerControlsTest::gap_fast_forward_toggle_from_button_and_shortcut() {
     niratan::test::TempDataRoot root;
     QVERIFY(root.isValid());
@@ -2157,9 +2134,9 @@ void PlayerControlsTest::page_drop_picks_the_first_media_and_subtitle() {
     QCOMPARE(player->property("videoFile").toUrl(), QUrl());
 }
 
-// VideoVolumeScrollDelta.adjustment through the page: ±5 per notch, half
-// a pixel delta capped at ±5, the 0.1 and 0.01 floors, horizontal dominance,
-// the 0...100 clamp, the Volume OSD and the Inspector exclusion.
+// Wheel volume through the page: ±5 per notch, half a pixel delta capped at
+// ±5, the 0.1 and 0.01 floors, horizontal dominance, the 0...100 clamp, the
+// Volume OSD and the Inspector exclusion.
 void PlayerControlsTest::page_wheel_volume_follows_the_scroll_delta() {
     niratan::test::TempDataRoot root;
     QVERIFY(root.isValid());
@@ -2400,8 +2377,7 @@ void PlayerControlsTest::full_screen_sidebar_keeps_the_stored_width() {
     QCOMPARE(sidebar->width(), 340.0);
 }
 
-// VideoControlsView.speedControlPanel: every preset is .frame(maxWidth:
-// .infinity), so the four of a row are equally wide whatever their label.
+// The four presets of a row are equally wide whatever their label.
 void PlayerControlsTest::speed_presets_share_their_row_equally() {
     QQmlApplicationEngine engine;
     QString error;

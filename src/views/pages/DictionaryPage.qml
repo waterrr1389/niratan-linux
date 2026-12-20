@@ -1,48 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The dictionary detail page: one capsule search bar at the top and the popup
-// document below it, following Features/Dictionary/DictionarySearchView.swift
-// `body`, `DictionarySearchBar.body`, `CustomSearchField.body` and
-// DictionarySearchTextFieldBridge.swift (a borderless, transparent,
-// single-line field).
+// The page has at most one lookup card: a selection in the results replaces it,
+// and a selection inside it is looked up in the same card as one more history
+// step. The card shows its action bar while `popupActionBar` is on or it has
+// history, so nested steps stay navigable with default settings.
 //
-// The page has no title band, back control or toolbar. Return submits once
-// with the text as typed; the model trims it, so an empty or whitespace-only
-// query clears the results.
-//
-// The page owns the shell's toolbar row, so the shell leaves no 52 px strip
-// above it. The bar sits where the bookshelf's and video library's toolbar
-// fields do, Theme.spacingSm from the top and Theme.libraryToolbarInset from
-// the leading edge, up to the same inset before the window buttons; the
-// results surface and the mining toast start at its bottom. `toolbarInset`
-// (44 while the main sidebar is collapsed) moves its start clear of the
-// floating sidebar toggle and `toolbarTrailingInset` its end clear of the
-// window buttons. The page background is the shell's solid window
-// background. There is no pull-down to clear: WebEngine reports no
-// scroll-offset or drag callbacks.
-//
-// The mining toast reports the result of mining an entry.
-//
-// The lookup card: a selection in the results document replaces the card
-// over the results with a new lookup; one without entries closes it. A
-// selection inside the card is looked up in the same card as one more history
-// step, so the page shows at most one card. The results document keeps its
-// inline link and query history in the script and shows no chevrons. The
-// card shows its action bar while `popupActionBar` is on or it has history,
-// so nested steps can be navigated with default settings. Without the bar, a
-// tap in the results outside the card closes it. A new search, a tap in the
-// results that hits no word and closing the card return to the unchanged
-// results.
-//
-// Search history (Hoshi Reader d7bdfdc, 185bcf5): while no query shows
-// (lastQuery empty) and the history is not empty, SearchHistoryList covers the
-// results area; choosing a term puts it in the bar and searches it. With no
-// history either, a faint dictionary glyph stands in the middle of the empty
-// results area.
-//
-// Not supported: the swipe back/forward gesture, an initial query (there is
-// no `hoshi://` open route) and dictionary entry shortcuts (no global
-// shortcut manager outside the reader).
+// The results view exposes no drag or scroll offset for pull-down to clear.
 
 pragma ComponentBehavior: Bound
 
@@ -72,8 +35,8 @@ Item {
     // ends.
     property bool cardKept: false
 
-    // DictionarySearchView.handleTextSelection: the card over the results
-    // takes the new lookup; one without entries leaves no card.
+    // The card over the results takes the new lookup; a lookup without entries
+    // leaves no card.
     function openCard(text, sentence, anchor) {
         cardMining.setContext(sentence, "", "", "")
         page.cardAnchor = anchor
@@ -166,8 +129,8 @@ Item {
             mining.miningFeedback(result)
         }
 
-        // PopupWebView.Coordinator's inline lookup handlers: the page's own
-        // links, selections and entry fetches answer from the popup model.
+        // The page's own links, selections and entry fetches answer from the
+        // popup model.
         function getEntries(requestId: int, data: var): void {
             dictionaryBridge.replyReady(requestId, model.getEntries(data.start, data.count))
         }
@@ -180,8 +143,8 @@ Item {
             dictionaryBridge.replyReady(requestId, model.queryTextSelected(String(data.text)))
         }
 
-        // DictionarySearchView.handleTextSelection: the card sits over the
-        // results, so a selection in the results starts a new lookup there.
+        // The card sits over the results, so a selection in the results starts
+        // a new lookup there.
         function textSelected(data: var): void {
             const rect = data.rect
             const origin = view.mapToItem(page, rect.x, rect.y)
@@ -298,7 +261,6 @@ Item {
             }
         }
 
-        // DictionarySearchView's overlay: the history while no query shows.
         SearchHistoryList {
             anchors.fill: parent
             shown: model.lastQuery === "" && model.searchHistory.length > 0
@@ -335,8 +297,7 @@ Item {
             popupModel: cardModel
             miningModel: cardMining
             selectionAnchor: page.cardAnchor
-            // A nested step mines the selection's sentence, as Swift's child
-            // popup does.
+            // A nested step mines the selection's sentence.
             stepMining: sentence => {
                 const stepModel = stepMiningComponent.createObject(page) as MiningViewModel
                 stepModel.setContext(sentence, "", "", "")

@@ -66,8 +66,7 @@ struct ManifestItem {
 constexpr std::string_view kXhtmlMediaType = "application/xhtml+xml";
 constexpr std::string_view kSvgMediaType = "image/svg+xml";
 
-// A direct dc:creator child of <metadata>, keyed as AEXML keys attributes:
-// by qualified name.
+// A direct dc:creator child of <metadata>, attributes keyed by qualified name.
 struct Creator {
     QString id;
     QString role;
@@ -80,8 +79,8 @@ struct RoleMeta {
     QString value;
 };
 
-// Hoshi Reader EPUBMetadataParser.parse: the first creator that is an author
-// by opf:role or by a refining role meta, else the first creator.
+// The first creator that is an author by opf:role or by a refining role meta,
+// else the first creator.
 const Creator* chosen_creator(const std::vector<Creator>& creators,
                               const std::vector<RoleMeta>& roles) {
     for (const Creator& creator : creators) {
@@ -107,8 +106,7 @@ QString qualified_attribute(const QXmlStreamAttributes& attributes, QLatin1Strin
     return QString();
 }
 
-// An itemref with the linear attribute's reading:
-// (item.attributes["linear"] ?? "yes") == "yes".
+// An itemref with the linear attribute's reading: absent means "yes".
 struct SpineReference {
     std::string idref;
     bool linear = true;
@@ -249,7 +247,7 @@ bool parse_opf(zip_t* zip, const std::string& xml, const std::string& package_di
                 if (in_metadata && name == QLatin1String("meta") &&
                     qualified_attribute(attributes, QLatin1String("property")) ==
                         QLatin1String("role")) {
-                    // AEXML trims an element's value.
+                    // Element values are trimmed.
                     const QString value =
                         reader.readElementText(QXmlStreamReader::IncludeChildElements).trimmed();
                     roles.push_back(
@@ -331,8 +329,8 @@ bool parse_opf(zip_t* zip, const std::string& xml, const std::string& package_di
             continue;
         }
         const ManifestItem* item = &manifest[found->second];
-        // Hoshi Reader EPUBSpineParser.parse: a non-XHTML item with an XHTML
-        // fallback reads as the fallback, one level only.
+        // A non-XHTML item with an XHTML fallback reads as the fallback, one
+        // level only.
         if (item->media_type != kXhtmlMediaType && !item->fallback.empty()) {
             const auto fallback = manifest_index.find(item->fallback);
             if (fallback != manifest_index.end() &&

@@ -1,21 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// A titled slider: label and formatted value on one line, the slider below.
-// Follows NativeMac/NativeReuseViews.swift NativeSettingsSliderRow (cards: a
-// body medium label, the value semibold primary, 8 between line and slider)
-// and Features/Video/VideoInspectorView.swift sliderRow and sliderContent
-// (compact: a glyph and callout label, the value in callout tabular digits
-// secondary, 6 between line and slider, the small slider). Both pad 10
-// vertically; the value sits on the label's baseline and ends, like the
-// slider, on the trailing column.
-//
 // The density follows the enclosing FormSection unless set. The slider
 // follows `value`; moved is emitted on a user drag only, snapped to
 // stepSize, and the page writes the new value back. `valueText` is formatted
-// by the page. Optional pieces for the Inspector: `leadingGlyph` and
-// `trailingGlyph` at the slider's ends (subtitlePositionSlider),
-// `valueHighlighted` draws the value in the accent (videoEqualizerSlider),
-// and children sit before the value (its per-row reset button).
+// by the page. Optional pieces: `leadingGlyph` and `trailingGlyph` at the
+// slider's ends, `valueHighlighted` draws the value in the accent, and
+// children sit before the value.
 import QtQuick
 import QtQuick.Controls
 import Niratan

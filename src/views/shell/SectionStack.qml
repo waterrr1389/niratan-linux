@@ -1,15 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// A section's page with the Statistics page pushed over it and popped by its
-// Back, as the Bookshelf's toolbar statistics overlay works: the section page
-// is `initialItem`, pushStatistics() pushes StatisticsPage unless a
-// transition is running, and the pushed page's Back pops it.
-//
-// Both sliding pages stay inside the detail pane during navigation. The Basic
-// style's 400 ms default is twice the slowest motion token; push and pop take
-// the panel pair instead, keeping the default's directions. The page beneath
-// drifts only a share of the distance (shellStackParallax) and is dimmed by a
-// scrim while covered.
+// A section's page (`initialItem`) with the Statistics page pushed over it and
+// popped by its Back. Both sliding pages stay inside the detail pane. The Basic
+// style's 400 ms default is twice the slowest motion token, so push and pop take
+// the panel pair instead, keeping the default's directions.
 pragma ComponentBehavior: Bound
 
 import QtQuick

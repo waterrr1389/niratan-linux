@@ -27,7 +27,7 @@ std::optional<QJsonObject> object_from(const QByteArray& bytes) {
     return document.object();
 }
 
-// Swift's Int decode: a whole JSON number inside the 64-bit range.
+// A whole JSON number inside the 64-bit range.
 std::optional<std::int64_t> integer_value(const QJsonValue& value) {
     // Keep exact integer storage: converting INT64_MAX to double rounds it
     // to 2^63. Different defaults distinguish conversion failure from zero.

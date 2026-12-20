@@ -26,8 +26,8 @@ using detail::TransportDocument;
 constexpr std::string_view kDefaultUrl = "http://127.0.0.1:8765";
 constexpr std::string_view kConfigFile = "anki_config.json";
 
-// AnkiManager.makeLegacyConfig(from:): the profile state with the global
-// lists, useAnkiConnect true and the in-memory transport.
+// The global file built from the profile state: the current lists,
+// useAnkiConnect true and the in-memory transport.
 GlobalDocument make_legacy_config(const ProfileDocument& profile, const AnkiSettings& settings) {
     GlobalDocument global;
     global.selected_deck = profile.selected_deck;
@@ -53,8 +53,8 @@ GlobalDocument make_legacy_config(const ProfileDocument& profile, const AnkiSett
     return global;
 }
 
-// AnkiConfig.updatingSharedState: keep the stored profile fields and duplicate
-// settings, replace the lists and the transport's own fields from memory.
+// Keeps the stored profile fields and duplicate settings, replacing the lists
+// and the transport's own fields from memory.
 GlobalDocument updating_shared_state(GlobalDocument existing, const AnkiSettings& settings) {
     existing.available_decks = settings.available_decks;
     existing.available_note_types = settings.available_note_types;
@@ -73,7 +73,6 @@ GlobalDocument updating_shared_state(GlobalDocument existing, const AnkiSettings
     return existing;
 }
 
-// The AnkiProfileConfig projection AnkiManager.save writes.
 ProfileDocument profile_document_from(const AnkiSettings& settings) {
     ProfileDocument profile;
     profile.selected_deck = settings.selected_deck;
@@ -103,8 +102,6 @@ std::string trim_whitespace(std::string_view text) {
     return QString::fromUtf8(text.data(), static_cast<int>(text.size())).trimmed().toStdString();
 }
 
-// AnkiManager.ensureAnkiConnectURL: a missing transport or a blank URL becomes
-// the default URL, creating the transport when it is unset.
 void ensure_transport_url(AnkiSettings& settings) {
     const std::optional<std::string> trimmed =
         settings.transport.has_value() && settings.transport->url.has_value()
@@ -184,9 +181,9 @@ void AnkiConfigStore::load_active_profile() {
 }
 
 void AnkiConfigStore::load() {
-    // loadTransport: a decodable global file always replaces the deck lists;
-    // its transport keeps url, timeout, forceSync and, unlike Swift, the API
-    // key, while the duplicate policy is forced.
+    // A decodable global file always replaces the deck lists; its transport
+    // keeps url, timeout, forceSync and the API key, while the duplicate policy
+    // is forced.
     if (const std::optional<GlobalDocument> global = read_global(global_config_path())) {
         settings_.available_decks = global->available_decks;
         settings_.available_note_types = global->available_note_types;
@@ -203,8 +200,8 @@ void AnkiConfigStore::load() {
         }
     }
 
-    // loadProfile: the profile file replaces every profile-owned value, or the
-    // defaults when it is missing, damaged or not an AnkiProfileConfig.
+    // The profile file replaces every profile-owned value, or the defaults when
+    // it is missing, damaged or not profile-shaped.
     load_active_profile();
     ensure_transport_url(settings_);
 }
@@ -212,8 +209,8 @@ void AnkiConfigStore::load() {
 AnkiSaveResult AnkiConfigStore::save() {
     const ProfileDocument profile = profile_document_from(settings_);
 
-    // JSONEncoder rejects non-finite numbers; Qt would write null, so this
-    // guard keeps the same behaviour and touches neither file.
+    // Qt would write a non-finite number as null; refuse before touching either
+    // file.
     if (!std::isfinite(settings_.image_compression_quality)) {
         return {false, "image compression quality is not a finite number"};
     }
@@ -264,7 +261,7 @@ void AnkiConfigStore::activate_profile(std::string_view profile_id) {
     }
     active_profile_id_ = std::string(profile_id);
 
-    // loadProfile only: the transport and the URL stay as they are.
+    // Only the profile is reloaded: the transport and the URL stay as they are.
     load_active_profile();
 }
 

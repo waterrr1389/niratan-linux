@@ -1,13 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The Inspector's Episodes tab, following VideoInspectorView.swift
-// `episodesTab` and `VideoInspectorEpisodeRow`: one card listing the folder's
-// episodes numbered from 1, the current one with an accent badge, semibold
-// title and a speaker glyph; the count sits on the header line and an empty
-// list shows `No episodes`. Clicking a row asks the page to open it.
-//
-// Object names: inspectorEpisodeRow (with `number`, `isCurrent`,
-// `episodeUrl`), inspectorCountLabel, inspectorEmptyLabel.
 
 pragma ComponentBehavior: Bound
 

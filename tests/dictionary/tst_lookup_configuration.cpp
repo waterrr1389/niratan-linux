@@ -1,11 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The lookup configuration a profile supplies, following
-// Core/LookupEngine.swift (LookupFrequencySortOrder, QueryConfiguration,
-// buildQuery), Core/DictionaryManager.swift
-// (applyActiveProfileDictionaryConfiguration, refreshLookupQueryIfNeeded,
-// activeLanguage) and Core/UserConfig.swift (apply(dictionaryProfileSettings:),
-// the frequencySortOrder and frequencySortDictionary didSet observers).
 
 #include "services/dictionary/lookup_configuration.h"
 
@@ -127,10 +120,8 @@ void LookupConfigurationTest::the_active_profile_configuration_selects_enabled_d
     QCOMPARE(configuration.language_id, std::string("en"));
 }
 
-// LookupEngine.QueryConfiguration.contentGeneration and
-// DictionaryManager.updateDictionaries (equal-title branch): a publish adds a
-// generation to the configuration, so the next lookup rebuilds its query even
-// though the paths are unchanged.
+// A publish adds a generation to the configuration, so the next lookup rebuilds
+// its query even though the paths are unchanged.
 void LookupConfigurationTest::a_same_title_publish_changes_the_configuration() {
     TempDataRoot data;
     QVERIFY(data.isValid());

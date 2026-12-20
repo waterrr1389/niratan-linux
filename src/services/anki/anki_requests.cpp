@@ -18,8 +18,8 @@ namespace niratan::anki {
 namespace {
 
 // Both note parsers accept only positive numeric IDs. Read Qt's stored integers
-// without rounding them through double. The fallback truncates fractions like
-// NSNumber.int64Value, but rejects values outside the positive int64 range.
+// without rounding them through double. The fallback truncates fractions but
+// rejects values outside the positive int64 range.
 std::optional<std::int64_t> json_note_id(const QJsonValue& value) {
     if (!value.isDouble()) {
         return std::nullopt;
@@ -35,7 +35,7 @@ std::optional<std::int64_t> json_note_id(const QJsonValue& value) {
     return static_cast<std::int64_t>(number);
 }
 
-// Swift's Int64(string): an optional sign followed by decimal digits only.
+// An optional sign followed by decimal digits only.
 std::optional<std::int64_t> decimal_int64(const QString& text) {
     if (text.isEmpty()) {
         return std::nullopt;

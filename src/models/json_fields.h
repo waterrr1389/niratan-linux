@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Field readers shared by the decoders of stored JSON documents. They follow
-// Swift's synthesized Decodable as used by Models/Book.swift,
-// Models/Highlight.swift, Models/Sasayaki.swift, Models/Profile.swift,
-// Features/Video/VideoMiningHistoryStore.swift and the AnkiConnect note queue.
+// Field readers shared by the decoders of stored JSON documents.
 //
 // Two families with different contracts:
 //
@@ -17,12 +14,9 @@
 //   else, NaN and infinity included, fails instead of saturating.
 // - required_integer: integer_value of the key; on failure returns false and
 //   leaves `out` untouched.
-// - optional_string, optional_number, optional_integer: synthesized Codable
-//   decodes an optional property from an absent key and from a null alike,
-//   and rejects a value of any other type. They return false only for the
-//   last case (leaving `out` untouched), and reset `out` for the first, so an
-//   absent key and a null both leave the property empty, following
-//   decodeIfPresent.
+// - optional_string, optional_number, optional_integer: an absent key and a
+//   null both reset `out`, leaving the property empty. A value of any other
+//   type returns false and leaves `out` untouched.
 //   optional_integer accepts what integer_value accepts.
 //
 // Reference targets, used by the profile settings decoders:

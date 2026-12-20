@@ -78,7 +78,7 @@ void MpvItem::refresh_chapters() {
             {QStringLiteral("title"), fields.value(QStringLiteral("title")).toString()},
             {QStringLiteral("start"), start},
         };
-        // VideoMiningHistorySidebar.chapterEndTime uses the next later start or media end.
+        // A chapter ends at the next later start or the media end.
         double end = start;
         for (const QVariant& other : nodes) {
             const double candidate = other.toMap().value(start_key, start).toDouble();

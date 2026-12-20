@@ -1,7 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Matcher cases follow script/test_sasayaki_text_matcher.swift. Its legacy
-// sidecar case belongs to the Sasayaki model codec tests.
 
 #include "services/reader/character_normalizer.h"
 #include "services/sasayaki/matcher.h"

@@ -1,7 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Text field in the Niratan control style, after the macOS text field: a
-// rounded field fill with a hairline that turns into an accent ring on focus.
 import QtQuick
 import QtQuick.Controls.impl
 import QtQuick.Templates as T

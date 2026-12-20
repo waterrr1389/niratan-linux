@@ -1,29 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The Home section: a dashboard of what the user is in the middle of, in the
-// application's look.
-//
-// The page draws its own toolbar row, the title "Home" as the other sections
-// title their columns, with no search field and no actions. Below it the cards
-// fill the width in two rows: Continue reading, Continue watching and Today,
-// then Past week and Recently added, each row sharing its width by the cards'
-// weights. A narrower detail gives Continue reading a row of its own, and a
-// narrow one gives every card its own. Each row is as tall as its tallest
-// card; the Past week row takes the height the content leaves, its chart
-// growing into it, and the page scrolls when the rows need more. Continue
-// watching and Recently added are left out while they have nothing to show.
-//
-// Data comes from HomeViewModel, which reads the page's
-// VideoLibraryViewModel for Continue watching. Opening uses the commands the
-// Bookshelf and the video library use: LibraryViewModel.openBook (forwarded
-// as bookOpened) and video_open.js (videoOpened). Today and Past week ask the
-// window for Statistics; Today's off state asks it for Settings. The page
-// refreshes when it is created (the window recreates it on each visit), when
-// the reader closes and when the player window closes.
-//
-// Motion: the cards enter staggered in reading order when the page is
-// created, never on a refresh or a resize; cards and entries that open
-// something lift and sink as the shelf's books do (HomeCard, HomePressable).
+// Data comes from HomeViewModel, which reads the page's VideoLibraryViewModel
+// for Continue watching. The page refreshes when it is created (the window
+// recreates it on each visit), when the reader closes and when the player
+// window closes. The entrance plays on creation only, never on a refresh or a
+// resize.
 pragma ComponentBehavior: Bound
 
 import QtQuick

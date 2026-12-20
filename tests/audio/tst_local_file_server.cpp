@@ -20,11 +20,8 @@
 
 using niratan::audio::LocalFileServer;
 
-// Core/LocalFileServer.swift (respond, getCover, getSasayakiAudio,
-// getAudioSources, getAudio, parseRequest, send, setCover, setSasayakiAudio,
-// setAudioServer, clearMedia) has no test script of its own, so the cases
-// follow its routes and responses directly. Requests go over a real loopback
-// socket; the android database is built in a temporary directory.
+// Requests go over a real loopback socket; the android database is built in a
+// temporary directory.
 namespace {
 
 constexpr char kEmptySourceList[] = "{\"type\":\"audioSourceList\",\"audioSources\":[]}";

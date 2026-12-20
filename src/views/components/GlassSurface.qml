@@ -1,14 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// A rounded solid surface for cards and panels, following
-// NativeMac/NativeGlassSurface.swift `nativeGlassCardSurface(cornerRadius:)` and
-// NativeGlassCardSurfaceModifier. It fills the card tint, strokes it with the
-// hairline, clips its content and draws nothing else: glass is a solid theme
-// surface, with no blur, shadow or gradient.
-//
-// `cornerRadius` is the shape's radius and defaults to Theme.cardRadius; the
-// stroke width is Theme.cardBorderWidth. A page places its own content in the
-// default slot.
+// Glass is a solid theme surface, with no blur, shadow or gradient.
 //
 // Qt Quick clips an item to its bounding rectangle, and a rounded mask needs a
 // shader, which the software renderer used for review does not draw. The

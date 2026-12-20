@@ -144,8 +144,8 @@ DocumentRead read_document(const std::filesystem::path& file) {
     return result;
 }
 
-// UserConfig.loadColor: a stored string is normalized with ColorHexCodec; a
-// missing key or any other JSON type gives the key's default.
+// A stored string is normalized; a missing key or any other JSON type gives the
+// key's default.
 std::string color_value(const QJsonObject& object, const QString& key,
                         const std::string& fallback) {
     const QJsonValue value = object.value(key);

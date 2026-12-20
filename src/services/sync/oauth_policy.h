@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// GoogleDriveAuthorizationPolicy.swift: scope grants and credential invalidation.
-// GoogleDriveAuth.swift: isValidGoogleClientId (does not trim).
 
 #pragma once
 
@@ -21,6 +19,7 @@ bool scope_includes(std::optional<std::string_view> scope, std::string_view requ
 std::optional<std::string> granted_scope(std::optional<std::string_view> response,
                                          std::string_view requested);
 bool invalidates_stored_credentials(std::optional<int> status_code, QByteArrayView body);
+// Does not trim its argument.
 bool valid_client_id(std::string_view client_id);
 
 }  // namespace niratan::sync

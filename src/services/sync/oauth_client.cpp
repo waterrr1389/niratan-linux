@@ -57,7 +57,7 @@ void append_form(QByteArray& form, const char* key, const std::string& value) {
     }
     form += key;
     form += '=';
-    // URLComponents leaves URI punctuation such as ':' and '/' visible in query values.
+    // Leave URI punctuation such as ':' and '/' visible in query values.
     form += QUrl::toPercentEncoding(QString::fromStdString(value), ":/?@");
 }
 

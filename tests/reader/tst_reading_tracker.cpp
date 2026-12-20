@@ -22,10 +22,8 @@ using niratan::statistics::ReadingSessionRecords;
 using niratan::statistics::StatisticsAutostartMode;
 using niratan::statistics::TimestampedSession;
 
-// NativeReaderModel's statistics state machine: autostart, context pause and
-// resume, time and character credit, day rotation, save conditions and the
-// read-only totals. Every instant is fixed in UTC; the store is an in-memory
-// double, so no file or clock is touched.
+// Every instant is fixed in UTC and the store is an in-memory double, so no file
+// or clock is touched.
 namespace {
 
 QTimeZone utc_zone() {
@@ -161,7 +159,6 @@ void ReadingTrackerTest::autostart_off_never_starts() {
     QCOMPARE(tracker.session_total().characters_read, 0);
 }
 
-// NativeReaderView.swift (startTracking, stopTracking, jumpToCharacter).
 void ReadingTrackerTest::manual_control_overrides_autostart_but_not_disabled_tracking() {
     MemoryStore store;
     ReadingTracker tracker(store, utc_zone());
@@ -191,9 +188,8 @@ void ReadingTrackerTest::seeks_establish_a_baseline_without_crediting_the_jump()
     QCOMPARE(tracker.session_total().characters_read, 20);
 }
 
-// NativeReaderView.swift startTracking calls resetTrackingBaseline, which
-// sets lastCount to statisticsCharacterPosition, so updateStats credits the
-// jump from the open position on its first report.
+// Tracking starts from the open position, so the first report credits the jump
+// from it.
 void ReadingTrackerTest::opening_anchors_the_baseline_at_the_open_position() {
     const std::int64_t t0 = ms_at(2026, 3, 10, 12, 0);
 
@@ -225,9 +221,7 @@ void ReadingTrackerTest::opening_anchors_the_baseline_at_the_open_position() {
     }
 }
 
-// NativeReaderView.swift reconcileStatisticsFocus resumes by calling
-// resetTrackingBaseline, which anchors at the position the reader reached
-// while paused.
+// Resuming anchors at the position the reader reached while paused.
 void ReadingTrackerTest::resume_anchors_the_baseline_at_the_resume_position() {
     MemoryStore store;
     ReadingTracker tracker(store, utc_zone());
@@ -249,9 +243,8 @@ void ReadingTrackerTest::resume_anchors_the_baseline_at_the_resume_position() {
     QCOMPARE(tracker.session().characters_read, 80);
 }
 
-// reloadStatisticsAfterExternalMutation reloads the stored records and
-// calls resetTrackingBaseline, so an external edit re-anchors both the instant
-// and the character baseline at the reload.
+// An external edit of the stored records reloads them and re-anchors both the
+// instant and the character baseline at the reload.
 void ReadingTrackerTest::reload_after_an_external_mutation_anchors_the_baseline() {
     MemoryStore store;
     ReadingTracker tracker(store, utc_zone());
@@ -304,9 +297,9 @@ void ReadingTrackerTest::reload_reads_an_external_day_without_writing() {
     QCOMPARE(tracker.session().reading_time, 3.0);
 }
 
-// updateStatisticsResetTime regroups the history and resets the tracking
-// baseline, so a reset-minute change keeps the live session and credits only
-// the movement after the last position, without duplicating totals.
+// A reset-minute change regroups the history and resets the baseline: it keeps
+// the live session and credits only the movement after the last position, without
+// duplicating totals.
 void ReadingTrackerTest::reset_time_change_keeps_the_baseline_and_the_live_session() {
     MemoryStore store;
     ReadingTracker tracker(store, utc_zone());

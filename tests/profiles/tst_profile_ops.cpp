@@ -23,9 +23,6 @@ using niratan::profiles::rename_profile;
 using niratan::profiles::set_active_profile;
 using niratan::profiles::set_primary_profile;
 
-// Core/ProfileRepository.swift and script/test_profile_repository.swift
-// (testRepositoryMigrationAndPersistence, testProfileLifecycleAndPathSafety)
-// define these rules; the cases follow both.
 namespace {
 
 using niratan::test::profile;

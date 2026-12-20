@@ -1,14 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// A value centred between round step buttons, following
-// Features/Video/VideoInspectorView.swift `VideoInspectorStepperDisplay`:
-// title3 semibold tabular digits, primary while `neutral` and the accent
-// otherwise, filled 30 px glyph buttons with tooltips, 6 apart, inside the
-// compact row padding.
-//
-// `decrements` and `increments` list { name, glyph, help, step }; a click
-// emits stepped(step) and the page applies it. `name` becomes the button's
-// object name and `valueName` the value label's.
+// A value centred between round step buttons. `decrements` and `increments`
+// list { name, glyph, help, step }; a click emits stepped(step) and the page
+// applies it. `name` becomes the button's object name and `valueName` the value
+// label's.
 
 pragma ComponentBehavior: Bound
 

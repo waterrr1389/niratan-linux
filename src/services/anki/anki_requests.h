@@ -1,22 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The AnkiConnect actions Niratan sends and the result of each, following
-// Core/AnkiManager.swift (ankiConnectRequest(action:params:),
-// refreshAnkiConnectStatus, getMediaDirPath, fetchAnkiConnect,
-// addNoteAnkiConnect, duplicateLookup, duplicateNoteIDs, openNotesInAnki,
-// syncAnkiConnect) and Models/Anki.swift (AnkiConnectConfig, DuplicateScope,
-// AnkiNoteType, AnkiDuplicateLookupResult).
-//
-// A request is the action string and the params object, if any. The POST
-// envelope around it (version, key, timeout, error/result decoding) belongs
-// to services/anki/anki_connect.
+// The AnkiConnect actions Niratan sends and the result of each. A request is
+// the action string and the params object, if any. The POST envelope around it
+// (version, key, timeout, error/result decoding) belongs to
+// services/anki/anki_connect.
 //
 // Actions:
-//   - The action strings are exactly "version", "getMediaDirPath",
-//     "deckNames", "modelNames", "modelFieldNames",
-//     "canAddNotesWithErrorDetail", "findNotes", "addNote",
-//     "storeMediaFile", "guiBrowse", "sync" and "multi" (Hoshi Reader
-//     3faf24c, for queued notes).
 //   - version, getMediaDirPath, deckNames, modelNames and sync send no params
 //     member at all.
 //   - modelFieldNames sends {"modelName": <model name>} unchanged, findNotes
@@ -51,7 +40,8 @@
 //     object whose canAdd Boolean decides. A missing result, a non-array, a
 //     non-object element, a non-Boolean canAdd or a failed request is
 //     indeterminate rather than an error; the caller combines it with the
-//     saved-word answer.
+//     saved-word answer. The request carries one note, so the result has one
+//     element.
 //   - deckNames, modelNames and modelFieldNames are used only when the
 //     result is an array of strings. Any other shape yields nothing; the
 //     fetch itself decides whether that stops it or only skips one model.
@@ -61,23 +51,9 @@
 //     the request succeeding; what each caller does with a failure belongs
 //     to the caller.
 //
-// Differences from Swift, which reads note IDs and canAdd through `as?
-// NSNumber`/`as? Bool` so that numbers and booleans bridge both ways:
-//   - Only JSON numbers count as note IDs, so a boolean (1/0 in Swift) is
-//     dropped. A fractional number truncates toward zero as
-//     NSNumber.int64Value does; a number outside the int64 range yields no
-//     ID instead of a trap.
-//   - canAdd must be a JSON boolean (AnkiConnect always sends one); a number,
-//     which Swift reads by truthiness, is indeterminate. Only the first
-//     element is read, while Swift's typed cast rejects the whole array when
-//     any element is not an object; the request carries one note, so the
-//     result has one element.
-//   - String elements of findNotes accept the forms of Swift's Int64
-//     initializer (optional '+' or '-', decimal digits only); an
-//     out-of-range value is dropped.
-//   - A missing or non-array findNotes result is a failure, where Swift
-//     returns an empty list, so a caller can tell a failed lookup from one
-//     that found no notes.
+// Note IDs are JSON numbers; findNotes also accepts decimal strings. Booleans
+// never count. A fractional number truncates toward zero, and a value outside
+// the int64 range yields no ID.
 //
 // Binding the selected deck, note type and first field into the duplicate
 // request is caller wiring.
@@ -117,13 +93,11 @@ Request find_notes_request(std::string_view query);
 Request add_note_request(const QJsonObject& note);
 Request store_media_file_request(std::string_view filename, const QByteArray& data);
 
-// The addNote options object: duplicate_options as JSON plus allowDuplicate,
-// as Core/AnkiManager.swift addNoteAnkiConnect and Hoshi Reader 3faf24c
-// send(_:) build it.
+// The addNote options object: duplicate_options as JSON plus allowDuplicate.
 QJsonObject add_note_options(DuplicateScope scope, std::string_view deck, bool allow_duplicates,
                              bool check_all_models);
 
-// Hoshi Reader 3faf24c send(_:): one "multi" request whose params are
+// One "multi" request, used for queued notes, whose params are
 // {"actions": [...]}, each action {"action", "version": 6, "params"?, "key"?}
 // with key only for a non-empty API key.
 Request multi_request(const std::vector<Request>& actions,

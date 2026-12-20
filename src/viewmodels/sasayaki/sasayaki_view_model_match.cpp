@@ -1,12 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Matching, cue list and match JSON of SasayakiViewModel, following
-// Features/Sasayaki/SasayakiMatcher.swift (match(rootURL:cues:searchWindow:)),
-// SasayakiPlayer.updateMatchData, cues(for:) and the match reads in
-// Core/BookStorage.swift. The worker opens the reader's EPUB, selects chapters
-// with services/sasayaki/match_chapters.h and aligns the loaded cues with
-// services/sasayaki/matcher.h; only a nonempty, uncancelled result replaces
-// sasayaki_match.json.
 
 #include "sasayaki_view_model.h"
 
@@ -37,7 +29,7 @@ namespace {
 using niratan::sasayaki::SasayakiCue;
 using niratan::sasayaki::SasayakiMatchData;
 
-// Default search window from SasayakiMatchView's 50...1000 range.
+// The UI offers 50...1000.
 constexpr int kDefaultSearchWindow = 200;
 constexpr int kMinimumSearchWindow = 50;
 constexpr int kMaximumSearchWindow = 1000;

@@ -1,39 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The light and dark tokens every view draws with, following
-// NativeMac/NativeGlassSurface.swift (NativeGlassPalette.cardTint and stroke,
-// nativeGlassCardSurface's 18 point radius), Features/Popup/popup.css (the
-// --background-color, --text-color, --text-color-light*, --background-color-
-// dark1, --danger-color*, --success-color and dark .overlay values), and
-// Core/UserConfig.swift (preferredColorScheme) with
-// NativeMac/HoshiNativeMacApp.swift (the system appearance fallback).
-//
 // Light and Dark pin the interface appearance; System follows
 // QStyleHints.colorScheme, with Unknown resolving to the light set.
 // NIRATAN_THEME=light|dark overrides the system scheme for local visual checks.
 //
-// Page, sidebar, card and label colours are sampled from the dark README
-// screenshots of Mac Niratan, and follow macOS's semantic colours for the
-// light set, where NativeGlassSurface.swift
-// composites the card tint over windowBackgroundColor. Glass is a solid
-// surface with a hairline: blur and gradients are not reproduced.
+// Cards and floating surfaces use a solid fill and a hairline border.
+// The control kit's text styles use Inter with Noto Sans CJK JP for Japanese,
+// sized for Linux font rendering.
 //
-// The font* sizes follow the macOS text styles in points, drawn as logical
-// pixels: largeTitle 26, title 22, title2 17, title3 15, body and headline 13,
-// callout 12, subheadline 11, caption 10. The interface font is Inter with Noto
-// Sans CJK JP for Japanese, the open stand-ins for SF Pro and Hiragino Sans.
-//
-// The control kit (src/views/components) draws with the *Font text styles:
-// macOS structure and hierarchy, with each SwiftUI text style about
-// 8% larger so it reads well with Linux font rendering. largeTitle 28, title1
-// 24, title2 19, title3 16, headline 14 semibold, body 14, callout 13,
-// subheadline 12, footnote 11, caption 11, caption2 11 medium; every other
-// style regular. Kit row heights are Swift's plus 2 and glyphs plus 1, while
-// paddings, insets, spacing between groups and radii stay the Swift values.
-//
-// The accent is the desktop's, as Mac Niratan takes the system accent. Text
-// on an accent fill is white while it keeps the 3:1 contrast macOS's white on
-// system blue has, and black on accents too light for that.
+// Text on an accent fill is white while it keeps 3:1 contrast, and black on
+// accents too light for that.
 //
 // This file is the only place in src/views that may hold color literals.
 // Views reference the tokens and never write colors of their own.
@@ -43,7 +19,7 @@ pragma Singleton
 import QtQuick
 import Niratan
 
-// Plain geometry tokens of the larger pages live in ThemeMetrics, which this
+// Geometry tokens of the larger pages live in ThemeMetrics, which this
 // singleton extends, so every token is still read as Theme.<name>.
 ThemeMetrics {
     readonly property bool dark: ThemeState.dark
@@ -61,8 +37,7 @@ ThemeMetrics {
     // Glyphs drawn over a dark media overlay stay white in both themes; the
     // scrim is black at 45% for the unread-image cue and thumbnail badge.
     readonly property color overlayForeground: "#FFFFFF"
-    // VideoControlsView.compactBottomScrim: black fading from 62% at the bottom
-    // through 38% to clear, and the compact speed pill's 20% black fill.
+    // Scrim of the compact playback bar, fading upward, and its speed pill fill.
     readonly property color chromeScrimClear: "#00000000"
     readonly property color chromeScrimMid: "#61000000"
     readonly property color chromeScrimEdge: "#9E000000"
@@ -77,15 +52,10 @@ ThemeMetrics {
 
     readonly property color floatingBackground: cardBackground
     readonly property color floatingStroke: cardStroke
-    // The video Inspector: a panel one tone below its grouped cards, as
-    // VideoInspectorGlassSurface and VideoInspectorSectionGlassSurface layer
-    // a white-0.7 (light) or white-0.065 (dark) card over the panel wash.
+    // The video Inspector: a panel one tone below its grouped cards.
     readonly property color inspectorBackground: dark ? "#242426" : "#F2F2F4"
     readonly property color inspectorCardBackground: dark ? "#11FFFFFF" : "#FFFFFF"
-    // VideoInspectorChipButtonStyle and the filled icon buttons: primary at
-    // 6-9% opacity.
     readonly property color inspectorChipBackground: dark ? "#17FFFFFF" : "#10000000"
-    // VideoInspectorFieldSurface: black at 25% (dark) or 5% (light).
     readonly property color inspectorFieldBackground: dark ? "#40000000" : "#0D000000"
 
     readonly property color popupBackground: dark ? "#000000" : "#FFFFFF"
@@ -97,17 +67,14 @@ ThemeMetrics {
     readonly property color popupDanger: dark ? "#DD6755" : "#C83C28"
     readonly property color popupDangerLight: dark ? "#C83C28" : "#DD6755"
     readonly property color popupSuccess: dark ? "#75CF54" : "#51AB30"
-    // AnkiMiningToastView.tint uses orange for duplicates and blue for pending.
+    // Toast tints for duplicates and pending.
     readonly property color popupWarning: dark ? "#FF9F0A" : "#FF9500"
     readonly property color popupInfo: dark ? "#0A84FF" : "#007AFF"
     readonly property color popupOverlay: dark ? "#222222" : "#FFFFFF"
 
-    // The platform accent, the Linux analogue of SwiftUI's accentColor and
-    // Niratan-win's SystemAccentColor. Injected from the system palette so the
-    // desktop's chosen accent is kept instead of a hard-coded blue.
+    // Taken from the system palette so the desktop's chosen accent is kept.
     readonly property color accent: ThemeState.accent
 
-    // macOS labelColor, secondaryLabelColor and tertiaryLabelColor.
     readonly property color textPrimary: dark ? "#D9FFFFFF" : "#D9000000"
     readonly property color textSecondary: dark ? "#8CFFFFFF" : "#80000000"
     readonly property color textTertiary: dark ? "#40FFFFFF" : "#4D000000"
@@ -138,25 +105,17 @@ ThemeMetrics {
     // rail, video modes): a light accent fill that reads as chosen whichever
     // list has the keyboard, under the sidebar's solid accent.
     readonly property color tintedSelection: Qt.alpha(accent, dark ? 0.3 : 0.18)
-    // The bookshelf progress strip, ShelfProgressStrip's secondary style at
-    // 18% for the track and 42% for the fill.
     readonly property color shelfProgressTrack: dark ? "#1AFFFFFF" : "#17000000"
     readonly property color shelfProgressFill: dark ? "#3BFFFFFF" : "#36000000"
     // The checked segment of a segmented control, raised above its track.
     readonly property color segmentSelected: dark ? "#636366" : "#FFFFFF"
     readonly property color trackBackground: dark ? "#33FFFFFF" : "#1F000000"
     readonly property color knob: "#FFFFFF"
-    // macOS systemGray, the opaque grey of filled status glyphs.
+    // Opaque grey of filled status glyphs.
     readonly property color systemGray: "#8E8E93"
     readonly property color shadow: dark ? "#66000000" : "#26000000"
-    // ShelfBookCard's black at 12%, and shelfDragAppearance's at 20%.
     readonly property color bookShadow: "#1F000000"
     readonly property color bookDragShadow: "#33000000"
-
-    // The metrics below are a platform-neutral scale, not macOS values. They
-    // keep the density of the source layouts without copying any AppKit or
-    // glass geometry, so views stop spelling the same spacing, duration and
-    // text sizes as bare numbers.
 
     // Spacing steps, in pixels.
     readonly property int spacingXs: 4
@@ -188,9 +147,8 @@ ThemeMetrics {
     readonly property int weightSemibold: Font.DemiBold
     readonly property int weightBold: Font.Bold
 
-    // Text styles of the control kit, one per SwiftUI text style, each with
-    // its default weight. StyledLabel copies only size and weight, so the
-    // family stays the application font.
+    // Text styles of the control kit, each with its default weight. StyledLabel
+    // copies only size and weight, so the family stays the application font.
     readonly property font largeTitleFont: Qt.font({ pixelSize: 28, weight: weightRegular })
     readonly property font title1Font: Qt.font({ pixelSize: 24, weight: weightRegular })
     readonly property font title2Font: Qt.font({ pixelSize: 19, weight: weightRegular })
@@ -205,9 +163,7 @@ ThemeMetrics {
     readonly property font bookPercentFont: Qt.font({ pixelSize: 9, weight: weightMedium })
     readonly property font toastGlyphFont: Qt.font({ pixelSize: 24, weight: weightSemibold })
 
-    // Form rows. Cards follow NativeSettingsRow and NativeSettingsSubtitledLabel;
-    // compact follows VideoInspectorView.labeledRow and rowLabel. Minimum
-    // heights are the Swift values plus 2, glyphs plus 1 in a 20 px column.
+    // Form rows.
     readonly property int rowMinHeight: 48
     readonly property int rowPadding: 16
     readonly property int rowSpacing: 12
@@ -222,17 +178,14 @@ ThemeMetrics {
     readonly property int glyphSize: 13
     readonly property int glyphColumnWidth: 20
     readonly property int glyphSpacing: 8
-    // A row whose control spans it, AppearanceView's Theme card picker.
+    // A row whose control spans it.
     readonly property int fillRowPaddingHorizontal: 12
     readonly property int fillRowPaddingVertical: 10
     readonly property real disabledOpacity: 0.45
     readonly property real hairlineWidth: 1
     readonly property real focusRingWidth: 2
 
-    // Sections: NativeSettingsSectionCard.cardsBody, and
-    // VideoInspectorView.inspectorSection with VideoInspectorSectionGlassSurface
-    // (white 6.5% over dark, white 70% over light, with a white 8% or black 6%
-    // hairline).
+    // Sections.
     readonly property int sectionHeaderSpacing: 8
     readonly property int compactSectionHeaderSpacing: 7
     readonly property int sectionHeaderInset: 12
@@ -242,7 +195,7 @@ ThemeMetrics {
     readonly property color compactSectionBackground: dark ? "#11FFFFFF" : "#B3FFFFFF"
     readonly property color compactSectionStroke: dark ? "#14FFFFFF" : "#0F000000"
 
-    // Scrolling forms and panels: NativeSettingsForm and VideoInspectorView.body.
+    // Scrolling forms and panels.
     readonly property int formPaddingHorizontal: 24
     readonly property int formPaddingVertical: 18
     readonly property int formSpacing: 22
@@ -252,7 +205,6 @@ ThemeMetrics {
     readonly property int panelPaddingBottom: 18
     readonly property int panelSpacing: 20
 
-    // NativeReaderInspectorHeader with its NativeGlassCircleButton close control.
     readonly property int panelHeaderPaddingHorizontal: 18
     readonly property int panelHeaderPaddingTop: 16
     readonly property int panelHeaderPaddingBottom: 10
@@ -261,19 +213,15 @@ ThemeMetrics {
     readonly property int closeButtonDiameter: 28
     readonly property int closeButtonGlyph: 11
 
-    // NativeSettingsSliderRow and VideoInspectorView.sliderContent.
     readonly property int sliderRowPaddingVertical: 10
     readonly property int sliderRowSpacing: 8
     readonly property int compactSliderRowSpacing: 6
 
-    // Capsule controls: NativeGlassMenuPicker, NativeSettingsActionButtonStyle
-    // and NativeSettingsButtonRow, 2 px taller than Swift's 30 point minimum.
+    // Capsule controls.
     readonly property int capsuleHeight: 32
     readonly property int capsuleSpacing: 8
 
-    // Inspector chips, round glyph buttons and the icon tab strip:
-    // VideoInspectorChipButtonStyle, VideoInspectorIconButtonStyle and
-    // VideoInspectorTabBar.
+    // Inspector chips, round glyph buttons and the icon tab strip.
     readonly property int chipHeight: 24
     readonly property int chipPaddingHorizontal: 8
     readonly property int chipRadius: 8
@@ -300,27 +248,19 @@ ThemeMetrics {
     readonly property int dialogWidth: 480
     readonly property int wideDialogWidth: 580
     readonly property int dialogEditorHeight: 240
-    // The reading progress conflict sheet, following
-    // FushiConflictResolutionView: 520 wide, its header lines 6 apart, and the
-    // book's card drawn in a quaternary fill at half strength with radius 12
-    // and padding 14.
+    // The reading progress conflict sheet.
     readonly property int conflictSheetWidth: 520
     readonly property int conflictHeaderSpacing: 6
     readonly property int insetCardRadius: 12
     readonly property int insetCardPadding: 14
     readonly property color insetCardFill: dark ? "#14FFFFFF" : "#0A000000"
-    // A SwiftUI .alert: a narrow card, its title, message, field and buttons
-    // stacked with the alert spacing.
+    // Alert card.
     readonly property int alertWidth: 320
     readonly property int alertPadding: 20
     readonly property int alertSpacing: 10
     readonly property int fieldHeight: 28
     readonly property int fieldPaddingHorizontal: 8
-    // Below this form width the Appearance form's four Furigana segments
-    // move under their label.
-    // VideoVolumeTrack: a 64 px VideoTimelineTrack, 3 px at rest and 5 px
-    // emphasized in an 18 px hit area. Swift's 11 px knob reads too small
-    // with Linux scaling, so it is drawn at 14.
+    // Inline volume track.
     readonly property int trackSliderWidth: 64
     readonly property int trackSliderHitHeight: 18
     readonly property int trackSliderHeight: 3
@@ -332,16 +272,15 @@ ThemeMetrics {
     readonly property int wideInlineFieldWidth: 64
     // An empty list's centred placeholder row.
     readonly property int emptyRowHeight: 56
-    // VideoInspectorEpisodeRow's number badge and playing glyph.
     readonly property int episodeBadgeMinWidth: 26
     readonly property int episodeBadgeHeight: 22
     readonly property int episodeBadgeRadius: 6
     readonly property int episodeBadgePadding: 8
     readonly property int episodeGlyphSize: 11
-    // VideoInspectorView.header and the panel shell.
+    // The video Inspector panel.
     readonly property int inspectorWidth: 340
-    // VideoPlayerScreen.inspectorOverlayTrailingInset and VerticalInset, the
-    // gap above the playback bar, and the floating bar's extra bottom inset.
+    // Inspector insets, the gap above the playback bar, and the floating bar's
+    // extra bottom inset.
     readonly property int inspectorOverlayInset: 16
     readonly property int inspectorOverlayBarGap: 8
     readonly property int inspectorFloatingBarInset: 24
@@ -356,34 +295,22 @@ ThemeMetrics {
     readonly property int inspectorCloseGlyphSize: 11
     readonly property int inspectorTabBarInset: 12
     readonly property int inspectorTabBarPaddingBottom: 10
-    // NativeReaderSidePanel: a 20 px card with a 0.7 px primary hairline at
-    // 16% (dark) or 10% (light).
     readonly property int readerSidePanelRadius: 20
     readonly property real readerSidePanelStrokeWidth: 0.7
     readonly property color readerSidePanelStroke: dark ? "#29FFFFFF" : "#1A000000"
-    // NativeReaderInspectorTabBar: callout labels 7 above a 2 px accent
-    // underline, inset 12, over a divider at 0.6.
     readonly property int underlineTabSpacing: 7
     readonly property int underlineTabPaddingTop: 4
     readonly property int underlineHeight: 2
     readonly property real underlineDividerOpacity: 0.6
-    // ReaderGoToView.bookSummary: the 46x66 cover with a 6 px radius, its
-    // column 6 apart, 14 above the tab strip.
+    // Book summary cover.
     readonly property int summaryCoverWidth: 46
     readonly property int summaryCoverHeight: 66
     readonly property int summaryCoverRadius: 6
     readonly property int summarySpacing: 6
     readonly property int summaryPaddingBottom: 14
     readonly property color coverPlaceholder: dark ? "#2EFFFFFF" : "#2E000000"
-    // ProgressView with controlSize(.small).
     readonly property int progressTrackHeight: 4
-    // ReaderStatisticsContentView: sections 20 apart, the session hero card
-    // padded 16 at radius 16 with an accent wash of 12% while tracking and 6%
-    // paused, its 7 px status dot, the 40 px bold count and the metric pair
-    // split by a 28 px divider with 14 leading.
-    // StatisticsDashboardView: the page margin and card gap, the card padding
-    // and inner rhythm, the tinted metric tiles, the goal ring, the week chips
-    // and the two-column breakpoint. Type comes from the shared text roles.
+    // Reader statistics and dashboard cards. Type comes from the shared text roles.
     readonly property int dashboardMargin: spacingXl
     readonly property int dashboardCardSpacing: spacingLg
     readonly property int dashboardCardPadding: spacingLg
@@ -410,9 +337,7 @@ ThemeMetrics {
     readonly property int metricLeading: 14
     readonly property int tableColumnSpacing: 12
     readonly property int tableRowSpacing: 8
-    // NativeReaderView nativeBottomControls and NativeReaderGlassIconButton:
-    // 34 px buttons with 16 px symbols, 8 apart, inset 32 trailing and 18
-    // from the bottom; the info lines 2 apart.
+    // The reader's bottom controls and info lines.
     readonly property int readerToolDiameter: 34
     readonly property int readerToolGlyph: 16
     readonly property int readerToolSpacing: 8
@@ -441,7 +366,6 @@ ThemeMetrics {
     readonly property int smallSwitchHeight: 16
     readonly property int switchKnobInset: 2
 
-    // NativeGlassSegmentedPicker.
     readonly property int segmentMinimumWidth: 76
     readonly property int segmentPaddingHorizontal: 10
     readonly property int segmentPaddingVertical: 4
@@ -449,8 +373,7 @@ ThemeMetrics {
     readonly property int segmentDividerHeight: 16
     readonly property real segmentDividerOpacity: 0.42
 
-    // The stepper next to a value, and the colour well of a labels-hidden
-    // ColorPicker drawn over a checkerboard when the colour is translucent.
+    // The value stepper and colour well; the checkerboard shows translucency.
     readonly property int stepperWidth: 20
     readonly property int stepperGlyphSize: 10
     readonly property int colorWellWidth: 44
@@ -460,7 +383,7 @@ ThemeMetrics {
     readonly property color checkerboardLight: "#FFFFFF"
     readonly property color checkerboardDark: "#C8C8C8"
 
-    // Reader lists: ReaderGoToView and NativeReaderInspectorRowBody.
+    // Reader lists.
     readonly property int readerListInset: 10
     readonly property int readerListBottomInset: 14
     readonly property int readerListSpacing: 2
@@ -486,10 +409,9 @@ ThemeMetrics {
     readonly property color readerRowSelected: Qt.alpha(accent, 0.18)
     readonly property color readerRowSelectedPress: Qt.alpha(accent, 0.26)
     readonly property color readerSearchMatch: Qt.alpha(accent, 0.22)
-    // VideoStudySearch.highlighted: Color.accentColor.opacity(0.3).
     readonly property color videoSearchMatch: Qt.alpha(accent, 0.3)
 
-    // Reader gallery: GalleryView.sectionHeader, thumbnail and GalleryImagePreview.
+    // Reader gallery.
     readonly property int galleryInset: 30
     readonly property int galleryHeaderTopInset: 20
     readonly property int gallerySectionSpacing: 18

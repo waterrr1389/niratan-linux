@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The dictionary page's search history through DictionaryPopupModel. Follows
-// Hoshi Reader d7bdfdc Features/Dictionary/DictionarySearchView.swift
-// (runLookup, addToSearchHistory, the overlay's lastQuery condition,
-// SearchHistoryView.sections and dayFormatter, onClear) and 185bcf5
-// (onDelete). An installed Probe dictionary answers "decide" and "school".
+// The dictionary page's search history through DictionaryPopupModel. An installed
+// Probe dictionary answers "decide" and "school".
 
 #include "data_root.h"
 #include "services/dictionary/dictionary_store.h"
@@ -124,8 +121,8 @@ void DictionarySearchHistoryTest::init() {
     std::filesystem::remove(history_file(), ignored);
 }
 
-// runLookup trims, and a lookup with results runs addToSearchHistory
-// with .now; the sections follow at once.
+// A submitted query is trimmed, and a lookup with results is added to the history
+// at the current time; the sections follow at once.
 void DictionarySearchHistoryTest::a_page_search_with_entries_is_added_first() {
     DictionaryPopupModel model;
     model.setPage(true);
@@ -157,7 +154,7 @@ void DictionarySearchHistoryTest::a_page_search_with_entries_is_added_first() {
     QCOMPARE(sections(reopened), (QList<QVariantMap>{section("Today", {"decide", "school"})}));
 }
 
-// runLookup is the only caller of addToSearchHistory.
+// Only a submitted search adds to the history.
 void DictionarySearchHistoryTest::only_a_page_search_with_entries_adds() {
     DictionaryPopupModel popup;
     popup.lookup(QStringLiteral("decide"));
@@ -189,7 +186,7 @@ void DictionarySearchHistoryTest::only_a_page_search_with_entries_adds() {
     QCOMPARE(stored_terms(), QStringList{"decide"});
 }
 
-// onDelete removes every equal term, onClear saves [].
+// Deleting removes every equal term; clearing saves an empty list.
 void DictionarySearchHistoryTest::remove_and_clear_update_the_file_and_sections() {
     QVERIFY(write_history(QJsonArray{entry("school", local_noon(0)), entry("decide", local_noon(0)),
                                      entry("school", local_noon(0))}));
@@ -214,8 +211,8 @@ void DictionarySearchHistoryTest::remove_and_clear_update_the_file_and_sections(
     QCOMPARE(model.search_history(), QVariantList{});
 }
 
-// SearchHistoryView.sections (Calendar.startOfDay, consecutive entries)
-// and dayFormatter (relative: Today, Yesterday, else the date).
+// Sections group consecutive entries by local day, titled Today, Yesterday or the
+// date.
 void DictionarySearchHistoryTest::sections_group_consecutive_entries_by_local_day() {
     QVERIFY(write_history(QJsonArray{entry("a", local_noon(0)), entry("b", local_noon(0) - 3600),
                                      entry("c", local_noon(1)), entry("d", local_noon(3)),
@@ -231,7 +228,7 @@ void DictionarySearchHistoryTest::sections_group_consecutive_entries_by_local_da
     QCOMPARE(off.search_history(), QVariantList{});
 }
 
-// The overlay's condition reads lastQuery, the trimmed query.
+// The history overlay's condition reads lastQuery, the trimmed query.
 void DictionarySearchHistoryTest::last_query_is_the_trimmed_query_of_the_last_lookup() {
     DictionaryPopupModel model;
     model.setPage(true);

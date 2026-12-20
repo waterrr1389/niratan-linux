@@ -1,10 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The dictionary set and settings a lookup runs with, following
-// Core/LookupEngine.swift (QueryConfiguration, buildQuery) and
-// Core/DictionaryManager.swift (applyActiveProfileDictionaryConfiguration,
-// refreshLookupQueryIfNeeded, activeLanguage).
-//
 // active_lookup_configuration reads the active profile, its
 // dictionary_config.json and the installed typed dictionaries through
 // services/dictionary. For every type it resolves the stored list with
@@ -12,7 +7,7 @@
 // only the enabled entries, in that order; nothing is sorted again. The
 // fallback branch (no usable config) therefore lists every installed
 // dictionary of the default profile as enabled and of any other profile as
-// disabled, exactly as applyActiveProfileDictionaryConfiguration does.
+// disabled.
 //
 // language_id is the profile's normalized language tag ("ja" or "en").
 // frequency_sort_order is parse_frequency_sort_order of the stored string and
@@ -45,16 +40,15 @@ struct LookupConfiguration {
     std::string language_id = "ja";
     FrequencySortOrder frequency_sort_order = FrequencySortOrder::automatic;
     std::string frequency_sort_dictionary;
-    // DictionaryManager.dictionaryCatalogGeneration: a different value means
-    // an installed dictionary changed and the lookup query must be rebuilt.
+    // A different value means an installed dictionary changed and the lookup
+    // query must be rebuilt.
     std::uint64_t content_generation = 0;
 
     bool operator==(const LookupConfiguration&) const = default;
 };
 
-// LookupFrequencySortOrder(rawValue:) ?? .auto: only "Ascending" and
-// "Descending" select an order, every other string (including "Auto" and an
-// empty one) is automatic.
+// Only "Ascending" and "Descending" select an order; every other string
+// (including "Auto" and an empty one) is automatic.
 FrequencySortOrder parse_frequency_sort_order(std::string_view stored);
 
 LookupConfiguration

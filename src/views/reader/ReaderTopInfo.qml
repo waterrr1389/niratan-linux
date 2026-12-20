@@ -1,17 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The reader's top information overlay, following
-// NativeMac/NativeReaderView.swift `nativeTopInfoOverlay`: the book title on
-// one centred line with middle truncation in the headline style, and below it
-// the top progress line at 12 px with tabular digits, 2 px apart, 10 from the
-// top and never closer than 96 to either side. It is text only, so it never
-// takes a tap from the chapter.
-//
-// Bare text would sit directly on vertical body text, so it is drawn on the
-// solid capsule surface used by the other reader controls.
-//
-// The page says whether it shows (`shown`); it fades and slides up toward the
-// top edge as it hides and back down as it shows.
+// Drawn on a solid capsule because bare text would sit directly on vertical body
+// text. It is text only, so it never takes a tap from the chapter.
 
 pragma ComponentBehavior: Bound
 

@@ -1,11 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Features/Settings/AnkiView.swift: body, duplicateScopeText and its open/save
-// lifecycle; AnkiConnectView.swift: the masked API key. The
-// {popup-selection-text} fallback row follows Hoshi Reader b087375
-// AnkiAdvancedView.fallbackField, placed in Settings as Linux has no Advanced
-// subpage. Hoshi Reader 3faf24c AnkiView: the "Waiting to Send" row with the
-// queued count, shown only with queued notes, opens AnkiQueuePage; 8a2bac8:
-// the card sections show whenever decks are saved, connected or not.
 
 pragma ComponentBehavior: Bound
 
@@ -198,8 +191,8 @@ PanelScaffold {
         }
     }
 
-    // 8a2bac8 gates the card sections on availableDecks; the Refresh section
-    // also shows while connected so a first connect can fetch.
+    // Card sections show whenever decks are saved; the Refresh section also
+    // shows while connected so a first connect can fetch.
     Loader {
         height: implicitHeight
         active: settings.connected || page.hasDecks

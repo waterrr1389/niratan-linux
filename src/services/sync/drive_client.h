@@ -1,7 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// GoogleDriveHandler.swift: session, performRequest, performDownloadRequest
-// and the multipart upload methods. GoogleDriveAuth.swift: getAccessToken,
-// refreshAccessToken.
 // Each attempt is one network manager operation. The completion runs once on
 // this transport's thread; the transport must outlive it.
 // Requests carry Authorization: Bearer <token>. Token errors and offline

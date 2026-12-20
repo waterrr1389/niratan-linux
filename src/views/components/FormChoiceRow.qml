@@ -1,15 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// A selectable list row with a title, an optional detail line and a trailing
-// checkmark while selected, following Features/Video/VideoInspectorView.swift
-// `VideoInspectorChoiceRow`: callout title (semibold when selected, middle
-// truncation), caption secondary detail, the accent checkmark, and the hover
-// and press tints of `VideoInspectorRowButtonStyle`. Padding and minimum
-// height follow the compact FormRow.
-//
 // `rowType` and `rowId` identify the choice for the page; clicked is emitted
-// on a tap. A disabled row is dimmed like SwiftUI's `.disabled` and takes no
-// hover or taps.
+// on a tap. A disabled row is dimmed and takes no hover or taps.
 
 import QtQuick
 import Niratan

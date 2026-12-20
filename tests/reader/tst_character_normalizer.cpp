@@ -10,8 +10,6 @@ using niratan::reader::decoded_character_references;
 using niratan::reader::filtered_text;
 using niratan::reader::readable_character_count;
 
-// Cases follow Util/ReaderCharacterNormalizer.swift and
-// Util/BookProcessor.swift (process, which counts filtered chapter text).
 class CharacterNormalizerTest : public QObject {
     Q_OBJECT
 

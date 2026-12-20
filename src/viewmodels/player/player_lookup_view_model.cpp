@@ -47,8 +47,7 @@ struct PlayerLookupViewModel::State {
 
 PlayerLookupViewModel::PlayerLookupViewModel(QObject* parent)
     : QObject(parent), state_(std::make_unique<State>()) {
-    // One popup model serves every lookup; a new lookup replaces its content,
-    // which is the video overlay's only path (replacingExisting: true).
+    // One popup model serves every lookup; a new lookup replaces its content.
     state_->popup = new DictionaryPopupModel(this);
     state_->settings_watch.reload();
 }
@@ -79,8 +78,8 @@ void PlayerLookupViewModel::setSubtitleDocument(const QUrl& file, const QByteArr
                                                 bool readable) {
     std::optional<SubtitleDocument> parsed;
     if (!file.isEmpty() && readable) {
-        // No format hint: the source path's extension decides, as
-        // SubtitleParser.format(for:) does, so a dotless name is rejected.
+        // No format hint: the source path's extension decides, so a dotless name is
+        // rejected.
         parsed = player::parse_subtitle_document(bytes, file).document;
     }
     state_->replace_document(*this, std::move(parsed));
@@ -89,8 +88,7 @@ void PlayerLookupViewModel::setSubtitleDocument(const QUrl& file, const QByteArr
 void PlayerLookupViewModel::setEmbeddedSubtitle(const QByteArray& bytes) {
     std::optional<SubtitleDocument> parsed;
     if (!bytes.isEmpty()) {
-        // SubtitleParser.parse(data:format: .embedded): an extracted embedded
-        // track is SRT whatever its source name would suggest.
+        // An extracted embedded track is SRT whatever its source name would suggest.
         parsed =
             player::parse_subtitle_document(bytes, QUrl(), player::SubtitleFormat::srt).document;
     }
@@ -147,8 +145,8 @@ QVariantMap PlayerLookupViewModel::lookupAt(const QString& cueId, int utf16Offse
     const bool was_popup_open = state_->has_popup;
     state_->popup->lookup(QString::fromStdString(candidate->text));
     if (!state_->popup->has_results()) {
-        // PopupPresentationCoordinator.present returns nil; the coordinator
-        // then drops the popup, the active cue and any remembered resume.
+        // Without a result the popup, the active cue and any remembered resume are
+        // dropped.
         state_->dismiss_popup(*this);
         return {};
     }

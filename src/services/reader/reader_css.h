@@ -1,13 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The stylesheet the reader injects into a chapter, following
-// NativeMac/NativeReaderView.swift (injectReader) together with
-// services/reader/layout.h for the column and image formulas.
-//
-// Every rule below exists in injectReader with the same values and the same
-// conditions. The strings are CSS text, not validated or normalized: the
-// caller supplies the font family, the page size in pixels and the resolved
-// colours. Colours are written verbatim.
+// The stylesheet the reader injects into a chapter, with the column and image
+// formulas from services/reader/layout.h. The strings are CSS text, not
+// validated or normalized: the caller supplies the font family, the page size
+// in pixels and the resolved colours. Colours are written verbatim.
 //
 // Layout rules:
 //   - vertical writing always uses one column; the two column spread applies
@@ -18,17 +14,17 @@
 //   - the furigana rules depend on the resolved mode (Off, Dimmed, Toggle,
 //     Hidden) and on the writing direction.
 //
-// From Hoshi Reader, mapped onto this layout:
+// Rules taken from Hoshi Reader:
 //   - paged reading defines the size css_sanitizer's content limits refer to
-//     (6403ae3 contentSize), after the prefers-color-scheme lines:
+//     (commit 6403ae3), after the prefers-color-scheme lines:
 //     ":root { --hoshi-content-width: calc(var(--page-width, 100vw) - <h>vw); }"
 //     when vertical, since vertical writing never spreads and the body pads
 //     h/2 vw on each side, and ":root { --hoshi-content-height: <paged image
 //     max height>; }" when horizontal; continuous reading defines neither;
 //   - paged html, body also take "max-height: none" and "max-width: none"
 //     (6403ae3), so publisher caps cannot shrink the page;
-//   - html, body take "background-color: transparent" in both modes (22333aa
-//     textColorCss), so a publisher background never covers the theme.
+//   - html, body take "background-color: transparent" in both modes (commit
+//     22333aa), so a publisher background never covers the theme.
 
 #pragma once
 

@@ -29,17 +29,16 @@ PageLayout page_layout(const LayoutInput& input) {
     layout.page_padding =
         vh(input.vertical_padding / 2.0) + " " + vw(input.horizontal_padding / 2.0);
 
-    // bottomOverlap is the font size while writing vertically and zero
-    // otherwise, so the vertical gap and the block-end padding share it.
+    // The overlap is the font size while writing vertically and zero otherwise,
+    // so the vertical gap and the block-end padding share it.
     const int overlap = input.vertical_writing ? input.font_size : 0;
     if (input.vertical_writing && overlap > 0) {
         layout.block_end_padding =
             "calc(" + vh(input.vertical_padding / 2.0) + " + " + px(overlap) + ")";
     }
 
-    // imgWidth / imgHeight. Continuous reading caps one axis only: a
-    // horizontal flow has no width boundary, a vertical one has no height
-    // boundary.
+    // Continuous reading caps one axis only: a horizontal flow has no width
+    // boundary, a vertical one has no height boundary.
     if (input.vertical_writing) {
         layout.image_max_width = input.continuous ? "none" : vw(100 - input.horizontal_padding);
         layout.image_max_height = vertical_image_height(input.vertical_padding, overlap);

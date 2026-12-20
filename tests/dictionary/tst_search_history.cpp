@@ -1,10 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Follows Hoshi Reader d7bdfdc Features/Dictionary/DictionarySearchView.swift
-// (SearchHistoryEntry, maxSearchHistory, addToSearchHistory,
-// saveSearchHistory, loadSearchHistory, onClear), 185bcf5 (onDelete) and
-// Core/BookStorage.swift (FileNames.searchHistory, save with .prettyPrinted
-// and .atomic, load ?? []).
 
 #include "services/dictionary/search_history.h"
 
@@ -60,9 +54,7 @@ class SearchHistoryTest : public QObject {
     void a_damaged_file_is_replaced_on_the_next_change();
 };
 
-// FileNames.searchHistory inside the app directory; SearchHistoryEntry
-// encoded by JSONEncoder (Date as reference-date seconds) and written
-// .prettyPrinted.
+// The persisted format: an indented array with dates as reference-date seconds.
 void SearchHistoryTest::the_file_is_an_indented_array_newest_first() {
     QTemporaryDir data;
     QVERIFY(data.isValid());
@@ -83,7 +75,6 @@ void SearchHistoryTest::the_file_is_an_indented_array_newest_first() {
              (std::vector<SearchHistoryEntry>{{"school", 800000100.5}, {"決定", 800000000.25}}));
 }
 
-// addToSearchHistory removes equal terms, inserts first with .now.
 void SearchHistoryTest::add_moves_an_existing_term_first_with_the_new_date() {
     QTemporaryDir data;
     QVERIFY(data.isValid());
@@ -96,7 +87,6 @@ void SearchHistoryTest::add_moves_an_existing_term_first_with_the_new_date() {
     QCOMPARE(stored(root), (QJsonArray{entry("a", 3.5), entry("b", 2.0)}));
 }
 
-// maxSearchHistory = 1000, searchHistory.prefix(maxSearchHistory).
 void SearchHistoryTest::the_history_keeps_the_newest_thousand() {
     QTemporaryDir data;
     QVERIFY(data.isValid());
@@ -112,7 +102,6 @@ void SearchHistoryTest::the_history_keeps_the_newest_thousand() {
     QCOMPARE(stored(root).size(), 1000);
 }
 
-// 185bcf5 onDelete, searchHistory.removeAll { $0.term == term }.
 void SearchHistoryTest::remove_drops_every_entry_with_that_term() {
     QTemporaryDir data;
     QVERIFY(data.isValid());
@@ -129,7 +118,6 @@ void SearchHistoryTest::remove_drops_every_entry_with_that_term() {
     QCOMPARE(stored(root), (QJsonArray{entry("b", 2)}));
 }
 
-// d7bdfdc onClear saves [].
 void SearchHistoryTest::clear_saves_an_empty_array() {
     QTemporaryDir data;
     QVERIFY(data.isValid());
@@ -143,7 +131,7 @@ void SearchHistoryTest::clear_saves_an_empty_array() {
     QCOMPARE(document.array(), QJsonArray{});
 }
 
-// loadSearchHistory; unknown members are ignored by Decodable.
+// Unknown members are ignored.
 void SearchHistoryTest::a_stored_file_loads_in_order() {
     QTemporaryDir data;
     QVERIFY(data.isValid());
@@ -157,8 +145,7 @@ void SearchHistoryTest::a_stored_file_loads_in_order() {
              (std::vector<SearchHistoryEntry>{{"first", 800000000.75}, {"second", 5}}));
 }
 
-// BookStorage.load returns nil for a missing or undecodable file, and the
-// view uses [] without writing.
+// A missing or undecodable file reads as empty and is not written.
 void SearchHistoryTest::a_missing_or_undecodable_file_is_empty_and_kept_data() {
     QTest::addColumn<QByteArray>("bytes");
     QTest::newRow("missing") << QByteArray();
@@ -185,7 +172,6 @@ void SearchHistoryTest::a_missing_or_undecodable_file_is_empty_and_kept() {
     QCOMPARE(read_file(path), bytes);
 }
 
-// BookStorage.save writes .atomic over whatever is there.
 void SearchHistoryTest::a_damaged_file_is_replaced_on_the_next_change() {
     QTemporaryDir data;
     QVERIFY(data.isValid());

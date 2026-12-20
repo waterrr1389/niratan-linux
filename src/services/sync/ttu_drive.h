@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// GoogleDriveHandler.swift: folder lookup/creation, listing, media I/O and uploads.
 // Calls complete asynchronously in the transport's callback style; cached
 // results may complete inline. Root and sanitized title-to-folder IDs are
 // cached in memory. Upload names and DTOs are consumed by the TTU reader.

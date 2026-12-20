@@ -7,8 +7,8 @@
 namespace niratan::anki {
 namespace {
 
-// CharacterSet.whitespacesAndNewlines: the Unicode space separators plus the
-// line and paragraph breaks. Japanese input commonly produces U+3000.
+// Unicode space separators plus the line and paragraph breaks. Japanese input
+// commonly produces U+3000.
 bool is_whitespace(char32_t c) {
     return (c >= 0x09 && c <= 0x0D) || c == 0x20 || c == 0x85 || c == 0xA0 || c == 0x1680 ||
         (c >= 0x2000 && c <= 0x200A) || c == 0x2028 || c == 0x2029 || c == 0x202F || c == 0x205F ||
