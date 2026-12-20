@@ -16,7 +16,7 @@ Install the development files for:
 ```sh
 git submodule update --init --recursive
 cmake --preset debug
-cmake --build build -j4
+cmake --build build -j"$(nproc)"
 ./build/niratan
 ```
 

@@ -77,8 +77,8 @@ model, and every view model command reaches the service that does the work.
   `build-release/`. The desktop entry launches `build-release/niratan` of
   the `main` checkout (`../niratan-linux`).
 - The owner works on this machine: builds and tests run at
-  `nice -n 19` with at most four jobs (`cmake --build build -j4`; the gate
-  as `taskset -c 0-3 nice -n 19 sh scripts/check.sh`). Every window an
+  `nice -n 19` on every core (`cmake --build build -j"$(nproc)"`; the gate
+  as `nice -n 19 sh scripts/check.sh`). Every window an
   agent opens runs with `QT_QPA_PLATFORM=offscreen` or on VNC, never on the
   owner's desktop.
 - `build/` lives in `/tmp`, a 16 GB tmpfs; delete renders and scratch there
@@ -116,5 +116,5 @@ model, and every view model command reaches the service that does the work.
   into it, even after a push (`origin` is the owner's alone; push with
   `--force-with-lease`). A defect found later is its own `fix` commit.
 - After `main` moves, rebuild the desktop release from the main checkout
-  with `nice -n 19 cmake --build build-release -j4`.
+  with `nice -n 19 cmake --build build-release -j"$(nproc)"`.
 - Never commit `build/`, `cache/`, zip fixtures, media or user data.
