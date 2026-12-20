@@ -32,6 +32,9 @@ Item {
     property int readerCloses: 0
     // Set by the shell; Continue watching follows its close.
     property var playerWindow
+    // While the cards' entrance plays.
+    readonly property bool entering: [readingCard, watchingCard, todayCard, weekCard, recentCard]
+        .some(card => card.entering)
 
     onReaderClosesChanged: home.refresh()
 

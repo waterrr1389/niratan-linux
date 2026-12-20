@@ -24,6 +24,7 @@ HomePressable {
     property var layout
     readonly property var columnBox: card.layout ? card.layout.columnBoxes[card.objectName] : undefined
     readonly property var rowBox: card.columnBox ? card.layout.rowBoxes[card.columnBox.row] : undefined
+    readonly property bool entering: entrance.entering
 
     function enter(order: int) {
         entrance.play(order)

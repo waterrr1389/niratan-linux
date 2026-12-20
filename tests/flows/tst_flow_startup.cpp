@@ -28,6 +28,7 @@
 #include "viewmodels/reader/reader_view_model.h"
 #include "views/dictionary/audio_scheme_handler.h"
 #include "views/reader/reader_scheme_handler.h"
+#include "views/shell/web_profile_setup.h"
 
 #include <QDir>
 #include <QFile>
@@ -341,6 +342,23 @@ void FlowStartupTest::first_frame_comes_before_the_web_engine() {
             ready_at_first_frame = setup->property("ready").toBool() || !no_handler_installed();
         },
         Qt::DirectConnection);
+    // The profile set-up holds the event loop, so it waits for Home's
+    // entrance; otherwise the cards stay half faded in until it is done.
+    QStringList entering_at_setup;
+    connect(
+        qobject_cast<niratan::ui::WebProfileSetup*>(setup),
+        &niratan::ui::WebProfileSetup::readyChanged, this,
+        [&] {
+            for (const QString& name :
+                 {QStringLiteral("homeContinueReadingCard"), QStringLiteral("homeTodayCard"),
+                  QStringLiteral("homeWeekCard")}) {
+                QQuickItem* card = named(window, name);
+                if (card == nullptr || card->property("entranceOpacity").toReal() < 1) {
+                    entering_at_setup.append(name);
+                }
+            }
+        },
+        Qt::DirectConnection);
     QVERIFY(QTest::qWaitForWindowExposed(window));
     QTRY_VERIFY(frames > 0);
     QVERIFY(gui_thread);
@@ -348,6 +366,7 @@ void FlowStartupTest::first_frame_comes_before_the_web_engine() {
     QVERIFY(!ready_at_first_frame);
 
     QTRY_VERIFY_WITH_TIMEOUT(setup->property("ready").toBool(), 20000);
+    QVERIFY2(entering_at_setup.isEmpty(), qPrintable(entering_at_setup.join(QLatin1String(", "))));
     QVERIFY(handlers_installed());
     QQuickWindow* reader = nullptr;
     QQuickWindow* video = nullptr;

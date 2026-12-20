@@ -8,11 +8,11 @@
 //
 // Start-up order: ReaderWindow and VideoWindow hold web views, and the first
 // web view or web profile access starts Chromium, which costs more than the
-// bookshelf. Neither window exists at start. A moment after this window's
-// first frame (warmUpDelay), once the covers that finish decoding after it
-// are drawn, the shell warms up in three steps, each on its own pass of the
-// event loop so input and frames run between them: the web profile, the
-// reader window, the video window. Each window is created whole: Qt cannot
+// bookshelf. Neither window exists at start. A moment (warmUpDelay) after
+// this window's first frame and the end of Home's entrance, once the covers
+// that finish decoding after it are drawn, the shell warms up in three
+// steps, each on its own pass of the event loop so input and frames run
+// between them: the web profile, the reader window, the video window. Each window is created whole: Qt cannot
 // destroy a web view whose creation was spread over frames and not finished,
 // which an incubating window meets when the application quits. A use that
 // comes earlier (opening a book or a video, the Dictionary section) sets up
@@ -160,9 +160,21 @@ ChromeWindow {
         return component
     }
 
-    // Set when the first frame schedules the warm-up; a shell created with it
-    // set never warms up on its own.
+    // Set when the warm-up is scheduled; a shell created with it set never
+    // warms up on its own.
     property bool webWarmUpStarted: false
+    property bool firstFrameShown: false
+    // Set by Home while its cards' entrance plays. A warm-up step holds the
+    // event loop, which would freeze the cards half faded in.
+    property bool homeEntering: false
+    readonly property bool warmUpDue: window.firstFrameShown && !window.homeEntering
+
+    onWarmUpDueChanged: {
+        if (window.warmUpDue && !window.webWarmUpStarted) {
+            window.webWarmUpStarted = true
+            warmUpDelay.start()
+        }
+    }
 
     function warmUpProfile() {
         WebProfileSetup.prepare()
@@ -190,11 +202,10 @@ ChromeWindow {
 
     Connections {
         target: window
-        enabled: !window.webWarmUpStarted
+        enabled: !window.firstFrameShown
 
         function onFrameSwapped() {
-            window.webWarmUpStarted = true
-            warmUpDelay.start()
+            window.firstFrameShown = true
         }
     }
 
@@ -365,6 +376,8 @@ ChromeWindow {
             toolbarInset: window.toolbarInset
             toolbarTrailingInset: window.toolbarTrailingInset
             initialItem: HomePage {
+                id: homePage
+
                 toolbarInset: window.toolbarInset
                 toolbarTrailingInset: window.toolbarTrailingInset
                 readerCloses: window.readerCloses
@@ -377,6 +390,10 @@ ChromeWindow {
                 }
                 onStatisticsRequested: homeStack.pushStatistics()
                 onSettingsRequested: window.showStatisticsSettings()
+                // Leaving Home during the entrance destroys the page while
+                // it still enters.
+                onEnteringChanged: window.homeEntering = homePage.entering
+                Component.onDestruction: window.homeEntering = false
             }
         }
     }

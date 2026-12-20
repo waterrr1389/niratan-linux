@@ -27,6 +27,8 @@ Item {
     readonly property real offsetX: entrance.glideX
     readonly property real offsetY: entrance.rise * (1 - entrance.progress) + entrance.glideY
     readonly property bool gliding: glideXSpring.running || glideYSpring.running
+    // True from play() until the entrance has settled, its delay included.
+    readonly property bool entering: spring.running
 
     function play(order: int) {
         spring.delay = Math.min(order * Theme.motionStagger, Theme.motionStaggerLimit)
