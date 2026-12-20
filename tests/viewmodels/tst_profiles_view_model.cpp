@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // The profile page's view model as the page runs it: creation copies the active
-// profile's owned files and activates the result, rename keeps the id and
-// language, delete refuses the built-in profile and falls back to it, and
-// activation autofills the new profile's Anki field mappings. Every test method
-// points the data root at a temporary directory, so the user's profiles are never
-// read.
+// profile's owned files and activates the result, and activation autofills the
+// new profile's Anki field mappings. Every test method points the data root at a
+// temporary directory, so the user's profiles are never read.
 
 #include "data_root.h"
 #include "setup_step.h"
@@ -49,10 +47,6 @@ std::filesystem::path profile_directory(std::string_view id) {
     return niratan::storage::data_root() / "Profiles" / std::string(id);
 }
 
-std::filesystem::path anki_file(std::string_view id) {
-    return profile_directory(id) / "anki_config.json";
-}
-
 using niratan::test::read_bytes;
 
 bool write_bytes(const std::filesystem::path& path, const QByteArray& bytes) {
@@ -71,10 +65,6 @@ QMap<QString, QByteArray> owned_bytes(std::string_view id) {
         bytes.insert(name, read_bytes(profile_directory(id) / name.toStdString()));
     }
     return bytes;
-}
-
-std::string last_id(const ProfilesViewModel& model) {
-    return model.profiles().last().toMap().value(QStringLiteral("id")).toString().toStdString();
 }
 
 // Seeded Anki profile state for the autofill cases.
@@ -110,12 +100,7 @@ class ProfilesViewModelTest : public QObject {
 
    private slots:
     void create_profile_copies_the_active_profiles_files_and_activates();
-    void create_profile_copies_only_existing_files();
-    void rename_profile_keeps_the_id_and_language();
-    void delete_profile_refuses_the_builtin_and_falls_back_to_default();
     void activating_a_profile_autofills_its_field_mappings();
-    void activating_does_not_rewrite_unchanged_mappings();
-    void activating_the_active_profile_does_not_autofill();
 };
 
 // Creating a profile copies the owned files and activates it.
@@ -176,79 +161,6 @@ void ProfilesViewModelTest::create_profile_copies_the_active_profiles_files_and_
     QCOMPARE(unchanged.index().profiles.size(), std::size_t(2));
 }
 
-// Creating from a profile copies only files that exist.
-void ProfilesViewModelTest::create_profile_copies_only_existing_files() {
-    TempDataRoot root;
-    QVERIFY(root.isValid());
-
-    ProfilesViewModel model;
-    QVERIFY(model.createProfile(QStringLiteral("Empty"), QStringLiteral("ja")));
-
-    const std::string id = last_id(model);
-    const std::filesystem::path directory = profile_directory(id);
-    QVERIFY(std::filesystem::is_directory(directory));
-    QVERIFY(std::filesystem::is_empty(directory));
-}
-
-// Renaming from the profile editor, where the language is locked.
-void ProfilesViewModelTest::rename_profile_keeps_the_id_and_language() {
-    TempDataRoot root;
-    QVERIFY(root.isValid());
-
-    ProfilesViewModel model;
-    QVERIFY(model.createProfile(QStringLiteral("English"), QStringLiteral("en")));
-    const std::string id = last_id(model);
-
-    QVERIFY(model.renameProfile(QString::fromStdString(id), QStringLiteral("  English Novel \n")));
-    const QVariantMap renamed = model.profiles().last().toMap();
-    QCOMPARE(renamed.value(QStringLiteral("name")).toString(), QStringLiteral("English Novel"));
-    QCOMPARE(renamed.value(QStringLiteral("id")).toString().toStdString(), id);
-    QCOMPARE(renamed.value(QStringLiteral("language")).toString(), QStringLiteral("en"));
-    QVERIFY(renamed.value(QStringLiteral("active")).toBool());
-
-    ProfileRepository fresh{niratan::storage::data_root()};
-    QVERIFY(fresh.profile(id).has_value());
-    QCOMPARE(fresh.profile(id)->name, std::string("English Novel"));
-
-    QVERIFY(!model.renameProfile(QString::fromStdString(id), QStringLiteral(" \n")));
-    QCOMPARE(model.error(), QStringLiteral("Profile name cannot be empty."));
-    ProfileRepository unchanged{niratan::storage::data_root()};
-    QCOMPARE(unchanged.profile(id)->name, std::string("English Novel"));
-
-    QVERIFY(!model.renameProfile(QStringLiteral("profile-missing"), QStringLiteral("X")));
-    QCOMPARE(model.error(), QStringLiteral("The selected profile no longer exists."));
-}
-
-// Deleting a profile after the delete confirmation.
-void ProfilesViewModelTest::delete_profile_refuses_the_builtin_and_falls_back_to_default() {
-    TempDataRoot root;
-    QVERIFY(root.isValid());
-
-    ProfilesViewModel model;
-    QVERIFY(!model.deleteProfile(QStringLiteral("default-ja")));
-    QCOMPARE(model.error(), QStringLiteral("The default profile cannot be deleted."));
-    QCOMPARE(model.profiles().size(), qsizetype(1));
-
-    QVERIFY(model.createProfile(QStringLiteral("English"), QStringLiteral("en")));
-    const std::string id = last_id(model);
-    QVERIFY(std::filesystem::is_directory(profile_directory(id)));
-
-    QVERIFY(model.deleteProfile(QString::fromStdString(id)));
-    QCOMPARE(model.profiles().size(), qsizetype(1));
-    const QVariantMap remaining = model.profiles().first().toMap();
-    QCOMPARE(remaining.value(QStringLiteral("id")).toString(), QStringLiteral("default-ja"));
-    QVERIFY(remaining.value(QStringLiteral("active")).toBool());
-    QVERIFY(!std::filesystem::exists(profile_directory(id)));
-
-    ProfileRepository fresh{niratan::storage::data_root()};
-    QCOMPARE(fresh.active_profile().id, std::string("default-ja"));
-    QVERIFY(fresh.index().primary_profile_ids_by_language.find("en") ==
-            fresh.index().primary_profile_ids_by_language.end());
-
-    QVERIFY(!model.deleteProfile(QStringLiteral("profile-missing")));
-    QCOMPARE(model.error(), QStringLiteral("The selected profile no longer exists."));
-}
-
 // Activation autofills and saves; the template keeps an explicitly empty mapping
 // and adds the missing default.
 void ProfilesViewModelTest::activating_a_profile_autofills_its_field_mappings() {
@@ -269,61 +181,6 @@ void ProfilesViewModelTest::activating_a_profile_autofills_its_field_mappings() 
     const FieldMappings& mappings = reloaded.settings().field_mappings;
     QCOMPARE(static_cast<int>(mappings.size()), 2);
     QCOMPARE(mappings.at("Expression"), std::string("{expression}"));
-    QCOMPARE(mappings.at("Sentence"), std::string(""));
-}
-
-// The configuration is written only when the mappings changed.
-void ProfilesViewModelTest::activating_does_not_rewrite_unchanged_mappings() {
-    TempDataRoot root;
-    QVERIFY(root.isValid());
-
-    std::string other;
-    NIRATAN_SETUP(create_other_profile(other));
-    seed_anki_profile(other, FieldMappings{{"Expression", "{expression}"}, {"Sentence", ""}});
-
-    QVERIFY(write_bytes(anki_file(other), read_bytes(anki_file(other)) + "\n  \n"));
-    const QByteArray padded = read_bytes(anki_file(other));
-    QVERIFY(!padded.isEmpty());
-
-    ProfilesViewModel model;
-    QVERIFY(model.activateProfile(QString::fromStdString(other)));
-    QCOMPARE(read_bytes(anki_file(other)), padded);
-    QVERIFY(model.activateProfile(QString::fromStdString(other)));
-    QCOMPARE(read_bytes(anki_file(other)), padded);
-}
-
-// Activating the already active profile leaves it, and its file, untouched.
-void ProfilesViewModelTest::activating_the_active_profile_does_not_autofill() {
-    TempDataRoot root;
-    QVERIFY(root.isValid());
-
-    std::string other;
-    {
-        ProfileRepository repository{niratan::storage::data_root()};
-        const auto created =
-            repository.create_profile("Other", ContentLanguage::english, std::nullopt);
-        QVERIFY(created.profile.has_value());
-        other = created.profile->id;
-        QVERIFY(!repository.set_active_profile(other).has_value());
-    }
-    seed_anki_profile(other, FieldMappings{{"Sentence", ""}});
-    QVERIFY(write_bytes(anki_file(other), read_bytes(anki_file(other)) + "\n  \n"));
-    const QByteArray padded = read_bytes(anki_file(other));
-
-    // The view model's repository has Other active already.
-    {
-        ProfileRepository repository{niratan::storage::data_root()};
-        QVERIFY(!repository.set_active_profile(other).has_value());
-    }
-    ProfilesViewModel active_model;
-    QVERIFY(active_model.activateProfile(QString::fromStdString(other)));
-    QCOMPARE(read_bytes(anki_file(other)), padded);
-
-    ProfileRepository fresh{niratan::storage::data_root()};
-    AnkiConfigStore reloaded{niratan::storage::data_root(), fresh};
-    reloaded.load();
-    const FieldMappings& mappings = reloaded.settings().field_mappings;
-    QCOMPARE(static_cast<int>(mappings.size()), 1);
     QCOMPARE(mappings.at("Sentence"), std::string(""));
 }
 

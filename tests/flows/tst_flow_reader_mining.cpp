@@ -22,7 +22,6 @@
 #include "viewmodels/reader/reader_view_model.h"
 
 #include <QCryptographicHash>
-#include <QElapsedTimer>
 #include <QEventLoop>
 #include <QFile>
 #include <QGuiApplication>
@@ -342,18 +341,9 @@ void FlowReaderMiningTest::connect_reader_lookup_and_add_the_card() {
         QStringLiteral("window.hoshiMiningRequestBase = 0; window.hoshiMiningOptions = ") +
             options + QStringLiteral(";\n") + popup_.bridge_script());
 
-    QString handler;
-    QElapsedTimer timer;
-    timer.start();
-    while (timer.elapsed() < 10000) {
-        handler =
-            evaluate_text(page, QStringLiteral("typeof window.webkit?.messageHandlers?.mineEntry"));
-        if (handler == QStringLiteral("object")) {
-            break;
-        }
-        QTest::qWait(50);
-    }
-    QCOMPARE(handler, QStringLiteral("object"));
+    QTRY_COMPARE_WITH_TIMEOUT(
+        evaluate_text(page, QStringLiteral("typeof window.webkit?.messageHandlers?.mineEntry")),
+        QStringLiteral("object"), 10000);
     QCOMPARE(evaluate_text(page, QStringLiteral("String(window.lookupEntries?.length)")),
              QStringLiteral("1"));
     QCOMPARE(evaluate_text(page, QStringLiteral("window.lookupEntries[0].expression")), kWord);

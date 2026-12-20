@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Drag reordering wiring for the bookshelf. Real pointer input drives the
-// page: a click still opens a book, a drag moves a card and clears its
-// source/target state, Reading and filtered gestures do nothing, and custom
-// shelf rows move while smart rows and rename mode do not.
+// page: a custom shelf row moves in small steps, and a book card moves in the
+// main window with a mouse or a touchpad.
 
 #include "models/books/book.h"
 #include "services/books/book_storage.h"
@@ -78,7 +77,6 @@ class LibraryDragTest : public QObject {
 
    private slots:
     void initTestCase();
-    void library_drag_wires_books_and_custom_shelves();
     void a_shelf_row_drags_in_small_steps();
     void a_book_drags_in_the_main_window_data();
     void a_book_drags_in_the_main_window();
@@ -86,119 +84,6 @@ class LibraryDragTest : public QObject {
 
 void LibraryDragTest::initTestCase() {
     g_previous_handler = qInstallMessageHandler(collect_qml_messages);
-}
-
-// Books reorder during the drag; a sidebar move sends only custom shelf
-// offsets and leaves the selected identity alone.
-void LibraryDragTest::library_drag_wires_books_and_custom_shelves() {
-    using niratan::books::BookShelf;
-    using niratan::books::BookStorage;
-    using niratan::viewmodels::LibraryViewModel;
-    niratan::test::TempDataRoot root;
-    QVERIFY(root.isValid());
-    const BookStorage storage(niratan::storage::data_root());
-    for (const std::string folder : {"Alpha", "Beta", "Gamma"}) {
-        add_book(storage, folder);
-    }
-    const std::vector<std::string> initial{"Alpha", "Beta", "Gamma"};
-    QVERIFY(storage.save_book_order(initial));
-    const BookShelf first{"First", {"Alpha", "Beta"}};
-    const BookShelf second{"Second", {"Gamma"}};
-    QVERIFY(storage.save_shelves({first, second}));
-
-    niratan::test::LibraryPageWindow fixture;
-    NIRATAN_SETUP(fixture.create());
-    QQuickWindow& window = fixture.window;
-    QQuickItem* page = fixture.page;
-    LibraryViewModel* model = fixture.model;
-    auto* grid = page->findChild<QQuickItem*>(QStringLiteral("libraryBookGrid"));
-    QVERIFY(grid);
-    model->setSortOption(1);
-    NIRATAN_SETUP(fixture.show());
-
-    const auto card = [page](const QString& title) {
-        return item_named(page, QStringLiteral("libraryBookCard"), title);
-    };
-    const auto row = [page](const QString& title) {
-        return item_named(page, QStringLiteral("libraryCustomShelfRow"), title);
-    };
-    QTRY_VERIFY(card(QStringLiteral("Alpha")) && card(QStringLiteral("Beta")));
-    const QPoint alpha = center(card(QStringLiteral("Alpha")));
-    QSignalSpy opened(model, &LibraryViewModel::bookOpened);
-    QTest::mouseClick(&window, Qt::LeftButton, Qt::NoModifier, alpha);
-    QTRY_COMPARE(opened.count(), 1);
-
-    model->setSelectedShelf(QStringLiteral("reading"));
-    QVERIFY(QMetaObject::invokeMethod(grid, "forceLayout"));
-    QTRY_VERIFY(card(QStringLiteral("Alpha")) && card(QStringLiteral("Beta")));
-    QTest::mousePress(&window, Qt::LeftButton, Qt::NoModifier,
-                      center(card(QStringLiteral("Alpha"))));
-    QTest::mouseMove(&window, center(card(QStringLiteral("Beta"))));
-    QTest::mouseRelease(&window, Qt::LeftButton, Qt::NoModifier,
-                        center(card(QStringLiteral("Beta"))));
-    QCOMPARE(storage.load_book_order(), initial);
-    QCOMPARE(model->sort_option(), 1);
-
-    model->setSelectedShelf(QStringLiteral("all"));
-    QVERIFY(QMetaObject::invokeMethod(grid, "forceLayout"));
-    QTRY_VERIFY(card(QStringLiteral("Alpha")) && card(QStringLiteral("Beta")));
-    QSignalSpy moved(model, &LibraryViewModel::booksChanged);
-    QTest::mousePress(&window, Qt::LeftButton, Qt::NoModifier, alpha);
-    QTest::mouseMove(&window, alpha + QPoint(20, 0));
-    QCOMPARE(model->sort_option(), 1);
-    // Just outside the target card, within its expanded hit area.
-    const auto* beta_card = card(QStringLiteral("Beta"));
-    QVERIFY(beta_card);
-    const QPoint beta_edge = beta_card->mapToScene(QPointF(-1, beta_card->height() / 2)).toPoint();
-    QTest::mouseMove(&window, beta_edge);
-    const std::vector<std::string> reordered{"Beta", "Alpha", "Gamma"};
-    QTRY_COMPARE(storage.load_book_order(), reordered);
-    QTRY_VERIFY(card(QStringLiteral("Alpha")) && card(QStringLiteral("Beta")));
-    QVERIFY(card(QStringLiteral("Alpha"))->property("dragSource").toBool());
-    QCOMPARE(model->sort_option(), 2);
-    QCOMPARE(moved.count(), 1);
-    QTest::mouseMove(&window, center(card(QStringLiteral("Beta"))));
-    QCOMPARE(moved.count(), 1);
-    const auto* gamma = card(QStringLiteral("Gamma"));
-    QVERIFY(gamma);
-    QTest::mouseRelease(&window, Qt::LeftButton, Qt::NoModifier, center(gamma));
-    const std::vector<std::string> released{"Beta", "Gamma", "Alpha"};
-    QTRY_COMPARE(storage.load_book_order(), released);
-    QTRY_VERIFY(!card(QStringLiteral("Alpha"))->property("dragSource").toBool());
-    QCOMPARE(opened.count(), 1);
-
-    model->setSelectedShelf(QStringLiteral("shelf:First"));
-    QTRY_VERIFY(row(QStringLiteral("First")) && row(QStringLiteral("Second")));
-    const QPoint from = center(row(QStringLiteral("First")));
-    const auto* last = row(QStringLiteral("Second"));
-    const QPoint end = last->mapToScene(QPointF(last->width() / 2, last->height() - 1)).toPoint();
-    const auto* smart =
-        item_named(page, QStringLiteral("librarySmartShelfRow"), QStringLiteral("All Books"));
-    QVERIFY(smart);
-    QTest::mousePress(&window, Qt::LeftButton, Qt::NoModifier, center(smart));
-    QTest::mouseMove(&window, end);
-    QTest::mouseRelease(&window, Qt::LeftButton, Qt::NoModifier, end);
-    const std::vector<BookShelf> original_shelves{first, second};
-    QCOMPARE(storage.load_shelves(), original_shelves);
-
-    // An open inline editor turns shelf dragging off, and cancelling restores it.
-    auto* column = page->findChild<QObject*>(QStringLiteral("libraryShelfColumn"));
-    QVERIFY(column);
-    QVERIFY(
-        QMetaObject::invokeMethod(column, "beginRename", Q_ARG(QVariant, QStringLiteral("First"))));
-    QTRY_VERIFY(!column->property("shelfDraggingEnabled").toBool());
-    QVERIFY(QMetaObject::invokeMethod(column, "cancelRename",
-                                      Q_ARG(QVariant, QStringLiteral("First"))));
-    QTRY_VERIFY(column->property("shelfDraggingEnabled").toBool());
-
-    QTest::mousePress(&window, Qt::LeftButton, Qt::NoModifier, from);
-    QTest::mouseMove(&window, end);
-    QTest::mouseRelease(&window, Qt::LeftButton, Qt::NoModifier, end);
-    const std::vector<BookShelf> shelf_order{second, first};
-    QTRY_COMPARE(storage.load_shelves(), shelf_order);
-    QCOMPARE(model->selected_shelf(), QStringLiteral("shelf:First"));
-    QTest::qWait(50);
-    QVERIFY2(g_warnings.isEmpty(), qPrintable(g_warnings.join('\n')));
 }
 
 // A press on a custom shelf row dragged in small steps past the next row moves

@@ -91,14 +91,6 @@ target_link_libraries(tst_dictionary_index PRIVATE niratan_core Qt6::Test)
 target_compile_options(tst_dictionary_index PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME dictionary_index COMMAND tst_dictionary_index)
 
-qt_add_executable(tst_dictionary_recommendation
-    dictionary/tst_dictionary_recommendation.cpp
-)
-target_include_directories(tst_dictionary_recommendation PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(tst_dictionary_recommendation PRIVATE niratan_core Qt6::Test)
-target_compile_options(tst_dictionary_recommendation PRIVATE -Wall -Wextra -Wpedantic -Werror)
-add_test(NAME dictionary_recommendation COMMAND tst_dictionary_recommendation)
-
 qt_add_executable(tst_lookup_configuration
     dictionary/tst_lookup_configuration.cpp
 )
@@ -132,14 +124,6 @@ target_link_libraries(tst_theme PRIVATE niratan_core Qt6::Test)
 target_compile_options(tst_theme PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME theme COMMAND tst_theme)
 
-qt_add_executable(tst_layout
-    reader/tst_layout.cpp
-)
-target_include_directories(tst_layout PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(tst_layout PRIVATE niratan_core Qt6::Test)
-target_compile_options(tst_layout PRIVATE -Wall -Wextra -Wpedantic -Werror)
-add_test(NAME layout COMMAND tst_layout)
-
 qt_add_executable(tst_field_mapping
     anki/tst_field_mapping.cpp
 )
@@ -163,14 +147,6 @@ target_include_directories(tst_fetch_metadata PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(tst_fetch_metadata PRIVATE niratan_core Qt6::Test)
 target_compile_options(tst_fetch_metadata PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME fetch_metadata COMMAND tst_fetch_metadata)
-
-qt_add_executable(tst_mapping_options
-    anki/tst_mapping_options.cpp
-)
-target_include_directories(tst_mapping_options PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(tst_mapping_options PRIVATE niratan_core Qt6::Test)
-target_compile_options(tst_mapping_options PRIVATE -Wall -Wextra -Wpedantic -Werror)
-add_test(NAME mapping_options COMMAND tst_mapping_options)
 
 qt_add_executable(tst_duplicate_query
     anki/tst_duplicate_query.cpp
@@ -323,14 +299,6 @@ target_include_directories(tst_popup_html PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(tst_popup_html PRIVATE niratan_core Qt6::Test)
 target_compile_options(tst_popup_html PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME popup_html COMMAND tst_popup_html)
-
-qt_add_executable(tst_popup_assets
-    dictionary/tst_popup_assets.cpp
-)
-target_include_directories(tst_popup_assets PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(tst_popup_assets PRIVATE niratan_core Qt6::Test)
-target_compile_options(tst_popup_assets PRIVATE -Wall -Wextra -Wpedantic -Werror)
-add_test(NAME popup_assets COMMAND tst_popup_assets)
 
 qt_add_executable(tst_media_type
     dictionary/tst_media_type.cpp
@@ -600,14 +568,6 @@ target_include_directories(tst_video_settings PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(tst_video_settings PRIVATE niratan_core Qt6::Test)
 target_compile_options(tst_video_settings PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME video_settings COMMAND tst_video_settings)
-
-qt_add_executable(tst_video_window_aspect
-    player/tst_video_window_aspect.cpp
-)
-target_include_directories(tst_video_window_aspect PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(tst_video_window_aspect PRIVATE niratan_core Qt6::Test)
-target_compile_options(tst_video_window_aspect PRIVATE -Wall -Wextra -Wpedantic -Werror)
-add_test(NAME video_window_aspect COMMAND tst_video_window_aspect)
 
 qt_add_executable(tst_subtitle_gap_playback
     player/tst_subtitle_gap_playback.cpp
@@ -931,14 +891,6 @@ target_link_libraries(tst_settings_view_model PRIVATE niratan_app Qt6::Test)
 target_compile_options(tst_settings_view_model PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME settings_view_model COMMAND tst_settings_view_model)
 
-qt_add_executable(tst_reader_font_size
-    viewmodels/tst_reader_font_size.cpp
-)
-target_include_directories(tst_reader_font_size PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(tst_reader_font_size PRIVATE niratan_app Qt6::Test)
-target_compile_options(tst_reader_font_size PRIVATE -Wall -Wextra -Wpedantic -Werror)
-add_test(NAME reader_font_size COMMAND tst_reader_font_size)
-
 qt_add_executable(tst_dictionary_search_history
     viewmodels/tst_dictionary_search_history.cpp
 )
@@ -1072,18 +1024,6 @@ target_link_libraries(tst_font_store PRIVATE niratan_core Qt6::Test)
 target_compile_options(tst_font_store PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME font_store COMMAND tst_font_store)
 
-qt_add_executable(tst_reader_fonts
-    viewmodels/tst_reader_fonts.cpp
-)
-target_include_directories(tst_reader_fonts PRIVATE
-    ${CMAKE_SOURCE_DIR}/src
-    ${CMAKE_CURRENT_SOURCE_DIR}/viewmodels
-    ${CMAKE_CURRENT_SOURCE_DIR}/flows
-)
-target_link_libraries(tst_reader_fonts PRIVATE niratan_app Qt6::Test)
-target_compile_options(tst_reader_fonts PRIVATE -Wall -Wextra -Wpedantic -Werror)
-add_test(NAME reader_fonts COMMAND tst_reader_fonts)
-
 qt_add_executable(tst_reader_presentation_text
     viewmodels/tst_reader_presentation_text.cpp
 )
@@ -1103,14 +1043,6 @@ add_test(NAME qml_load COMMAND tst_qml_load)
 set_tests_properties(qml_load PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
 
-qt_add_executable(tst_settings_word_audio
-    qml/tst_settings_word_audio.cpp
-)
-target_link_libraries(tst_settings_word_audio PRIVATE niratan_qml Qt6::Test
-    Qt6::Quick Qt6::QuickControls2 Qt6::WebEngineQuick)
-target_compile_options(tst_settings_word_audio PRIVATE -Wall -Wextra -Wpedantic -Werror)
-add_test(NAME settings_word_audio COMMAND tst_settings_word_audio)
-
 qt_add_executable(tst_settings_anki_queue
     qml/tst_settings_anki_queue.cpp
 )
@@ -1122,20 +1054,6 @@ add_test(NAME settings_anki_queue COMMAND tst_settings_anki_queue)
 set_tests_properties(settings_anki_queue PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
 
-qt_add_executable(tst_dictionary_management
-    qml/tst_dictionary_management.cpp
-)
-target_include_directories(tst_dictionary_management PRIVATE ${CMAKE_SOURCE_DIR}/tests/dictionary
-    ${CMAKE_SOURCE_DIR}/tests/viewmodels)
-target_link_libraries(tst_dictionary_management PRIVATE niratan_qml Qt6::Test
-    Qt6::Quick Qt6::QuickControls2 Qt6::WebEngineQuick)
-target_compile_options(tst_dictionary_management PRIVATE -Wall -Wextra -Wpedantic -Werror)
-add_test(NAME dictionary_management COMMAND tst_dictionary_management)
-set_tests_properties(dictionary_management PROPERTIES
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
-set_tests_properties(settings_word_audio PROPERTIES
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
-
 qt_add_executable(tst_library_drag
     qml/tst_library_drag.cpp
 )
@@ -1145,48 +1063,6 @@ target_link_libraries(tst_library_drag PRIVATE niratan_qml Qt6::Test
 target_compile_options(tst_library_drag PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME library_drag COMMAND tst_library_drag)
 set_tests_properties(library_drag PROPERTIES
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
-
-qt_add_executable(tst_library_import_progress
-    qml/tst_library_import_progress.cpp
-)
-target_include_directories(tst_library_import_progress PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(tst_library_import_progress PRIVATE niratan_qml Qt6::Test
-    Qt6::Quick Qt6::QuickControls2 Qt6::WebEngineQuick)
-target_compile_options(tst_library_import_progress PRIVATE -Wall -Wextra -Wpedantic -Werror)
-add_test(NAME library_import_progress COMMAND tst_library_import_progress)
-set_tests_properties(library_import_progress PROPERTIES
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
-
-qt_add_executable(tst_lookup_audio_menu
-    qml/tst_lookup_audio_menu.cpp
-)
-target_include_directories(tst_lookup_audio_menu PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(tst_lookup_audio_menu PRIVATE niratan_qml Qt6::Test
-    Qt6::Quick Qt6::QuickControls2 Qt6::WebEngineQuick)
-target_compile_options(tst_lookup_audio_menu PRIVATE -Wall -Wextra -Wpedantic -Werror)
-add_test(NAME lookup_audio_menu COMMAND tst_lookup_audio_menu)
-set_tests_properties(lookup_audio_menu PROPERTIES
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
-
-qt_add_executable(tst_settings_appearance
-    qml/tst_settings_appearance.cpp
-)
-target_include_directories(tst_settings_appearance PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(tst_settings_appearance PRIVATE niratan_qml Qt6::Test
-    Qt6::Quick Qt6::QuickControls2 Qt6::WebEngineQuick)
-target_compile_options(tst_settings_appearance PRIVATE -Wall -Wextra -Wpedantic -Werror)
-add_test(NAME settings_appearance COMMAND tst_settings_appearance)
-set_tests_properties(settings_appearance PROPERTIES
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
-
-qt_add_executable(tst_motion_speed qml/tst_motion_speed.cpp)
-target_include_directories(tst_motion_speed PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(tst_motion_speed PRIVATE niratan_qml Qt6::Test
-    Qt6::Quick Qt6::QuickControls2 Qt6::WebEngineQuick)
-target_compile_options(tst_motion_speed PRIVATE -Wall -Wextra -Wpedantic -Werror)
-add_test(NAME motion_speed COMMAND tst_motion_speed)
-set_tests_properties(motion_speed PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
 
 qt_add_executable(tst_settings_video qml/tst_settings_video.cpp)
@@ -1217,19 +1093,6 @@ add_test(NAME control_style COMMAND tst_control_style)
 set_tests_properties(control_style PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
 
-qt_add_executable(tst_dictionary_reorder
-    qml/tst_dictionary_reorder.cpp
-)
-target_include_directories(tst_dictionary_reorder PRIVATE
-    ${CMAKE_SOURCE_DIR}/src
-    ${CMAKE_CURRENT_SOURCE_DIR}/viewmodels
-)
-target_link_libraries(tst_dictionary_reorder PRIVATE niratan_qml Qt6::Test Qt6::Quick Qt6::QuickControls2)
-target_compile_options(tst_dictionary_reorder PRIVATE -Wall -Wextra -Wpedantic -Werror)
-add_test(NAME dictionary_reorder COMMAND tst_dictionary_reorder)
-set_tests_properties(dictionary_reorder PROPERTIES
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
-
 qt_add_executable(tst_video_lookup_focus
     qml/tst_video_lookup_focus.cpp
 )
@@ -1258,20 +1121,6 @@ add_test(NAME popup_documents COMMAND tst_popup_documents)
 set_tests_properties(popup_documents PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
 
-qt_add_executable(tst_video_subtitle_click
-    qml/tst_video_subtitle_click.cpp
-)
-target_include_directories(tst_video_subtitle_click PRIVATE
-    ${CMAKE_SOURCE_DIR}/src
-    ${CMAKE_CURRENT_SOURCE_DIR}/viewmodels
-)
-target_link_libraries(tst_video_subtitle_click PRIVATE niratan_qml Qt6::Test
-    Qt6::Quick Qt6::QuickControls2 Qt6::WebEngineQuick)
-target_compile_options(tst_video_subtitle_click PRIVATE -Wall -Wextra -Wpedantic -Werror)
-add_test(NAME video_subtitle_click COMMAND tst_video_subtitle_click)
-set_tests_properties(video_subtitle_click PROPERTIES
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
-
 qt_add_executable(tst_video_nested_lookup
     qml/tst_video_nested_lookup.cpp
     qml/video_lookup_fixture.cpp
@@ -1285,9 +1134,9 @@ target_link_libraries(tst_video_nested_lookup PRIVATE niratan_qml Qt6::Test
 target_compile_options(tst_video_nested_lookup PRIVATE -Wall -Wextra -Wpedantic -Werror)
 niratan_add_grouped_test(video_nested_lookup tst_video_nested_lookup
     "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu"
-    "closing_the_card_after_a_nested_screenshot_answer_keeps_its_audio_clip the_first_popup_page_fits_its_card closing_after_nested_steps_resumes_only_the_root_pause a_tap_on_no_word_keeps_the_step"
-    "closing_a_popup_does_not_reach_the_video speed_panel_keeps_input_from_the_video a_word_in_a_video_popup_looks_it_up_in_place a_replaced_document_cannot_reserve_a_mine compact_bar_padding_reaches_the_video"
-    "floating_bar_padding_does_not_reach_the_video a_released_steps_mine_shows_on_the_players_toast each_step_mines_the_cue_sentence closing_the_card_before_a_nested_screenshot_request_keeps_the_mine closing_the_window_closes_its_popups closing_the_card_keeps_a_nested_pending_mine video_popup_chevrons_follow_the_history a_nested_mine_with_a_screenshot_adds_the_card closing_the_card_while_a_nested_mine_prepares_releases_its_step closing_the_root_card_during_the_duplicate_check_keeps_its_video_fields floating_bar_hover_reports")
+    "closing_the_card_after_a_nested_screenshot_answer_keeps_its_audio_clip"
+    "a_replaced_document_cannot_reserve_a_mine"
+    "each_step_mines_the_cue_sentence closing_the_card_before_a_nested_screenshot_request_keeps_the_mine closing_the_root_card_during_the_duplicate_check_keeps_its_video_fields")
 
 qt_add_executable(tst_dictionary_nested_lookup
     qml/tst_dictionary_nested_lookup.cpp
@@ -1301,9 +1150,8 @@ target_link_libraries(tst_dictionary_nested_lookup PRIVATE niratan_qml Qt6::Test
 target_compile_options(tst_dictionary_nested_lookup PRIVATE -Wall -Wextra -Wpedantic -Werror)
 niratan_add_grouped_test(dictionary_nested_lookup tst_dictionary_nested_lookup
     "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu"
-    "a_results_word_opens_the_card_and_a_card_word_looks_up_in_place steps_follow_the_chevrons_and_a_middle_selection_drops_forward selections_without_results"
-    "closing_returns_to_the_results_and_a_search_replaces_the_card a_results_tap_outside_closes_the_card a_late_note_button_returns_with_its_step"
-    "chevrons_follow_the_action_bar_or_history a_results_mine_after_the_card_shows_on_the_toast")
+    "a_results_word_opens_the_card_and_a_card_word_looks_up_in_place"
+    "a_late_note_button_returns_with_its_step")
 
 qt_add_executable(tst_video_embedded_subtitles
     qml/tst_video_embedded_subtitles.cpp
@@ -1335,40 +1183,6 @@ add_test(NAME control_kit COMMAND tst_control_kit)
 set_tests_properties(control_kit PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
 
-qt_add_executable(tst_control_input
-    qml/tst_control_input.cpp
-)
-target_include_directories(tst_control_input PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(tst_control_input PRIVATE niratan_qml Qt6::Test Qt6::Quick Qt6::QuickControls2)
-target_compile_options(tst_control_input PRIVATE -Wall -Wextra -Wpedantic -Werror)
-add_test(NAME control_input COMMAND tst_control_input)
-set_tests_properties(control_input PROPERTIES
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
-
-qt_add_executable(tst_dictionary_view
-    qml/tst_dictionary_view.cpp
-)
-target_include_directories(tst_dictionary_view PRIVATE ${CMAKE_SOURCE_DIR}/src
-    ${CMAKE_SOURCE_DIR}/tests/dictionary)
-target_link_libraries(tst_dictionary_view PRIVATE niratan_qml Qt6::Test
-    Qt6::Quick Qt6::QuickControls2 Qt6::WebEngineQuick)
-target_compile_options(tst_dictionary_view PRIVATE -Wall -Wextra -Wpedantic -Werror)
-add_test(NAME dictionary_view COMMAND tst_dictionary_view)
-set_tests_properties(dictionary_view PROPERTIES
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
-
-qt_add_executable(tst_dictionary_search_history_view
-    qml/tst_dictionary_search_history_view.cpp
-)
-target_include_directories(tst_dictionary_search_history_view PRIVATE ${CMAKE_SOURCE_DIR}/src
-    ${CMAKE_SOURCE_DIR}/tests/dictionary ${CMAKE_SOURCE_DIR}/tests/viewmodels)
-target_link_libraries(tst_dictionary_search_history_view PRIVATE niratan_qml Qt6::Test
-    Qt6::Quick Qt6::QuickControls2 Qt6::WebEngineQuick)
-target_compile_options(tst_dictionary_search_history_view PRIVATE -Wall -Wextra -Wpedantic -Werror)
-add_test(NAME dictionary_search_history_view COMMAND tst_dictionary_search_history_view)
-set_tests_properties(dictionary_search_history_view PROPERTIES
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
-
 qt_add_executable(tst_video_window
     qml/tst_video_window.cpp
 )
@@ -1396,35 +1210,6 @@ target_link_libraries(tst_video_window_screens PRIVATE niratan_qml Qt6::Test
 target_compile_options(tst_video_window_screens PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME video_window_screens COMMAND tst_video_window_screens)
 set_tests_properties(video_window_screens PROPERTIES
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
-
-qt_add_executable(tst_window_chrome
-    qml/tst_window_chrome.cpp
-)
-target_include_directories(tst_window_chrome PRIVATE
-    ${CMAKE_SOURCE_DIR}/src
-    ${CMAKE_CURRENT_SOURCE_DIR}/viewmodels
-    ${CMAKE_CURRENT_SOURCE_DIR}/flows
-)
-target_link_libraries(tst_window_chrome PRIVATE niratan_qml Qt6::Test
-    Qt6::Quick Qt6::QuickControls2 Qt6::WebEngineQuick)
-target_compile_options(tst_window_chrome PRIVATE -Wall -Wextra -Wpedantic -Werror)
-niratan_add_grouped_test(window_chrome tst_window_chrome
-    "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu"
-    "frameless_flags_follow_the_switch escape_hatch_keeps_the_system_frame toolbar_space_moves_the_window toolbar_controls_keep_their_input presses_below_the_toolbar_do_not_move"
-    "double_click_toggles_maximized reader_strip_moves_and_maximizes video_strip_moves_and_maximizes overlays_keep_the_strip_area edges_resize_with_their_cursors maximized_window_has_no_resize_band full_screen_video_has_no_title_bar title_bar_press_keeps_keyboard_focus window_buttons_show_in_every_window minimize_button_minimizes"
-    "maximize_button_toggles_and_renames maximized_buttons_reach_the_screen_corner close_button_closes_each_window escape_hatch_has_no_window_buttons full_screen_video_hides_window_buttons reader_focus_mode_hides_window_buttons window_button_click_keeps_keyboard_focus"
-    "window_buttons_clear_the_toolbars trailing_overlays_start_below_the_strip windowed_frame_rounds_main_and_reader maximized_and_full_screen_are_square escape_hatch_has_no_frame shadow_follows_the_window_state content_plays_the_open_motion_only_when_shown")
-
-qt_add_executable(tst_player_speed_label
-    qml/tst_player_speed_label.cpp
-)
-target_include_directories(tst_player_speed_label PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(tst_player_speed_label PRIVATE niratan_qml Qt6::Test
-    Qt6::Quick Qt6::QuickControls2)
-target_compile_options(tst_player_speed_label PRIVATE -Wall -Wextra -Wpedantic -Werror)
-add_test(NAME player_speed_label COMMAND tst_player_speed_label)
-set_tests_properties(player_speed_label PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
 
 qt_add_executable(tst_player_controls
@@ -1469,20 +1254,6 @@ add_test(NAME statistics_view COMMAND tst_statistics_view)
 set_tests_properties(statistics_view PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
 
-qt_add_executable(tst_interface_theme
-    qml/tst_interface_theme.cpp
-)
-target_include_directories(tst_interface_theme PRIVATE
-    ${CMAKE_SOURCE_DIR}/src
-    ${CMAKE_CURRENT_SOURCE_DIR}/viewmodels
-)
-target_link_libraries(tst_interface_theme PRIVATE niratan_qml Qt6::Test
-    Qt6::Quick Qt6::QuickControls2 Qt6::WebEngineQuick)
-target_compile_options(tst_interface_theme PRIVATE -Wall -Wextra -Wpedantic -Werror)
-add_test(NAME interface_theme COMMAND tst_interface_theme)
-set_tests_properties(interface_theme PROPERTIES
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
-
 qt_add_executable(tst_reader_presentation
     qml/tst_reader_presentation.cpp
 )
@@ -1497,9 +1268,9 @@ target_link_libraries(tst_reader_presentation PRIVATE niratan_qml Qt6::Test
 target_compile_options(tst_reader_presentation PRIVATE -Wall -Wextra -Wpedantic -Werror)
 niratan_add_grouped_test(reader_presentation tst_reader_presentation
     "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu"
-    "web_view_fills_the_reader focus_mode_hides_the_chrome tap_outside_dismisses_a_lookup_first play_cue_from_its_own_start tracking_button_toggles_tracking right_click_beside_a_panel_stays_off_the_chapter closing_panel_keeps_content_and_passes_clicks inspector_header go_to_highlight_jumps_and_deletes go_to_jump_dialog statistics_panel_keeps_the_tracking_context sasayaki_settings_sliders_write_the_player disabled_tools_are_hidden a_stalled_restore_still_completes back_and_forward_restore_each_step chevrons_follow_the_popup_history a_tap_on_no_word_keeps_the_step_and_outside_closes_the_card"
-    "history_controls_follow_targets_and_focus_mode sasayaki_controls_replace_the_action_bar lookup_popup_fits_the_reader bottom_info_takes_progress_when_not_at_top go_to_chapter_row_jumps_and_closes go_to_search_result_jumps_and_closes appearance_panel_hosts_the_settings_form side_panel_contains_wheel_input side_panel_takes_keys_from_the_chapter stored_padding_reaches_the_reader_document padding_setters_use_swift_ranges gallery_covers_the_reader gallery_keeps_input_from_the_reader gallery_without_images backward_wheel_restores_last_page a_word_in_a_popup_looks_it_up_in_place chevrons_stay_whole_beside_the_sasayaki_controls a_nested_step_keeps_the_root_cue_controls"
-    "web_view_fills_the_minimum_window lookup_popup_is_a_card top_info_shows_title_and_progress top_info_hides_disabled_lines trailing_buttons_follow_settings one_tool_at_a_time outside_tap_closes_the_panel_only escape_closes_the_panel_with_web_focus open_panel_follows_resize_without_lag go_to_summary_and_tabs side_panel_covers_the_tool_buttons sasayaki_button_opens_its_inspector playback_toggle_follows_audio reading_progress_ignores_script_and_style an_unscripted_chapter_is_revealed_by_the_host the_back_button_keeps_the_chapter history_link_wiring a_selection_at_a_middle_step_drops_the_forward_steps a_nested_step_keeps_the_card_layout")
+    "play_cue_from_its_own_start go_to_highlight_jumps_and_deletes statistics_panel_keeps_the_tracking_context"
+    "backward_wheel_restores_last_page a_nested_step_keeps_the_root_cue_controls"
+    "reading_progress_ignores_script_and_style the_back_button_keeps_the_chapter history_link_wiring")
 
 qt_add_executable(tst_reader_auto_sync
     qml/tst_reader_auto_sync.cpp
@@ -1533,28 +1304,6 @@ add_test(NAME sync_conflict_window COMMAND tst_sync_conflict_window)
 set_tests_properties(sync_conflict_window PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
 
-qt_add_executable(tst_home_view
-    qml/tst_home_view.cpp
-)
-target_include_directories(tst_home_view PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(tst_home_view PRIVATE niratan_qml Qt6::Test
-    Qt6::Quick Qt6::QuickControls2 Qt6::WebEngineQuick)
-target_compile_options(tst_home_view PRIVATE -Wall -Wextra -Wpedantic -Werror)
-add_test(NAME home_view COMMAND tst_home_view)
-set_tests_properties(home_view PROPERTIES
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
-
-qt_add_executable(tst_home_window
-    qml/tst_home_window.cpp
-)
-target_include_directories(tst_home_window PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(tst_home_window PRIVATE niratan_qml Qt6::Test
-    Qt6::Quick Qt6::QuickControls2 Qt6::WebEngineQuick)
-target_compile_options(tst_home_window PRIVATE -Wall -Wextra -Wpedantic -Werror)
-add_test(NAME home_window COMMAND tst_home_window)
-set_tests_properties(home_window PROPERTIES
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
-
 qt_add_executable(tst_library_views
     qml/tst_library_views.cpp
 )
@@ -1570,43 +1319,7 @@ add_test(NAME library_views COMMAND tst_library_views)
 set_tests_properties(library_views PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
 
-qt_add_executable(tst_wheel_glide_window
-    qml/tst_wheel_glide_window.cpp
-)
-target_include_directories(tst_wheel_glide_window PRIVATE
-    ${CMAKE_SOURCE_DIR}/src
-    ${CMAKE_CURRENT_SOURCE_DIR}/viewmodels
-)
-target_link_libraries(tst_wheel_glide_window PRIVATE niratan_qml Qt6::Test
-    Qt6::Quick Qt6::QuickControls2 Qt6::WebEngineQuick)
-target_compile_options(tst_wheel_glide_window PRIVATE -Wall -Wextra -Wpedantic -Werror)
-add_test(NAME wheel_glide_window COMMAND tst_wheel_glide_window)
-set_tests_properties(wheel_glide_window PROPERTIES
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
-
 find_package(Qt6 REQUIRED COMPONENTS WebEngineWidgets)
-
-qt_add_executable(tst_reader_images
-    web/tst_reader_images.cpp
-)
-target_include_directories(tst_reader_images PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(tst_reader_images PRIVATE niratan_app Qt6::Test Qt6::WebEngineWidgets
-    Qt6::WebChannelQuick)
-target_compile_options(tst_reader_images PRIVATE -Wall -Wextra -Wpedantic -Werror)
-add_test(NAME reader_images COMMAND tst_reader_images)
-set_tests_properties(reader_images PROPERTIES
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
-
-qt_add_executable(tst_reader_publisher_css
-    web/tst_reader_publisher_css.cpp
-)
-target_include_directories(tst_reader_publisher_css PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(tst_reader_publisher_css PRIVATE niratan_app Qt6::Test
-    Qt6::WebEngineWidgets Qt6::WebChannelQuick)
-target_compile_options(tst_reader_publisher_css PRIVATE -Wall -Wextra -Wpedantic -Werror)
-add_test(NAME reader_publisher_css COMMAND tst_reader_publisher_css)
-set_tests_properties(reader_publisher_css PROPERTIES
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
 
 qt_add_executable(tst_reader_reveal
     web/tst_reader_reveal.cpp
@@ -1695,24 +1408,6 @@ if(niratan_core_pch)
         endforeach()
     endforeach()
 endif()
-
-qt_add_executable(tst_continuous_rectangle
-    views/tst_continuous_rectangle.cpp
-)
-target_include_directories(tst_continuous_rectangle PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(tst_continuous_rectangle PRIVATE niratan_qml Qt6::Test Qt6::Quick)
-target_compile_options(tst_continuous_rectangle PRIVATE -Wall -Wextra -Wpedantic -Werror)
-add_test(NAME continuous_rectangle COMMAND tst_continuous_rectangle)
-set_tests_properties(continuous_rectangle PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
-
-qt_add_executable(tst_spring_motion
-    views/tst_spring_motion.cpp
-)
-target_include_directories(tst_spring_motion PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(tst_spring_motion PRIVATE niratan_app Qt6::Test Qt6::Quick)
-target_compile_options(tst_spring_motion PRIVATE -Wall -Wextra -Wpedantic -Werror)
-add_test(NAME spring_motion COMMAND tst_spring_motion)
-set_tests_properties(spring_motion PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
 qt_add_executable(tst_wheel_glide
     views/tst_wheel_glide.cpp

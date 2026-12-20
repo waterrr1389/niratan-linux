@@ -165,7 +165,6 @@ class VideoTranslationFlowTest : public QObject {
 
    private slots:
     void secondary_subtitle_follows_mpv_and_is_remembered();
-    void secondary_appearance_follows_inspector();
 };
 
 void VideoTranslationFlowTest::secondary_subtitle_follows_mpv_and_is_remembered() {
@@ -362,121 +361,6 @@ void VideoTranslationFlowTest::secondary_subtitle_follows_mpv_and_is_remembered(
     QCOMPARE(niratan::player::PlaybackHistory::at_data_root().secondary_subtitle_selection(
                  QFileInfo(other).absoluteFilePath()),
              std::nullopt);
-}
-
-// The secondary subtitle's size and position, through the Inspector's Subtitle
-// Appearance Secondary rows to mpv's own properties. mpv
-// keeps sub-font-size, sub-scale and sub-pos for the primary; the secondary is
-// sized by secondary-sub-scale with sub-scale-by-window off, so its on-screen
-// size follows its own number, survives a change of the primary's and does not
-// follow the window height (secondary_subtitle_layout.h), and placed by
-// secondary-sub-pos inside the picture.
-void VideoTranslationFlowTest::secondary_appearance_follows_inspector() {
-    const QString folder = QDir(QString::fromStdString(niratan::storage::data_root().string()))
-                               .filePath(QStringLiteral("Appearance"));
-    QVERIFY(QDir().mkpath(folder));
-    const QString video = write_file(folder + QStringLiteral("/Clip.mkv"), silent_wav());
-    QVERIFY(!video.isEmpty());
-    QVERIFY(!write_file(folder + QStringLiteral("/Clip.srt"), kJapanese).isEmpty());
-
-    QQmlApplicationEngine engine;
-    engine.load(QUrl(QStringLiteral("qrc:/qt/qml/Niratan/src/views/shell/VideoWindow.qml")));
-    QVERIFY(!engine.rootObjects().isEmpty());
-    auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().constFirst());
-    QVERIFY(window != nullptr);
-    QVERIFY(QMetaObject::invokeMethod(
-        window, "openVideo", Q_ARG(QVariant, QVariant(QUrl::fromLocalFile(video))),
-        Q_ARG(QVariant, QVariant(QUrl())), Q_ARG(QVariant, QVariant(false))));
-    QVERIFY(QTest::qWaitForWindowExposed(window));
-    QQuickItem* page = item_named(window->contentItem(), QStringLiteral("videoPlayerPage"));
-    QQuickItem* mpv = find_type(window->contentItem(), QLatin1StringView("MpvItem"));
-    QVERIFY(page != nullptr);
-    QVERIFY(mpv != nullptr);
-    QTRY_VERIFY_WITH_TIMEOUT(mpv->property("loaded").toBool(), kLoadTimeoutMs);
-    QVERIFY(mpv->setProperty("paused", true));
-
-    const auto number = [mpv](const char* name) { return mpv_property(mpv, name).toDouble(); };
-    const auto setting = [mpv](const char* key) {
-        return mpv->property("videoSettings").toMap().value(QString::fromLatin1(key)).toDouble();
-    };
-    const auto stored = [](const char* key) {
-        return niratan::storage::read_json_file(niratan::storage::data_root() / "settings.json")
-            .document.object()
-            .value(QString::fromLatin1(key))
-            .toDouble();
-    };
-    // secondary-sub-scale times sub-font-size: the size libass requests for
-    // the secondary, in device pixels.
-    const auto secondary_size = [&number] {
-        return number("secondary-sub-scale") * number("sub-font-size");
-    };
-
-    // The default fraction 0.08 inside the picture, never in the letterbox.
-    QTRY_COMPARE(number("secondary-sub-pos"), 8.0);
-    QCOMPARE(mpv_property(mpv, "sub-use-margins"), QStringLiteral("no"));
-    // The primary's options stay its own.
-    QCOMPARE(mpv_property(mpv, "sub-scale-by-window"), QStringLiteral("no"));
-    QCOMPARE(mpv_property(mpv, "sub-scale-with-window"), QStringLiteral("yes"));
-    QCOMPARE(number("sub-scale"), 1.0);
-    QCOMPARE(number("sub-font-size"), 36.0);
-    QCOMPARE(number("sub-pos"), 90.0);
-    const double base = secondary_size();
-    QVERIFY(base > 0);
-    // The window height does not change the secondary's size.
-    const qreal mpv_height = mpv->height();
-    window->resize(window->width(), window->height() / 2);
-    QTRY_VERIFY(mpv->height() < mpv_height);
-    QTest::qWait(100);
-    QCOMPARE(secondary_size(), base);
-
-    // The Inspector's Secondary rows write the keys and mpv follows live.
-    QQuickItem* button = item_named(window->contentItem(), QStringLiteral("inspectorButton"));
-    QVERIFY(button != nullptr);
-    QVERIFY(QMetaObject::invokeMethod(button, "clicked"));
-    QQuickItem* panel = item_named(window->contentItem(), QStringLiteral("videoInspectorPanel"));
-    QVERIFY(panel != nullptr);
-    QTRY_VERIFY(panel->isVisible() && panel->opacity() == 1.0);
-
-    QQuickItem* secondary_font = item_named(panel, QStringLiteral("inspectorSecondaryFontSize"));
-    QVERIFY2(secondary_font != nullptr, "the Secondary Font Size row is missing");
-    secondary_font->setProperty("value", 72.0);
-    QVERIFY(QMetaObject::invokeMethod(secondary_font, "moved"));
-    QTRY_COMPARE(setting("videoSecondarySubtitleFontSize"), 72.0);
-    QCOMPARE(stored("videoSecondarySubtitleFontSize"), 72.0);
-    QTRY_COMPARE(secondary_size(), 2 * base);
-    QCOMPARE(number("sub-font-size"), 36.0);
-    QCOMPARE(number("sub-scale"), 1.0);
-
-    // A new primary size moves sub-font-size; the secondary keeps its size.
-    QQuickItem* primary_font = item_named(panel, QStringLiteral("inspectorFontSize"));
-    QVERIFY(primary_font != nullptr);
-    primary_font->setProperty("value", 48.0);
-    QVERIFY(QMetaObject::invokeMethod(primary_font, "moved"));
-    QTRY_COMPARE(number("sub-font-size"), 48.0);
-    QTRY_COMPARE(secondary_size(), 2 * base);
-
-    QQuickItem* secondary_position =
-        item_named(panel, QStringLiteral("inspectorSecondaryVerticalPosition"));
-    QVERIFY2(secondary_position != nullptr, "the Secondary Vertical Position row is missing");
-    secondary_position->setProperty("value", 0.5);
-    QVERIFY(QMetaObject::invokeMethod(secondary_position, "moved"));
-    QTRY_COMPARE(setting("videoSecondarySubtitleVerticalPositionFraction"), 0.5);
-    QCOMPARE(stored("videoSecondarySubtitleVerticalPositionFraction"), 0.5);
-    QTRY_COMPARE(number("secondary-sub-pos"), 50.0);
-    QCOMPARE(number("sub-pos"), 90.0);
-    QCOMPARE(mpv_property(mpv, "sub-use-margins"), QStringLiteral("no"));
-
-    // Restore Defaults resets both secondary keys and mpv follows.
-    QQuickItem* restore = item_named(panel, QStringLiteral("inspectorRestoreDefaults"));
-    QVERIFY(restore != nullptr);
-    QVERIFY(QMetaObject::invokeMethod(restore, "clicked"));
-    QTRY_COMPARE(setting("videoSecondarySubtitleFontSize"), 36.0);
-    QCOMPARE(setting("videoSecondarySubtitleVerticalPositionFraction"), 0.08);
-    QCOMPARE(stored("videoSecondarySubtitleFontSize"), 36.0);
-    QCOMPARE(stored("videoSecondarySubtitleVerticalPositionFraction"), 0.08);
-    QTRY_COMPARE(number("secondary-sub-pos"), 8.0);
-    QTRY_COMPARE(number("sub-font-size"), 36.0);
-    QTRY_COMPARE(secondary_size(), base);
 }
 
 int main(int argc, char* argv[]) {

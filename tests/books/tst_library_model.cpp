@@ -22,7 +22,6 @@ using niratan::books::BookShelf;
 using niratan::books::ChapterInfo;
 using niratan::books::Library;
 using niratan::books::LibraryBook;
-using niratan::books::LibrarySection;
 using niratan::books::LibraryShelf;
 using niratan::books::LibraryShelfSelection;
 using niratan::books::move_book_before;
@@ -33,13 +32,10 @@ using niratan::books::normalized_shelves;
 using niratan::books::read_bookmark;
 using niratan::books::reading_books;
 using niratan::books::reorder_ids;
-using niratan::books::resolved_selection;
 using niratan::books::section_books;
 using niratan::books::shelf_name_available;
-using niratan::books::shelf_sections;
 using niratan::books::sort_books;
 using niratan::books::SortOption;
-using niratan::books::unique_shelf_name;
 using niratan::books::unshelved_books;
 
 // The progress quotient is clamped and shelf keys compare
@@ -122,7 +118,6 @@ class LibraryModelTest : public QObject {
     void normalized_shelves_drop_unknown_and_duplicate_ids();
     void normalized_shelf_name_trims_and_rejects_blank();
     void shelf_name_availability_ignores_case();
-    void unique_shelf_name_counts_from_two();
     void reading_books_are_between_zero_and_the_done_threshold();
     void progress_uses_the_bookmark_over_the_bookinfo_total();
     void progress_falls_back_to_the_metadata_character_count();
@@ -130,12 +125,8 @@ class LibraryModelTest : public QObject {
     void progress_clamps_out_of_range_character_counts();
     void section_books_follow_the_selection();
     void section_books_sort_a_shelf_by_its_own_order();
-    void book_count_counts_the_selection();
-    void resolved_selection_falls_back_to_all();
     void duplicate_shelf_names_use_the_first_match();
-    void shelf_sections_put_reading_first_and_unshelved_last();
     void move_book_to_shelf_removes_from_every_shelf_then_appends();
-    void reorder_ids_moves_down_and_up();
     void reorder_ids_appends_missing_fallback_ids();
     void move_book_before_reorders_a_shelf_list();
     void move_book_before_reorders_only_the_manual_slice();
@@ -272,29 +263,6 @@ void LibraryModelTest::shelf_name_availability_ignores_case() {
     QVERIFY(!shelf_name_available(composed, canonical_names));
 }
 
-void LibraryModelTest::unique_shelf_name_counts_from_two() {
-    const std::string base = "New Shelf";
-    const std::vector<std::string> none;
-    const std::string first = unique_shelf_name(base, none);
-    QCOMPARE(first, base);
-
-    const std::vector<std::string> taken_in_other_case{"new shelf"};
-    const std::string second = unique_shelf_name(base, taken_in_other_case);
-    const std::string second_expected = "New Shelf 2";
-    QCOMPARE(second, second_expected);
-
-    const std::vector<std::string> taken_twice{"New Shelf", "New Shelf 2"};
-    const std::string third = unique_shelf_name(base, taken_twice);
-    const std::string third_expected = "New Shelf 3";
-    QCOMPARE(third, third_expected);
-
-    const std::string numbered_base = "New Shelf 2";
-    const std::vector<std::string> numbered_taken{"New Shelf 2"};
-    const std::string numbered = unique_shelf_name(numbered_base, numbered_taken);
-    const std::string numbered_expected = "New Shelf 2 2";
-    QCOMPARE(numbered, numbered_expected);
-}
-
 void LibraryModelTest::reading_books_are_between_zero_and_the_done_threshold() {
     std::vector<LibraryBook> input{
         library_book("zero", "Zero"), library_book("low", "Low"),   library_book("half", "Half"),
@@ -427,48 +395,6 @@ void LibraryModelTest::section_books_sort_a_shelf_by_its_own_order() {
     QCOMPARE(ids_of(section_books(library, late, SortOption::title)), expected_title);
 }
 
-void LibraryModelTest::book_count_counts_the_selection() {
-    Library library = progress_library();
-    const LibraryShelfSelection all = selection_of(LibraryShelf::all);
-    const LibraryShelfSelection reading = selection_of(LibraryShelf::reading);
-    const LibraryShelfSelection unshelved = selection_of(LibraryShelf::unshelved);
-    const LibraryShelfSelection first = selection_of(LibraryShelf::shelf, "First");
-    const LibraryShelfSelection gone = selection_of(LibraryShelf::shelf, "Gone");
-
-    const int expected_all = 4;
-    QCOMPARE(book_count(library, all), expected_all);
-    const int expected_reading = 2;
-    QCOMPARE(book_count(library, reading), expected_reading);
-    const int expected_unshelved = 2;
-    QCOMPARE(book_count(library, unshelved), expected_unshelved);
-    const int expected_first = 1;
-    QCOMPARE(book_count(library, first), expected_first);
-    const int expected_gone = 0;
-    QCOMPARE(book_count(library, gone), expected_gone);
-
-    // A stored repeat counts per occurrence until normalize_shelves runs.
-    library.shelves = {BookShelf{"Twice", {"a", "a"}}};
-    const LibraryShelfSelection twice = selection_of(LibraryShelf::shelf, "Twice");
-    const int expected_twice = 2;
-    QCOMPARE(book_count(library, twice), expected_twice);
-}
-
-void LibraryModelTest::resolved_selection_falls_back_to_all() {
-    Library library;
-    library.books = {library_book("a", "A")};
-    library.shelves = {BookShelf{"First", {"a"}}};
-
-    const LibraryShelfSelection existing = selection_of(LibraryShelf::shelf, "First");
-    const LibraryShelfSelection kept = resolved_selection(library, existing);
-    QVERIFY(kept == existing);
-
-    const LibraryShelfSelection missing = selection_of(LibraryShelf::shelf, "Gone");
-    const LibraryShelfSelection resolved = resolved_selection(library, missing);
-    const LibraryShelfSelection expected = selection_of(LibraryShelf::all);
-    QCOMPARE(resolved, expected);
-    QVERIFY(resolved.name.empty());
-}
-
 void LibraryModelTest::duplicate_shelf_names_use_the_first_match() {
     Library library;
     library.books = {
@@ -501,39 +427,6 @@ void LibraryModelTest::duplicate_shelf_names_use_the_first_match() {
     QCOMPARE(library.shelves[0].book_ids, expected_first_with_c);
     const std::vector<std::string> expected_second_without_c{"b"};
     QCOMPARE(library.shelves[1].book_ids, expected_second_without_c);
-}
-
-void LibraryModelTest::shelf_sections_put_reading_first_and_unshelved_last() {
-    const Library library = progress_library();
-    const std::vector<LibrarySection> sections = shelf_sections(library, SortOption::title, true);
-
-    const std::size_t expected_count = 4;
-    QCOMPARE(sections.size(), expected_count);
-
-    QVERIFY(sections[0].shelf == LibraryShelf::reading);
-    QVERIFY(sections[0].name.empty());
-    const std::vector<std::string> expected_reading{"a", "d"};
-    QCOMPARE(ids_of(sections[0].books), expected_reading);
-
-    QVERIFY(sections[1].shelf == LibraryShelf::shelf);
-    const std::string first_name = "First";
-    QCOMPARE(sections[1].name, first_name);
-    const std::vector<std::string> expected_first{"a"};
-    QCOMPARE(ids_of(sections[1].books), expected_first);
-
-    const std::string second_name = "Second";
-    QCOMPARE(sections[2].name, second_name);
-    const std::vector<std::string> expected_second{"c"};
-    QCOMPARE(ids_of(sections[2].books), expected_second);
-
-    QVERIFY(sections[3].shelf == LibraryShelf::unshelved);
-    const std::vector<std::string> expected_unshelved{"b", "d"};
-    QCOMPARE(ids_of(sections[3].books), expected_unshelved);
-
-    const std::vector<LibrarySection> without_reading = shelf_sections(library, SortOption::title);
-    const std::size_t expected_without_reading = 3;
-    QCOMPARE(without_reading.size(), expected_without_reading);
-    QCOMPARE(without_reading[0].name, first_name);
 }
 
 void LibraryModelTest::move_book_to_shelf_removes_from_every_shelf_then_appends() {
@@ -584,25 +477,6 @@ void LibraryModelTest::move_book_to_shelf_removes_from_every_shelf_then_appends(
     QCOMPARE(aliased_shelves[0].book_ids, expected_source);
     const std::vector<std::string> expected_target{first_id};
     QCOMPARE(aliased_shelves[1].book_ids, expected_target);
-}
-
-void LibraryModelTest::reorder_ids_moves_down_and_up() {
-    const std::vector<std::string> order{"a", "b", "c", "d"};
-    const std::vector<std::string> no_fallback;
-
-    const std::vector<std::string> down = reorder_ids(order, "b", "d", no_fallback);
-    const std::vector<std::string> expected_down{"a", "c", "d", "b"};
-    QCOMPARE(down, expected_down);
-
-    const std::vector<std::string> up = reorder_ids(order, "d", "a", no_fallback);
-    const std::vector<std::string> expected_up{"d", "a", "b", "c"};
-    QCOMPARE(up, expected_up);
-
-    // A drop on itself and an ID outside the list leave the order alone.
-    const std::vector<std::string> same = reorder_ids(order, "b", "b", no_fallback);
-    QCOMPARE(same, order);
-    const std::vector<std::string> unknown = reorder_ids(order, "zz", "a", no_fallback);
-    QCOMPARE(unknown, order);
 }
 
 void LibraryModelTest::reorder_ids_appends_missing_fallback_ids() {

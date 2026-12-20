@@ -13,7 +13,6 @@
 
 #include <QCryptographicHash>
 #include <QDir>
-#include <QElapsedTimer>
 #include <QEventLoop>
 #include <QFile>
 #include <QGuiApplication>
@@ -264,14 +263,10 @@ void FlowAnkiQueueTest::mine_offline_then_send_when_anki_is_back() {
         page,
         QStringLiteral("window.hoshiMiningRequestBase = 0; window.hoshiMiningOptions = ") +
             options + QStringLiteral(";\n") + popup.bridge_script());
-    QElapsedTimer timer;
-    timer.start();
-    while (
-        evaluate_text(page, QStringLiteral("typeof window.webkit?.messageHandlers?.mineEntry")) !=
-            QStringLiteral("object") &&
-        timer.elapsed() < 10000) {
-        QTest::qWait(50);
-    }
+    QTRY_VERIFY_WITH_TIMEOUT(
+        evaluate_text(page, QStringLiteral("typeof window.webkit?.messageHandlers?.mineEntry")) ==
+            QStringLiteral("object"),
+        10000);
     QTRY_COMPARE_WITH_TIMEOUT(duplicates.size(), 1, 5000);
     // The word audio a configured audio source would have found.
     evaluate_text(page, QStringLiteral("audioUrls[0] = '%1'; 'set';").arg(audio.url()));

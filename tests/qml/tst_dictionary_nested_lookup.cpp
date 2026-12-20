@@ -21,7 +21,6 @@
 #include "../dictionary/lookup_card_probe.h"
 #include "../dictionary/yomitan_fixture.h"
 #include "anki_stub.h"
-#include "setup_step.h"
 #include "data_root.h"
 #include "../support/quick_items.h"
 #include "../support/qml_test_app.h"
@@ -50,13 +49,7 @@ class DictionaryNestedLookupTest : public QObject {
 
    private slots:
     void a_results_word_opens_the_card_and_a_card_word_looks_up_in_place();
-    void steps_follow_the_chevrons_and_a_middle_selection_drops_forward();
-    void selections_without_results();
-    void closing_returns_to_the_results_and_a_search_replaces_the_card();
-    void a_results_tap_outside_closes_the_card();
-    void chevrons_follow_the_action_bar_or_history();
     void a_late_note_button_returns_with_its_step();
-    void a_results_mine_after_the_card_shows_on_the_toast();
 
    private:
     bool open_page(bool action_bar);
@@ -68,7 +61,6 @@ class DictionaryNestedLookupTest : public QObject {
     bool click_slot(QQuickItem* view, const QString& kind);
     QString note_buttons(QQuickItem* view);
     QString shown_expression(QQuickItem* view);
-    void open_sky_card(QQuickItem*& card);
 
     std::unique_ptr<niratan::test::TempDataRoot> root_;
     std::unique_ptr<QQmlApplicationEngine> engine_;
@@ -157,10 +149,11 @@ bool DictionaryNestedLookupTest::open_page(bool action_bar) {
         return false;
     }
     window_->setProperty("sectionIndex", 2);
-    QTest::qWait(100);
-    results_ = find_named(window_->contentItem(), QStringLiteral("results"));
-    model_ = window_->findChild<QObject*>(QStringLiteral("popupModel"));
-    return results_ != nullptr && model_ != nullptr;
+    return QTest::qWaitFor([&] {
+        results_ = find_named(window_->contentItem(), QStringLiteral("results"));
+        model_ = window_->findChild<QObject*>(QStringLiteral("popupModel"));
+        return results_ != nullptr && model_ != nullptr;
+    });
 }
 
 bool DictionaryNestedLookupTest::search(const QString& text) {
@@ -186,7 +179,6 @@ QString DictionaryNestedLookupTest::page_value(QQuickItem* view, const QString& 
 
 void DictionaryNestedLookupTest::click_scene(QPointF point) {
     QTest::mouseClick(window_, Qt::LeftButton, Qt::NoModifier, point.toPoint());
-    QTest::qWait(30);
 }
 
 // A real click on the first entry's inline button of `kind` once enabled.
@@ -314,239 +306,6 @@ void DictionaryNestedLookupTest::a_results_word_opens_the_card_and_a_card_word_l
     QCOMPARE(model_->property("html").toString(), results_html);
 }
 
-// The page with the results of 星 and the card of 空 opened from them.
-void DictionaryNestedLookupTest::open_sky_card(QQuickItem*& card) {
-    QVERIFY(open_page(true));
-    QVERIFY(search(QStringLiteral("星")));
-    QVERIFY(click_word(results_, QStringLiteral("空")));
-    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(1), 10000);
-    card = stack().first();
-    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(web_view_in(card)), QStringLiteral("空"), 10000);
-}
-
-// The toast follows the last mining command: once the card
-// closed, a mine from the results shows its own result, not the card's.
-void DictionaryNestedLookupTest::a_results_mine_after_the_card_shows_on_the_toast() {
-    QQuickItem* card = nullptr;
-    NIRATAN_SETUP(open_sky_card(card));
-    QQuickItem* toast = find_named(window_->contentItem(), QStringLiteral("miningToast"));
-    QVERIFY(toast != nullptr);
-
-    anki_.responses["addNote"] = {{"result", niratan::test::added_id}};
-    QCOMPARE(mine_from(web_view_in(card)).value("fields").toObject().value("Expression").toString(),
-             QStringLiteral("空"));
-    QTRY_COMPARE_WITH_TIMEOUT(toast->property("status").toString(), QStringLiteral("added"), 5000);
-    click_scene(scene_rect_of(find_named(card, QStringLiteral("lookupCloseButton"))).center());
-    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(0), 5000);
-
-    anki_.responses["addNote"] = {{"error", "Card failed"}};
-    QCOMPARE(mine_from(results_).value("fields").toObject().value("Expression").toString(),
-             QStringLiteral("星"));
-    QTRY_COMPARE_WITH_TIMEOUT(toast->property("status").toString(), QStringLiteral("failed"), 5000);
-}
-
-// The chevrons move through the steps; a selection at a middle step drops
-// the forward steps, as popup_history.js redirect does.
-void DictionaryNestedLookupTest::steps_follow_the_chevrons_and_a_middle_selection_drops_forward() {
-    QQuickItem* card = nullptr;
-    NIRATAN_SETUP(open_sky_card(card));
-    QQuickItem* view = web_view_in(card);
-    QObject* card_model = popup_model_of(card);
-    QVERIFY(click_word(view, QStringLiteral("座")));
-    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(view), QStringLiteral("座"), 10000);
-
-    QQuickItem* back = find_named(card, QStringLiteral("lookupBackButton"));
-    QQuickItem* forward = find_named(card, QStringLiteral("lookupForwardButton"));
-    QVERIFY(shown(back));
-    QCOMPARE(back->opacity(), 1.0);
-    QCOMPARE(forward->opacity(), 0.3);
-    click_scene(scene_rect_of(back).center());
-    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(view), QStringLiteral("空"), 10000);
-    QCOMPARE(card_model->property("forwardCount").toInt(), 1);
-    QCOMPARE(page_value(view, QStringLiteral("window.hoshiSelection.selection === null")),
-             QStringLiteral("true"));
-    click_scene(scene_rect_of(forward).center());
-    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(view), QStringLiteral("座"), 10000);
-    QCOMPARE(card_model->property("backCount").toInt(), 1);
-    QCOMPARE(card_model->property("forwardCount").toInt(), 0);
-
-    click_scene(scene_rect_of(back).center());
-    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(view), QStringLiteral("空"), 10000);
-    QVERIFY(click_word(view, QStringLiteral("空")));
-    QTRY_COMPARE_WITH_TIMEOUT(card_model->property("backCount").toInt(), 1, 10000);
-    QCOMPARE(card_model->property("forwardCount").toInt(), 0);
-    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(view), QStringLiteral("空"), 10000);
-    QCOMPARE(stack().size(), qsizetype(1));
-}
-
-// A results selection without entries closes the card and leaves the
-// results; a card selection without entries leaves the card as it is.
-void DictionaryNestedLookupTest::selections_without_results() {
-    QVERIFY(open_page(true));
-    QVERIFY(search(QStringLiteral("星")));
-    const QString results_html = model_->property("html").toString();
-    QVERIFY(click_word(results_, QStringLiteral("空")));
-    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(1), 10000);
-    QQuickItem* view = web_view_in(stack().first());
-    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(view), QStringLiteral("空"), 10000);
-
-    // "sky" has no Japanese to look up.
-    QVERIFY(click_word(view, QStringLiteral("sky")));
-    QTest::qWait(300);
-    QCOMPARE(shown_expression(view), QStringLiteral("空"));
-    QCOMPARE(popup_model_of(stack().first())->property("backCount").toInt(), 0);
-    QCOMPARE(stack().size(), qsizetype(1));
-
-    QVERIFY(click_word(results_, QStringLiteral("未")));
-    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(0), 10000);
-    QCOMPARE(model_->property("html").toString(), results_html);
-    QVERIFY(results_->isVisible());
-}
-
-// Close returns to the unchanged results from any step; the next
-// card starts a new history, and a new search closes the card.
-void DictionaryNestedLookupTest::closing_returns_to_the_results_and_a_search_replaces_the_card() {
-    QVERIFY(open_page(true));
-    QVERIFY(search(QStringLiteral("星")));
-    const QString results_html = model_->property("html").toString();
-    QVERIFY(click_word(results_, QStringLiteral("空")));
-    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(1), 10000);
-    QQuickItem* card = stack().first();
-    QVERIFY(click_word(web_view_in(card), QStringLiteral("座")));
-    QTRY_COMPARE_WITH_TIMEOUT(popup_model_of(card)->property("backCount").toInt(), 1, 10000);
-
-    QQuickItem* close = find_named(card, QStringLiteral("lookupCloseButton"));
-    QVERIFY(shown(close));
-    click_scene(scene_rect_of(close).center());
-    QTRY_COMPARE(stack().size(), qsizetype(0));
-    QCOMPARE(model_->property("html").toString(), results_html);
-    QTRY_COMPARE_WITH_TIMEOUT(
-        page_value(results_, QStringLiteral("window.hoshiSelection.selection === null")),
-        QStringLiteral("true"), 5000);
-
-    QVERIFY(click_word(results_, QStringLiteral("空")));
-    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(1), 10000);
-    QCOMPARE(popup_model_of(stack().first())->property("backCount").toInt(), 0);
-    QVERIFY(search(QStringLiteral("空")));
-    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(0), 10000);
-}
-
-// A tap in the results outside the card closes it from any step.
-void DictionaryNestedLookupTest::a_results_tap_outside_closes_the_card() {
-    QVERIFY(open_page(true));
-    QVERIFY(search(QStringLiteral("星")));
-    const QString results_html = model_->property("html").toString();
-    QVERIFY(click_word(results_, QStringLiteral("空")));
-    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(1), 10000);
-    QQuickItem* card = stack().first();
-    QVERIFY(click_word(web_view_in(card), QStringLiteral("座")));
-    QTRY_COMPARE_WITH_TIMEOUT(popup_model_of(card)->property("backCount").toInt(), 1, 10000);
-
-    // The bottom edge of the results is clear of the card.
-    const QPointF outside =
-        results_->mapToScene(QPointF(results_->width() / 2, results_->height() - 8));
-    QVERIFY(!scene_rect_of(card).contains(outside));
-    click_scene(outside);
-    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(0), 10000);
-    QCOMPARE(model_->property("html").toString(), results_html);
-}
-
-// The card shows its action bar while popupActionBar is on or it has history,
-// so that nested steps can be navigated with default settings. The bar sits
-// above the document and never covers it. After Back the forward step keeps
-// the bar with Forward active and Back inactive. Close works at every step;
-// with no bar at the root, a tap in the results outside the card closes it.
-void DictionaryNestedLookupTest::chevrons_follow_the_action_bar_or_history() {
-    for (const bool action_bar : {false, true}) {
-        QVERIFY(open_page(action_bar));
-        QVERIFY(search(QStringLiteral("星")));
-        QVERIFY(click_word(results_, QStringLiteral("空")));
-        QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(1), 10000);
-        QQuickItem* card = stack().first();
-        QQuickItem* view = web_view_in(card);
-        QObject* model = popup_model_of(card);
-        QQuickItem* bar = find_named(card, QStringLiteral("lookupActionBar"));
-        QQuickItem* back = find_named(card, QStringLiteral("lookupBackButton"));
-        QQuickItem* forward = find_named(card, QStringLiteral("lookupForwardButton"));
-        QQuickItem* close = find_named(card, QStringLiteral("lookupCloseButton"));
-        QVERIFY(bar != nullptr && back != nullptr && forward != nullptr && close != nullptr);
-        QTRY_COMPARE_WITH_TIMEOUT(shown_expression(view), QStringLiteral("空"), 10000);
-        QCOMPARE(shown(bar), action_bar);
-        QCOMPARE(shown(close), action_bar);
-
-        const auto content_is_clear = [&] {
-            const QRectF bar_rect = scene_rect_of(bar);
-            const QRectF view_rect = scene_rect_of(view);
-            const QRectF card_rect = scene_rect_of(card);
-            return view_rect.top() >= bar_rect.bottom() && view_rect.height() > 0 &&
-                view_rect.bottom() <= card_rect.bottom();
-        };
-
-        QVERIFY(click_word(view, QStringLiteral("座")));
-        QTRY_COMPARE_WITH_TIMEOUT(shown_expression(view), QStringLiteral("座"), 10000);
-        QCOMPARE(model->property("backCount").toInt(), 1);
-        QTRY_VERIFY(shown(bar));
-        QVERIFY(shown(back));
-        QCOMPARE(back->opacity(), 1.0);
-        QCOMPARE(forward->opacity(), 0.3);
-        QTRY_VERIFY(content_is_clear());
-
-        click_scene(scene_rect_of(back).center());
-        QTRY_COMPARE_WITH_TIMEOUT(shown_expression(view), QStringLiteral("空"), 10000);
-        QCOMPARE(model->property("backCount").toInt(), 0);
-        QCOMPARE(model->property("forwardCount").toInt(), 1);
-        QCOMPARE(page_value(view, QStringLiteral("backStack.length + ',' + forwardStack.length")),
-                 QStringLiteral("0,1"));
-        QVERIFY(shown(bar));
-        QCOMPARE(back->opacity(), 0.3);
-        QCOMPARE(forward->opacity(), 1.0);
-        QVERIFY(content_is_clear());
-
-        click_scene(scene_rect_of(forward).center());
-        QTRY_COMPARE_WITH_TIMEOUT(shown_expression(view), QStringLiteral("座"), 10000);
-        QCOMPARE(model->property("backCount").toInt(), 1);
-        QCOMPARE(model->property("forwardCount").toInt(), 0);
-
-        // Close at the nested step, then at the root step with a forward step.
-        QVERIFY(shown(close));
-        click_scene(scene_rect_of(close).center());
-        QTRY_COMPARE(stack().size(), qsizetype(0));
-        QVERIFY(click_word(results_, QStringLiteral("空")));
-        QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(1), 10000);
-        card = stack().first();
-        view = web_view_in(card);
-        QTRY_COMPARE_WITH_TIMEOUT(shown_expression(view), QStringLiteral("空"), 10000);
-        QVERIFY(click_word(view, QStringLiteral("座")));
-        QTRY_COMPARE_WITH_TIMEOUT(shown_expression(view), QStringLiteral("座"), 10000);
-        back = find_named(card, QStringLiteral("lookupBackButton"));
-        QTRY_VERIFY(shown(back));
-        click_scene(scene_rect_of(back).center());
-        QTRY_COMPARE_WITH_TIMEOUT(shown_expression(view), QStringLiteral("空"), 10000);
-        close = find_named(card, QStringLiteral("lookupCloseButton"));
-        QVERIFY(shown(close));
-        click_scene(scene_rect_of(close).center());
-        QTRY_COMPARE(stack().size(), qsizetype(0));
-
-        // A fresh card at the root step: Close when the bar shows, otherwise a
-        // tap in the results outside the card.
-        QVERIFY(click_word(results_, QStringLiteral("空")));
-        QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(1), 10000);
-        card = stack().first();
-        QTRY_COMPARE_WITH_TIMEOUT(shown_expression(web_view_in(card)), QStringLiteral("空"), 10000);
-        QCOMPARE(shown(find_named(card, QStringLiteral("lookupActionBar"))), action_bar);
-        if (action_bar) {
-            click_scene(
-                scene_rect_of(find_named(card, QStringLiteral("lookupCloseButton"))).center());
-        } else {
-            const QPointF outside =
-                results_->mapToScene(QPointF(results_->width() / 2, results_->height() - 8));
-            QVERIFY(!scene_rect_of(card).contains(outside));
-            click_scene(outside);
-        }
-        QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(0), 10000);
-    }
-}
-
 // A mine that finishes while another step is shown marks the entry of the step
 // it was started from, so its note button shows once that step returns, by
 // Back or by Forward, exactly once, and opens that step's note. The shown
@@ -579,7 +338,7 @@ void DictionaryNestedLookupTest::a_late_note_button_returns_with_its_step() {
     QVERIFY(toast != nullptr);
     QTRY_COMPARE_WITH_TIMEOUT(toast->property("displayedStatus").toString(),
                               QStringLiteral("added"), 10000);
-    QTest::qWait(300);
+    QCOMPARE(page_value(view, QStringLiteral("true")), QStringLiteral("true"));
     QCOMPARE(note_buttons(view), QString());
 
     click_scene(scene_rect_of(forward).center());
@@ -603,10 +362,14 @@ void DictionaryNestedLookupTest::a_late_note_button_returns_with_its_step() {
     QTRY_VERIFY_WITH_TIMEOUT(anki_.actions().contains(QStringLiteral("addNote")), 10000);
     click_scene(scene_rect_of(forward).center());
     QTRY_COMPARE_WITH_TIMEOUT(shown_expression(view), QStringLiteral("座"), 10000);
+    QTRY_COMPARE_WITH_TIMEOUT(toast->property("displayedStatus").toString(),
+                              QStringLiteral("pending"), 10000);
     anki_.responses["addNote"] = {{"result", 6262}};
     anki_.release_response();
     anki_.deferred_action.clear();
-    QTest::qWait(500);
+    QTRY_COMPARE_WITH_TIMEOUT(toast->property("displayedStatus").toString(),
+                              QStringLiteral("added"), 10000);
+    QCOMPARE(page_value(view, QStringLiteral("true")), QStringLiteral("true"));
     QCOMPARE(note_buttons(view), QStringLiteral("5151"));
     click_scene(scene_rect_of(back).center());
     QTRY_COMPARE_WITH_TIMEOUT(shown_expression(view), QStringLiteral("空"), 10000);

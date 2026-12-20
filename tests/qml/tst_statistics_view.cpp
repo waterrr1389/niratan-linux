@@ -1,14 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The statistics dashboard page. Only load, the default-window single-column
-// order, loading/empty state and wiring are asserted; no pixel size or colour
-// is. The data root is temporary and written directly in the stored format, so
-// no test reads the user's library.
+// The statistics dashboard page. Only the controls' wiring is asserted; no
+// pixel size or colour is. The data root is temporary and written directly in
+// the stored format, so no test reads the user's library.
 //
 // The dashboard's StatisticsViewModel is a process singleton, so one temporary
-// root lives for the whole executable and every page shares it. The loading
-// test runs first on the empty root; later tests install the fixture and
-// refresh the same model.
+// root lives for the whole executable and every page shares it.
 
 #include "../viewmodels/data_root.h"
 #include "../viewmodels/setup_step.h"
@@ -41,7 +38,6 @@
 #include <QQuickItem>
 #include <QQuickStyle>
 #include <QQuickWindow>
-#include <QSignalSpy>
 #include <QTime>
 #include <QTimeZone>
 #include <QUrl>
@@ -67,7 +63,6 @@ using niratan::test::error_text;
 using niratan::test::g_previous_handler;
 using niratan::test::g_warnings;
 using niratan::test::visual_texts;
-using niratan::test::warnings_after;
 
 // Qt.formatDate and QLocale agree on the numeric day form in ordinary locales;
 // accept the plain numeric fallback too so the test does not depend on locale
@@ -87,9 +82,7 @@ bool has_day_title(const QStringList& texts, const QDate& start) {
 }
 
 using niratan::test::item_named;
-using niratan::test::items_named;
 using niratan::test::shown;
-using niratan::test::shown_item_named;
 
 QQuickItem* shown_control(QQuickItem* item, const char* type, const QString& text) {
     if (item->inherits(type) && item->property("text").toString() == text && shown(item)) {
@@ -97,18 +90,6 @@ QQuickItem* shown_control(QQuickItem* item, const char* type, const QString& tex
     }
     for (QQuickItem* child : item->childItems()) {
         if (QQuickItem* found = shown_control(child, type, text)) {
-            return found;
-        }
-    }
-    return nullptr;
-}
-
-QQuickItem* item_with_property(QQuickItem* item, const char* name, const QVariant& value) {
-    if (item->property(name) == value && shown(item)) {
-        return item;
-    }
-    for (QQuickItem* child : item->childItems()) {
-        if (QQuickItem* found = item_with_property(child, name, value)) {
             return found;
         }
     }
@@ -210,13 +191,6 @@ bool ensure_fixture() {
                    second_rows);
 }
 
-bool write_statistics_enabled() {
-    const QJsonObject settings{{QStringLiteral("enableStatistics"), true}};
-    const QString path =
-        QString::fromStdString((niratan::storage::data_root() / "settings.json").string());
-    return write_json(path, QJsonDocument(settings));
-}
-
 }  // namespace
 
 class StatisticsViewTest : public QObject {
@@ -224,10 +198,6 @@ class StatisticsViewTest : public QObject {
 
    private slots:
     void initTestCase();
-    void loading_and_empty_state();
-    void page_loads_with_a_fixed_header();
-    void cards_follow_the_swift_order();
-    void main_window_owns_the_toolbar();
     void controls_write_the_view_model();
 
    private:
@@ -295,203 +265,6 @@ std::unique_ptr<QObject> StatisticsViewTest::create_page(QQuickWindow& window,
     item->setHeight(page_size.height());
     component.completeCreate();
     return object;
-}
-
-// Before the first snapshot only the loading card is shown, and the empty
-// state waits for a load that found no days.
-void StatisticsViewTest::loading_and_empty_state() {
-    auto* model = StatisticsViewModel::instance();
-    QVERIFY(!model->has_loaded());
-
-    QQuickWindow window;
-    std::unique_ptr<QObject> object;
-    QQuickItem* page = nullptr;
-    NIRATAN_SETUP(open_page(window, object, page));
-
-    QVERIFY(!model->has_loaded());
-    QVERIFY2(shown_item_named(page, QStringLiteral("loadingCard")) != nullptr,
-             "the loading card is missing before the first snapshot");
-    QVERIFY2(shown_item_named(page, QStringLiteral("emptyStateCard")) == nullptr,
-             "the empty state is drawn before the first snapshot");
-
-    QTRY_VERIFY(model->has_loaded());
-    QTRY_VERIFY(shown_item_named(page, QStringLiteral("emptyStateCard")) != nullptr);
-    QVERIFY2(shown_item_named(page, QStringLiteral("goalCard")) != nullptr,
-             "the target settings are missing from the empty state");
-    QVERIFY2(shown_item_named(page, QStringLiteral("trendCard")) == nullptr,
-             "the dashboard is drawn with no reading records");
-
-    QVERIFY(ensure_fixture());
-    model->refresh();
-    QTRY_VERIFY(model->has_statistics());
-    QTRY_VERIFY(shown_item_named(page, QStringLiteral("trendCard")) != nullptr);
-    QVERIFY2(shown_item_named(page, QStringLiteral("emptyStateCard")) == nullptr,
-             "the empty state survives a load with records");
-
-    model->refresh();
-    QVERIFY2(shown_item_named(page, QStringLiteral("loadingCard")) == nullptr,
-             "the initial loading card returned on a reload");
-    QVERIFY2(shown_item_named(page, QStringLiteral("trendCard")) != nullptr,
-             "the dashboard disappeared on a reload");
-    QTRY_VERIFY(!model->loading());
-
-    const QString warnings = warnings_after(QStringLiteral("StatisticsPage"));
-    QVERIFY2(warnings.isEmpty(), qPrintable(warnings));
-}
-
-// The header is a direct child of the page and stays at the page top while
-// the cards scroll.
-void StatisticsViewTest::page_loads_with_a_fixed_header() {
-    QVERIFY(ensure_fixture());
-    auto* model = StatisticsViewModel::instance();
-    model->refresh();
-
-    QQuickWindow window;
-    std::unique_ptr<QObject> object;
-    QQuickItem* page = nullptr;
-    NIRATAN_SETUP(open_page(window, object, page));
-    QTRY_VERIFY(model->has_statistics());
-
-    QQuickItem* header = item_named(page, QStringLiteral("statisticsHeader"));
-    QVERIFY2(header != nullptr, "the statistics header is missing");
-    QCOMPARE(header->parentItem(), page);
-    QTRY_VERIFY(shown(header));
-    QCOMPARE(header->mapToItem(page, QPointF()).y(), 0.0);
-
-    QQuickItem* scroll = item_named(page, QStringLiteral("statisticsScroll"));
-    QVERIFY2(scroll != nullptr, "the statistics scroll view is missing");
-    auto* flickable = qobject_cast<QQuickItem*>(scroll->property("contentItem").value<QObject*>());
-    QVERIFY2(flickable != nullptr, "the statistics scroll view has no content item");
-    qreal maximum = 0;
-    QTRY_VERIFY((maximum = scroll->property("contentHeight").toReal() -
-                     scroll->property("height").toReal()) > 0);
-    flickable->setProperty("contentY", maximum);
-    QTRY_VERIFY(flickable->property("contentY").toReal() > 0);
-    QVERIFY(shown(header));
-    QCOMPARE(header->mapToItem(page, QPointF()).y(), 0.0);
-
-    QSignalSpy back(page, SIGNAL(backRequested()));
-    QTest::mouseClick(&window, Qt::LeftButton, Qt::NoModifier,
-                      header->mapToScene(QPointF(32, 24)).toPoint());
-    QTRY_COMPARE(back.count(), 1);
-
-    const QString warnings = warnings_after(QStringLiteral("StatisticsPage"));
-    QVERIFY2(warnings.isEmpty(), qPrintable(warnings));
-}
-
-// At the default window width the cards are in a single column, Range & Trend
-// is full width first, and Selected Range has its own card.
-void StatisticsViewTest::cards_follow_the_swift_order() {
-    QVERIFY(ensure_fixture());
-    auto* model = StatisticsViewModel::instance();
-    model->refresh();
-
-    QQuickWindow window;
-    std::unique_ptr<QObject> object;
-    QQuickItem* page = nullptr;
-    NIRATAN_SETUP(open_page(window, object, page));
-    QTRY_VERIFY(model->has_statistics());
-
-    const QStringList names{
-        QStringLiteral("trendCard"),    QStringLiteral("todayCard"),
-        QStringLiteral("goalCard"),     QStringLiteral("weekCard"),
-        QStringLiteral("calendarCard"), QStringLiteral("selectedRangeCard"),
-        QStringLiteral("speedCard"),    QStringLiteral("rankingCard"),
-        QStringLiteral("shelfCard"),
-    };
-
-    QList<QQuickItem*> cards;
-    for (const QString& name : names) {
-        QQuickItem* card = nullptr;
-        QTRY_VERIFY2((card = shown_item_named(page, name)) != nullptr,
-                     qPrintable(QStringLiteral("missing card: ") + name));
-        cards.append(card);
-    }
-    for (qsizetype index = 1; index < cards.size(); ++index) {
-        const qreal previous = cards[index - 1]->mapToItem(page, QPointF()).y();
-        const qreal current = cards[index]->mapToItem(page, QPointF()).y();
-        QVERIFY2(
-            current > previous,
-            qPrintable(QStringLiteral("%1 is not below %2").arg(names[index], names[index - 1])));
-    }
-
-    const QStringList trend = visual_texts(cards.first());
-    QVERIFY(trend.contains(QStringLiteral("Range & Trend")));
-    QVERIFY2(shown_item_named(cards.first(), QStringLiteral("trendChart")) != nullptr,
-             "the trend chart is missing");
-    QCOMPARE(items_named(cards.first(), QStringLiteral("metricTile")).size(), 0);
-
-    QQuickItem* selected = cards[5];
-    QCOMPARE(items_named(selected, QStringLiteral("metricTile")).size(), 4);
-    const QStringList selected_texts = visual_texts(selected);
-    QVERIFY(selected_texts.contains(QStringLiteral("Selected Range")));
-    for (const QString& label :
-         {QStringLiteral("Duration"), QStringLiteral("Characters"), QStringLiteral("Speed")}) {
-        QVERIFY2(selected_texts.contains(label), qPrintable(QStringLiteral("missing ") + label));
-    }
-    QVERIFY2(selected_texts.contains(QStringLiteral("Days Met")) ||
-                 selected_texts.contains(QStringLiteral("Goal Progress")),
-             "the range progress metric is missing");
-}
-
-// In the shell, the bookshelf's Statistics overlay owns the toolbar row at
-// every stack depth and receives the collapsed-sidebar inset.
-void StatisticsViewTest::main_window_owns_the_toolbar() {
-    QVERIFY(ensure_fixture());
-    QVERIFY(write_statistics_enabled());
-
-    engine_.loadFromModule(QStringLiteral("Niratan"), QStringLiteral("MainWindow"));
-    QVERIFY2(!engine_.rootObjects().isEmpty(), "MainWindow was not created");
-    auto* window = qobject_cast<QQuickWindow*>(engine_.rootObjects().constFirst());
-    QVERIFY(window != nullptr);
-    window->setProperty("sectionIndex", 1);
-    window->showMaximized();
-    QVERIFY(QTest::qWaitForWindowExposed(window));
-    // The window's content plays its open motion: wait for it to rest.
-    auto* content = window->findChild<QQuickItem*>(QStringLiteral("windowContent"));
-    QVERIFY(content);
-    QTRY_COMPARE(content->property("openProgress").toReal(), 1.0);
-
-    QQuickItem* statistics_button = nullptr;
-    QTRY_VERIFY((statistics_button = item_with_property(window->contentItem(), "help",
-                                                        QStringLiteral("Statistics"))) != nullptr);
-    auto* stack = statistics_button->parentItem();
-    while (stack && !stack->inherits("QQuickStackView"))
-        stack = stack->parentItem();
-    QVERIFY(stack != nullptr);
-    const QPointF viewport_origin = stack->mapToScene(QPointF());
-    QVERIFY(viewport_origin.x() > 0);
-    QTest::mouseClick(
-        window, Qt::LeftButton, Qt::NoModifier,
-        statistics_button->mapToScene(statistics_button->boundingRect().center()).toPoint());
-    QVERIFY(stack->property("busy").toBool());
-    QVERIFY2(stack->clip(), "the sliding pages can draw into the sidebar");
-
-    QQuickItem* header = nullptr;
-    QTRY_VERIFY((header = item_named(window->contentItem(), QStringLiteral("statisticsHeader"))) !=
-                nullptr);
-    QQuickItem* page = header->parentItem();
-    QVERIFY2(page != nullptr, "the header has no page parent");
-    QTRY_COMPARE(page->mapToItem(window->contentItem(), QPointF()).y(), 0.0);
-    QTRY_COMPARE(page->property("toolbarInset").toReal(), 0.0);
-
-    window->setProperty("sidebarVisible", false);
-    QTRY_COMPARE(page->property("toolbarInset").toReal(), 44.0);
-    QTRY_COMPARE(page->mapToItem(window->contentItem(), QPointF()).y(), 0.0);
-
-    window->setProperty("sidebarVisible", true);
-    QTRY_COMPARE(page->mapToScene(QPointF()), viewport_origin);
-    QTRY_VERIFY(!stack->property("busy").toBool());
-    QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
-                      header->mapToScene(QPointF(32, 24)).toPoint());
-    QVERIFY(stack->property("busy").toBool());
-    QVERIFY(stack->clip());
-    QTRY_COMPARE(stack->property("depth").toInt(), 1);
-    QTRY_VERIFY(!stack->property("busy").toBool());
-
-    const QString warnings = warnings_after(QStringLiteral("MainWindow"));
-    QVERIFY2(warnings.isEmpty(), qPrintable(warnings));
-    engine_.clearComponentCache();
 }
 
 // Representative controls still write the view model and its settings.

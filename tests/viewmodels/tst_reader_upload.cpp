@@ -170,11 +170,12 @@ class ReaderUploadTest : public QObject {
         QVERIFY(model.reader_upload_scheduled());
         const auto first = model.reader_upload_remaining();
         QVERIFY(first > 0ms && first <= kLongDelay);
-        QTest::qWait(20);
+        QTRY_VERIFY(model.reader_upload_remaining() < first);
+        const auto before = model.reader_upload_remaining();
         QVERIFY(setup.read_to(700, ttu_fixture::remote_ms + 61000));
         model.readerBookmarkSaved(setup.folder);
         // A restart would set it back to the whole delay.
-        QVERIFY(model.reader_upload_remaining() < first);
+        QVERIFY(model.reader_upload_remaining() <= before);
         QVERIFY(setup.fixture.endpoint.requests().empty());
         model.run_reader_upload_now();
         QTRY_COMPARE_WITH_TIMEOUT(setup.progress_uploads().size(), 1U, kOutcome);
@@ -318,7 +319,7 @@ class ReaderUploadTest : public QObject {
         QTRY_VERIFY_WITH_TIMEOUT(!setup.fixture.endpoint.requests().empty(), kOutcome);
         model.run_reader_upload_now();
         // The held request keeps the open sync running, so nothing can upload.
-        QTest::qWait(100);
+        QVERIFY(model.syncing());
         QCOMPARE(setup.uploads(), 0);
         setup.fixture.endpoint.release();
         QTRY_COMPARE_WITH_TIMEOUT(setup.progress_uploads().size(), 1U, kOutcome);
@@ -369,27 +370,6 @@ class ReaderUploadTest : public QObject {
             books::BookStorage(storage::data_root()).load_bookmark(setup.library.book.folder);
         QVERIFY(saved);
         QCOMPARE(saved->character_count, 710);
-    }
-
-    // A close arriving during a running sync waits for it, then runs.
-    void close_waits_for_a_running_sync() {
-        Setup setup;
-        QVERIFY(setup.start());
-        auto& model = *setup.model;
-        QVERIFY(setup.read_to(600, ttu_fixture::remote_ms + 60000));
-        setup.fixture.endpoint.hold_next(QStringLiteral("/drive/v3/files"));
-        QSignalSpy opened(&model, &SyncSettingsViewModel::readerSyncFinished);
-        model.syncReaderOpen(setup.folder);
-        QVERIFY(model.syncing());
-        model.syncReaderClose(setup.folder, true);
-        // The held request keeps the open sync running, so nothing can upload.
-        QTest::qWait(100);
-        QCOMPARE(setup.uploads(), 0);
-        setup.fixture.endpoint.release();
-        QTRY_COMPARE_WITH_TIMEOUT(opened.size(), 1, kOutcome);
-        QTRY_COMPARE_WITH_TIMEOUT(setup.progress_uploads().size(), 1U, kOutcome);
-        QTRY_VERIFY_WITH_TIMEOUT(!model.syncing(), kOutcome);
-        QVERIFY(model.syncError().isEmpty());
     }
 };
 

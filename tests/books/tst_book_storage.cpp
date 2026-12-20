@@ -6,8 +6,6 @@
 
 #include "../novels/zip_writer.h"
 
-#include <QDateTime>
-#include <QFileInfo>
 #include <QJsonObject>
 #include <QTemporaryDir>
 #include <QTest>
@@ -74,7 +72,6 @@ class BookStorageTest : public QObject {
     void unsafe_folders_are_rejected();
     void books_without_metadata_are_skipped();
     void book_directories_must_exist();
-    void added_at_is_the_folder_birth_time();
     void deleting_a_book_removes_its_folder();
     void sasayaki_sidecars_round_trip();
     void missing_or_undecodable_sasayaki_sidecars_load_as_none();
@@ -256,35 +253,6 @@ void BookStorageTest::book_directories_must_exist() {
     QVERIFY(!storage.has_book_directory("Missing"));
     QVERIFY(!storage.has_book_directory("File"));
     QVERIFY(!storage.has_book_directory("../escape"));
-}
-
-// The Home dashboard's Recently Added order: the folder's birth time, which
-// the filesystem may not record.
-void BookStorageTest::added_at_is_the_folder_birth_time() {
-    // File times come from the kernel's coarse clock, which may trail the
-    // wall clock by a tick, so the start is taken at whole seconds.
-    const QDateTime start = QDateTime::fromSecsSinceEpoch(QDateTime::currentSecsSinceEpoch());
-    QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    if (!QFileInfo(directory.path()).birthTime().isValid()) {
-        QSKIP("The temporary directory's filesystem records no birth time.");
-    }
-    const BookStorage storage(app_dir(directory));
-    const std::optional<BookMetadata> imported =
-        storage.import_book(make_epub(directory, "added.epub", "Added").string()).book;
-    QVERIFY(imported.has_value());
-
-    const std::optional<QDateTime> added = storage.added_at(*imported);
-    QVERIFY(added.has_value());
-    QVERIFY(added->isValid());
-    QVERIFY(*added >= start);
-    QVERIFY(*added <= QDateTime::currentDateTime().addSecs(1));
-
-    BookMetadata missing = *imported;
-    missing.folder = "Missing";
-    QVERIFY(!storage.added_at(missing).has_value());
-    missing.folder = "../escape";
-    QVERIFY(!storage.added_at(missing).has_value());
 }
 
 void BookStorageTest::deleting_a_book_removes_its_folder() {

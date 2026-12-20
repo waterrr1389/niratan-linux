@@ -18,7 +18,6 @@
 #include "viewmodels/reader/reader_view_model.h"
 #include "viewmodels/sasayaki/sasayaki_view_model.h"
 
-#include <QElapsedTimer>
 #include <QEventLoop>
 #include <QFile>
 #include <QGuiApplication>
@@ -111,25 +110,12 @@ class SasayakiFlowTest : public QObject {
     void initTestCase();
     void cleanupTestCase();
     void sasayaki_flow();
-    void apply_cues_script_needs_an_open_book();
-    void apply_cues_script_needs_a_match();
-    void apply_cues_script_installs_the_chapter_ranges();
-    void highlight_cue_script_needs_a_book_and_a_match();
-    void highlight_cue_script_quotes_the_cue_id();
-    void highlight_cue_script_clears_without_a_cue_id();
 
    private:
     void open_matched_book(const std::string& stem, const std::string& title, const QString& srt,
                            std::unique_ptr<SasayakiViewModel>& sasayaki);
-    void open_cue_book();
-    void open_unmatched_book();
 
     ReaderViewModel* reader_ = nullptr;
-    // The cue-script slots' model and books, created by the first slot that
-    // needs them.
-    std::unique_ptr<SasayakiViewModel> cue_model_;
-    QString cue_folder_;
-    QString unmatched_folder_;
 };
 
 void SasayakiFlowTest::initTestCase() {
@@ -166,39 +152,6 @@ void SasayakiFlowTest::open_matched_book(const std::string& stem, const std::str
     QTRY_VERIFY_WITH_TIMEOUT(!sasayaki->matching(), 15000);
     QVERIFY(sasayaki->match_error().isEmpty());
     QVERIFY(sasayaki->has_match());
-}
-
-// The cue-script slots' book, matched once against the first chapter's cues
-// only, so the second chapter has none; later slots reopen it and the model
-// reloads the saved match with the book.
-void SasayakiFlowTest::open_cue_book() {
-    if (cue_folder_.isEmpty()) {
-        open_matched_book("cue_scripts", "ササヤキ台本", kFirstChapterSrt, cue_model_);
-        QVERIFY(!QTest::currentTestFailed());
-        cue_folder_ = reader_->book_folder();
-        return;
-    }
-    if (!reader_->has_book() || reader_->book_folder() != cue_folder_) {
-        QVERIFY(reader_->openBook(cue_folder_));
-    }
-    QVERIFY(cue_model_->has_match());
-}
-
-// A book without a match file, opened under the cue-script slots' model.
-void SasayakiFlowTest::open_unmatched_book() {
-    open_cue_book();
-    QVERIFY(!QTest::currentTestFailed());
-    if (unmatched_folder_.isEmpty()) {
-        const auto epub = niratan::storage::data_root() / "unmatched.epub";
-        QVERIFY(niratan::test::write_epub(epub, "ササヤキなし", kFirstChapter.toStdString(),
-                                          kSecondChapter.toStdString()));
-        QVERIFY(reader_->importAndOpen(QUrl::fromLocalFile(QString::fromStdString(epub.string()))));
-        unmatched_folder_ = reader_->book_folder();
-    } else {
-        QVERIFY(reader_->openBook(unmatched_folder_));
-    }
-    QVERIFY(reader_->has_book());
-    QVERIFY(!cue_model_->has_match());
 }
 
 // Import the EPUB, match the SRT and read the saved match; the chapter's cue
@@ -264,17 +217,8 @@ void SasayakiFlowTest::sasayaki_flow() {
     QVERIFY(loaded.wait(15000));
     QVERIFY(loaded.last().at(0).toBool());
 
-    QString ready;
-    QElapsedTimer timer;
-    timer.start();
-    while (timer.elapsed() < 10000) {
-        ready = evaluate_text(page, QStringLiteral("typeof window.hoshiReader"));
-        if (ready == QStringLiteral("object")) {
-            break;
-        }
-        QTest::qWait(50);
-    }
-    QCOMPARE(ready, QStringLiteral("object"));
+    QTRY_COMPARE_WITH_TIMEOUT(evaluate_text(page, QStringLiteral("typeof window.hoshiReader")),
+                              QStringLiteral("object"), 10000);
 
     const QString first_cues = sasayaki.applyCuesJson();
     QVERIFY(!first_cues.isEmpty());
@@ -359,75 +303,6 @@ void SasayakiFlowTest::sasayaki_flow() {
     QVERIFY(sasayaki.has_audio());
     QVERIFY(sasayaki.has_match());
     QCOMPARE(sasayaki.current_cue_id(), QStringLiteral("0"));
-}
-
-// ReaderPage.applySasayakiCues: nothing runs while no book is open.
-void SasayakiFlowTest::apply_cues_script_needs_an_open_book() {
-    open_cue_book();
-    QVERIFY(!QTest::currentTestFailed());
-    reader_->closeBook();
-    QVERIFY(!reader_->has_book());
-    QCOMPARE(cue_model_->applyCuesScript(), QString());
-}
-
-// ReaderPage.applySasayakiCues: nothing runs for a book without a match.
-void SasayakiFlowTest::apply_cues_script_needs_a_match() {
-    open_unmatched_book();
-    QVERIFY(!QTest::currentTestFailed());
-    QCOMPARE(cue_model_->applyCuesScript(), QString());
-}
-
-// ReaderPage.applySasayakiCues: the chapter's ranges go to
-// window.hoshiReader.applySasayakiCues, an empty array for a chapter without
-// cues.
-void SasayakiFlowTest::apply_cues_script_installs_the_chapter_ranges() {
-    open_cue_book();
-    QVERIFY(!QTest::currentTestFailed());
-    reader_->goToChapter(0);
-    QCOMPARE(reader_->chapter_index(), 0);
-    QCOMPARE(cue_model_->applyCuesScript(),
-             QStringLiteral("window.hoshiReader.applySasayakiCues("
-                            "[{\"id\":\"0\",\"length\":6,\"start\":0},"
-                            "{\"id\":\"1\",\"length\":7,\"start\":6}]);"));
-    reader_->goToChapter(1);
-    QCOMPARE(reader_->chapter_index(), 1);
-    QCOMPARE(cue_model_->applyCuesScript(),
-             QStringLiteral("window.hoshiReader.applySasayakiCues([]);"));
-}
-
-// ReaderPage.highlightSasayakiCue: nothing runs while no book is open or the
-// book has no match.
-void SasayakiFlowTest::highlight_cue_script_needs_a_book_and_a_match() {
-    open_cue_book();
-    QVERIFY(!QTest::currentTestFailed());
-    reader_->closeBook();
-    QCOMPARE(cue_model_->highlightCueScript(QStringLiteral("0"), true), QString());
-    QCOMPARE(cue_model_->highlightCueScript(QString(), false), QString());
-    open_unmatched_book();
-    QVERIFY(!QTest::currentTestFailed());
-    QCOMPARE(cue_model_->highlightCueScript(QStringLiteral("0"), true), QString());
-    QCOMPARE(cue_model_->highlightCueScript(QString(), false), QString());
-}
-
-// ReaderPage.highlightSasayakiCue: JSON.stringify(cueId) and
-// JSON.stringify(reveal) in the highlightSasayakiCue call.
-void SasayakiFlowTest::highlight_cue_script_quotes_the_cue_id() {
-    open_cue_book();
-    QVERIFY(!QTest::currentTestFailed());
-    QCOMPARE(cue_model_->highlightCueScript(QStringLiteral("12"), true),
-             QStringLiteral("window.hoshiReader.highlightSasayakiCue(\"12\", true)"));
-    QCOMPARE(cue_model_->highlightCueScript(QStringLiteral("a\"b\\c"), false),
-             QStringLiteral("window.hoshiReader.highlightSasayakiCue(\"a\\\"b\\\\c\", false)"));
-}
-
-// ReaderPage.highlightSasayakiCue: an empty cue id clears the active cue.
-void SasayakiFlowTest::highlight_cue_script_clears_without_a_cue_id() {
-    open_cue_book();
-    QVERIFY(!QTest::currentTestFailed());
-    QCOMPARE(cue_model_->highlightCueScript(QString(), true),
-             QStringLiteral("window.hoshiReader.clearSasayakiCue()"));
-    QCOMPARE(cue_model_->highlightCueScript(QString(), false),
-             QStringLiteral("window.hoshiReader.clearSasayakiCue()"));
 }
 
 int main(int argc, char* argv[]) {

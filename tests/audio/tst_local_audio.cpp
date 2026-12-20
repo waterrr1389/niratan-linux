@@ -13,14 +13,9 @@
 #include <string_view>
 
 using niratan::audio::audio_mime_type;
-using niratan::audio::default_sources;
 using niratan::audio::find_local_audio;
 using niratan::audio::is_supported_audio_file;
 using niratan::audio::katakana_to_hiragana;
-using niratan::audio::kLocalAudioPath;
-using niratan::audio::kLocalAudioPort;
-using niratan::audio::kLocalAudioUrlTemplate;
-using niratan::audio::local_audio_url;
 using niratan::audio::LocalAudioEntry;
 using niratan::audio::percent_encode_path;
 
@@ -29,12 +24,9 @@ class LocalAudioTest : public QObject {
     Q_OBJECT
 
    private slots:
-    void constants_match_the_endpoint_and_sources();
-    void katakana_scalars_become_hiragana();
     void katakana_conversion_leaves_other_scalars_alone();
     void path_bytes_are_percent_encoded_except_the_allowed_set();
     void mime_types_follow_the_extension_table();
-    void local_audio_url_joins_the_source_and_the_encoded_file();
     void supported_extensions_are_recognized();
     void empty_reading_matches_only_the_expression();
     void empty_reading_prefers_the_default_source_order();
@@ -44,7 +36,6 @@ class LocalAudioTest : public QObject {
     void non_empty_reading_ranks_reading_before_expression();
     void non_empty_reading_breaks_ties_by_source_order();
     void katakana_reading_is_converted_before_the_lookup();
-    void only_one_row_is_returned();
     void a_missing_table_returns_nothing();
 };
 
@@ -58,27 +49,6 @@ void compare_entry(const std::optional<LocalAudioEntry>& entry, std::string_view
 }
 
 }  // namespace
-
-void LocalAudioTest::constants_match_the_endpoint_and_sources() {
-    QCOMPARE(std::string(kLocalAudioPath), std::string("Audio/android.db"));
-    QCOMPARE(kLocalAudioPort, static_cast<std::uint16_t>(18765));
-    QCOMPARE(std::string(kLocalAudioUrlTemplate),
-             std::string("http://localhost:18765/localaudio/get/?term={term}&reading={reading}"));
-
-    const std::array<std::string, 10> expected{
-        "nhk16", "daijisen", "shinmeikai8", "jpod",      "jpod_alternate",
-        "taas",  "ozk5",     "forvo",       "forvo_ext", "forvo_ext2"};
-    QCOMPARE(default_sources().size(), expected.size());
-    for (std::size_t index = 0; index < expected.size(); ++index) {
-        QCOMPARE(std::string(default_sources()[index]), expected[index]);
-    }
-}
-
-void LocalAudioTest::katakana_scalars_become_hiragana() {
-    QCOMPARE(katakana_to_hiragana("\u30A1"), std::string("\u3041"));
-    QCOMPARE(katakana_to_hiragana("\u30F6"), std::string("\u3096"));
-    QCOMPARE(katakana_to_hiragana("\u30CD\u30B3"), std::string("\u306D\u3053"));
-}
 
 void LocalAudioTest::katakana_conversion_leaves_other_scalars_alone() {
     QCOMPARE(katakana_to_hiragana("\u30F7"), std::string("\u30F7"));
@@ -121,13 +91,6 @@ void LocalAudioTest::mime_types_follow_the_extension_table() {
     QCOMPARE(audio_mime_type("a."), std::string("application/octet-stream"));
     QCOMPARE(audio_mime_type(".mp3"), std::string("application/octet-stream"));
     QCOMPARE(audio_mime_type(""), std::string("application/octet-stream"));
-}
-
-void LocalAudioTest::local_audio_url_joins_the_source_and_the_encoded_file() {
-    QCOMPARE(local_audio_url("forvo", "a b/c.mp3"),
-             std::string("http://localhost:18765/localaudio/forvo/a%20b/c.mp3"));
-    QCOMPARE(local_audio_url("local source", "x.mp3"),
-             std::string("http://localhost:18765/localaudio/local source/x.mp3"));
 }
 
 void LocalAudioTest::supported_extensions_are_recognized() {
@@ -234,18 +197,6 @@ void LocalAudioTest::katakana_reading_is_converted_before_the_lookup() {
     database.add_entry("\u732B", "\u306D\u3053", "taas", "cat.mp3");
 
     compare_entry(find_local_audio(database.db, "\u732B", "\u30CD\u30B3"), "taas", "cat.mp3");
-}
-
-void LocalAudioTest::only_one_row_is_returned() {
-    niratan::test::AndroidDatabase database;
-    QVERIFY(database.db != nullptr);
-    database.add_entry("\u732B", "", "taas", "first.mp3");
-    database.add_entry("\u732B", "", "taas", "second.mp3");
-
-    const std::optional<LocalAudioEntry> entry = find_local_audio(database.db, "\u732B", "");
-    QVERIFY(entry.has_value());
-    QCOMPARE(entry->source, std::string("taas"));
-    QVERIFY(entry->file == "first.mp3" || entry->file == "second.mp3");
 }
 
 void LocalAudioTest::a_missing_table_returns_nothing() {

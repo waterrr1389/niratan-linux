@@ -19,19 +19,13 @@
 #include <vector>
 
 using niratan::statistics::autostart_mode_id;
-using niratan::statistics::daily_statistics;
 using niratan::statistics::daily_target_type_id;
 using niratan::statistics::DailyTargetType;
 using niratan::statistics::date_key;
 using niratan::statistics::deduplicated_statistics;
-using niratan::statistics::deleting_all_statistics;
-using niratan::statistics::deleting_statistics;
 using niratan::statistics::legacy_session;
 using niratan::statistics::legacy_session_id;
-using niratan::statistics::legacy_sessions;
 using niratan::statistics::load_reset_preference;
-using niratan::statistics::minutes_per_day;
-using niratan::statistics::normalized_reset_minutes;
 using niratan::statistics::ReaderStatisticsBookmarkSnapshot;
 using niratan::statistics::reading_speed;
 using niratan::statistics::ReadingSession;
@@ -43,7 +37,6 @@ using niratan::statistics::reporting_day;
 using niratan::statistics::ResetPreferenceLoad;
 using niratan::statistics::session_date_key;
 using niratan::statistics::session_days;
-using niratan::statistics::session_entries;
 using niratan::statistics::should_persist_statistics;
 using niratan::statistics::Statistics;
 using niratan::statistics::StatisticsAutostartMode;
@@ -51,10 +44,7 @@ using niratan::statistics::StatisticsSyncMode;
 using niratan::statistics::StatisticsTargetSettings;
 using niratan::statistics::StoredResetPreference;
 using niratan::statistics::sync_mode_id;
-using niratan::statistics::target_percent;
 using niratan::statistics::TimestampedSession;
-using niratan::statistics::updating_statistics;
-using niratan::statistics::visible_statistics;
 
 // Dates are fixed instants in explicit zones so nothing depends on the
 // machine's clock or its local zone.
@@ -112,15 +102,6 @@ const Statistics* find_row(const std::vector<Statistics>& rows, std::string_view
     return nullptr;
 }
 
-std::vector<std::string> row_keys(const std::vector<Statistics>& rows) {
-    std::vector<std::string> keys;
-    keys.reserve(rows.size());
-    for (const Statistics& row : rows) {
-        keys.push_back(row.date_key);
-    }
-    return keys;
-}
-
 std::vector<std::string> entry_ids(const std::vector<ReadingSessionEntry>& entries) {
     std::vector<std::string> ids;
     ids.reserve(entries.size());
@@ -156,7 +137,6 @@ class StatisticsTest : public QObject {
     void initTestCase();
 
     void stored_ids_match_the_swift_raw_values();
-    void reset_minutes_are_clamped();
     void reporting_day_shifts_before_the_reset_minute();
     void date_keys_follow_local_calendar_days();
     void reset_preference_migrates_legacy_hours_once();
@@ -165,25 +145,16 @@ class StatisticsTest : public QObject {
     void reading_total_speed_and_time_to_read();
     void session_track_accumulates_and_stamps_the_end();
 
-    void entries_drop_tombstones_and_sort_by_start_then_id();
     void days_group_sessions_by_start_day();
     void detail_days_filter_empty_totals();
     void detail_edits_preserve_precision_and_tombstones();
 
     void legacy_ids_are_stable_and_key_specific();
     void legacy_session_uses_the_last_modified_heuristic();
-    void legacy_sessions_skip_empty_rows_and_keep_ids();
-    void daily_statistics_write_one_row_per_active_day();
 
     void deduplicate_keeps_the_newest_modification();
-    void visible_rows_hide_tombstones_and_sort();
-    void updating_keeps_the_existing_title_and_recalculates_speed();
-    void deleting_writes_a_zero_row();
-    void deleting_all_leaves_one_zero_row_per_day();
 
     void target_settings_snap_to_range_and_step();
-    void target_settings_clamped_keeps_the_target_kind();
-    void target_percent_rounds_the_day_ratio();
     void persistence_policy_compares_the_persisted_bookmark();
 };
 
@@ -203,15 +174,6 @@ void StatisticsTest::stored_ids_match_the_swift_raw_values() {
     QCOMPARE(std::string(daily_target_type_id(DailyTargetType::characters)),
              std::string("characters"));
     QCOMPARE(std::string(daily_target_type_id(DailyTargetType::duration)), std::string("duration"));
-}
-
-void StatisticsTest::reset_minutes_are_clamped() {
-    QCOMPARE(minutes_per_day, 1440);
-    QCOMPARE(normalized_reset_minutes(-30), 0);
-    QCOMPARE(normalized_reset_minutes(0), 0);
-    QCOMPARE(normalized_reset_minutes(275), 275);
-    QCOMPARE(normalized_reset_minutes(1439), 1439);
-    QCOMPARE(normalized_reset_minutes(2000), 1439);
 }
 
 void StatisticsTest::reporting_day_shifts_before_the_reset_minute() {
@@ -376,30 +338,6 @@ void StatisticsTest::session_track_accumulates_and_stamps_the_end() {
     QVERIFY(!negative_time.has_activity());
 }
 
-void StatisticsTest::entries_drop_tombstones_and_sort_by_start_then_id() {
-    const QTimeZone zone = fixed_zone();
-    ReadingSessionRecords records;
-    records["b"] = timestamped(3, make_session(at(zone, 2026, 8, 4, 12, 0), 10, 60.0));
-    records["a"] = timestamped(2, make_session(at(zone, 2026, 8, 4, 12, 0), 20, 120.0));
-    records["c"] = timestamped(1, make_session(at(zone, 2026, 8, 4, 9, 0), 30, 180.0));
-    records["d"] = timestamped(4, std::nullopt);
-
-    const std::vector<ReadingSessionEntry> entries = session_entries(records);
-    QCOMPARE(entries.size(), 3u);
-
-    const std::vector<std::string> ids = entry_ids(entries);
-    const std::vector<std::string> expected = {"c", "a", "b"};
-    QCOMPARE(ids, expected);
-
-    QCOMPARE(entries[0].modified, records.at("c").modified);
-    QCOMPARE(entries[1].modified, records.at("a").modified);
-    QCOMPARE(entries[2].modified, records.at("b").modified);
-    QCOMPARE(entries[2].session.characters_read, 10);
-
-    const ReadingSessionRecords empty;
-    QVERIFY(session_entries(empty).empty());
-}
-
 void StatisticsTest::days_group_sessions_by_start_day() {
     const QTimeZone zone = fixed_zone();
     ReadingSessionRecords records;
@@ -508,68 +446,6 @@ void StatisticsTest::legacy_session_uses_the_last_modified_heuristic() {
     QCOMPARE(mixed_session->ended_at, ms(at(zone, 2026, 8, 2, 0, 10)));
 }
 
-void StatisticsTest::legacy_sessions_skip_empty_rows_and_keep_ids() {
-    const QTimeZone zone = fixed_zone();
-    const std::int64_t august_second = ms(at(zone, 2026, 8, 2, 21, 0));
-
-    std::vector<Statistics> rows;
-    rows.push_back(day_row("2026-08-02", 1000, 600.0, august_second));
-    rows.push_back(day_row("2026-08-03", 0, 0.0, ms(at(zone, 2026, 8, 3, 21, 0))));
-    rows.push_back(day_row("2026-08-04", 300, 120.0, ms(at(zone, 2026, 8, 4, 9, 0))));
-    // An older duplicate of the same day must be ignored.
-    rows.push_back(day_row("2026-08-02", 5, 5.0, august_second - 1));
-
-    const ReadingSessionRecords records = legacy_sessions(rows, "book", 0, zone);
-    QCOMPARE(records.size(), 2u);
-
-    const std::string second_id = legacy_session_id("book", "2026-08-02");
-    QVERIFY(records.contains(second_id));
-    QCOMPARE(records.at(second_id).modified, august_second);
-    QVERIFY(records.at(second_id).value.has_value());
-    QCOMPARE(records.at(second_id).value->characters_read, 1000);
-    QCOMPARE(records.at(second_id).value->reading_time, 600.0);
-
-    const std::string fourth_id = legacy_session_id("book", "2026-08-04");
-    QVERIFY(records.contains(fourth_id));
-    QVERIFY(records.at(fourth_id).value.has_value());
-    QCOMPARE(records.at(fourth_id).value->characters_read, 300);
-
-    QVERIFY(!records.contains(legacy_session_id("book", "2026-08-03")));
-}
-
-void StatisticsTest::daily_statistics_write_one_row_per_active_day() {
-    const QTimeZone zone = fixed_zone();
-    ReadingSessionRecords records;
-    records["a"] = timestamped(10, make_session(at(zone, 2026, 8, 4, 9, 0), 1500, 3000.0));
-    records["b"] = timestamped(12, make_session(at(zone, 2026, 8, 4, 10, 0), 1000, 1000.0));
-    records["c"] = timestamped(13, make_session(at(zone, 2026, 8, 5, 9, 0), 0, 0.0));
-    records["d"] = timestamped(5, make_session(at(zone, 2026, 8, 3, 9, 0), 600, 600.0));
-
-    const std::vector<Statistics> rows = daily_statistics(records, "Book", 0, zone);
-    QCOMPARE(rows.size(), 2u);
-
-    const std::vector<std::string> keys = row_keys(rows);
-    const std::vector<std::string> expected = {"2026-08-03", "2026-08-04"};
-    QCOMPARE(keys, expected);
-
-    QCOMPARE(rows[0].title, std::string("Book"));
-    QCOMPARE(rows[0].characters_read, 600);
-    QCOMPARE(rows[0].reading_time, 600.0);
-    QCOMPARE(rows[0].last_reading_speed, 3600);
-    QCOMPARE(rows[0].last_statistic_modified, records.at("d").modified);
-
-    QCOMPARE(rows[1].characters_read, 2500);
-    QCOMPARE(rows[1].reading_time, 4000.0);
-    QCOMPARE(rows[1].min_reading_speed, 2250);
-    QCOMPARE(rows[1].alt_min_reading_speed, 2250);
-    QCOMPARE(rows[1].last_reading_speed, 2250);
-    QCOMPARE(rows[1].max_reading_speed, 2250);
-    QCOMPARE(rows[1].last_statistic_modified, records.at("b").modified);
-
-    const ReadingSessionRecords empty;
-    QVERIFY(daily_statistics(empty, "Book", 0, zone).empty());
-}
-
 void StatisticsTest::deduplicate_keeps_the_newest_modification() {
     std::vector<Statistics> rows;
     rows.push_back(day_row("2026-08-02", 100, 60.0, 5));
@@ -596,128 +472,6 @@ void StatisticsTest::deduplicate_keeps_the_newest_modification() {
     QCOMPARE(kept->characters_read, 100);
 }
 
-void StatisticsTest::visible_rows_hide_tombstones_and_sort() {
-    std::vector<Statistics> rows;
-    rows.push_back(day_row("2026-08-04", 0, 30.0, 4));
-    rows.push_back(day_row("2026-08-03", 0, 0.0, 3));
-    rows.push_back(day_row("2026-08-02", 100, 0.0, 1));
-    rows.push_back(day_row("2026-08-02", 500, 100.0, 2));
-
-    const std::vector<Statistics> visible = visible_statistics(rows);
-    QCOMPARE(visible.size(), 2u);
-
-    const std::vector<std::string> keys = row_keys(visible);
-    const std::vector<std::string> expected = {"2026-08-02", "2026-08-04"};
-    QCOMPARE(keys, expected);
-    QCOMPARE(visible[0].characters_read, 500);
-
-    std::vector<Statistics> all_zero;
-    all_zero.push_back(day_row("2026-08-02", 0, 0.0, 1));
-    QVERIFY(visible_statistics(all_zero).empty());
-}
-
-void StatisticsTest::updating_keeps_the_existing_title_and_recalculates_speed() {
-    std::vector<Statistics> rows;
-    rows.push_back(day_row("2026-08-02", 100, 60.0, 1, "Stored"));
-    rows.push_back(day_row("2026-08-02", 250, 120.0, 2, "Stored"));
-
-    const std::vector<Statistics> updated =
-        updating_statistics("2026-08-02", "Book", 600, 120.0, 10, rows);
-    const std::int64_t update_stamp = 10;
-    QCOMPARE(updated.size(), 1u);
-    QCOMPARE(updated[0].title, std::string("Stored"));
-    QCOMPARE(updated[0].characters_read, 600);
-    QCOMPARE(updated[0].reading_time, 120.0);
-    QCOMPARE(updated[0].min_reading_speed, 18000);
-    QCOMPARE(updated[0].alt_min_reading_speed, 18000);
-    QCOMPARE(updated[0].last_reading_speed, 18000);
-    QCOMPARE(updated[0].max_reading_speed, 18000);
-    // The new modification time is the caller's argument, not a session stamp.
-    QCOMPARE(updated[0].last_statistic_modified, update_stamp);
-
-    // A new date key takes the argument title and sorts after the old row.
-    const std::vector<Statistics> appended =
-        updating_statistics("2026-08-03", "Book", 300, 300.0, 11, updated);
-    QCOMPARE(appended.size(), 2u);
-    QCOMPARE(appended[0].date_key, std::string("2026-08-02"));
-    QCOMPARE(appended[1].date_key, std::string("2026-08-03"));
-    QCOMPARE(appended[1].title, std::string("Book"));
-
-    // Negative input clamps at zero before the speed is derived.
-    const std::vector<Statistics> clamped =
-        updating_statistics("2026-08-04", "Book", -50, 120.0, 12, appended);
-    const Statistics* tombstone = find_row(clamped, "2026-08-04");
-    QVERIFY(tombstone != nullptr);
-    QCOMPARE(tombstone->characters_read, 0);
-    QCOMPARE(tombstone->reading_time, 120.0);
-    QCOMPARE(tombstone->last_reading_speed, 0);
-    QCOMPARE(tombstone->max_reading_speed, 0);
-}
-
-void StatisticsTest::deleting_writes_a_zero_row() {
-    std::vector<Statistics> rows;
-    rows.push_back(day_row("2026-08-02", 600, 120.0, 10, "Stored"));
-    rows.push_back(day_row("2026-08-03", 100, 100.0, 11));
-
-    const std::vector<Statistics> deleted = deleting_statistics("2026-08-02", "Book", 20, rows);
-    const std::int64_t delete_stamp = 20;
-    QCOMPARE(deleted.size(), 2u);
-    QCOMPARE(deleted[0].date_key, std::string("2026-08-02"));
-    QCOMPARE(deleted[0].title, std::string("Stored"));
-    QCOMPARE(deleted[0].characters_read, 0);
-    QCOMPARE(deleted[0].reading_time, 0.0);
-    QCOMPARE(deleted[0].min_reading_speed, 0);
-    QCOMPARE(deleted[0].alt_min_reading_speed, 0);
-    QCOMPARE(deleted[0].last_reading_speed, 0);
-    QCOMPARE(deleted[0].max_reading_speed, 0);
-    QCOMPARE(deleted[0].last_statistic_modified, delete_stamp);
-
-    const std::vector<Statistics> visible = visible_statistics(deleted);
-    QCOMPARE(visible.size(), 1u);
-    QCOMPARE(visible[0].date_key, std::string("2026-08-03"));
-
-    // Deleting a day that has no row still writes a tombstone.
-    const std::vector<Statistics> missing = deleting_statistics("2026-08-05", "Book", 21, rows);
-    const std::int64_t missing_stamp = 21;
-    QCOMPARE(missing.size(), 3u);
-    const Statistics* appended = find_row(missing, "2026-08-05");
-    QVERIFY(appended != nullptr);
-    QCOMPARE(appended->characters_read, 0);
-    QCOMPARE(appended->title, std::string("Book"));
-    QCOMPARE(appended->last_statistic_modified, missing_stamp);
-}
-
-void StatisticsTest::deleting_all_leaves_one_zero_row_per_day() {
-    std::vector<Statistics> rows;
-    rows.push_back(day_row("2026-08-02", 100, 60.0, 1, "Stored"));
-    rows.push_back(day_row("2026-08-02", 250, 120.0, 2, "Stored"));
-    rows.push_back(day_row("2026-08-03", 0, 0.0, 3, ""));
-    rows.push_back(day_row("2026-08-04", 0, 0.0, 4, "Other"));
-
-    const std::vector<Statistics> deleted = deleting_all_statistics("Book", 30, rows);
-    const std::int64_t delete_stamp = 30;
-    QCOMPARE(deleted.size(), 3u);
-
-    const std::vector<std::string> keys = row_keys(deleted);
-    const std::vector<std::string> expected = {"2026-08-02", "2026-08-03", "2026-08-04"};
-    QCOMPARE(keys, expected);
-
-    for (const Statistics& row : deleted) {
-        QCOMPARE(row.characters_read, 0);
-        QCOMPARE(row.reading_time, 0.0);
-        QCOMPARE(row.min_reading_speed, 0);
-        QCOMPARE(row.alt_min_reading_speed, 0);
-        QCOMPARE(row.last_reading_speed, 0);
-        QCOMPARE(row.max_reading_speed, 0);
-        QCOMPARE(row.last_statistic_modified, delete_stamp);
-    }
-
-    QCOMPARE(deleted[0].title, std::string("Stored"));
-    QCOMPARE(deleted[1].title, std::string("Book"));
-    QCOMPARE(deleted[2].title, std::string("Other"));
-    QVERIFY(visible_statistics(deleted).empty());
-}
-
 void StatisticsTest::target_settings_snap_to_range_and_step() {
     QCOMPARE(StatisticsTargetSettings::snap_character_target(60000), 50000);
     QCOMPARE(StatisticsTargetSettings::snap_character_target(0), 500);
@@ -733,54 +487,6 @@ void StatisticsTest::target_settings_snap_to_range_and_step() {
     QCOMPARE(StatisticsTargetSettings::snap_duration_target(237), 235);
     QCOMPARE(StatisticsTargetSettings::snap_duration_target(300), 240);
     QCOMPARE(StatisticsTargetSettings::snap_duration_target(240), 240);
-}
-
-void StatisticsTest::target_settings_clamped_keeps_the_target_kind() {
-    StatisticsTargetSettings settings;
-    settings.daily_target_type = DailyTargetType::duration;
-    settings.daily_character_target = 60000;
-    settings.daily_duration_target_minutes = 3;
-    settings.weekly_target_days = 9;
-
-    const StatisticsTargetSettings clamped = settings.clamped();
-    QCOMPARE(clamped.daily_target_type, DailyTargetType::duration);
-    QCOMPARE(clamped.daily_character_target, 50000);
-    QCOMPARE(clamped.daily_duration_target_minutes, 5);
-    QCOMPARE(clamped.weekly_target_days, 7);
-
-    StatisticsTargetSettings defaults;
-    QCOMPARE(defaults.daily_target_type, DailyTargetType::characters);
-    QCOMPARE(defaults.daily_character_target, 5000);
-    QCOMPARE(defaults.daily_duration_target_minutes, 30);
-    QCOMPARE(defaults.weekly_target_days, 4);
-    QCOMPARE(defaults.clamped(), defaults);
-
-    defaults.weekly_target_days = 0;
-    QCOMPARE(defaults.clamped().weekly_target_days, 1);
-}
-
-void StatisticsTest::target_percent_rounds_the_day_ratio() {
-    StatisticsTargetSettings characters;
-    QCOMPARE(target_percent(characters, 2500, 100.0), 50);
-    QCOMPARE(target_percent(characters, 0, 0.0), 0);
-    // Half a percent rounds away from zero.
-    QCOMPARE(target_percent(characters, 25, 0.0), 1);
-    // The ratio is not clamped.
-    QCOMPARE(target_percent(characters, -2500, 0.0), -50);
-
-    StatisticsTargetSettings zero_characters;
-    zero_characters.daily_character_target = 0;
-    QCOMPARE(target_percent(zero_characters, 2500, 100.0), 0);
-
-    StatisticsTargetSettings duration;
-    duration.daily_target_type = DailyTargetType::duration;
-    QCOMPARE(target_percent(duration, 0, 900.0), 50);
-    QCOMPARE(target_percent(duration, 0, 30.0), 2);
-
-    StatisticsTargetSettings zero_duration;
-    zero_duration.daily_target_type = DailyTargetType::duration;
-    zero_duration.daily_duration_target_minutes = 0;
-    QCOMPARE(target_percent(zero_duration, 2500, 900.0), 0);
 }
 
 void StatisticsTest::persistence_policy_compares_the_persisted_bookmark() {

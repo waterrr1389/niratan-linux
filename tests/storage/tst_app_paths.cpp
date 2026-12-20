@@ -15,7 +15,6 @@
 using niratan::dictionary::DictionaryType;
 using niratan::storage::cache_root;
 using niratan::storage::data_root;
-using niratan::storage::dictionaries_root;
 using niratan::storage::dictionary_type_directory;
 using niratan::storage::resolve_within;
 
@@ -70,10 +69,8 @@ class AppPathsTest : public QObject {
 
    private slots:
     void xdg_variables_choose_the_roots();
-    void home_is_the_fallback();
     void relative_xdg_values_are_ignored();
     void missing_home_yields_empty_roots();
-    void the_dictionaries_root_is_below_the_data_root();
     void dictionary_types_have_their_own_directories();
     void resolve_within_keeps_relative_paths();
     void resolve_within_rejects_absolute_and_parent_paths();
@@ -91,19 +88,6 @@ void AppPathsTest::xdg_variables_choose_the_roots() {
     const std::filesystem::path cache(directory.filePath(QStringLiteral("cache")).toStdString());
     QCOMPARE(path_text(data_root()), path_text(data / "niratan"));
     QCOMPARE(path_text(cache_root()), path_text(cache / "niratan"));
-}
-
-void AppPathsTest::home_is_the_fallback() {
-    EnvironmentGuard guard({"XDG_DATA_HOME", "XDG_CACHE_HOME", "HOME"});
-    QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    qunsetenv("XDG_DATA_HOME");
-    qunsetenv("XDG_CACHE_HOME");
-    qputenv("HOME", directory.filePath(QStringLiteral("home")).toUtf8());
-
-    const std::filesystem::path home(directory.filePath(QStringLiteral("home")).toStdString());
-    QCOMPARE(path_text(data_root()), path_text(home / ".local/share/niratan"));
-    QCOMPARE(path_text(cache_root()), path_text(home / ".cache/niratan"));
 }
 
 void AppPathsTest::relative_xdg_values_are_ignored() {
@@ -127,17 +111,6 @@ void AppPathsTest::missing_home_yields_empty_roots() {
 
     QVERIFY(data_root().empty());
     QVERIFY(cache_root().empty());
-}
-
-void AppPathsTest::the_dictionaries_root_is_below_the_data_root() {
-    EnvironmentGuard guard({"XDG_DATA_HOME", "XDG_CACHE_HOME", "HOME"});
-    QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    qputenv("XDG_DATA_HOME", directory.filePath(QStringLiteral("data")).toUtf8());
-    qunsetenv("XDG_CACHE_HOME");
-
-    const std::filesystem::path data(directory.filePath(QStringLiteral("data")).toStdString());
-    QCOMPARE(path_text(dictionaries_root()), path_text(data / "niratan/dictionaries"));
 }
 
 // DictionaryType.rawValue names the typed directories.

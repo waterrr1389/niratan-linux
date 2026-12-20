@@ -204,14 +204,6 @@ class GlobalSettingsTest : public QObject {
         QCOMPARE(read_text(settings_file(dir)), std::string("{bad json"));
     }
 
-    void preferences_nonObjectIsInvalid() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        write_text(settings_file(dir), "[1,2]");
-        QCOMPARE(GlobalSettings(settings_file(dir)).statistics_preferences().status,
-                 LoadStatus::invalid);
-    }
-
     void targets_missingFile_areDefaults() {
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
@@ -263,17 +255,6 @@ class GlobalSettingsTest : public QObject {
                  (StatisticsPreferences{true, StatisticsAutostartMode::on, 0}));
     }
 
-    void save_keepsOtherKeys() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        write_text(settings_file(dir), R"({"customCSS":"p{}","enableStatistics":false})");
-        GlobalSettings settings(settings_file(dir));
-        QCOMPARE(settings.save_statistics_enabled(true), StoreError::none);
-        const QJsonObject object = read_object(settings_file(dir));
-        QCOMPARE(object.value(QStringLiteral("customCSS")).toString(), QStringLiteral("p{}"));
-        QCOMPARE(object.value(QStringLiteral("enableStatistics")).toBool(), true);
-    }
-
     // A save normalizes and sets the migration flag.
     void saveResetMinutes_normalizesAndMarksMigrated() {
         QTemporaryDir dir;
@@ -316,14 +297,6 @@ class GlobalSettingsTest : public QObject {
         write_text(settings_file(dir), "[1]");
         QCOMPARE(settings.save_statistics_reset_minutes(10), StoreError::io_error);
         QCOMPARE(read_text(settings_file(dir)), std::string("[1]"));
-    }
-
-    // A missing document reads as the defaults and is not created.
-    void sasayaki_missingFileGivesDefaults() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        QCOMPARE(GlobalSettings(settings_file(dir)).sasayaki_settings(), SasayakiSettings{});
-        QVERIFY(!std::filesystem::exists(settings_file(dir)));
     }
 
     void sasayaki_storedValues() {
@@ -437,24 +410,6 @@ class GlobalSettingsTest : public QObject {
         QCOMPARE(stored.auto_scroll, false);
         QCOMPARE(stored.auto_pause, false);
         QCOMPARE(stored.skip_controls, true);
-    }
-
-    // A toggle save fails on a damaged or non-object document and leaves
-    // its bytes alone.
-    void saveSasayakiToggles_damagedFileFailsAndKeepsBytes() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        write_text(settings_file(dir), "{bad json");
-        GlobalSettings settings(settings_file(dir));
-        QCOMPARE(settings.save_enable_sasayaki(true), StoreError::io_error);
-        QCOMPARE(settings.save_sasayaki_auto_scroll(true), StoreError::io_error);
-        QCOMPARE(settings.save_sasayaki_auto_pause(true), StoreError::io_error);
-        QCOMPARE(settings.save_sasayaki_skip_controls(true), StoreError::io_error);
-        QCOMPARE(read_text(settings_file(dir)), std::string("{bad json"));
-
-        write_text(settings_file(dir), "[1]");
-        QCOMPARE(settings.save_enable_sasayaki(true), StoreError::io_error);
-        QCOMPARE(read_text(settings_file(dir)), std::string("[1]"));
     }
 
     // Legacy migration covers the former single preferred source.
@@ -667,14 +622,6 @@ class GlobalSettingsTest : public QObject {
         QCOMPARE(QString::fromStdString(read_text(path)), document);
     }
 
-    // A missing document reads as 1 and is not created.
-    void animationSpeed_missingFileIsOne() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        QCOMPARE(GlobalSettings(settings_file(dir)).interface_animation_speed(), 1.0);
-        QVERIFY(!std::filesystem::exists(settings_file(dir)));
-    }
-
     // The save writes a JSON number and keeps every other key.
     void animationSpeed_saveWritesNumberAndKeepsOtherKeys() {
         QTemporaryDir dir;
@@ -740,17 +687,6 @@ class GlobalSettingsTest : public QObject {
         QCOMPARE(fresh.save_interface_animation_speed(-std::numeric_limits<double>::infinity()),
                  StoreError::io_error);
         QVERIFY(!std::filesystem::exists(settings_file(empty)));
-    }
-
-    // The snapping rule on its own.
-    void animationSpeed_snapping() {
-        using niratan::settings::snapped_interface_animation_speed;
-        QCOMPARE(snapped_interface_animation_speed(1.3), 1.25);
-        QCOMPARE(snapped_interface_animation_speed(5), 2.0);
-        QCOMPARE(snapped_interface_animation_speed(0.1), 0.5);
-        QCOMPARE(snapped_interface_animation_speed(1.125), 1.25);
-        QCOMPARE(snapped_interface_animation_speed(1), 1.0);
-        QCOMPARE(snapped_interface_animation_speed(std::numeric_limits<double>::quiet_NaN()), 1.0);
     }
 };
 

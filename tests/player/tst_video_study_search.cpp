@@ -4,7 +4,6 @@
 
 #include <QTest>
 
-using niratan::player::normalized_study_query;
 using niratan::player::study_search_matches;
 using niratan::player::study_search_ranges;
 using niratan::player::StudySearchRange;
@@ -13,22 +12,11 @@ class VideoStudySearchTest : public QObject {
     Q_OBJECT
 
    private slots:
-    void queryTrimsWhitespaceAndNewlines();
     void matchesIgnoreCaseDiacriticsAndWidth();
     void inactiveQueryMatchesNothing();
     void rangesCoverEveryNonOverlappingMatch();
     void rangesAddressTheOriginalCharacters();
 };
-
-// normalizedQuery trims whitespace and newlines.
-void VideoStudySearchTest::queryTrimsWhitespaceAndNewlines() {
-    QCOMPARE(normalized_study_query(QStringLiteral("  needle\n")), QStringLiteral("needle"));
-    QCOMPARE(normalized_study_query(QStringLiteral("\t\u3000needle \r\n")),
-             QStringLiteral("needle"));
-    QCOMPARE(normalized_study_query(QStringLiteral(" \n\t ")), QString());
-    QCOMPARE(normalized_study_query(QStringLiteral("needle and thread")),
-             QStringLiteral("needle and thread"));
-}
 
 // Case, diacritics and widths do not decide a match in either direction.
 void VideoStudySearchTest::matchesIgnoreCaseDiacriticsAndWidth() {

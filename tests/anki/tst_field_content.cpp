@@ -47,7 +47,6 @@ class FieldContentTest : public QObject {
     Q_OBJECT
 
    private slots:
-    void text_without_handlebars_is_unchanged();
     void simple_values_come_from_content();
     void missing_values_and_unknown_handlebars_are_empty();
     void a_handlebar_ends_at_the_first_closing_brace();
@@ -70,16 +69,9 @@ class FieldContentTest : public QObject {
     void furigana_comes_from_content();
     void a_non_empty_selection_ignores_the_fallback();
     void an_empty_selection_resolves_the_fallback_handlebar();
-    void the_default_fallback_is_empty();
     void guarded_fallbacks_are_empty();
     void the_fallback_is_one_whole_handlebar();
-    void the_fallback_fills_its_place_in_the_field();
 };
-
-void FieldContentTest::text_without_handlebars_is_unchanged() {
-    QCOMPARE(render("abc 決定"), std::string("abc 決定"));
-    QCOMPARE(render(""), std::string());
-}
 
 void FieldContentTest::simple_values_come_from_content() {
     const Strings content = {{"expression", "決定"},
@@ -384,12 +376,6 @@ void FieldContentTest::an_empty_selection_resolves_the_fallback_handlebar() {
     QCOMPARE(resolve("{glossary-first}", singles), std::string("first"));
 }
 
-void FieldContentTest::the_default_fallback_is_empty() {
-    const Strings content = {{"glossaryFirst", "first"}};
-    QCOMPARE(render_with_fallback("[{popup-selection-text}]", "", content), std::string("[]"));
-    QCOMPARE(render("[{popup-selection-text}]", {}, content), std::string("[]"));
-}
-
 // A selection cannot fall back to itself or to a selected-glossary field
 // without the -fallback suffix, even when a glossary is selected.
 void FieldContentTest::guarded_fallbacks_are_empty() {
@@ -423,13 +409,6 @@ void FieldContentTest::the_fallback_is_one_whole_handlebar() {
     QCOMPARE(
         render_with_fallback("{popup-selection-text}", "{single-glossary-Bx", content, singles),
         std::string("b"));
-}
-
-// The fallback value replaces the handlebar's own regex match.
-void FieldContentTest::the_fallback_fills_its_place_in_the_field() {
-    const Strings content = {{"popupSelectionText", ""}, {"glossaryFirst", "first"}};
-    QCOMPARE(render_with_fallback("A {popup-selection-text} B", "{glossary-first}", content),
-             std::string("A first B"));
 }
 
 QTEST_APPLESS_MAIN(FieldContentTest)

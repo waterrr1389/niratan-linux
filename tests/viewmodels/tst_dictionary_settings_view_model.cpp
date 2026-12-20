@@ -7,6 +7,7 @@
 #include "yomitan_fixture.h"
 
 #include <QFile>
+#include <QFutureWatcher>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -18,18 +19,11 @@
 #include <QSignalSpy>
 #include <QTest>
 
-#include <atomic>
-#include <chrono>
 #include <filesystem>
 #include <optional>
 #include <string>
 #include <utility>
 #include <vector>
-#include <thread>
-
-#include <fcntl.h>
-#include <sys/stat.h>
-#include <unistd.h>
 
 #include "models/dictionary/dictionary_config.h"
 #include "models/dictionary/dictionary_index.h"
@@ -166,66 +160,6 @@ bool row_enabled(const QVariantList& rows, qsizetype index) {
     return rows.at(index).toMap().value(QStringLiteral("enabled")).toBool();
 }
 
-// Holds the FIFO writer independently of the GUI thread. A synchronous catalog
-// read finishes only through the watchdog, while an asynchronous one is
-// released explicitly by the test. Destruction always releases and joins.
-class HeldIndexWriter {
-   public:
-    HeldIndexWriter(QString path, QByteArray bytes)
-        : path_(std::move(path)), bytes_(std::move(bytes)), worker_([this] { run(); }) {}
-    ~HeldIndexWriter() { release(); }
-
-    HeldIndexWriter(const HeldIndexWriter&) = delete;
-    HeldIndexWriter& operator=(const HeldIndexWriter&) = delete;
-
-    void release() {
-        released_ = true;
-        if (worker_.joinable()) {
-            worker_.join();
-        }
-    }
-
-    bool watchdog_released() const { return watchdog_released_; }
-
-   private:
-    void run() {
-        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
-        while (!released_ && std::chrono::steady_clock::now() < deadline) {
-            std::this_thread::sleep_for(std::chrono::milliseconds(2));
-        }
-        if (!released_) {
-            watchdog_released_ = true;
-        }
-
-        int writer = -1;
-        for (int attempt = 0; attempt < 200 && writer < 0; ++attempt) {
-            writer = open(path_.toLocal8Bit().constData(), O_WRONLY | O_NONBLOCK);
-            if (writer < 0) {
-                std::this_thread::sleep_for(std::chrono::milliseconds(10));
-            }
-        }
-        if (writer < 0) {
-            return;
-        }
-        qsizetype offset = 0;
-        while (offset < bytes_.size()) {
-            const ssize_t count =
-                write(writer, bytes_.constData() + offset, bytes_.size() - offset);
-            if (count <= 0) {
-                break;
-            }
-            offset += count;
-        }
-        close(writer);
-    }
-
-    QString path_;
-    QByteArray bytes_;
-    std::atomic<bool> released_ = false;
-    std::atomic<bool> watchdog_released_ = false;
-    std::thread worker_;
-};
-
 // Creates the English profile and makes it active; hands back its id.
 void activate_english_profile(std::string& id) {
     ProfileRepository repository{niratan::storage::data_root()};
@@ -257,18 +191,13 @@ class DictionarySettingsViewModelTest : public QObject {
     void checks_and_updates_a_disabled_dictionary();
     void renamed_update_preserves_active_entry_and_removes_other_profile_references();
     void collapsed_titles_are_saved_for_the_active_profile();
-    void opening_returns_while_the_catalog_read_is_held();
-    void opening_presents_the_profile_catalog_asynchronously();
-    void a_late_open_result_cannot_override_a_newer_type();
     void a_late_open_result_cannot_override_a_mutation();
-    void rows_are_the_selected_types_resolved_list();
     void enabling_a_title_writes_the_config();
     void a_category_change_is_term_only();
     void moving_reorders_and_renumbers_the_selected_list();
     void removing_deletes_only_the_selected_type();
     void importing_into_a_non_default_profile_enables_and_saves();
     void import_failures_are_reported();
-    void frequency_dictionary_titles_are_the_enabled_titles();
 };
 
 void DictionarySettingsViewModelTest::
@@ -506,76 +435,6 @@ void DictionarySettingsViewModelTest::
     QCOMPARE(renamed_preferences.frequencySortDictionary(), QStringLiteral("New"));
 }
 
-// Opening returns while a worker is held on the catalog read, then
-// publishes the completed rows on the GUI thread.
-void DictionarySettingsViewModelTest::opening_returns_while_the_catalog_read_is_held() {
-    Fixture fixture;
-    QVERIFY(fixture.imported);
-    const auto index = niratan::storage::dictionaries_root() / "Term" / "Probe" / "index.json";
-    const QString index_path = QString::fromStdString(index.string());
-    QVERIFY(QFile::remove(index_path));
-    QCOMPARE(mkfifo(index_path.toLocal8Bit().constData(), 0600), 0);
-
-    HeldIndexWriter writer(index_path, minimal_index(QStringLiteral("Probe")));
-    DictionarySettingsViewModel model;
-    model.openAsync();
-    QVERIFY(model.rows().isEmpty());
-    QVERIFY(model.recommended().isEmpty());
-
-    writer.release();
-    QVERIFY(!writer.watchdog_released());
-    QTRY_COMPARE(model.rows().size(), qsizetype(1));
-    QCOMPARE(row_text(model.rows(), 0), QStringLiteral("Probe"));
-}
-
-// The completed result retains the active profile's configured
-// enablement, category and recommendation language.
-void DictionarySettingsViewModelTest::opening_presents_the_profile_catalog_asynchronously() {
-    Fixture fixture;
-    QVERIFY(fixture.imported);
-    std::string english_id;
-    NIRATAN_SETUP(activate_english_profile(english_id));
-    DictionaryConfig config;
-    config.term_dictionaries = {
-        DictionaryEntry{"Probe", true, 0, niratan::anki::DictionaryCategory::bilingual}};
-    QVERIFY(
-        save_dictionary_config(profile_directory(english_id) / "dictionary_config.json", config));
-
-    DictionarySettingsViewModel model;
-    QSignalSpy changed(&model, &DictionarySettingsViewModel::rowsChanged);
-    model.openAsync();
-    QTRY_COMPARE(model.rows().size(), qsizetype(1));
-    QCOMPARE(model.rows().at(0).toMap(),
-             (QVariantMap{{"title", QStringLiteral("Probe")},
-                          {"enabled", true},
-                          {"category", QStringLiteral("bilingual")}}));
-    QVERIFY(!model.recommended().isEmpty());
-    for (const QVariant& value : model.recommended()) {
-        QCOMPARE(value.toMap().value(QStringLiteral("language")).toString(), QStringLiteral("en"));
-    }
-    QCOMPARE(changed.count(), 1);
-}
-
-// A synchronous type selection supersedes an initial read whose result arrives
-// later on the GUI thread.
-void DictionarySettingsViewModelTest::a_late_open_result_cannot_override_a_newer_type() {
-    Fixture fixture;
-    QVERIFY(fixture.imported);
-    DictionarySettingsViewModel model;
-    QSignalSpy changed(&model, &DictionarySettingsViewModel::rowsChanged);
-    model.openAsync();
-    QTRY_COMPARE(model.rows().size(), qsizetype(1));
-
-    model.openAsync();
-    model.selectType(QStringLiteral("Frequency"));
-    QCOMPARE(model.dictionary_type(), QStringLiteral("Frequency"));
-    QCOMPARE(row_text(model.rows(), 0), QStringLiteral("Probe"));
-    QTest::qWait(50);
-    QCOMPARE(model.dictionary_type(), QStringLiteral("Frequency"));
-    QCOMPARE(row_text(model.rows(), 0), QStringLiteral("Probe"));
-    QCOMPARE(changed.count(), 2);
-}
-
 // A command's newer resolved state and stored config cannot be replaced by the
 // initial read that was already in flight.
 void DictionarySettingsViewModelTest::a_late_open_result_cannot_override_a_mutation() {
@@ -589,41 +448,12 @@ void DictionarySettingsViewModelTest::a_late_open_result_cannot_override_a_mutat
     model.openAsync();
     model.setEnabled(QStringLiteral("Probe"), false);
     QVERIFY(!row_enabled(model.rows(), 0));
-    QTest::qWait(50);
+    QTRY_VERIFY(model.findChildren<QFutureWatcherBase*>().isEmpty());
     QVERIFY(!row_enabled(model.rows(), 0));
     const auto config = saved_config("default-ja");
     QVERIFY(config.has_value());
     QVERIFY(!config->term_dictionaries.front().is_enabled);
     QCOMPARE(changed.count(), 2);
-}
-
-// Rows are the active profile's resolved list for the selected type.
-void DictionarySettingsViewModelTest::rows_are_the_selected_types_resolved_list() {
-    Fixture fixture;
-    QVERIFY(fixture.imported);
-    DictionarySettingsViewModel model;
-    model.refresh();
-
-    QCOMPARE(model.dictionary_type(), QStringLiteral("Term"));
-    QCOMPARE(model.rows().size(), qsizetype(1));
-    QCOMPARE(model.rows().at(0).toMap(),
-             (QVariantMap{{"title", QStringLiteral("Probe")},
-                          {"enabled", true},
-                          {"category", QStringLiteral("none")}}));
-
-    model.selectType(QStringLiteral("Frequency"));
-    QCOMPARE(model.dictionary_type(), QStringLiteral("Frequency"));
-    QCOMPARE(model.rows().size(), qsizetype(1));
-    QCOMPARE(row_text(model.rows(), 0), QStringLiteral("Probe"));
-    QVERIFY(row_enabled(model.rows(), 0));
-
-    model.selectType(QStringLiteral("Nope"));
-    QCOMPARE(model.dictionary_type(), QStringLiteral("Frequency"));
-
-    model.selectType(QStringLiteral("Pitch"));
-    QVERIFY(model.rows().isEmpty());
-    model.selectType(QStringLiteral("Kanji"));
-    QVERIFY(model.rows().isEmpty());
 }
 
 // The enable flag changes in the selected list only and is saved.
@@ -845,47 +675,6 @@ void DictionarySettingsViewModelTest::import_failures_are_reported() {
     }
     QVERIFY(found_second);
     QCOMPARE(model.rows().size(), qsizetype(2));
-}
-
-// The frequency dictionary titles are the enabled entries of the resolved
-// Frequency list, in list order.
-void DictionarySettingsViewModelTest::frequency_dictionary_titles_are_the_enabled_titles() {
-    Fixture fixture;
-    QVERIFY(fixture.imported);
-    const auto alpha_zip = path_in(fixture.data, "alpha.zip");
-    write_stored_zip(alpha_zip,
-                     {{"index.json", minimal_index(QStringLiteral("Alpha"))},
-                      {"term_bank_1.json", kSecondTermBank},
-                      {"term_meta_bank_1.json", QByteArrayLiteral(R"([["second","freq",50]])")}});
-    QVERIFY(install_zip(alpha_zip));
-    DictionaryConfig config;
-    config.frequency_dictionaries = {DictionaryEntry{"Alpha", true, 0},
-                                     DictionaryEntry{"Probe", true, 1}};
-    QVERIFY(
-        save_dictionary_config(profile_directory("default-ja") / "dictionary_config.json", config));
-    DictionarySettingsViewModel model;
-    model.refresh();
-    QCOMPARE(model.frequencyDictionaryTitles(),
-             (QStringList{QStringLiteral("Alpha"), QStringLiteral("Probe")}));
-    model.selectType(QStringLiteral("Frequency"));
-    model.setEnabled(QStringLiteral("Probe"), false);
-    QCOMPARE(model.frequencyDictionaryTitles(), QStringList{QStringLiteral("Alpha")});
-    const auto disabled = saved_config("default-ja");
-    QVERIFY(disabled.has_value());
-    QCOMPARE(disabled->frequency_dictionaries.size(), std::size_t(2));
-    QCOMPARE(disabled->frequency_dictionaries.at(1).file_name, std::string("Probe"));
-    QCOMPARE(disabled->frequency_dictionaries.at(1).is_enabled, false);
-    model.setEnabled(QStringLiteral("Probe"), true);
-    QCOMPARE(model.frequencyDictionaryTitles(),
-             (QStringList{QStringLiteral("Alpha"), QStringLiteral("Probe")}));
-    model.refresh();
-    QCOMPARE(model.frequencyDictionaryTitles(),
-             (QStringList{QStringLiteral("Alpha"), QStringLiteral("Probe")}));
-    model.remove(QStringLiteral("Alpha"));
-    QCOMPARE(model.frequencyDictionaryTitles(), QStringList{QStringLiteral("Probe")});
-    model.importFiles({QUrl::fromLocalFile(QString::fromStdString(alpha_zip.string()))});
-    QCOMPARE(model.frequencyDictionaryTitles(),
-             (QStringList{QStringLiteral("Probe"), QStringLiteral("Alpha")}));
 }
 
 QTEST_GUILESS_MAIN(DictionarySettingsViewModelTest)

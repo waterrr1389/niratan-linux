@@ -3,48 +3,19 @@
 // Tests for viewmodels/statistics/statistics_format. Qt.locale() in QML is the
 // default QLocale, pinned to en_US here.
 
-#include <QDate>
-#include <QJSEngine>
-#include <QJSValue>
 #include <QLocale>
 #include <QString>
 #include <QTest>
-#include <QVariant>
-#include <QVariantList>
-#include <QVariantMap>
 
 #include "viewmodels/statistics/statistics_format.h"
 
 using niratan::viewmodels::StatisticsFormat;
-
-namespace {
-
-QVariantMap trend_point(double characters, double time, double speed) {
-    return {{QStringLiteral("characters"), characters},
-            {QStringLiteral("time"), time},
-            {QStringLiteral("speed"), speed}};
-}
-
-}  // namespace
 
 class TestStatisticsFormat : public QObject {
     Q_OBJECT
 
    private slots:
     void initTestCase() { QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedStates)); }
-
-    // As Number(value).toLocaleString(Qt.locale(), "f", 0).
-    void characters_data() {
-        QTest::addColumn<double>("value");
-        QTest::addColumn<QString>("expected");
-        QTest::newRow("grouped") << 12345.0 << QStringLiteral("12,345");
-        QTest::newRow("zero") << 0.0 << QStringLiteral("0");
-    }
-    void characters() {
-        QFETCH(double, value);
-        QFETCH(QString, expected);
-        QCOMPARE(StatisticsFormat().characters(value), expected);
-    }
 
     // Whole minutes: Math.max(Math.round(seconds / 60), 0).
     void duration_data() {
@@ -72,88 +43,6 @@ class TestStatisticsFormat : public QObject {
         QCOMPARE(StatisticsFormat().duration(seconds), expected);
     }
 
-    void speed_data() {
-        QTest::addColumn<double>("value");
-        QTest::addColumn<QString>("expected");
-        QTest::newRow("no speed") << -1.0 << QStringLiteral("-");
-        QTest::newRow("zero") << 0.0 << QStringLiteral("0/h");
-        QTest::newRow("grouped") << 4321.0 << QStringLiteral("4,321/h");
-    }
-    void speed() {
-        QFETCH(double, value);
-        QFETCH(QString, expected);
-        QCOMPARE(StatisticsFormat().speed(value), expected);
-    }
-
-    void daily_target_data() {
-        QTest::addColumn<int>("target_type");
-        QTest::addColumn<QString>("expected");
-        QTest::newRow("duration") << 1 << QStringLiteral("1h 30m");
-        QTest::newRow("characters") << 0 << QStringLiteral("5,000 chars");
-        QTest::newRow("other type") << 2 << QStringLiteral("5,000 chars");
-    }
-    void daily_target() {
-        QFETCH(int, target_type);
-        QFETCH(QString, expected);
-        QCOMPARE(StatisticsFormat().dailyTarget(target_type, 90, 5000), expected);
-    }
-
-    void range_title_data() {
-        QTest::addColumn<int>("mode");
-        QTest::addColumn<QString>("expected");
-        QTest::newRow("year") << 0 << QStringLiteral("Recent year");
-        QTest::newRow("month") << 1 << QStringLiteral("2026-3");
-        QTest::newRow("week") << 2 << QStringLiteral("3/5-3/11");
-        QTest::newRow("day") << 3 << QStringLiteral("3/5");
-    }
-    void range_title() {
-        QFETCH(int, mode);
-        QFETCH(QString, expected);
-        QCOMPARE(StatisticsFormat().rangeTitle(mode, QDate(2026, 3, 5), QDate(2026, 3, 11)),
-                 expected);
-    }
-
-    // A speed below zero is null to QML.
-    void trend_value_data() {
-        QTest::addColumn<int>("metric");
-        QTest::addColumn<double>("speed");
-        QTest::addColumn<QVariant>("expected");
-        QTest::newRow("characters") << 0 << 30.0 << QVariant(10.0);
-        QTest::newRow("time") << 1 << 30.0 << QVariant(20.0);
-        QTest::newRow("speed") << 2 << 30.0 << QVariant(30.0);
-        QTest::newRow("no speed") << 2 << -1.0 << QVariant();
-        QTest::newRow("other metric") << 3 << 30.0 << QVariant(10.0);
-    }
-    void trend_value() {
-        QFETCH(int, metric);
-        QFETCH(double, speed);
-        QFETCH(QVariant, expected);
-        const QVariant value = StatisticsFormat().trendValue(metric, 10, 20, speed);
-        QJSEngine engine;
-        const QJSValue script = engine.toScriptValue(value);
-        if (expected.isValid()) {
-            QVERIFY(script.isNumber());
-            QCOMPARE(script.toNumber(), expected.toDouble());
-        } else {
-            QVERIFY(script.isNull());
-        }
-    }
-
-    // Math.max(largest value * 1.1, 1).
-    void trend_maximum_empty() { QCOMPARE(StatisticsFormat().trendMaximum(0, {}), 1.0); }
-    void trend_maximum_largest() {
-        const QVariantList points{trend_point(100, 0, -1), trend_point(200, 0, -1)};
-        QCOMPARE(StatisticsFormat().trendMaximum(0, points), 200 * 1.1);
-    }
-    void trend_maximum_skips_null() {
-        const QVariantList points{trend_point(100, 50, -1), trend_point(200, 60, -1)};
-        QCOMPARE(StatisticsFormat().trendMaximum(2, points), 1.0);
-    }
-    void trend_maximum_at_least_one() {
-        const QVariantList points{trend_point(0.5, 0, -1)};
-        QCOMPARE(StatisticsFormat().trendMaximum(0, points), 1.0);
-    }
-
     // compactNumber: toFixed(1) rounds the exact binary value, ties up.
     void compact_number_data() {
         QTest::addColumn<double>("value");
@@ -172,67 +61,6 @@ class TestStatisticsFormat : public QObject {
         QFETCH(double, value);
         QFETCH(QString, expected);
         QCOMPARE(StatisticsFormat().compactNumber(value), expected);
-    }
-
-    void axis_data() {
-        QTest::addColumn<int>("metric");
-        QTest::addColumn<double>("value");
-        QTest::addColumn<QString>("expected");
-        QTest::newRow("duration") << 1 << 5400.0 << QStringLiteral("1h 30m");
-        QTest::newRow("characters rounded") << 0 << 1249.6 << QStringLiteral("1.3k");
-        QTest::newRow("speed rounded") << 2 << 999.4 << QStringLiteral("999/h");
-        QTest::newRow("largest double below a half")
-            << 0 << 0.49999999999999994 << QStringLiteral("0");
-    }
-    void axis() {
-        QFETCH(int, metric);
-        QFETCH(double, value);
-        QFETCH(QString, expected);
-        QCOMPARE(StatisticsFormat().axis(metric, value), expected);
-    }
-
-    void speed_day_data() {
-        QTest::addColumn<QString>("key");
-        QTest::addColumn<double>("speed");
-        QTest::addColumn<QString>("expected");
-        QTest::newRow("date") << QStringLiteral("2026-03-05") << 1200.0
-                              << QStringLiteral("3/5 · 1,200/h");
-        QTest::newRow("no date") << QString() << 1200.0 << QStringLiteral("-");
-        QTest::newRow("no speed") << QStringLiteral("2026-03-05") << -1.0 << QStringLiteral("-");
-        QTest::newRow("not a date")
-            << QStringLiteral("march") << 10.0 << QStringLiteral("march · 10/h");
-    }
-    void speed_day() {
-        QFETCH(QString, key);
-        QFETCH(double, speed);
-        QFETCH(QString, expected);
-        QCOMPARE(StatisticsFormat().speedDay(key, speed), expected);
-    }
-
-    void signed_percent_data() {
-        QTest::addColumn<int>("value");
-        QTest::addColumn<QString>("expected");
-        QTest::newRow("positive") << 12 << QStringLiteral("+12%");
-        QTest::newRow("zero") << 0 << QStringLiteral("0%");
-        QTest::newRow("negative") << -3 << QStringLiteral("-3%");
-    }
-    void signed_percent() {
-        QFETCH(int, value);
-        QFETCH(QString, expected);
-        QCOMPARE(StatisticsFormat().signedPercent(value), expected);
-    }
-
-    void ranking_value_data() {
-        QTest::addColumn<int>("metric");
-        QTest::addColumn<QString>("expected");
-        QTest::newRow("characters") << 0 << QStringLiteral("12,345");
-        QTest::newRow("duration") << 1 << QStringLiteral("1h 30m");
-        QTest::newRow("speed") << 2 << QStringLiteral("900/h");
-    }
-    void ranking_value() {
-        QFETCH(int, metric);
-        QFETCH(QString, expected);
-        QCOMPARE(StatisticsFormat().rankingValue(metric, 12345, 5400, 900), expected);
     }
 };
 

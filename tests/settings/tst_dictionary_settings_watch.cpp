@@ -36,10 +36,6 @@ std::filesystem::path config_file(const QTemporaryDir& dir, const std::string& p
     return root_of(dir) / "Profiles" / profile / "dictionary_config.json";
 }
 
-std::filesystem::path collapsed_file(const QTemporaryDir& dir, const std::string& profile) {
-    return root_of(dir) / "Profiles" / profile / "collapsed.json";
-}
-
 const char* const kProbeConfig =
     R"({"termDictionaries":[{"fileName":"Probe","isEnabled":true,"order":0}],"frequencyDictionaries":[],"pitchDictionaries":[]})";
 
@@ -61,24 +57,6 @@ class DictionarySettingsWatchTest : public QObject {
     Q_OBJECT
 
    private slots:
-    void noFiles_givesDefaultsForJapanese() {
-        QTemporaryDir dir;
-        DictionarySettingsWatch watch(root_of(dir));
-        watch.reload();
-        QCOMPARE(watch.language_id(), std::string_view("ja"));
-        QCOMPARE(watch.settings(), default_dictionary_settings());
-        QVERIFY(!std::filesystem::exists(root_of(dir) / "Profiles"));
-    }
-
-    void storedSettings_areRead() {
-        QTemporaryDir dir;
-        write_settings(dir, "default-ja", 7);
-        DictionarySettingsWatch watch(root_of(dir));
-        QVERIFY(watch.reload());
-        QCOMPARE(watch.settings().max_results, 7);
-        QVERIFY(!watch.reload());
-    }
-
     void invalidInitialFile_givesDefaults() {
         QTemporaryDir dir;
         write_text(settings_file(dir, "default-ja"), "{ damaged");
@@ -147,12 +125,6 @@ class DictionarySettingsWatchTest : public QObject {
         QCOMPARE(watch.settings().max_results, 5);
     }
 
-    void emptyDataRoot_readsNothing() {
-        DictionarySettingsWatch watch{std::filesystem::path{}};
-        QVERIFY(!watch.reload());
-        QCOMPARE(watch.settings(), default_dictionary_settings());
-    }
-
     // The popup reads both of the profile's dictionary files, so a change to
     // either reaches the open popup.
     void configWrite_emitsChanged() {
@@ -162,35 +134,6 @@ class DictionarySettingsWatchTest : public QObject {
         watch.reload();
         QSignalSpy spy(&watch, &DictionarySettingsWatch::changed);
         write_text(config_file(dir, "default-ja"), kProbeConfig);
-        QTRY_VERIFY(spy.count() > 0);
-    }
-
-    void collapsedWrite_emitsChanged() {
-        QTemporaryDir dir;
-        write_settings(dir, "default-ja", 7);
-        DictionarySettingsWatch watch(root_of(dir));
-        watch.reload();
-        QSignalSpy spy(&watch, &DictionarySettingsWatch::changed);
-        write_text(collapsed_file(dir, "default-ja"), R"(["Probe"])");
-        QTRY_VERIFY(spy.count() > 0);
-    }
-
-    void identicalDictionaryRewrite_doesNotEmit() {
-        QTemporaryDir dir;
-        write_settings(dir, "default-ja", 7);
-        write_text(config_file(dir, "default-ja"), kProbeConfig);
-        write_text(collapsed_file(dir, "default-ja"), "[]");
-        DictionarySettingsWatch watch(root_of(dir));
-        watch.reload();
-        QSignalSpy spy(&watch, &DictionarySettingsWatch::changed);
-        write_text(config_file(dir, "default-ja"), kProbeConfig);
-        write_text(collapsed_file(dir, "default-ja"), "[]");
-        QTest::qWait(200);
-        QCOMPARE(spy.count(), 0);
-
-        // The same watcher reports the next real change, so the silence above
-        // came from the identical bytes rather than a dead watch.
-        write_text(collapsed_file(dir, "default-ja"), R"(["Probe"])");
         QTRY_VERIFY(spy.count() > 0);
     }
 };

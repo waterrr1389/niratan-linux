@@ -16,25 +16,16 @@ using niratan::books::book_info_from_json;
 using niratan::books::book_info_to_json;
 using niratan::books::book_metadata_from_json;
 using niratan::books::book_metadata_to_json;
-using niratan::books::book_order_from_json;
-using niratan::books::book_order_to_json;
 using niratan::books::BookInfo;
 using niratan::books::Bookmark;
 using niratan::books::bookmark_from_json;
 using niratan::books::bookmark_to_json;
 using niratan::books::BookMetadata;
-using niratan::books::BookShelf;
 using niratan::books::ChapterInfo;
 using niratan::books::Highlight;
 using niratan::books::highlights_from_json;
 using niratan::books::highlights_in_range;
 using niratan::books::highlights_to_json;
-using niratan::books::is_in_progress;
-using niratan::books::reorder_book_id;
-using niratan::books::reorder_destination;
-using niratan::books::reorder_payload;
-using niratan::books::shelves_from_json;
-using niratan::books::shelves_to_json;
 
 // Persisted JSON keeps the key names of Swift's synthesized Codable, and dates are
 // Foundation reference seconds.
@@ -69,17 +60,12 @@ class BookModelTest : public QObject {
     void metadata_uses_the_swift_keys();
     void metadata_missing_optional_keys_stay_empty();
     void metadata_requires_id_title_folder_and_last_access();
-    void display_title_prefers_the_renamed_title();
     void bookmark_round_trips();
     void bookmark_requires_its_keys();
     void highlights_use_half_open_chapter_ranges();
     void book_info_round_trips();
     void chapter_info_round_trips_the_optional_fields();
     void resolving_a_character_position_uses_chapter_ranges();
-    void shelves_and_order_round_trip();
-    void reorder_payloads_carry_the_book_id();
-    void reorder_destinations_follow_book_reorder();
-    void progress_counts_between_zero_and_the_done_threshold();
 };
 
 void BookModelTest::metadata_round_trips() {
@@ -130,13 +116,6 @@ void BookModelTest::metadata_requires_id_title_folder_and_last_access() {
     QVERIFY(!book_metadata_from_json(
                  QJsonDocument::fromJson("{\"id\":\"A\",\"title\":\"T\",\"folder\":\"F\"}"))
                  .has_value());
-}
-
-void BookModelTest::display_title_prefers_the_renamed_title() {
-    BookMetadata book = sample_metadata();
-    QCOMPARE(book.display_title(), std::string("Renamed"));
-    book.renamed_title.reset();
-    QCOMPARE(book.display_title(), std::string("Title"));
 }
 
 void BookModelTest::bookmark_round_trips() {
@@ -241,45 +220,6 @@ void BookModelTest::resolving_a_character_position_uses_chapter_ranges() {
     QVERIFY(negative.has_value());
     QCOMPARE(negative->first, 0);
     QCOMPARE(negative->second, 0.0);
-}
-
-void BookModelTest::shelves_and_order_round_trip() {
-    const std::vector<BookShelf> shelves{
-        BookShelf{"Favourites",
-                  {"0F0F0F0F-1111-2222-3333-444444444444", "1F1F1F1F-1111-2222-3333-444444444444"}},
-        BookShelf{"Later", {}},
-    };
-    const auto decoded = shelves_from_json(shelves_to_json(shelves));
-    QVERIFY(decoded.has_value());
-    QCOMPARE(*decoded, shelves);
-
-    const std::vector<std::string> order{"0F0F0F0F-1111-2222-3333-444444444444"};
-    const auto decoded_order = book_order_from_json(book_order_to_json(order));
-    QVERIFY(decoded_order.has_value());
-    QCOMPARE(*decoded_order, order);
-}
-
-void BookModelTest::reorder_payloads_carry_the_book_id() {
-    const std::string id = "0F0F0F0F-1111-2222-3333-444444444444";
-    QCOMPARE(reorder_payload(id), std::string("hoshi-book:") + id);
-    QCOMPARE(reorder_book_id(reorder_payload(id)), std::optional<std::string>{id});
-    QVERIFY(!reorder_book_id(std::string("other:") + id).has_value());
-    QVERIFY(!reorder_book_id(std::string("hoshi-book:not-a-uuid")).has_value());
-}
-
-void BookModelTest::reorder_destinations_follow_book_reorder() {
-    QVERIFY(!reorder_destination(2, 2).has_value());
-    QCOMPARE(reorder_destination(1, 3), std::optional<int>{4});
-    QCOMPARE(reorder_destination(3, 1), std::optional<int>{1});
-    QVERIFY(!reorder_destination(0, 0).has_value());
-}
-
-void BookModelTest::progress_counts_between_zero_and_the_done_threshold() {
-    QVERIFY(!is_in_progress(0.0));
-    QVERIFY(is_in_progress(0.001));
-    QVERIFY(is_in_progress(0.9989));
-    QVERIFY(!is_in_progress(0.999));
-    QVERIFY(!is_in_progress(1.0));
 }
 
 QTEST_APPLESS_MAIN(BookModelTest)

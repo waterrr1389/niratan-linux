@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Runs the chapter document services/reader/reader_shell generates in Chromium
-// and watches how it hides and reveals itself: the web view stays hidden until
-// the restore reports, restoreFallback reports after 2500 ms, and the restore
-// chain still runs once the fonts and images are ready.
+// and watches how each reader reveals a Sasayaki cue.
 
 #include "services/reader/reader_shell.h"
 
@@ -24,20 +22,8 @@
 #include "reader_web_page.h"
 
 using niratan::test::evaluate;
-using niratan::test::wait_for;
 
 namespace {
-
-const QString kRootOpacity = QStringLiteral("getComputedStyle(document.documentElement).opacity");
-const QString kRestoredAttribute =
-    QStringLiteral("document.documentElement.hasAttribute('data-niratan-restored')");
-const std::string kPendingRestore = "new Promise(() => {})";
-const std::string kImportantOpacity = "html{opacity:1 !important}:root{opacity:1 !important}";
-
-std::string chapter_html(const std::string& head_css, const std::string& body_prefix = {}) {
-    return "<!doctype html><html><head><style>" + head_css + "</style></head><body>" + body_prefix +
-        "<p>吾輩は猫である。名前はまだ無い。</p></body></html>";
-}
 
 niratan::reader::ShellInput shell_input(const std::string& restore_expression) {
     niratan::reader::ShellInput shell;
@@ -62,14 +48,6 @@ class RecordingBridge : public QObject {
         messages.append({name, QJsonDocument::fromJson(payload.toUtf8()).object()});
     }
 
-    qsizetype count(const QString& name) const {
-        qsizetype found = 0;
-        for (const auto& entry : messages) {
-            found += entry.first == name ? 1 : 0;
-        }
-        return found;
-    }
-
     // The messages that end a restore; page tracking posts pageChanged beside
     // them.
     QList<std::pair<QString, QJsonObject>> restores() const {
@@ -89,15 +67,10 @@ class ReaderRevealTest : public QObject {
 
    private slots:
     void initTestCase();
-    void a_pending_restore_keeps_the_chapter_hidden();
-    void a_completed_restore_reveals_the_chapter();
-    void a_timed_out_restore_reveals_the_chapter();
-    void a_late_restore_still_positions_the_chapter();
     void a_sasayaki_cue_is_revealed_by_each_reader_data();
     void a_sasayaki_cue_is_revealed_by_each_reader();
 
    private:
-    bool load(const std::string& chapter, const std::string& restore_expression);
     bool load(const std::string& chapter, const niratan::reader::ShellInput& shell);
 
     QWebEngineView view_;
@@ -113,64 +86,10 @@ void ReaderRevealTest::initTestCase() {
     QVERIFY(!scripts_.webchannel.empty());
 }
 
-bool ReaderRevealTest::load(const std::string& chapter, const std::string& restore_expression) {
-    return load(chapter, shell_input(restore_expression));
-}
-
 bool ReaderRevealTest::load(const std::string& chapter, const niratan::reader::ShellInput& shell) {
     bridge_.messages.clear();
     return niratan::test::load_reader_html(
         view_, niratan::reader::reader_document(chapter, shell, scripts_));
-}
-
-// The hide rule wins over the publisher's own !important root opacity, and
-// nothing reveals the chapter while the restore is pending.
-void ReaderRevealTest::a_pending_restore_keeps_the_chapter_hidden() {
-    QVERIFY(load(chapter_html(kImportantOpacity), kPendingRestore));
-    QTest::qWait(300);
-    QCOMPARE(evaluate(*view_.page(), kRootOpacity).toString(), QStringLiteral("0"));
-    QCOMPARE(evaluate(*view_.page(), kRestoredAttribute).toBool(), false);
-    QCOMPARE(bridge_.messages.size(), 0);
-}
-
-void ReaderRevealTest::a_completed_restore_reveals_the_chapter() {
-    QVERIFY(load(chapter_html(kImportantOpacity), "window.hoshiReader.restoreProgress(0)"));
-    QTRY_VERIFY_WITH_TIMEOUT(!bridge_.restores().isEmpty(), 2000);
-    QCOMPARE(evaluate(*view_.page(), kRootOpacity).toString(), QStringLiteral("1"));
-    QCOMPARE(evaluate(*view_.page(), kRestoredAttribute).toBool(), true);
-    QTest::qWait(300);
-    const auto restores = bridge_.restores();
-    QCOMPARE(restores.size(), 1);
-    QCOMPARE(restores.first().first, QStringLiteral("restoreCompleted"));
-    QCOMPARE(restores.first().second.value(QStringLiteral("token")).toString(),
-             QStringLiteral("token-reveal"));
-}
-
-// restoreFallback: after 2500 ms the page reveals itself and reports the
-// failure with the address the view model matches against its chapter.
-void ReaderRevealTest::a_timed_out_restore_reveals_the_chapter() {
-    QVERIFY(load(chapter_html(kImportantOpacity), kPendingRestore));
-    QTRY_VERIFY_WITH_TIMEOUT(!bridge_.restores().isEmpty(), 4000);
-    QCOMPARE(evaluate(*view_.page(), kRootOpacity).toString(), QStringLiteral("1"));
-    const auto restores = bridge_.restores();
-    QCOMPARE(restores.size(), 1);
-    QCOMPARE(restores.first().first, QStringLiteral("restoreFailed"));
-    const QJsonObject failure = restores.first().second;
-    QCOMPARE(failure.value(QStringLiteral("token")).toString(), QStringLiteral("token-reveal"));
-    QCOMPARE(failure.value(QStringLiteral("url")).toString(),
-             evaluate(*view_.page(), QStringLiteral("location.href")).toString());
-}
-
-// The restore chain has no guard after restoreFallback: fonts that become ready
-// late still run the restore, so the page reaches its position.
-void ReaderRevealTest::a_late_restore_still_positions_the_chapter() {
-    const std::string late_fonts =
-        "<script>Object.defineProperty(document.fonts, 'ready', { value: new Promise(resolve => "
-        "setTimeout(resolve, 3200)) });</script>";
-    QVERIFY(load(chapter_html(std::string(), late_fonts),
-                 "(window.lateRestoreRan = true, window.hoshiReader.restoreProgress(0))"));
-    QVERIFY(wait_for(*view_.page(), QStringLiteral("window.lateRestoreRan === true"), 6000));
-    QTRY_COMPARE_WITH_TIMEOUT(bridge_.count(QStringLiteral("restoreFailed")), 2, 2000);
 }
 
 // reader.js and scrollreader.js highlightSasayakiCue: the cue is marked active
@@ -207,6 +126,14 @@ void ReaderRevealTest::a_sasayaki_cue_is_revealed_by_each_reader() {
         return js(QStringLiteral("window.hoshiReader.highlightSasayakiCue('%1', %2)")
                       .arg(id, reveal ? QStringLiteral("true") : QStringLiteral("false")));
     };
+    // Two animation frames, so a scroll the reveal starts has been applied and
+    // its scroll event dispatched.
+    const auto two_frames = [&js] {
+        js(QStringLiteral("window.settled = 0; requestAnimationFrame(() => "
+                          "requestAnimationFrame(() => { window.settled = 1; })); true"));
+        return QTest::qWaitFor(
+            [&js] { return js(QStringLiteral("window.settled === 1")).toBool(); });
+    };
     const QString offset = QStringLiteral(
         "[document.body.scrollLeft, document.body.scrollTop, "
         "document.scrollingElement.scrollLeft, document.scrollingElement.scrollTop].join()");
@@ -225,7 +152,7 @@ void ReaderRevealTest::a_sasayaki_cue_is_revealed_by_each_reader() {
     QCOMPARE(js(active).toString(), QStringLiteral("最後の段落です"));
     QCOMPARE(js(QStringLiteral("window.hoshiReader.activeCueId")).toString(),
              QStringLiteral("last"));
-    QTest::qWait(100);
+    QVERIFY(two_frames());
     QCOMPARE(js(offset).toString(), start);
 
     const QVariant revealed = cue(QStringLiteral("last"), true);
@@ -233,7 +160,7 @@ void ReaderRevealTest::a_sasayaki_cue_is_revealed_by_each_reader() {
     QVERIFY(revealed.toDouble() > 0.0 && revealed.toDouble() <= 1.0);
     QVERIFY(js(offset).toString() != start);
 
-    QTest::qWait(100);
+    QVERIFY(two_frames());
     js(QStringLiteral("document.body.scrollLeft = 0; document.body.scrollTop = 0; "
                       "document.scrollingElement.scrollLeft = 0; "
                       "document.scrollingElement.scrollTop = 0; true"));

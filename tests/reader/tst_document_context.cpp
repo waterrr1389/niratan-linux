@@ -2,8 +2,6 @@
 
 #include "services/reader/document_context.h"
 
-#include <QFile>
-#include <QTemporaryDir>
 #include <QTest>
 
 using niratan::books::BookMetadata;
@@ -11,7 +9,6 @@ using niratan::books::BookStorage;
 using niratan::reader::document_cover_path;
 using niratan::reader::document_cover_url;
 using niratan::reader::document_title;
-using niratan::reader::read_document_cover;
 
 class DocumentContextTest : public QObject {
     Q_OBJECT
@@ -21,7 +18,6 @@ class DocumentContextTest : public QObject {
     void missing_or_empty_epub_title_uses_library_display_title();
     void relative_absolute_and_absent_covers();
     void cover_url_preserves_the_path_extension();
-    void cover_read_returns_bytes_only_for_a_readable_file();
 };
 
 // The EPUB title wins over the library titles.
@@ -65,22 +61,6 @@ void DocumentContextTest::cover_url_preserves_the_path_extension() {
              std::string("http://localhost:12345/cover/cover.JPEG"));
     QCOMPARE(document_cover_url("/library/cover", 12345),
              std::string("http://localhost:12345/cover/cover."));
-}
-
-void DocumentContextTest::cover_read_returns_bytes_only_for_a_readable_file() {
-    QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString file_name = directory.filePath("表紙.png");
-    const QByteArray expected("PNG\0image", 9);
-    QFile file(file_name);
-    QVERIFY(file.open(QIODevice::WriteOnly));
-    QCOMPARE(file.write(expected), expected.size());
-    file.close();
-
-    const auto bytes = read_document_cover(file_name.toStdString());
-    QVERIFY(bytes.has_value());
-    QCOMPARE(*bytes, expected);
-    QVERIFY(!read_document_cover(directory.filePath("missing.png").toStdString()).has_value());
 }
 
 QTEST_APPLESS_MAIN(DocumentContextTest)

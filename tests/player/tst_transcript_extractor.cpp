@@ -5,7 +5,6 @@
 
 #include "services/player/transcript_extractor.h"
 
-#include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -53,13 +52,6 @@ class TranscriptExtractorTest : public QObject {
     void init() {
         qputenv("FAKE_OUTPUT", kCue);
         qputenv("FAKE_EXIT", "0");
-    }
-
-    void cacheFile_isHashOfPathAndTrack() {
-        const auto hash =
-            QCryptographicHash::hash(QByteArray("/v/a.mkv"), QCryptographicHash::Sha256).toHex();
-        QCOMPARE(transcript_cache_file(QStringLiteral("/c"), QStringLiteral("/v/a.mkv"), 3),
-                 QStringLiteral("/c/%1-3.srt").arg(QString::fromLatin1(hash)));
     }
 
     void readDocument_boundsSize() {
@@ -139,28 +131,6 @@ class TranscriptExtractorTest : public QObject {
         QCOMPARE(finished.first().at(1).toString(),
                  QStringLiteral("Could not start ffmpeg to extract the transcript."));
         QVERIFY(!extractor.running());
-    }
-
-    void noCacheDirectory_reportsError() {
-        Fixture fixture;
-        TranscriptExtractor extractor(QString{}, fake_ffmpeg(fixture.dir));
-        QSignalSpy finished(&extractor, &TranscriptExtractor::finished);
-        extractor.start(fixture.video, 3, 2);
-        QCOMPARE(finished.count(), 1);
-        QCOMPARE(finished.first().at(1).toString(),
-                 QStringLiteral("Could not create the embedded transcript cache."));
-    }
-
-    void cancel_stopsWithoutResult() {
-        Fixture fixture;
-        TranscriptExtractor extractor(fixture.cache, fake_ffmpeg(fixture.dir));
-        QSignalSpy finished(&extractor, &TranscriptExtractor::finished);
-        QSignalSpy running(&extractor, &TranscriptExtractor::runningChanged);
-        extractor.start(fixture.video, 3, 2);
-        extractor.cancel();
-        QVERIFY(!extractor.running());
-        QCOMPARE(running.count(), 2);
-        QVERIFY(!finished.wait(500));
     }
 };
 

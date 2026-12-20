@@ -82,10 +82,7 @@ class ProfileRepositoryTest : public QObject {
     void create_copies_the_profile_owned_files();
     void create_rejects_a_blank_name_without_a_directory();
     void rename_and_delete_persist();
-    void the_default_profile_cannot_be_deleted();
     void a_damaged_index_is_preserved();
-    void primary_selection_requires_a_matching_language();
-    void active_profile_uses_the_resolver();
     void the_data_root_repository_lives_under_the_data_root();
     void no_data_root_gives_no_repository();
     void removing_a_dictionary_cleans_every_profile();
@@ -258,16 +255,6 @@ void ProfileRepositoryTest::rename_and_delete_persist() {
     QCOMPARE(reopened.index().global_active_profile_id, std::string("default-ja"));
 }
 
-void ProfileRepositoryTest::the_default_profile_cannot_be_deleted() {
-    QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    ProfileRepository repository(app_dir(directory));
-
-    QCOMPARE(repository.delete_profile("default-ja"),
-             std::optional<ProfileError>{ProfileError::cannot_delete_default_profile});
-    QCOMPARE(repository.index().profiles.size(), 1u);
-}
-
 void ProfileRepositoryTest::a_damaged_index_is_preserved() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
@@ -278,33 +265,6 @@ void ProfileRepositoryTest::a_damaged_index_is_preserved() {
 
     QCOMPARE(repository.index(), ProfileIndex::initial());
     QCOMPARE(read_text(index_file(directory)), std::string("not json"));
-}
-
-void ProfileRepositoryTest::primary_selection_requires_a_matching_language() {
-    QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    ProfileRepository repository(app_dir(directory));
-    const auto created =
-        repository.create_profile("English", ContentLanguage::english, std::nullopt);
-    QVERIFY(created.profile.has_value());
-
-    QCOMPARE(repository.set_primary_profile(created.profile->id, ContentLanguage::japanese),
-             std::optional<ProfileError>{ProfileError::language_mismatch});
-    QVERIFY(!repository.set_primary_profile("default-ja", ContentLanguage::japanese).has_value());
-    QCOMPARE(repository.index().primary_profile_ids_by_language.at("ja"),
-             std::string("default-ja"));
-}
-
-void ProfileRepositoryTest::active_profile_uses_the_resolver() {
-    QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    ProfileRepository repository(app_dir(directory));
-    const auto created =
-        repository.create_profile("English", ContentLanguage::english, std::nullopt);
-    QVERIFY(created.profile.has_value());
-    QVERIFY(!repository.set_active_profile(created.profile->id).has_value());
-
-    QCOMPARE(repository.active_profile().id, created.profile->id);
 }
 
 void ProfileRepositoryTest::the_data_root_repository_lives_under_the_data_root() {

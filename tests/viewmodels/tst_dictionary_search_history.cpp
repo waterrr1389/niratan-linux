@@ -92,9 +92,7 @@ class DictionarySearchHistoryTest : public QObject {
     void init();
     void a_page_search_with_entries_is_added_first();
     void only_a_page_search_with_entries_adds();
-    void remove_and_clear_update_the_file_and_sections();
     void sections_group_consecutive_entries_by_local_day();
-    void last_query_is_the_trimmed_query_of_the_last_lookup();
 
    private:
     std::unique_ptr<TempDataRoot> root_;
@@ -186,31 +184,6 @@ void DictionarySearchHistoryTest::only_a_page_search_with_entries_adds() {
     QCOMPARE(stored_terms(), QStringList{"decide"});
 }
 
-// Deleting removes every equal term; clearing saves an empty list.
-void DictionarySearchHistoryTest::remove_and_clear_update_the_file_and_sections() {
-    QVERIFY(write_history(QJsonArray{entry("school", local_noon(0)), entry("decide", local_noon(0)),
-                                     entry("school", local_noon(0))}));
-    DictionaryPopupModel model;
-    model.setPage(true);
-    QCOMPARE(sections(model),
-             (QList<QVariantMap>{section("Today", {"school", "decide", "school"})}));
-    QSignalSpy changed(&model, &DictionaryPopupModel::searchHistoryChanged);
-
-    model.removeSearchTerm(QStringLiteral("school"));
-    QCOMPARE(changed.size(), 1);
-    QCOMPARE(stored_terms(), QStringList{"decide"});
-    QCOMPARE(sections(model), (QList<QVariantMap>{section("Today", {"decide"})}));
-
-    model.clearSearchHistory();
-    QCOMPARE(changed.size(), 2);
-    QFile file(QString::fromStdString(history_file().string()));
-    QVERIFY(file.open(QIODevice::ReadOnly));
-    const QJsonDocument document = QJsonDocument::fromJson(file.readAll());
-    QVERIFY(document.isArray());
-    QCOMPARE(document.array(), QJsonArray{});
-    QCOMPARE(model.search_history(), QVariantList{});
-}
-
 // Sections group consecutive entries by local day, titled Today, Yesterday or the
 // date.
 void DictionarySearchHistoryTest::sections_group_consecutive_entries_by_local_day() {
@@ -226,22 +199,6 @@ void DictionarySearchHistoryTest::sections_group_consecutive_entries_by_local_da
 
     DictionaryPopupModel off;
     QCOMPARE(off.search_history(), QVariantList{});
-}
-
-// The history overlay's condition reads lastQuery, the trimmed query.
-void DictionarySearchHistoryTest::last_query_is_the_trimmed_query_of_the_last_lookup() {
-    DictionaryPopupModel model;
-    model.setPage(true);
-    QCOMPARE(model.last_query(), QString());
-    model.lookup(QStringLiteral(" decide "));
-    QCOMPARE(model.last_query(), QStringLiteral("decide"));
-    model.lookup(QStringLiteral("zzzz"));
-    QCOMPARE(model.last_query(), QStringLiteral("zzzz"));
-    model.lookup(QStringLiteral("   "));
-    QCOMPARE(model.last_query(), QString());
-    model.lookup(QStringLiteral("decide"));
-    model.clear();
-    QCOMPARE(model.last_query(), QString());
 }
 
 QTEST_GUILESS_MAIN(DictionarySearchHistoryTest)

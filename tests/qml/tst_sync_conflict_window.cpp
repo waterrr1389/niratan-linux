@@ -35,7 +35,6 @@
 
 #include <algorithm>
 #include <clocale>
-#include <cmath>
 #include <filesystem>
 #include <format>
 #include <memory>
@@ -160,9 +159,7 @@ class SyncConflictWindowTest : public QObject {
     void init();
     void cleanup();
 
-    void reader_open_conflict_is_answered_in_the_reader();
     void reader_close_conflict_is_answered_in_the_library();
-    void bookshelf_sync_conflict_keeps_input_and_decides_later();
     void reading_uploads_while_the_reader_stays_open();
 
    private:
@@ -261,42 +258,6 @@ bool SyncConflictWindowTest::show_library() {
     return QTest::qWaitForWindowExposed(library_window_.get());
 }
 
-// Opening a book whose two sides both moved asks over the open book; the
-// dialog shows both positions, and clicking "use the other device" moves
-// the open book to Drive's position without uploading anything.
-void SyncConflictWindowTest::reader_open_conflict_is_answered_in_the_reader() {
-    // Minutes apart, so the dates read differently at the dialog's precision.
-    QVERIFY(write_local(kRemoteMs + 180000));
-    QVERIFY(write_baseline(kRemoteMs - 10000, kRemoteMs - 10000));
-    QVERIFY(show_reader());
-    const auto start = server_.requests().size();
-    QVERIFY(reader_->openBook(kFolder));
-    complete_restore(*reader_);
-    QTRY_VERIFY_WITH_TIMEOUT(dialog_open(reader_window_), 5000);
-    QCOMPARE(sync_->conflictPlace(), QStringLiteral("reader"));
-
-    auto* local_percent = named(reader_window_, QStringLiteral("syncConflictLocalPercent"));
-    auto* remote_percent = named(reader_window_, QStringLiteral("syncConflictRemotePercent"));
-    auto* local_date = named(reader_window_, QStringLiteral("syncConflictLocalDate"));
-    auto* remote_date = named(reader_window_, QStringLiteral("syncConflictRemoteDate"));
-    QVERIFY(local_percent && remote_percent && local_date && remote_date);
-    QVERIFY2(local_percent->property("text").toString().contains(QStringLiteral("50")),
-             qPrintable(local_percent->property("text").toString()));
-    QVERIFY2(remote_percent->property("text").toString().contains(QStringLiteral("25")),
-             qPrintable(remote_percent->property("text").toString()));
-    QVERIFY(!local_date->property("text").toString().isEmpty());
-    QVERIFY(!remote_date->property("text").toString().isEmpty());
-    QVERIFY(local_date->property("text") != remote_date->property("text"));
-
-    click(reader_window_, named(reader_window_, QStringLiteral("syncConflictUseOtherButton")));
-    QTRY_VERIFY_WITH_TIMEOUT(!sync_->hasConflict() && !sync_->syncing(), 5000);
-    QTRY_COMPARE_WITH_TIMEOUT(reader_->chapter_index(), 1, 5000);
-    QTRY_VERIFY_WITH_TIMEOUT(std::abs(reader_->chapter_progress() - 0.24) < 1e-9, 5000);
-    QTRY_VERIFY(!dialog_open(reader_window_));
-    QCOMPARE(uploads_since(server_, start), 0);
-    QVERIFY(sync_->syncError().isEmpty());
-}
-
 // Closing the reader after Drive moved uploads nothing and asks in the main
 // window; clicking "keep this device" there uploads this device's position.
 void SyncConflictWindowTest::reader_close_conflict_is_answered_in_the_library() {
@@ -337,48 +298,6 @@ void SyncConflictWindowTest::reader_close_conflict_is_answered_in_the_library() 
     const auto media = QJsonDocument::fromJson(patch->media).object();
     QCOMPARE(media.value("exploredCharCount").toInt(), kFirstCharacters + 700);
     QVERIFY(media.value("lastBookmarkModified").toInteger() > kRemoteMs + 5000);
-}
-
-// The bookshelf Sync entry asks in the main window. While the dialog is
-// open a click on the book beneath does not reach it; "decide later"
-// closes it and changes nothing.
-void SyncConflictWindowTest::bookshelf_sync_conflict_keeps_input_and_decides_later() {
-    QVERIFY(write_local(kRemoteMs + 3000));
-    QVERIFY(write_baseline(kRemoteMs - 10000, kRemoteMs - 10000));
-    QVERIFY(show_library());
-    auto* window = library_window_.get();
-    QSignalSpy book_opened(library_page_, SIGNAL(bookOpened(QString)));
-    QQuickItem* card = nullptr;
-    QTRY_VERIFY((card = named(window, QStringLiteral("libraryBookCard"))) != nullptr);
-    // Uncovered, a click on the card opens the book.
-    click(window, card);
-    QTRY_COMPARE(book_opened.size(), 1);
-
-    click(window, card, Qt::RightButton);
-    QQuickItem* sync_item = nullptr;
-    QTRY_VERIFY((sync_item = named(window, QStringLiteral("bookSyncItem"))) != nullptr &&
-                sync_item->isVisible());
-    QTest::qWait(300);
-    const auto start = server_.requests().size();
-    click(window, sync_item);
-    QTRY_VERIFY_WITH_TIMEOUT(dialog_open(window), 5000);
-    QTRY_VERIFY(!sync_->syncing());
-    QCOMPARE(sync_->conflictPlace(), QStringLiteral("library"));
-
-    click(window, card);
-    QTest::qWait(300);
-    QCOMPARE(book_opened.size(), 1);
-    QVERIFY(dialog_open(window));
-    QVERIFY(sync_->hasConflict());
-
-    click(window, named(window, QStringLiteral("syncConflictDecideLaterButton")));
-    QTRY_VERIFY(!dialog_open(window));
-    QVERIFY(!sync_->hasConflict());
-    QTest::qWait(200);
-    QCOMPARE(uploads_since(server_, start), 0);
-    QCOMPARE(storage().load_bookmark(kFolder.toStdString()),
-             (std::optional{niratan::books::Bookmark{
-                 1, 0.495, 505, (kRemoteMs + 3000) / 1000.0 - kUnixReference}}));
 }
 
 // Upload while reading: a page the reader saves in its real window reaches

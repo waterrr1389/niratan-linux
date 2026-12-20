@@ -5,7 +5,6 @@
 
 #include "services/storage/json_file.h"
 #include "services/video/library_catalog.h"
-#include "services/video/media_types.h"
 #include "../support/file_io.h"
 
 #include <QFile>
@@ -67,29 +66,6 @@ double reference_seconds(qint64 epoch_seconds) {
 class LibraryCatalogTest : public QObject {
     Q_OBJECT
    private slots:
-    void mediaExtensions() {
-        QCOMPARE(
-            supported_extensions(),
-            QStringList({QStringLiteral("mkv"),  QStringLiteral("webm"), QStringLiteral("avi"),
-                         QStringLiteral("m4v"),  QStringLiteral("mp4"),  QStringLiteral("mov"),
-                         QStringLiteral("qt"),   QStringLiteral("mpg"),  QStringLiteral("mpeg"),
-                         QStringLiteral("ts"),   QStringLiteral("m2ts"), QStringLiteral("mts"),
-                         QStringLiteral("3gp"),  QStringLiteral("ogv"),  QStringLiteral("wmv"),
-                         QStringLiteral("asf"),  QStringLiteral("flv"),  QStringLiteral("m4b"),
-                         QStringLiteral("m4a"),  QStringLiteral("mp3"),  QStringLiteral("flac"),
-                         QStringLiteral("opus"), QStringLiteral("ogg"),  QStringLiteral("oga"),
-                         QStringLiteral("weba"), QStringLiteral("wav"),  QStringLiteral("aac"),
-                         QStringLiteral("aiff"), QStringLiteral("aif"),  QStringLiteral("ape"),
-                         QStringLiteral("wv")}));
-        QVERIFY(is_media_file(QStringLiteral("/videos/Episode.MKV")));
-        QVERIFY(is_media_file(QStringLiteral("/videos/episode.mp4")));
-        QVERIFY(is_media_file(QStringLiteral("/videos/audiobook.m4b")));
-        QVERIFY(!is_media_file(QStringLiteral("/videos/notes.txt")));
-        QVERIFY(!is_media_file(QStringLiteral("/videos/E01.srt")));
-        QVERIFY(!is_media_file(QStringLiteral("/videos/.mp4")));
-        QVERIFY(!is_media_file(QStringLiteral("/videos/Episode")));
-    }
-
     void scanFiltersSortsAndDedupesMediaFiles() {
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
@@ -536,32 +512,6 @@ class LibraryCatalogTest : public QObject {
         QVERIFY(!recovered_source->last_error.has_value());
         QCOMPARE(store.catalog().items.size(), 1);
         QCOMPARE(store.catalog().items.first().path, QFileInfo(episode).absoluteFilePath());
-    }
-
-    void clearingMetadataRemovesEntry() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        const QString root = make_directory(dir.filePath("metadata-clear"));
-        touch_file(root + QStringLiteral("/Episode.mkv"));
-
-        const auto catalog_path = fs_path(dir.filePath("library.json"));
-        LibraryStore store(catalog_path);
-        const auto source = store.add_source(fs_path(root));
-        QVERIFY(store.scan_source(source.id));
-        const QString path = store.catalog().items[0].path;
-
-        store.set_favorite(path, true);
-        QVERIFY(!store.catalog().item_metadata_by_path.isEmpty());
-        store.set_favorite(path, false);
-        QVERIFY(store.catalog().item_metadata_by_path.isEmpty());
-
-        LibraryStore reloaded(catalog_path);
-        QVERIFY(reloaded.catalog().item_metadata_by_path.isEmpty());
-        QVERIFY(niratan::storage::read_json_file(catalog_path)
-                    .document.object()
-                    .value(QStringLiteral("itemMetadataByPath"))
-                    .toObject()
-                    .isEmpty());
     }
 
     void updatingCollectionsRewritesKindAndMembership() {

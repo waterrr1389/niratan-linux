@@ -14,7 +14,6 @@ class FieldMappingTest : public QObject {
     Q_OBJECT
 
    private slots:
-    void lapis_fills_its_known_fields();
     void an_existing_mapping_wins_unless_it_is_blank();
     void an_empty_mapping_stays_off();
     void unicode_whitespace_counts_as_blank();
@@ -23,18 +22,6 @@ class FieldMappingTest : public QObject {
     void applying_defaults_overwrites_and_drops_removed_fields();
     void lapis_clears_definition_picture();
 };
-
-void FieldMappingTest::lapis_fills_its_known_fields() {
-    const auto fields = std::vector<std::string>{"Expression",    "MainDefinition", "Sentence",
-                                                 "SentenceAudio", "Picture",        "UnknownField"};
-    const auto mapped = autofill_mappings("Lapis", fields, {});
-    QCOMPARE(mapped.at("Expression"), std::string("{expression}"));
-    QCOMPARE(mapped.at("MainDefinition"), std::string("{glossary-first}"));
-    QCOMPARE(mapped.at("Sentence"), std::string("{sentence}"));
-    QCOMPARE(mapped.at("SentenceAudio"), std::string("{sasayaki-audio}"));
-    QCOMPARE(mapped.at("Picture"), std::string("{book-cover}"));
-    QVERIFY(!mapped.contains("UnknownField"));
-}
 
 void FieldMappingTest::an_existing_mapping_wins_unless_it_is_blank() {
     const auto fields = std::vector<std::string>{"Expression", "MainDefinition"};

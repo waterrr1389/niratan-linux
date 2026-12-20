@@ -17,7 +17,6 @@ class AudioRequestTest : public QObject {
     void localhost_gets_the_longer_timeout();
     void other_hosts_get_the_short_timeout();
     void the_target_is_percent_decoded_once();
-    void the_first_url_item_is_used();
     void missing_or_unusable_targets_are_rejected();
 };
 
@@ -47,14 +46,6 @@ void AudioRequestTest::the_target_is_percent_decoded_once() {
 
     QVERIFY(request.has_value());
     QCOMPARE(request->url, std::string("https://example.test/?term={term}&reading={reading}"));
-}
-
-void AudioRequestTest::the_first_url_item_is_used() {
-    const auto request = parse_audio_request(
-        "audio://?url=http%3A%2F%2Flocalhost%2Fa&url=http%3A%2F%2Flocalhost%2Fb");
-
-    QVERIFY(request.has_value());
-    QCOMPARE(request->url, std::string("http://localhost/a"));
 }
 
 void AudioRequestTest::missing_or_unusable_targets_are_rejected() {

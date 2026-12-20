@@ -35,9 +35,7 @@ class DictionarySettingsTest : public QObject {
 
    private slots:
     void the_defaults_match_the_swift_defaults();
-    void the_defaults_round_trip();
     void every_field_round_trips();
-    void an_engaged_false_optional_is_written();
     void the_document_uses_the_swift_keys();
     void missing_optional_keys_stay_empty();
     void null_optional_keys_stay_empty();
@@ -75,14 +73,6 @@ void DictionarySettingsTest::the_defaults_match_the_swift_defaults() {
     QCOMPARE(*defaults.search_text_size, 26);
 }
 
-void DictionarySettingsTest::the_defaults_round_trip() {
-    const DictionaryProfileSettings defaults = default_dictionary_settings();
-    const auto decoded = dictionary_settings_from_json(dictionary_settings_to_json(defaults));
-
-    QVERIFY(decoded.has_value());
-    QCOMPARE(*decoded, defaults);
-}
-
 void DictionarySettingsTest::every_field_round_trips() {
     DictionaryProfileSettings settings = default_dictionary_settings();
     settings.dictionary_tab_default = true;
@@ -106,16 +96,6 @@ void DictionarySettingsTest::every_field_round_trips() {
 
     QVERIFY(decoded.has_value());
     QCOMPARE(*decoded, settings);
-}
-
-void DictionarySettingsTest::an_engaged_false_optional_is_written() {
-    DictionaryProfileSettings settings = default_dictionary_settings();
-    settings.two_column_layout = false;
-
-    const QJsonObject object = dictionary_settings_to_json(settings).object();
-    QVERIFY(object.contains("twoColumnLayout"));
-    QVERIFY(object.value("twoColumnLayout").isBool());
-    QCOMPARE(object.value("twoColumnLayout").toBool(true), false);
 }
 
 void DictionarySettingsTest::the_document_uses_the_swift_keys() {

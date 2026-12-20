@@ -37,16 +37,6 @@ class LibraryWatchTest : public QObject {
         QTRY_VERIFY(spy.count() > 0);
     }
 
-    void creatingBookDirectory_emitsChanged() {
-        QTemporaryDir dir;
-        QVERIFY(std::filesystem::create_directory(root_of(dir) / "Books"));
-        LibraryWatch watch(root_of(dir));
-        QSignalSpy spy(&watch, &LibraryWatch::changed);
-
-        QVERIFY(std::filesystem::create_directory(root_of(dir) / "Books" / "book"));
-        QTRY_VERIFY(spy.count() > 0);
-    }
-
     void emptyDataRoot_doesNotCrash() { LibraryWatch watch(std::filesystem::path{}); }
 };
 

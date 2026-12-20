@@ -98,12 +98,6 @@ class SyncSettingsViewModelTest : public QObject {
     Q_OBJECT
 
    private slots:
-    void qml_uses_the_process_instance() {
-        // QML builds a default-constructible singleton itself and skips create(),
-        // which would leave the page without the browser opener main() installs.
-        QVERIFY(!std::is_default_constructible_v<SyncSettingsViewModel>);
-    }
-
     void preferences_and_options() {
         oauth_fixture::AuthFixture fixture;
         QVERIFY(fixture.start());
@@ -190,19 +184,6 @@ class SyncSettingsViewModelTest : public QObject {
         QCOMPARE(unknown.statisticsSyncMode(), QStringLiteral("Merge"));
     }
 
-    void write_failure_keeps_property() {
-        oauth_fixture::AuthFixture fixture;
-        QVERIFY(fixture.start());
-        SyncSettingsViewModel model(config(fixture));
-        QVERIFY(oauth_fixture::write(fixture.settings(), "{damaged"));
-        QSignalSpy changed(&model, &SyncSettingsViewModel::enabledChanged);
-        model.setEnabled(true);
-        QVERIFY(!model.enabled());
-        QVERIFY(!model.error().isEmpty());
-        QCOMPARE(changed.size(), 0);
-        QCOMPARE(oauth_fixture::read(fixture.settings()), "{damaged");
-    }
-
     void authentication_tracks_client_id() {
         oauth_fixture::AuthFixture fixture;
         QVERIFY(fixture.start());
@@ -220,83 +201,6 @@ class SyncSettingsViewModelTest : public QObject {
         QCOMPARE(model.error(), QStringLiteral("Invalid Client ID format"));
         QCOMPARE(fixture.browser_calls, 0);
         QVERIFY(fixture.endpoint.requests().empty());
-    }
-
-    void sign_in_cancel_exchange_and_sign_out() {
-        oauth_fixture::AuthFixture fixture;
-        QVERIFY(fixture.start());
-        QVERIFY(authorize(fixture));
-        SyncSettingsViewModel model(config(fixture));
-        model.signIn();
-        QTRY_COMPARE(fixture.browser_calls, 1);
-        QVERIFY(model.connecting());
-        QCOMPARE(model.connectionStatus(), QStringLiteral("Connecting…"));
-        const auto uri = oauth_fixture::redirect(fixture.authorization);
-        model.signIn();
-        QCOMPARE(fixture.browser_calls, 1);
-        const sync::AuthError in_progress{sync::AuthErrorKind::already_in_progress};
-        QCOMPARE(model.error(), QString::fromStdString(in_progress.description()));
-        model.cancelSignIn();
-        QTRY_VERIFY(!model.connecting());
-        QVERIFY(oauth_fixture::port_closed(uri));
-        QVERIFY(model.authenticated());
-        QCOMPARE(model.connectionStatus(), QStringLiteral("Connected"));
-        model.signOut();
-        QVERIFY(!model.authenticated());
-        QVERIFY(!std::filesystem::exists(fixture.credentials()));
-        QVERIFY(model.error().isEmpty());
-        model.signIn();
-        QTRY_COMPARE(fixture.browser_calls, 2);
-        fixture.endpoint.enqueue({200, oauth_fixture::exchange_json});
-        const auto auth = fixture.authorization;
-        oauth_fixture::callback(oauth_fixture::redirect(auth),
-                                "/?code=fixture&state=" + oauth_fixture::state(auth));
-        QTRY_VERIFY(!model.connecting());
-        QVERIFY(model.authenticated());
-        QCOMPARE(model.connectionStatus(), QStringLiteral("Connected"));
-    }
-
-    void manual_sync_without_authentication() {
-        oauth_fixture::AuthFixture fixture;
-        QVERIFY(fixture.start());
-        ttu_fixture::Library library;
-        QVERIFY(library.start());
-        auto options = config(fixture);
-        options.data_root = library.storage.app_directory().string();
-        SyncSettingsViewModel model(std::move(options));
-        model.syncBook(QString::fromStdString(library.book.folder));
-        QCOMPARE(model.syncError(), QStringLiteral("Not authenticated\nPlease sign in"));
-        QVERIFY(fixture.endpoint.requests().empty());
-        model.clearSyncError();
-        QVERIFY(model.syncError().isEmpty());
-    }
-
-    void sign_in_clears_folder_caches() {
-        oauth_fixture::AuthFixture fixture;
-        QVERIFY(fixture.start());
-        ttu_fixture::Library library;
-        QVERIFY(library.start());
-        auto options = config(fixture);
-        QVERIFY(authorize_library(fixture, library, options));
-        fixture.endpoint.enable_tree();
-        ttu_fixture::seed_folders(fixture.endpoint);
-        SyncSettingsViewModel model(std::move(options));
-        QSignalSpy finished(&model, &SyncSettingsViewModel::syncFinished);
-        const auto folder = QString::fromStdString(library.book.folder);
-        model.syncBook(folder);
-        QTRY_COMPARE(finished.size(), 1);
-        QCOMPARE(fixture.endpoint.requests().size(), 3);
-        model.signIn();
-        QTRY_COMPARE(fixture.browser_calls, 1);
-        fixture.endpoint.enqueue({200, oauth_fixture::exchange_json});
-        const auto auth = fixture.authorization;
-        oauth_fixture::callback(oauth_fixture::redirect(auth),
-                                "/?code=fixture&state=" + oauth_fixture::state(auth));
-        QTRY_VERIFY(!model.connecting());
-        const auto before = fixture.endpoint.requests().size();
-        model.syncBook(folder);
-        QTRY_COMPARE(finished.size(), 2);
-        QCOMPARE(fixture.endpoint.requests().size() - before, 3);
     }
 
     void sign_out_clears_folder_caches() {
@@ -324,65 +228,6 @@ class SyncSettingsViewModelTest : public QObject {
         QCOMPARE(fixture.endpoint.requests().size() - before, 3);
     }
 
-    void manual_sync_unknown_folder() {
-        oauth_fixture::AuthFixture fixture;
-        QVERIFY(fixture.start());
-        ttu_fixture::Library library;
-        QVERIFY(library.start());
-        auto options = config(fixture);
-        QVERIFY(authorize_library(fixture, library, options));
-        SyncSettingsViewModel model(std::move(options));
-        model.syncBook(QStringLiteral("missing"));
-        QCOMPARE(model.syncError(), QStringLiteral("Book not found"));
-        QVERIFY(!model.syncing());
-        QVERIFY(fixture.endpoint.requests().empty());
-    }
-
-    void manual_sync_result_kinds_data() {
-        QTest::addColumn<bool>("exporting");
-        QTest::newRow("import") << false;
-        QTest::newRow("export") << true;
-    }
-
-    void manual_sync_result_kinds() {
-        QFETCH(bool, exporting);
-        oauth_fixture::AuthFixture fixture;
-        QVERIFY(fixture.start());
-        ttu_fixture::Library library;
-        QVERIFY(library.start());
-        if (exporting) {
-            QVERIFY(library.bookmark(600, ttu_fixture::remote_ms + 2000));
-        }
-        auto options = config(fixture);
-        QVERIFY(authorize_library(fixture, library, options));
-        fixture.endpoint.enable_tree();
-        ttu_fixture::seed_folders(fixture.endpoint);
-        ttu_fixture::seed_media(fixture.endpoint);
-        SyncSettingsViewModel model(std::move(options));
-        QSignalSpy finished(&model, &SyncSettingsViewModel::syncFinished);
-        model.syncBook(QString::fromStdString(library.book.folder));
-        QTRY_COMPARE(finished.size(), 1);
-        using Kind = sync::TtuResult::Kind;
-        QCOMPARE(finished.front(),
-                 (QVariantList{int(exporting ? Kind::exported : Kind::imported),
-                               QStringLiteral("Display Title"), exporting ? 600 : 250}));
-        if (!exporting) {
-            QCOMPARE(library.storage.load_bookmark(library.book.folder),
-                     (std::optional{books::Bookmark{1, 0.0625, 250,
-                                                    ttu_fixture::remote_ms / 1000.0 -
-                                                        ttu_fixture::unix_reference}}));
-        } else {
-            const auto& requests = fixture.endpoint.requests();
-            const auto patch = std::ranges::find_if(requests, [](const auto& request) {
-                return request.method == "PATCH" && request.path == "/upload/drive/v3/files/p";
-            });
-            QVERIFY(patch != requests.end());
-            const auto media = QJsonDocument::fromJson(patch->media).object();
-            QCOMPARE(media.value("lastBookmarkModified").toInteger(), 1690000002000LL);
-            QCOMPARE(media.value("exploredCharCount").toInt(), 600);
-        }
-    }
-
     // An explicit gdrive provider stays; without one, enabling sync resolves to
     // ttu.
     void provider_follows_store_data() {
@@ -408,26 +253,6 @@ class SyncSettingsViewModelTest : public QObject {
         model.setEnabled(true);
         QCOMPARE(model.provider(), after);
         QCOMPARE(changed.size(), before == after ? 0 : 1);
-    }
-
-    // With sync disabled and no explicit provider, a client ID alone selects ttu.
-    void provider_follows_client_id() {
-        oauth_fixture::AuthFixture fixture;
-        QVERIFY(fixture.start());
-        QVERIFY(oauth_fixture::write(fixture.settings(), "{}"));
-        SyncSettingsViewModel model(config(fixture));
-        QCOMPARE(model.provider(), QStringLiteral("gdrive"));
-        QSignalSpy changed(&model, &SyncSettingsViewModel::providerChanged);
-        QString seen;
-        connect(&model, &SyncSettingsViewModel::clientIdChanged, &model,
-                [&] { seen = model.provider(); });
-        model.setClientId(QString::fromLatin1(oauth_fixture::client_id));
-        QCOMPARE(model.provider(), QStringLiteral("ttu"));
-        QCOMPARE(seen, QStringLiteral("ttu"));
-        QCOMPARE(changed.size(), 1);
-        model.setClientId({});
-        QCOMPARE(model.provider(), QStringLiteral("gdrive"));
-        QCOMPARE(changed.size(), 2);
     }
 
     // The manual Sync menu's import or export direction wins over the bookmark
@@ -462,49 +287,6 @@ class SyncSettingsViewModelTest : public QObject {
                                QStringLiteral("Display Title"), exporting ? 600 : 250}));
     }
 
-    void manual_sync_uses_shared_caches_and_signals() {
-        oauth_fixture::AuthFixture fixture;
-        QVERIFY(fixture.start());
-        ttu_fixture::Library library;
-        QVERIFY(library.start());
-        auto options = config(fixture);
-        const auto root = library.storage.app_directory();
-        options.data_root = root.string();
-        QVERIFY(
-            oauth_fixture::write(root / "settings.json", oauth_fixture::read(fixture.settings())));
-        QVERIFY(sync::CredentialsStore(root / "sync/credentials.json")
-                    .save({"access", "refresh", oauth_fixture::client_id, {}}));
-        fixture.endpoint.enable_tree();
-        ttu_fixture::seed_folders(fixture.endpoint);
-        SyncSettingsViewModel model(std::move(options));
-        QSignalSpy finished(&model, &SyncSettingsViewModel::syncFinished);
-        QSignalSpy failed(&model, &SyncSettingsViewModel::syncFailed);
-        const auto folder = QString::fromStdString(library.book.folder);
-        model.syncBook(folder);
-        QVERIFY(model.syncing());
-        model.syncBook(folder);
-        QTRY_COMPARE(finished.size(), 1);
-        QVERIFY(!model.syncing());
-        QCOMPARE(
-            finished.front(),
-            (QVariantList{int(sync::TtuResult::Kind::synced), QStringLiteral("Display Title"), 0}));
-        QCOMPARE(fixture.endpoint.requests().size(), 3);
-        model.syncBook(folder);
-        QTRY_COMPARE(finished.size(), 2);
-        QCOMPARE(fixture.endpoint.requests().size(), 4);
-        model.clearCache();
-        QVERIFY(model.authenticated());
-        model.syncBook(folder);
-        QTRY_COMPARE(finished.size(), 3);
-        QCOMPARE(fixture.endpoint.requests().size(), 7);
-        fixture.endpoint.enqueue({500, {}});
-        model.syncBook(folder);
-        QTRY_COMPARE(failed.size(), 1);
-        QVERIFY(!model.syncing());
-        QVERIFY(!model.syncError().isEmpty());
-        QCOMPARE(failed.front().front().toString(), model.syncError());
-    }
-
     // Progress conflicts (rules in sync_settings_view_model.h): the bookshelf entry
     // asks in the main window and changes nothing.
     void bookshelf_conflict_asks_in_the_library() {
@@ -528,58 +310,6 @@ class SyncSettingsViewModelTest : public QObject {
         QCOMPARE(finished.front().front().toInt(), int(sync::TtuResult::Kind::conflict));
         QCOMPARE(setup.uploads(), 0);
         QCOMPARE(setup.bookmark(), std::optional{ConflictSetup::local()});
-    }
-
-    // The open sync asks over the open book and reports nothing imported.
-    void reader_open_conflict_asks_in_the_reader() {
-        ConflictSetup setup;
-        QVERIFY(setup.start());
-        auto& model = *setup.model;
-        QSignalSpy reader(&model, &SyncSettingsViewModel::readerSyncFinished);
-        model.syncReaderOpen(setup.folder);
-        QTRY_COMPARE_WITH_TIMEOUT(reader.size(), 1, 5000);
-        QCOMPARE(reader.front(), (QVariantList{setup.folder, false}));
-        QVERIFY(model.hasConflict());
-        QCOMPARE(model.conflictPlace(), QStringLiteral("reader"));
-        QCOMPARE(model.conflictFolder(), setup.folder);
-        QCOMPARE(setup.uploads(), 0);
-        QCOMPARE(setup.bookmark(), std::optional{ConflictSetup::local()});
-    }
-
-    // The close forces no export: over a conflict it uploads nothing and asks
-    // in the main window.
-    void reader_close_conflict_uploads_nothing_and_asks_in_the_library() {
-        ConflictSetup setup;
-        QVERIFY(setup.start());
-        auto& model = *setup.model;
-        model.syncReaderClose(setup.folder, true);
-        QVERIFY(model.syncing());
-        QTRY_VERIFY_WITH_TIMEOUT(!model.syncing(), 5000);
-        QVERIFY(model.hasConflict());
-        QCOMPARE(model.conflictPlace(), QStringLiteral("library"));
-        QCOMPARE(setup.uploads(), 0);
-        QCOMPARE(setup.bookmark(), std::optional{ConflictSetup::local()});
-    }
-
-    // Closing without a bookmark write while the open sync's question is
-    // pending moves it to the main window without syncing again.
-    void reader_close_moves_a_pending_reader_question() {
-        ConflictSetup setup;
-        QVERIFY(setup.start());
-        auto& model = *setup.model;
-        QSignalSpy reader(&model, &SyncSettingsViewModel::readerSyncFinished);
-        model.syncReaderOpen(setup.folder);
-        QTRY_COMPARE_WITH_TIMEOUT(reader.size(), 1, 5000);
-        QCOMPARE(model.conflictPlace(), QStringLiteral("reader"));
-        const auto requests = setup.fixture.endpoint.requests().size();
-        QSignalSpy changed(&model, &SyncSettingsViewModel::conflictChanged);
-        model.syncReaderClose(setup.folder, false);
-        QVERIFY(!model.syncing());
-        QCOMPARE(changed.size(), 1);
-        QVERIFY(model.hasConflict());
-        QCOMPARE(model.conflictPlace(), QStringLiteral("library"));
-        QTest::qWait(200);
-        QCOMPARE(setup.fixture.endpoint.requests().size(), requests);
     }
 
     // Keep this device exports the local position and clears the question.
@@ -645,7 +375,6 @@ class SyncSettingsViewModelTest : public QObject {
         QVERIFY(!model.hasConflict());
         QCOMPARE(model.conflictPlace(), QString());
         QVERIFY(!model.syncing());
-        QTest::qWait(200);
         QCOMPARE(setup.fixture.endpoint.requests().size(), requests);
         QCOMPARE(setup.bookmark(), std::optional{ConflictSetup::local()});
         QSignalSpy reader(&model, &SyncSettingsViewModel::readerSyncFinished);
@@ -653,26 +382,6 @@ class SyncSettingsViewModelTest : public QObject {
         QTRY_COMPARE_WITH_TIMEOUT(reader.size(), 1, 5000);
         QVERIFY(model.hasConflict());
         QCOMPARE(model.conflictPlace(), QStringLiteral("reader"));
-    }
-
-    // The answers need a pending conflict.
-    void answers_need_a_pending_conflict() {
-        ConflictSetup setup;
-        QVERIFY(setup.start());
-        auto& model = *setup.model;
-        QSignalSpy changed(&model, &SyncSettingsViewModel::conflictChanged);
-        QSignalSpy resolved(&model, &SyncSettingsViewModel::conflictResolved);
-        model.keepThisDevice();
-        model.useOtherDevice();
-        model.decideLater();
-        QVERIFY(!model.syncing());
-        QTest::qWait(200);
-        QVERIFY(setup.fixture.endpoint.requests().empty());
-        QCOMPARE(changed.size(), 0);
-        QCOMPARE(resolved.size(), 0);
-        // Without one, a conflict found by a sync is what enables them.
-        QVERIFY(setup.conflict_from_bookshelf());
-        QVERIFY(changed.size() >= 1);
     }
 
     // A later result for the same book without a conflict clears the

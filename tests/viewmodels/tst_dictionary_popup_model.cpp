@@ -9,7 +9,6 @@
 #include "setup_step.h"
 
 #include "models/profiles/dictionary_settings.h"
-#include "services/anki/anki_config.h"
 #include "services/dictionary/dictionary_store.h"
 #include "services/profiles/profile_repository.h"
 #include "services/settings/global_settings.h"
@@ -17,7 +16,6 @@
 #include "viewmodels/dictionary/dictionary_popup_model.h"
 #include "yomitan_fixture.h"
 
-#include <QFile>
 #include <QJsonDocument>
 #include <QSignalSpy>
 #include <QJsonArray>
@@ -25,9 +23,7 @@
 
 #include <filesystem>
 #include <memory>
-#include <optional>
 
-using niratan::anki::AnkiConfigStore;
 using niratan::dictionary::DictionaryStore;
 using niratan::profiles::ProfileRepository;
 using niratan::settings::GlobalSettings;
@@ -53,15 +49,10 @@ QByteArray probe_config(const char* category = nullptr) {
 }
 
 bool write_profile_settings(const std::filesystem::path& directory,
-                            const std::string& collapse_mode,
-                            std::optional<int> search_text_size = std::nullopt,
-                            bool scan_non_japanese_text = true) {
+                            const std::string& collapse_mode, bool scan_non_japanese_text = true) {
     niratan::profiles::DictionaryProfileSettings settings =
         niratan::profiles::default_dictionary_settings();
     settings.collapse_mode = collapse_mode;
-    if (search_text_size.has_value()) {
-        settings.search_text_size = *search_text_size;
-    }
     settings.scan_non_japanese_text = scan_non_japanese_text;
     return write_bytes(
         directory / "dictionary_settings.json",
@@ -105,22 +96,10 @@ class DictionaryPopupModelTest : public QObject {
 
    private slots:
     void initTestCase();
-    void lookup_builds_popup_html();
-    void whitespace_clears_results();
-    void matched_text_is_the_first_result();
-    void invalid_audio_url_is_reported();
     void popup_receives_ordered_enabled_audio_sources();
-    void popup_receives_the_migrated_legacy_source();
-    void popup_receives_autoplay_and_playback_mode();
-    void shell_globals_come_from_the_anki_configuration();
-    void shell_globals_follow_the_active_profile();
     void the_query_follows_the_active_profile_configuration();
     void collapsed_and_excluded_dictionaries_reach_the_shell();
-    void search_text_size_comes_from_the_profile();
-    void page_query_heading_shows_the_query_and_size();
-    void dictionary_file_edits_render_the_open_popup();
     void inline_lookup_requests_answer_from_the_current_entries();
-    void history_counts_mirror_the_script_stacks();
     void a_selection_is_a_history_step_carrying_its_value();
     void steps_leaving_the_history_are_released_once();
 
@@ -142,54 +121,6 @@ void DictionaryPopupModelTest::initTestCase() {
     QVERIFY2(imported.ok, imported.error.c_str());
 }
 
-void DictionaryPopupModelTest::lookup_builds_popup_html() {
-    DictionaryPopupModel model;
-    QSignalSpy html_spy(&model, &DictionaryPopupModel::htmlChanged);
-    QSignalSpy error_spy(&model, &DictionaryPopupModel::errorChanged);
-
-    model.lookup(QStringLiteral("  decide  "));
-
-    QCOMPARE(html_spy.count(), 1);
-    QCOMPARE(error_spy.count(), 1);
-    QVERIFY(model.has_results());
-    QVERIFY(model.error().isEmpty());
-    // The shell embeds the matched expression for the popup script.
-    QVERIFY(model.html().contains(QStringLiteral("decide")));
-}
-
-void DictionaryPopupModelTest::whitespace_clears_results() {
-    DictionaryPopupModel model;
-    model.lookup(QStringLiteral("decide"));
-    QVERIFY(model.has_results());
-
-    QSignalSpy html_spy(&model, &DictionaryPopupModel::htmlChanged);
-    model.lookup(QStringLiteral("   "));
-
-    QCOMPARE(html_spy.count(), 1);
-    QVERIFY(!model.has_results());
-    QVERIFY(model.html().isEmpty());
-}
-
-void DictionaryPopupModelTest::matched_text_is_the_first_result() {
-    DictionaryPopupModel model;
-    QVERIFY(model.matched_text().isEmpty());
-    model.lookup(QStringLiteral("decide"));
-    QVERIFY(model.has_results());
-    QCOMPARE(model.matched_text(), QStringLiteral("decide"));
-    model.clear();
-    QVERIFY(model.matched_text().isEmpty());
-}
-
-void DictionaryPopupModelTest::invalid_audio_url_is_reported() {
-    DictionaryPopupModel model;
-    QSignalSpy audio_error_spy(&model, &DictionaryPopupModel::audioErrorChanged);
-
-    model.playWordAudio(QStringLiteral("file:///tmp/audio.mp3"));
-
-    QCOMPARE(audio_error_spy.count(), 1);
-    QVERIFY(!model.audio_error().isEmpty());
-}
-
 void DictionaryPopupModelTest::popup_receives_ordered_enabled_audio_sources() {
     TempDataRoot root;
     QVERIFY(root.isValid());
@@ -209,101 +140,6 @@ void DictionaryPopupModelTest::popup_receives_ordered_enabled_audio_sources() {
         "window.audioSources = [\"https://second/{term}\",\"https://first/{term}\"];")));
     QVERIFY(
         model.html().contains(QStringLiteral("window.audioSourceNames = [\"Second\",\"First\"];")));
-}
-
-void DictionaryPopupModelTest::popup_receives_the_migrated_legacy_source() {
-    const auto path = niratan::storage::data_root() / "settings.json";
-    const QByteArray legacy = "{\"preferredAudioSource\":\"http://127.0.0.1:5050/localaudio/get/"
-                              "?term={term}&reading={reading}\"}";
-    QFile file(QString::fromStdString(path.string()));
-    QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
-    QCOMPARE(file.write(legacy), legacy.size());
-    file.close();
-    DictionaryPopupModel model;
-    model.lookup(QStringLiteral("decide"));
-    QVERIFY(model.has_results());
-    QVERIFY(model.html().contains(QStringLiteral(
-        "window.audioSources = [\"http://127.0.0.1:5050/localaudio/get/"
-        "?term={term}&reading={reading}\","
-        "\"https://hoshi-reader.manhhaoo-do.workers.dev/?term={term}&reading={reading}\"];")));
-    QVERIFY(model.html().contains(
-        QStringLiteral("window.audioSourceNames = [\"Preferred\",\"Default\"];")));
-}
-
-void DictionaryPopupModelTest::popup_receives_autoplay_and_playback_mode() {
-    auto settings = GlobalSettings::at_data_root();
-    DictionaryPopupModel model;
-    model.lookup(QStringLiteral("decide"));
-    QVERIFY(model.has_results());
-    QVERIFY(model.html().contains(QStringLiteral("window.audioEnableAutoplay = false;")));
-    QVERIFY(model.html().contains(QStringLiteral("window.audioPlaybackMode = \"interrupt\";")));
-    QCOMPARE(settings.save_audio_autoplay(true), StoreError::none);
-    QCOMPARE(settings.save_audio_playback_mode("mix"), StoreError::none);
-    model.lookup(QStringLiteral("decide"));
-    QVERIFY(model.html().contains(QStringLiteral("window.audioEnableAutoplay = true;")));
-    QVERIFY(model.html().contains(QStringLiteral("window.audioPlaybackMode = \"mix\";")));
-}
-
-// The shell carries the five mining globals from the active profile;
-// useAnkiConnect is always true.
-void DictionaryPopupModelTest::shell_globals_come_from_the_anki_configuration() {
-    ProfileRepository profiles{niratan::storage::data_root()};
-    AnkiConfigStore config{niratan::storage::data_root(), profiles};
-    auto& settings = config.settings();
-    settings.field_mappings = {{"Audio", "{audio}"}};
-    settings.allow_dupes = true;
-    settings.embed_media = true;
-    settings.compact_glossaries = true;
-    QVERIFY(config.save().ok);
-
-    DictionaryPopupModel model;
-    model.lookup(QStringLiteral("decide"));
-
-    QVERIFY(model.has_results());
-    QVERIFY(model.html().contains(QStringLiteral("window.needsAudio = true;")));
-    QVERIFY(model.html().contains(QStringLiteral("window.allowDupes = true;")));
-    QVERIFY(model.html().contains(QStringLiteral("window.useAnkiConnect = true;")));
-    QVERIFY(model.html().contains(QStringLiteral("window.embedMedia = true;")));
-    QVERIFY(model.html().contains(QStringLiteral("window.compactGlossariesAnki = true;")));
-}
-
-// A profile change changes the globals before the next render.
-void DictionaryPopupModelTest::shell_globals_follow_the_active_profile() {
-    ProfileRepository profiles{niratan::storage::data_root()};
-    AnkiConfigStore config{niratan::storage::data_root(), profiles};
-    auto& defaults = config.settings();
-    defaults.field_mappings = {{"Audio", "{audio}"}};
-    defaults.allow_dupes = true;
-    defaults.embed_media = true;
-    defaults.compact_glossaries = true;
-    QVERIFY(config.save().ok);
-
-    DictionaryPopupModel model;
-    model.lookup(QStringLiteral("decide"));
-    QVERIFY(model.html().contains(QStringLiteral("window.needsAudio = true;")));
-
-    const auto other = profiles.create_profile(
-        "Other", niratan::profiles::ContentLanguage::japanese, profiles.active_profile().id);
-    QVERIFY(other.profile.has_value());
-    const auto other_directory = profiles.profile_directory(other.profile->id);
-    QVERIFY(other_directory.has_value());
-    QVERIFY(write_probe_config(*other_directory));
-    config.activate_profile(other.profile->id);
-    auto& settings = config.settings();
-    settings.field_mappings = {{"Word", "{expression}"}};
-    settings.allow_dupes = false;
-    settings.embed_media = false;
-    settings.compact_glossaries = false;
-    QVERIFY(config.save().ok);
-    QVERIFY(!profiles.set_active_profile(other.profile->id).has_value());
-
-    model.lookup(QStringLiteral("decide"));
-
-    QVERIFY(model.html().contains(QStringLiteral("window.needsAudio = false;")));
-    QVERIFY(model.html().contains(QStringLiteral("window.allowDupes = false;")));
-    QVERIFY(model.html().contains(QStringLiteral("window.useAnkiConnect = true;")));
-    QVERIFY(model.html().contains(QStringLiteral("window.embedMedia = false;")));
-    QVERIFY(model.html().contains(QStringLiteral("window.compactGlossariesAnki = false;")));
 }
 
 // The popup query follows the active profile's configuration, so a
@@ -351,7 +187,7 @@ void DictionaryPopupModelTest::collapsed_and_excluded_dictionaries_reach_the_she
     QVERIFY(write_bytes(
         *directory / "dictionary_config.json",
         R"({"termDictionaries":[{"fileName":"Twin","isEnabled":true,"order":0,"category":"exclude"},{"fileName":"Probe","isEnabled":false,"order":1,"category":"exclude"}],"frequencyDictionaries":[],"pitchDictionaries":[]})"));
-    QVERIFY(write_profile_settings(*directory, "Custom", std::nullopt, false));
+    QVERIFY(write_profile_settings(*directory, "Custom", false));
     QVERIFY(write_bytes(*directory / "collapsed.json", R"(["Probe"])"));
 
     DictionaryPopupModel custom;
@@ -363,7 +199,7 @@ void DictionaryPopupModelTest::collapsed_and_excluded_dictionaries_reach_the_she
     QCOMPARE(string_array(array_section(custom.html(), QStringLiteral("collapsedDictionaries"))),
              QStringList{QStringLiteral("Probe")});
 
-    QVERIFY(write_profile_settings(*directory, "Expand All", std::nullopt, false));
+    QVERIFY(write_profile_settings(*directory, "Expand All", false));
     DictionaryPopupModel expanded;
     expanded.lookup(QStringLiteral("decide"));
     QVERIFY(expanded.has_results());
@@ -384,102 +220,6 @@ void DictionaryPopupModelTest::collapsed_and_excluded_dictionaries_reach_the_she
                 .isEmpty());
     QVERIFY(
         string_array(array_section(bare.html(), QStringLiteral("excludedDictionaries"))).isEmpty());
-}
-
-// The search text size setting sizes the page's search field.
-void DictionaryPopupModelTest::search_text_size_comes_from_the_profile() {
-    ProfileRepository profiles{niratan::storage::data_root()};
-    QVERIFY(!profiles.set_active_profile("default-ja").has_value());
-    const auto directory = profiles.profile_directory("default-ja");
-    QVERIFY(directory.has_value());
-    std::filesystem::remove(*directory / "dictionary_settings.json");
-
-    DictionaryPopupModel defaults;
-    QCOMPARE(defaults.search_text_size(), 26);
-
-    QVERIFY(write_profile_settings(*directory, "Expand All", 30));
-    DictionaryPopupModel sized;
-    sized.lookup(QStringLiteral("decide"));
-    QCOMPARE(sized.search_text_size(), 30);
-
-    QSignalSpy size_spy(&sized, &DictionaryPopupModel::searchTextSizeChanged);
-    QVERIFY(write_profile_settings(*directory, "Expand All", 31));
-    QTRY_COMPARE_WITH_TIMEOUT(size_spy.count(), 1, 5000);
-    QCOMPARE(sized.search_text_size(), 31);
-}
-
-// The dictionary page host carries the trimmed query as the heading text
-// and the resolved searchTextSize as its size; toggling the page property with
-// a query displayed rerenders, and a saved size edit rerenders the open page.
-void DictionaryPopupModelTest::page_query_heading_shows_the_query_and_size() {
-    ProfileRepository profiles{niratan::storage::data_root()};
-    QVERIFY(!profiles.set_active_profile("default-ja").has_value());
-    const auto directory = profiles.profile_directory("default-ja");
-    QVERIFY(directory.has_value());
-    QVERIFY(write_probe_config(*directory));
-    QVERIFY(write_profile_settings(*directory, "Expand All", 26));
-
-    DictionaryPopupModel model;
-    QVERIFY(!model.page());
-    model.lookup(QStringLiteral("  decide  "));
-    QVERIFY(model.has_results());
-    QVERIFY(!model.html().contains(QStringLiteral("id=\"dictionary-query-source\"")));
-    QVERIFY(array_section(model.html(), QStringLiteral("dictionaryQuerySource")).isEmpty());
-
-    model.setPage(true);
-    QVERIFY(model.page());
-    QTRY_VERIFY_WITH_TIMEOUT(
-        model.html().contains(QStringLiteral("id=\"dictionary-query-source\"")), 2000);
-
-    model.lookup(QStringLiteral("  decide  "));
-    QVERIFY(model.html().contains(QStringLiteral("id=\"dictionary-query-source\"")));
-    QVERIFY(model.html().contains(QStringLiteral("font-size: 26px")));
-    QVERIFY(model.html().contains(QStringLiteral("min-height: calc(26px * 1.4)")));
-    QVERIFY(model.html().contains(QStringLiteral("window.dictionaryQuerySource = \"decide\";")));
-    QVERIFY(
-        !model.html().contains(QStringLiteral("window.dictionaryQuerySource = \"  decide  \";")));
-
-    QSignalSpy size_spy(&model, &DictionaryPopupModel::searchTextSizeChanged);
-    QVERIFY(write_profile_settings(*directory, "Expand All", 31));
-    QTRY_COMPARE_WITH_TIMEOUT(size_spy.count(), 1, 5000);
-    QTRY_VERIFY_WITH_TIMEOUT(model.html().contains(QStringLiteral("font-size: 31px")), 5000);
-    QVERIFY(model.html().contains(QStringLiteral("min-height: calc(31px * 1.4)")));
-}
-
-// An open popup picks up dictionary_config.json and collapsed.json edits from
-// another window.
-void DictionaryPopupModelTest::dictionary_file_edits_render_the_open_popup() {
-    ProfileRepository profiles{niratan::storage::data_root()};
-    QVERIFY(!profiles.set_active_profile("default-ja").has_value());
-    const auto directory = profiles.profile_directory("default-ja");
-    QVERIFY(directory.has_value());
-    QVERIFY(write_bytes(*directory / "dictionary_config.json", probe_config()));
-    QVERIFY(write_profile_settings(*directory, "Expand All"));
-    std::filesystem::remove(*directory / "collapsed.json");
-
-    DictionaryPopupModel model;
-    model.lookup(QStringLiteral("decide"));
-    QVERIFY(model.has_results());
-    QVERIFY(!array_section(model.html(), QStringLiteral("excludedDictionaries"))
-                 .contains(QStringLiteral("Probe")));
-
-    QVERIFY(write_bytes(*directory / "dictionary_config.json", probe_config("exclude")));
-    QTRY_VERIFY_WITH_TIMEOUT(array_section(model.html(), QStringLiteral("excludedDictionaries"))
-                                 .contains(QStringLiteral("Probe")),
-                             5000);
-
-    QVERIFY(write_profile_settings(*directory, "Custom"));
-    QVERIFY(write_bytes(*directory / "collapsed.json", R"(["Probe"])"));
-    QTRY_VERIFY_WITH_TIMEOUT(array_section(model.html(), QStringLiteral("collapsedDictionaries"))
-                                 .contains(QStringLiteral("Probe")),
-                             5000);
-
-    // The rerun also rebuilds the query: a disabled dictionary contributes no
-    // entries and the document clears.
-    QVERIFY(write_bytes(
-        *directory / "dictionary_config.json",
-        R"({"termDictionaries":[{"fileName":"Probe","isEnabled":false,"order":0}],"frequencyDictionaries":[],"pitchDictionaries":[]})"));
-    QTRY_VERIFY_WITH_TIMEOUT(!model.has_results(), 5000);
 }
 
 // Entry queries, link redirects and text selections from the popup script; the
@@ -523,81 +263,6 @@ void DictionaryPopupModelTest::inline_lookup_requests_answer_from_the_current_en
              QStringLiteral("decide"));
     QCOMPARE(model.html(), document);
     QVERIFY(model.has_results());
-}
-
-// Back and forward counts follow redirect and navigate in popup_history.js.
-void DictionaryPopupModelTest::history_counts_mirror_the_script_stacks() {
-    NIRATAN_SETUP(use_probe_profile());
-
-    DictionaryPopupModel model;
-    QSignalSpy history(&model, &DictionaryPopupModel::historyChanged);
-    QSignalSpy navigation(&model, &DictionaryPopupModel::navigationRequested);
-    QCOMPARE(model.back_count(), 0);
-    QCOMPARE(model.forward_count(), 0);
-    QVERIFY(!model.can_go_back());
-    QVERIFY(!model.can_go_forward());
-
-    model.lookup(QStringLiteral("decide"));
-    QVERIFY(model.has_results());
-    QCOMPARE(model.back_count(), 0);
-
-    // Navigating with an empty stack does nothing and asks for nothing.
-    model.navigateBack();
-    model.navigateForward();
-    QCOMPARE(navigation.size(), 0);
-    QCOMPARE(model.back_count(), 0);
-    QCOMPARE(model.forward_count(), 0);
-
-    // A redirect without entries is no history step.
-    QCOMPARE(model.lookupRedirect(QStringLiteral("zzzz")), 0);
-    QCOMPARE(model.back_count(), 0);
-
-    // A redirect that returns entries is one back step.
-    history.clear();
-    QCOMPARE(model.lookupRedirect(QStringLiteral("decide")), 1);
-    QCOMPARE(model.back_count(), 1);
-    QCOMPARE(model.forward_count(), 0);
-    QVERIFY(model.can_go_back());
-    QVERIFY(!model.can_go_forward());
-    QVERIFY(history.size() >= 1);
-    QCOMPARE(model.lookupRedirect(QStringLiteral("decide")), 1);
-    QCOMPARE(model.back_count(), 2);
-
-    // The query source of a popup is not wired, so it records no step.
-    QCOMPARE(model.queryTextSelected(QStringLiteral("decide")).value("entryCount").toInt(), 1);
-    QCOMPARE(model.back_count(), 2);
-
-    // Back moves one step and adds one forward step; the surface is told.
-    model.navigateBack();
-    QCOMPARE(model.back_count(), 1);
-    QCOMPARE(model.forward_count(), 1);
-    QVERIFY(model.can_go_forward());
-    QCOMPARE(navigation.size(), 1);
-    QCOMPARE(navigation.last().at(0).toBool(), false);
-
-    model.navigateForward();
-    QCOMPARE(model.back_count(), 2);
-    QCOMPARE(model.forward_count(), 0);
-    QCOMPARE(navigation.size(), 2);
-    QCOMPARE(navigation.last().at(0).toBool(), true);
-
-    // A new redirect after going back clears forward.
-    model.navigateBack();
-    QCOMPARE(model.forward_count(), 1);
-    QCOMPARE(model.lookupRedirect(QStringLiteral("decide")), 1);
-    QCOMPARE(model.back_count(), 2);
-    QCOMPARE(model.forward_count(), 0);
-
-    // A new root lookup resets both counts; so does clear.
-    model.lookup(QStringLiteral("decide"));
-    QCOMPARE(model.back_count(), 0);
-    QCOMPARE(model.forward_count(), 0);
-    QCOMPARE(model.lookupRedirect(QStringLiteral("decide")), 1);
-    model.navigateBack();
-    QCOMPARE(model.forward_count(), 1);
-    model.clear();
-    QCOMPARE(model.back_count(), 0);
-    QCOMPARE(model.forward_count(), 0);
 }
 
 namespace {

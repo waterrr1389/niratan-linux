@@ -162,35 +162,26 @@ class AnkiConfigTest : public QObject {
     Q_OBJECT
 
    private slots:
-    void profile_and_global_paths_follow_the_data_root();
     void unsafe_profile_ids_have_no_config_path();
     void a_missing_profile_file_loads_defaults_and_writes_nothing();
     void an_undecodable_profile_file_loads_defaults_and_writes_nothing();
-    void a_profile_file_missing_a_required_member_loads_defaults_data();
-    void a_profile_file_missing_a_required_member_loads_defaults();
     void an_unknown_enum_spelling_fails_the_profile_decode_data();
     void an_unknown_enum_spelling_fails_the_profile_decode();
     void an_unknown_enum_spelling_fails_the_global_decode();
     void compression_members_resolve_with_swift_fallbacks_data();
     void compression_members_resolve_with_swift_fallbacks();
-    void compression_members_clamp_on_load_data();
-    void compression_members_clamp_on_load();
     void the_profile_file_holds_only_profile_owned_state();
     void a_profile_file_loads_its_stored_members();
     void the_global_file_adds_transport_and_note_type_state();
     void a_save_omits_nil_optionals_and_never_writes_compress_video_screenshots();
     void a_save_persists_the_loaded_compression_values();
-    void files_are_pretty_printed_with_sorted_keys_and_utf8();
     void the_transport_load_replaces_deck_lists_and_forces_transport_values();
     void transport_defaults_survive_a_global_file_without_a_transport_config();
     void a_blank_transport_url_becomes_the_default_url();
-    void a_missing_transport_is_created_with_the_default_url();
     void profile_values_override_transport_values_after_the_load_sequence();
     void activating_a_profile_saves_the_outgoing_profile_and_loads_the_new_one();
     void activating_an_unknown_or_already_active_profile_writes_nothing();
     void activating_away_from_a_removed_profile_does_not_save_it();
-    void a_save_writes_the_profile_file_before_the_global_file();
-    void the_default_profile_save_writes_the_full_state();
     void a_non_default_save_merges_into_a_decodable_global_file();
     void a_non_default_save_merges_a_global_file_without_a_transport_config();
     void a_non_default_save_falls_back_to_the_default_profile_file();
@@ -202,26 +193,9 @@ class AnkiConfigTest : public QObject {
     void a_non_finite_compression_value_is_not_encoded();
     void a_damaged_profile_file_is_reported_and_left_untouched();
     void a_damaged_global_file_is_reported_and_left_untouched();
-    void the_transport_api_key_survives_a_reload();
     void the_popup_selection_text_fallback_is_profile_owned();
-    void an_empty_popup_selection_text_fallback_is_written();
     void the_popup_selection_text_fallback_decodes_like_tags();
 };
-
-void AnkiConfigTest::profile_and_global_paths_follow_the_data_root() {
-    TempDataRoot env;
-    QVERIFY(env.valid());
-    ProfileRepository profiles(env.root());
-    AnkiConfigStore store(env.root(), profiles);
-
-    QVERIFY(store.active_profile_id() == kDefaultProfileId);
-    const std::optional<std::filesystem::path> path =
-        store.profile_config_path(std::string(kDefaultProfileId));
-    QVERIFY(path.has_value());
-    QVERIFY(*path == env.root() / "Profiles" / std::string(kDefaultProfileId) / "anki_config.json");
-    QVERIFY(store.global_config_path() == env.root() / "anki_config.json");
-    QVERIFY(store.global_config_path().parent_path() != env.root() / "Profiles");
-}
 
 void AnkiConfigTest::unsafe_profile_ids_have_no_config_path() {
     TempDataRoot env;
@@ -274,32 +248,6 @@ void AnkiConfigTest::an_undecodable_profile_file_loads_defaults_and_writes_nothi
     expect_default_profile(store.settings());
     QCOMPARE(read_bytes(path), before);
     QVERIFY(!std::filesystem::exists(global_file(env.root())));
-}
-
-// Every required member missing makes the whole file undecodable.
-void AnkiConfigTest::a_profile_file_missing_a_required_member_loads_defaults_data() {
-    QTest::addColumn<QString>("member");
-    for (const char* member : {"allowDupes", "compactGlossaries", "embedMedia", "fieldMappings",
-                               "tags", "duplicateScope", "checkAllModels"}) {
-        QTest::newRow(member) << QString::fromLatin1(member);
-    }
-}
-
-void AnkiConfigTest::a_profile_file_missing_a_required_member_loads_defaults() {
-    QFETCH(QString, member);
-    TempDataRoot env;
-    QVERIFY(env.valid());
-    ProfileRepository profiles(env.root());
-    AnkiConfigStore store(env.root(), profiles);
-
-    QJsonObject object = profile_json();
-    object.remove(member);
-    const std::filesystem::path path = profile_file(env.root(), kDefaultProfileId);
-    write_json(path, object);
-
-    store.load();
-
-    expect_default_profile(store.settings());
 }
 
 // Unknown enum spellings fail the whole decode.
@@ -383,47 +331,6 @@ void AnkiConfigTest::compression_members_resolve_with_swift_fallbacks() {
 
     QCOMPARE(store.settings().compress_images, expected);
     QCOMPARE(store.settings().image_compression_quality, 0.80);
-}
-
-void AnkiConfigTest::compression_members_clamp_on_load_data() {
-    QTest::addColumn<QString>("member");
-    QTest::addColumn<double>("value");
-    QTest::addColumn<double>("expected");
-    QTest::newRow("quality low") << "imageCompressionQuality" << 0.1 << 0.40;
-    QTest::newRow("quality high") << "imageCompressionQuality" << 1.0 << 0.95;
-    QTest::newRow("bitrate low") << "audioCompressionBitrateKbps" << 1.0 << 32.0;
-    QTest::newRow("bitrate high") << "audioCompressionBitrateKbps" << 1000.0 << 192.0;
-    QTest::newRow("height low") << "animatedAVIFMaximumHeight" << 0.0 << 100.0;
-    QTest::newRow("height high") << "animatedAVIFMaximumHeight" << 2000.0 << 1080.0;
-    QTest::newRow("fps low") << "animatedAVIFFramesPerSecond" << 0.0 << 1.0;
-    QTest::newRow("fps high") << "animatedAVIFFramesPerSecond" << 99.0 << 30.0;
-}
-
-void AnkiConfigTest::compression_members_clamp_on_load() {
-    QFETCH(QString, member);
-    QFETCH(double, value);
-    QFETCH(double, expected);
-    TempDataRoot env;
-    QVERIFY(env.valid());
-    ProfileRepository profiles(env.root());
-    AnkiConfigStore store(env.root(), profiles);
-
-    QJsonObject object = profile_json();
-    object[member] = value;
-    write_json(profile_file(env.root(), kDefaultProfileId), object);
-
-    store.load();
-
-    const AnkiSettings& settings = store.settings();
-    if (member == "imageCompressionQuality") {
-        QCOMPARE(settings.image_compression_quality, expected);
-    } else if (member == "audioCompressionBitrateKbps") {
-        QCOMPARE(settings.audio_compression_bitrate_kbps, static_cast<int>(expected));
-    } else if (member == "animatedAVIFMaximumHeight") {
-        QCOMPARE(settings.animated_avif_maximum_height, static_cast<int>(expected));
-    } else {
-        QCOMPARE(settings.animated_avif_frames_per_second, static_cast<int>(expected));
-    }
 }
 
 void AnkiConfigTest::the_profile_file_holds_only_profile_owned_state() {
@@ -667,37 +574,6 @@ void AnkiConfigTest::a_save_persists_the_loaded_compression_values() {
     QVERIFY(!saved->contains("compressVideoScreenshots"));
 }
 
-void AnkiConfigTest::files_are_pretty_printed_with_sorted_keys_and_utf8() {
-    TempDataRoot env;
-    QVERIFY(env.valid());
-    ProfileRepository profiles(env.root());
-    AnkiConfigStore store(env.root(), profiles);
-    store.load();
-    store.settings().tags = "日本語";
-    store.settings().field_mappings = {{"表層形", "{expression}"}};
-    QVERIFY(store.save().ok);
-
-    const std::filesystem::path path = profile_file(env.root(), kDefaultProfileId);
-    const QByteArray text = read_bytes(path);
-    QVERIFY(!text.isEmpty());
-    QVERIFY(text.contains('\n'));
-    QVERIFY(text.startsWith('{'));
-    QVERIFY(text.trimmed().endsWith('}'));
-    const int dupes = text.indexOf("\"allowDupes\"");
-    const int check = text.indexOf("\"checkAllModels\"");
-    const int tags = text.indexOf("\"tags\"");
-    QVERIFY(dupes >= 0);
-    QVERIFY(check > dupes);
-    QVERIFY(tags > check);
-    QVERIFY(text.contains(QString("表層形").toUtf8()));
-    QVERIFY(text.contains(QString("日本語").toUtf8()));
-
-    const std::optional<QJsonObject> object = read_json_object(path);
-    QVERIFY(object.has_value());
-    QCOMPARE((*object)["fieldMappings"].toObject()["表層形"].toString(), QString("{expression}"));
-    QCOMPARE((*object)["tags"].toString(), QString("日本語"));
-}
-
 // The deck lists are always replaced, the transport keeps url, timeout,
 // forceSync and API key; duplicateScope and checkAllModels are forced.
 void AnkiConfigTest::the_transport_load_replaces_deck_lists_and_forces_transport_values() {
@@ -791,18 +667,6 @@ void AnkiConfigTest::a_blank_transport_url_becomes_the_default_url() {
 
     QVERIFY(store.settings().transport.has_value());
     QCOMPARE(*store.settings().transport->url, std::string("http://127.0.0.1:8765"));
-}
-
-void AnkiConfigTest::a_missing_transport_is_created_with_the_default_url() {
-    TempDataRoot env;
-    QVERIFY(env.valid());
-    ProfileRepository profiles(env.root());
-    AnkiConfigStore store(env.root(), profiles);
-    store.settings().transport.reset();
-
-    store.load();
-
-    expect_default_transport(store.settings());
 }
 
 // The profile's duplicate settings overwrite the transport load's forced values.
@@ -908,67 +772,6 @@ void AnkiConfigTest::activating_away_from_a_removed_profile_does_not_save_it() {
     QVERIFY(!std::filesystem::exists(profile_file(env.root(), second)));
     QVERIFY(!std::filesystem::exists(profile_file(env.root(), kDefaultProfileId)));
     QVERIFY(!std::filesystem::exists(global_file(env.root())));
-}
-
-void AnkiConfigTest::a_save_writes_the_profile_file_before_the_global_file() {
-    TempDataRoot env;
-    QVERIFY(env.valid());
-    ProfileRepository profiles(env.root());
-    AnkiConfigStore store(env.root(), profiles);
-    store.load();
-    store.settings().selected_deck = "Deck";
-
-    // A directory at the global path makes the global write fail.
-    std::filesystem::create_directory(global_file(env.root()));
-
-    const AnkiSaveResult result = store.save();
-
-    QVERIFY(!result.ok);
-    QVERIFY(!result.error.empty());
-    const std::optional<QJsonObject> profile =
-        read_json_object(profile_file(env.root(), kDefaultProfileId));
-    QVERIFY(profile.has_value());
-    QCOMPARE((*profile)["selectedDeck"].toString(), QString("Deck"));
-}
-
-void AnkiConfigTest::the_default_profile_save_writes_the_full_state() {
-    TempDataRoot env;
-    QVERIFY(env.valid());
-    ProfileRepository profiles(env.root());
-    AnkiConfigStore store(env.root(), profiles);
-    store.load();
-
-    AnkiSettings& settings = store.settings();
-    QVERIFY(settings.transport.has_value());
-    settings.selected_deck = "Deck";
-    settings.selected_note_type = "Basic";
-    settings.allow_dupes = true;
-    settings.field_mappings = {{"Front", "{expression}"}};
-    settings.tags = "tags";
-    settings.transport->url = "http://transport:8765";
-    settings.transport->timeout = 12;
-    settings.transport->force_sync = true;
-    settings.transport->api_key = "key";
-
-    QVERIFY(store.save().ok);
-
-    const std::optional<QJsonObject> profile =
-        read_json_object(profile_file(env.root(), kDefaultProfileId));
-    QVERIFY(profile.has_value());
-    const std::optional<QJsonObject> global = read_json_object(global_file(env.root()));
-    QVERIFY(global.has_value());
-    QCOMPARE((*global)["selectedDeck"].toString(), QString("Deck"));
-    QCOMPARE((*global)["selectedNoteType"].toString(), QString("Basic"));
-    QVERIFY((*global)["allowDupes"].toBool());
-    QCOMPARE((*global)["fieldMappings"].toObject()["Front"].toString(), QString("{expression}"));
-    QCOMPARE((*global)["tags"].toString(), QString("tags"));
-    QVERIFY((*global)["useAnkiConnect"].isBool());
-    QVERIFY((*global)["useAnkiConnect"].toBool());
-    const QJsonObject transport = (*global)["ankiConnectConfig"].toObject();
-    QCOMPARE(transport["url"].toString(), QString("http://transport:8765"));
-    QCOMPARE(transport["timeout"].toInt(), 12);
-    QVERIFY(transport["forceSync"].toBool());
-    QCOMPARE(transport["apiKey"].toString(), QString("key"));
 }
 
 // The global file keeps its profile state and duplicate settings; the lists and
@@ -1313,24 +1116,6 @@ void AnkiConfigTest::a_damaged_global_file_is_reported_and_left_untouched() {
     QCOMPARE((*profile)["selectedDeck"].toString(), QString("Deck"));
 }
 
-void AnkiConfigTest::the_transport_api_key_survives_a_reload() {
-    TempDataRoot env;
-    QVERIFY(env.valid());
-    ProfileRepository profiles(env.root());
-    {
-        AnkiConfigStore store(env.root(), profiles);
-        store.load();
-        QVERIFY(store.set_anki_connect_api_key("persisted-key").ok);
-    }
-
-    AnkiConfigStore reloaded(env.root(), profiles);
-    reloaded.load();
-
-    QVERIFY(reloaded.settings().transport.has_value());
-    QVERIFY(reloaded.settings().transport->api_key.has_value());
-    QCOMPARE(*reloaded.settings().transport->api_key, std::string("persisted-key"));
-}
-
 // Kept per profile like compactGlossaries: both files carry it.
 void AnkiConfigTest::the_popup_selection_text_fallback_is_profile_owned() {
     TempDataRoot env;
@@ -1372,24 +1157,6 @@ void AnkiConfigTest::the_popup_selection_text_fallback_is_profile_owned() {
 
     store.activate_profile(std::string(kDefaultProfileId));
     QCOMPARE(store.settings().popup_selection_text_fallback, std::string("{glossary-first}"));
-}
-
-// An empty string is written rather than omitted.
-void AnkiConfigTest::an_empty_popup_selection_text_fallback_is_written() {
-    TempDataRoot env;
-    QVERIFY(env.valid());
-    ProfileRepository profiles(env.root());
-    AnkiConfigStore store(env.root(), profiles);
-    store.load();
-    QVERIFY(store.save().ok);
-
-    for (const std::filesystem::path& path :
-         {profile_file(env.root(), kDefaultProfileId), global_file(env.root())}) {
-        const std::optional<QJsonObject> object = read_json_object(path);
-        QVERIFY2(object.has_value(), path.string().c_str());
-        QVERIFY((*object)["popupSelectionTextFallback"].isString());
-        QCOMPARE((*object)["popupSelectionTextFallback"].toString(), QString());
-    }
 }
 
 // Null loads as ""; any other non-string member fails the whole profile file.

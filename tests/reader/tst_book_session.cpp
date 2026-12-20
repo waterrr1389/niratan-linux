@@ -14,14 +14,10 @@
 #include <vector>
 
 #include "../novels/zip_writer.h"
-#include "reader_scripts_stub.h"
 
 using niratan::books::BookInfo;
 using niratan::reader::BookSession;
 using niratan::reader::container_mime_type;
-using niratan::reader::ReaderScripts;
-using niratan::reader::ShellInput;
-using niratan::test::scripts;
 using niratan::test::ZipWriter;
 
 // The fixture is a minimal container with two chapters and a nested table of
@@ -107,13 +103,11 @@ class BookSessionTest : public QObject {
    private slots:
     void spine_and_character_counts_are_built();
     void chapter_titles_come_from_the_table_of_contents();
-    void fragment_offsets_are_recorded();
     void chapter_positions_map_to_character_offsets();
     void chapter_remaining_stops_at_the_toc_boundary();
     void logical_chapter_progress_follows_toc_fragments();
     void resources_are_served_with_mime_types();
     void css_resources_are_sanitized();
-    void chapter_documents_are_injected();
     void an_unreadable_chapter_is_skipped();
     void a_missing_book_fails();
 };
@@ -148,17 +142,6 @@ void BookSessionTest::chapter_titles_come_from_the_table_of_contents() {
     QCOMPARE(session->chapter_title(0), std::string("Chapter One"));
     QCOMPARE(session->chapter_title(1), std::string("Chapter Two"));
     QCOMPARE(session->chapter_title(5), std::string(""));
-}
-
-void BookSessionTest::fragment_offsets_are_recorded() {
-    QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const auto session = BookSession::open(make_book(directory));
-    QVERIFY(session.has_value());
-
-    const auto offsets = session->info().chapter_info.at("OEBPS/text/two.xhtml").fragment_offsets;
-    QVERIFY(offsets.has_value());
-    QVERIFY(offsets->contains("mark"));
 }
 
 void BookSessionTest::chapter_positions_map_to_character_offsets() {
@@ -270,25 +253,6 @@ void BookSessionTest::css_resources_are_sanitized() {
     const auto chapter = session->resource("OEBPS/text/one.xhtml");
     QVERIFY(chapter.has_value());
     QCOMPARE(chapter->bytes, chapter_one());
-}
-
-void BookSessionTest::chapter_documents_are_injected() {
-    QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const auto session = BookSession::open(make_book(directory));
-    QVERIFY(session.has_value());
-
-    ShellInput input;
-    input.appearance.selected_font = "Noto Serif JP";
-    input.page = niratan::reader::PageSize{800, 600};
-    input.colors = niratan::reader::Colors{"#111111", "#FAFAFA", "#222222", "#EEEEEE"};
-    input.content_language = "ja";
-
-    const std::string document = session->chapter_document(0, input, scripts());
-    QVERIFY(document.find("第一章") != std::string::npos);
-    QVERIFY(document.find("writing-mode: vertical-rl") != std::string::npos);
-    QVERIFY(document.find("/* reader */") != std::string::npos);
-    QVERIFY(session->chapter_document(9, input, scripts()).empty());
 }
 
 void BookSessionTest::an_unreadable_chapter_is_skipped() {

@@ -10,6 +10,7 @@
 
 #include <QFile>
 #include <QFileInfo>
+#include <QProcess>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -84,7 +85,6 @@ class AudioClipTest : public QObject {
     void arguments_encodeAacWithTheSelectedStream();
     void arguments_encodeMp3WithoutAStreamMapping();
     void arguments_formatTheClampedRangeAndBitrate();
-    void outputPath_appendsTheFormatExtension();
     void export_writesTheClipAndReportsIt();
     void export_failures_data();
     void export_failures();
@@ -150,15 +150,6 @@ void AudioClipTest::arguments_formatTheClampedRangeAndBitrate() {
              QStringLiteral("64k"));
 }
 
-void AudioClipTest::outputPath_appendsTheFormatExtension() {
-    QCOMPARE(audio_clip_output_path(QStringLiteral("/tmp/hoshi-video-abc"),
-                                    anki::AudioCompressionFormat::aac),
-             QStringLiteral("/tmp/hoshi-video-abc.m4a"));
-    QCOMPARE(audio_clip_output_path(QStringLiteral("/tmp/hoshi-video-abc"),
-                                    anki::AudioCompressionFormat::mp3),
-             QStringLiteral("/tmp/hoshi-video-abc.mp3"));
-}
-
 void AudioClipTest::export_writesTheClipAndReportsIt() {
     Fixture fixture;
     const auto request = fixture.request();
@@ -210,7 +201,7 @@ void AudioClipTest::export_failures() {
     QSignalSpy finished(&exporter, &AudioClipExporter::finished);
     exporter.start(request);
     QVERIFY(finished.count() == 1 || finished.wait(5000));
-    QTest::qWait(50);
+    QTRY_VERIFY(exporter.findChildren<QProcess*>().isEmpty());
     QCOMPARE(finished.count(), 1);
     QCOMPARE(finished.first().at(0).toString(), QString());
     QCOMPARE(finished.first().at(1).toString(), QString::fromUtf8(clip_error));

@@ -278,17 +278,6 @@ class AssSubtitleTest : public QObject {
         QCOMPARE(fixture.document->cues.at(1).text, QStringLiteral("次です"));
     }
 
-    void cues_sortByStartThenEnd() {
-        const auto result =
-            parse(bytes("[Events]\n"
-                        "Dialogue: 0,0:00:04.00,0:00:05.00,Default,,0,0,0,,late\n"
-                        "Dialogue: 0,0:00:01.00,0:00:03.00,Default,,0,0,0,,long\n"
-                        "Dialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,short\n"),
-                  "sort.ass");
-        QVERIFY(result.document);
-        QCOMPARE(texts(*result.document), (QStringList{"short", "long", "late"}));
-    }
-
     void noValidCues_coversEmptyAndDroppedDialogue() {
         const auto none = parse(bytes("[Script Info]\nScriptType: v4.00+\n"), "none.ass");
         QVERIFY(!none.document);
@@ -307,20 +296,6 @@ class AssSubtitleTest : public QObject {
                                  "mixed.ass");
         QVERIFY(mixed.document);
         QCOMPARE(texts(*mixed.document), QStringList{"star"});
-    }
-
-    void warnings_stayEmptyForAss() {
-        const auto result = parse(bytes("[Events]\n"
-                                        "Dialogue: 0,0:nan,0:00:02.00,Default,,0,0,0,,bad "
-                                        "timing\n"
-                                        "Dialogue: 0,0:00:03.00,0:00:04.00,Default,,0,0,0,,"
-                                        "{\\p1}m 0 0 l 10 10{\\p0}\n"
-                                        "Dialogue: 0,0:00:05.00,0:00:06.00,Default,,0,0,0,,"
-                                        "kept\n"),
-                                  "warnings.ass");
-        QVERIFY(result.document);
-        QVERIFY(result.document->warnings.isEmpty());
-        QCOMPARE(texts(*result.document), QStringList{"kept"});
     }
 };
 

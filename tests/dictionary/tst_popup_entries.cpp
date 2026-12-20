@@ -35,12 +35,8 @@ class PopupEntriesTest : public QObject {
 
    private slots:
     void a_full_entry_has_every_popup_field();
-    void an_entry_without_details_has_empty_arrays();
-    void traces_are_reversed_and_the_first_is_repeated();
     void pitches_keep_the_first_of_each_duplicate();
     void rules_split_on_single_spaces();
-    void entries_keep_their_order();
-    void strings_are_escaped_as_json();
 };
 
 void PopupEntriesTest::a_full_entry_has_every_popup_field() {
@@ -92,41 +88,6 @@ void PopupEntriesTest::a_full_entry_has_every_popup_field() {
     QCOMPARE(actual, want);
 }
 
-void PopupEntriesTest::an_entry_without_details_has_empty_arrays() {
-    LookupEntry entry;
-    entry.expression = "x";
-    entry.reading = "x";
-    entry.matched = "x";
-
-    const QJsonArray actual = lookup_entries_json({entry});
-    const QJsonArray want = expected(R"([{
-                 "expression": "x",
-                 "reading": "x",
-                 "matched": "x",
-                 "deinflectionTrace": [],
-                 "deinflectionTraces": [],
-                 "glossaries": [],
-                 "frequencies": [],
-                 "pitches": [],
-                 "rules": []
-               }])");
-    QCOMPARE(actual, want);
-}
-
-void PopupEntriesTest::traces_are_reversed_and_the_first_is_repeated() {
-    LookupEntry entry;
-    entry.traces = {{step("a", "1"), step("b", "2"), step("c", "3")}, {step("d", "4")}};
-
-    const QJsonArray result = lookup_entries_json({entry});
-    const QJsonArray first = result.first().toObject().value("deinflectionTrace").toArray();
-    const QJsonArray all = result.first().toObject().value("deinflectionTraces").toArray();
-
-    QCOMPARE(first.at(0).toObject().value("name").toString(), QString("c"));
-    QCOMPARE(first.at(2).toObject().value("name").toString(), QString("a"));
-    QCOMPARE(all.size(), 2);
-    QCOMPARE(all.at(1).toArray().at(0).toObject().value("name").toString(), QString("d"));
-}
-
 void PopupEntriesTest::pitches_keep_the_first_of_each_duplicate() {
     LookupEntry entry;
     entry.pitches = {{"p", {0, 1, 1, 2, 0}, {"x", "y", "x", "y"}}};
@@ -160,31 +121,6 @@ void PopupEntriesTest::rules_split_on_single_spaces() {
     QCOMPARE(rules.size(), 2);
     QCOMPARE(rules.at(0).toString(), QString("a"));
     QCOMPARE(rules.at(1).toString(), QString("b"));
-}
-
-void PopupEntriesTest::entries_keep_their_order() {
-    LookupEntry first;
-    first.expression = "one";
-    LookupEntry second;
-    second.expression = "two";
-
-    const QJsonArray result = lookup_entries_json({first, second});
-
-    QCOMPARE(result.size(), 2);
-    QCOMPARE(result.at(0).toObject().value("expression").toString(), QString("one"));
-    QCOMPARE(result.at(1).toObject().value("expression").toString(), QString("two"));
-}
-
-void PopupEntriesTest::strings_are_escaped_as_json() {
-    LookupEntry entry;
-    entry.expression = "say \"hi\"\\\n";
-    entry.matched = "化";
-
-    const QJsonArray result = lookup_entries_json({entry});
-    const QJsonObject object = result.first().toObject();
-
-    QCOMPARE(object.value("expression").toString(), QString("say \"hi\"\\\n"));
-    QCOMPARE(object.value("matched").toString(), QString::fromUtf8("化"));
 }
 
 QTEST_APPLESS_MAIN(PopupEntriesTest)

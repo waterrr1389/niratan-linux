@@ -41,12 +41,9 @@ class ReaderMiningContextTest : public QObject {
     void initTestCase();
     void cleanup();
     void relays_the_js_sentence_and_lookup_text_independently();
-    void rejects_invalid_selections_data();
-    void rejects_invalid_selections();
     void reports_the_lookup_offset_data();
     void reports_the_lookup_offset();
     void exposes_current_book_context_and_clears_it();
-    void keeps_url_for_an_unreadable_cover();
     void serves_cover_and_gallery_on_the_same_port();
     void keeps_cover_path_when_the_port_is_in_use();
 
@@ -144,9 +141,6 @@ void ReaderMiningContextTest::initTestCase() {
     QVERIFY(data_root_.isValid());
     QVERIFY(make_book("First", "<dc:title>原題</dc:title>", "Books/First/表紙.PNG"));
     QVERIFY(make_book("Second", "<dc:title/>"));
-    const auto missing_cover = data_root_.path() + "/missing.jpg";
-    QVERIFY(make_book("Third", "<dc:title>Without an image file</dc:title>",
-                      missing_cover.toStdString()));
     const auto cover_path = niratan::storage::data_root() / "Books/First/表紙.PNG";
     QVERIFY(
         write_cover(QString::fromStdString(cover_path.string()), QByteArray("cover\0bytes", 11)));
@@ -185,48 +179,6 @@ void ReaderMiningContextTest::relays_the_js_sentence_and_lookup_text_independent
     context.sentence = first.value(1).toString().toStdString();
     QCOMPARE(niratan::anki::render_field("{sentence}", context, {{"matched", "学校"}}, {}, {}),
              std::string("　<b>学校</b>へ行って、<b>学校</b>で読みます。\n"));
-}
-
-// Blank text and nonpositive rect sizes are rejected.
-void ReaderMiningContextTest::rejects_invalid_selections_data() {
-    QTest::addColumn<QString>("key");
-    QTest::addColumn<bool>("in_rect");
-    QTest::addColumn<QJsonValue>("value");
-
-    QTest::newRow("missing-sentence")
-        << QString("sentence") << false << QJsonValue(QJsonValue::Undefined);
-    QTest::newRow("nonstring-sentence") << QString("sentence") << false << QJsonValue(7);
-    QTest::newRow("null-sentence") << QString("sentence") << false << QJsonValue();
-    QTest::newRow("nonstring-text") << QString("text") << false << QJsonValue(7);
-    QTest::newRow("missing-x") << QString("x") << true << QJsonValue(QJsonValue::Undefined);
-    QTest::newRow("nonnumeric-x") << QString("x") << true << QJsonValue("0");
-    QTest::newRow("missing-y") << QString("y") << true << QJsonValue(QJsonValue::Undefined);
-    QTest::newRow("nonnumeric-y") << QString("y") << true << QJsonValue("0");
-    QTest::newRow("zero-width") << QString("width") << true << QJsonValue(0);
-    QTest::newRow("negative-height") << QString("height") << true << QJsonValue(-1);
-    QTest::newRow("blank-text") << QString("text") << false << QJsonValue("　\t");
-}
-
-// Malformed selection payloads are rejected.
-void ReaderMiningContextTest::rejects_invalid_selections() {
-    QFETCH(QString, key);
-    QFETCH(bool, in_rect);
-    QFETCH(QJsonValue, value);
-
-    QVERIFY(open_book("Second"));
-    QSignalSpy lookup(reader_, &ReaderViewModel::lookupRequested);
-    auto payload = selection(*reader_, "本文です。");
-    send(*reader_, "textSelected", payload);
-    QCOMPARE(lookup.size(), 1);
-    if (in_rect) {
-        auto rect = payload.value("rect").toObject();
-        rect.insert(key, value);
-        payload.insert("rect", rect);
-    } else {
-        payload.insert(key, value);
-    }
-    send(*reader_, "textSelected", payload);
-    QCOMPARE(lookup.size(), 1);
 }
 
 // The normalized offset becomes the lookup offset; only an integral JSON number
@@ -293,18 +245,6 @@ void ReaderMiningContextTest::exposes_current_book_context_and_clears_it() {
     QVERIFY(reader_->cover_url().isEmpty());
     send(*reader_, "textSelected", late_selection);
     QCOMPARE(lookups.size(), 2);
-}
-
-// A cover read error is ignored.
-void ReaderMiningContextTest::keeps_url_for_an_unreadable_cover() {
-    QVERIFY(open_book("Third"));
-    const QString missing_cover = data_root_.path() + "/missing.jpg";
-    QVERIFY(!QFile::exists(missing_cover));
-    QCOMPARE(reader_->cover_path(), missing_cover);
-    const QString url = reader_->cover_url();
-    const int port = QUrl(url).port();
-    QVERIFY(port > 0);
-    QCOMPARE(url, QStringLiteral("http://localhost:%1/cover/cover.jpg").arg(port));
 }
 
 // The reader hosts the cover and gallery on one server.

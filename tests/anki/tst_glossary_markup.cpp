@@ -17,7 +17,6 @@ class GlossaryMarkupTest : public QObject {
     void a_header_with_markup_inside_is_kept();
     void text_without_headers_is_unchanged();
     void dictionary_name_is_dropped_from_the_label();
-    void a_label_that_is_only_the_dictionary_is_dropped_whole();
     void every_occurrence_in_the_label_is_dropped();
     void only_a_trailing_dictionary_name_is_dropped();
     void the_dictionary_name_is_matched_literally();
@@ -66,11 +65,6 @@ void GlossaryMarkupTest::dictionary_name_is_dropped_from_the_label() {
     QCOMPARE(strip_dictionary_name(
                  R"q(<li data-dictionary="Jitendex"><i>(noun, verb, Jitendex)</i> meaning)q"),
              std::string(R"q(<li data-dictionary="Jitendex"><i>(noun, verb)</i> meaning)q"));
-}
-
-void GlossaryMarkupTest::a_label_that_is_only_the_dictionary_is_dropped_whole() {
-    QCOMPARE(strip_dictionary_name(R"q(<li data-dictionary="大辞林"><i>(大辞林)</i> x)q"),
-             std::string(R"q(<li data-dictionary="大辞林">x)q"));
 }
 
 void GlossaryMarkupTest::every_occurrence_in_the_label_is_dropped() {

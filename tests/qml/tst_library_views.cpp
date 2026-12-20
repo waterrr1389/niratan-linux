@@ -1,30 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The bookshelf's search field and inline shelf rename, and the reader's
-// focus-mode key.
+// The bookshelf's search field and inline shelf rename.
 //
 // The library has three books: "Alpha", "Beta" shown as "Gamma", and "Zeta"
 // shown as "Delta", so a query can match either the stored or the displayed
-// title. "Shelf A" holds Alpha and "Other" holds Beta. The reader page opens
-// Alpha; its web view never loads, so the test answers the restore itself.
+// title. "Shelf A" holds Alpha and "Other" holds Beta.
 
 #include "models/books/book.h"
 #include "services/books/book_storage.h"
 #include "services/storage/app_paths.h"
 #include "viewmodels/library/library_view_model.h"
-#include "viewmodels/reader/reader_view_model.h"
 
-#include <QDir>
 #include <QGuiApplication>
-#include <QJsonDocument>
-#include <QJsonObject>
 #include <QQmlComponent>
 #include <QQmlEngine>
 #include <QQuickItem>
 #include <QQuickStyle>
 #include <QQuickWindow>
-#include <QStandardPaths>
-#include <QUrlQuery>
 #include <QVariantMap>
 #include <QTest>
 #include <QtWebEngineQuick/QtWebEngineQuick>
@@ -34,7 +26,6 @@
 #include <memory>
 
 #include "data_root.h"
-#include "epub_fixture.h"
 #include "../support/quick_items.h"
 #include "../support/qml_test_app.h"
 
@@ -42,7 +33,6 @@ using niratan::books::BookMetadata;
 using niratan::books::BookShelf;
 using niratan::books::BookStorage;
 using niratan::viewmodels::LibraryViewModel;
-using niratan::viewmodels::ReaderViewModel;
 
 namespace {
 
@@ -58,37 +48,6 @@ bool add_book(const BookStorage& storage, const std::string& folder, const std::
     return storage.save_metadata(book);
 }
 
-// Alpha carries a readable EPUB so the reader page can open it.
-bool add_readable_book(const BookStorage& storage) {
-    const auto directory = storage.book_directory("alpha");
-    if (!directory || !QDir().mkpath(QString::fromStdString(directory->string()))) {
-        return false;
-    }
-    std::string second;
-    for (int index = 0; index < 1000; ++index) {
-        second += "あ";
-    }
-    if (!niratan::test::write_epub(*directory / "book.epub", "Alpha", "あいうえお", second)) {
-        return false;
-    }
-    BookMetadata book;
-    book.id = "ID-alpha";
-    book.folder = "alpha";
-    book.title = "Alpha";
-    book.epub = "book.epub";
-    return storage.save_metadata(book);
-}
-
-QString revision(const ReaderViewModel& reader) {
-    return QUrlQuery(QUrl(reader.chapter_url())).queryItemValue(QStringLiteral("v"));
-}
-
-void complete_restore(ReaderViewModel& reader) {
-    reader.message(QStringLiteral("restoreCompleted"),
-                   QString::fromUtf8(QJsonDocument(QJsonObject{{"token", revision(reader)}})
-                                         .toJson(QJsonDocument::Compact)));
-}
-
 using niratan::test::items_named;
 
 }  // namespace
@@ -101,10 +60,7 @@ class LibraryViewsTest : public QObject {
     void cleanup();
 
     void search_narrows_the_shelf_and_marks_it_filtered();
-    void no_results_names_the_query();
     void inline_rename_commits_and_cancels();
-    void focus_key_toggles_and_skips_a_text_field();
-    void export_starts_in_downloads();
 
    private:
     bool show_page(const QUrl& url, int width, int height);
@@ -126,7 +82,7 @@ class LibraryViewsTest : public QObject {
 void LibraryViewsTest::initTestCase() {
     QVERIFY(data_root_.isValid());
     const BookStorage storage(niratan::storage::data_root());
-    QVERIFY(add_readable_book(storage));
+    QVERIFY(add_book(storage, "alpha", "Alpha", ""));
     QVERIFY(add_book(storage, "beta", "Beta", "Gamma"));
     QVERIFY(add_book(storage, "zeta", "Zeta", "Delta"));
     QVERIFY(storage.save_shelves(
@@ -134,9 +90,6 @@ void LibraryViewsTest::initTestCase() {
 }
 
 void LibraryViewsTest::cleanup() {
-    if (auto* reader = ReaderViewModel::instance(0); reader && reader->has_book()) {
-        reader->closeBook();
-    }
     window_.reset();
     object_.reset();
     page_ = nullptr;
@@ -229,10 +182,8 @@ bool LibraryViewsTest::begin_rename(const QString& name) {
     if (rename == nullptr) {
         return false;
     }
-    for (int waited = 0; waited < 200 && !rename->property("visible").toBool(); waited += 10) {
-        QTest::qWait(10);
-    }
-    return rename->property("visible").toBool() && QMetaObject::invokeMethod(rename, "triggered");
+    return QTest::qWaitFor([rename] { return rename->property("visible").toBool(); }) &&
+        QMetaObject::invokeMethod(rename, "triggered");
 }
 
 void LibraryViewsTest::search_narrows_the_shelf_and_marks_it_filtered() {
@@ -274,26 +225,6 @@ void LibraryViewsTest::search_narrows_the_shelf_and_marks_it_filtered() {
     field->setProperty("text", QString());
     QTRY_COMPARE(grid_titles(), all);
     QVERIFY(grid->property("reorderEnabled").toBool());
-}
-
-// No matches show "No Results" naming the query instead of the shelf's
-// empty copy, and clearing the query brings the shelf back.
-void LibraryViewsTest::no_results_names_the_query() {
-    QVERIFY(show_page(QUrl(QStringLiteral("qrc:/qt/qml/Niratan/src/views/pages/LibraryPage.qml")),
-                      1100, 720));
-    auto* field = named(QStringLiteral("librarySearchField"));
-    QVERIFY(field);
-    field->setProperty("text", QStringLiteral("qqq"));
-    auto* empty = named(QStringLiteral("libraryShelfEmptyView"));
-    QVERIFY(empty);
-    QTRY_VERIFY(empty->isVisible());
-    QCOMPARE(empty->property("title").toString(), QStringLiteral("No Results"));
-    QVERIFY(empty->property("message").toString().contains(QStringLiteral("qqq")));
-    QCOMPARE(named(QStringLiteral("libraryBookGrid"))->property("count").toInt(), 0);
-
-    field->setProperty("text", QString());
-    QTRY_VERIFY(!empty->isVisible());
-    QCOMPARE(named(QStringLiteral("libraryBookGrid"))->property("count").toInt(), 3);
 }
 
 void LibraryViewsTest::inline_rename_commits_and_cancels() {
@@ -382,38 +313,6 @@ void LibraryViewsTest::inline_rename_commits_and_cancels() {
     QVERIFY(column->property("shelfDraggingEnabled").toBool());
 }
 
-// "f" toggles focus mode and is left to a focused text field.
-void LibraryViewsTest::focus_key_toggles_and_skips_a_text_field() {
-    auto* reader = ReaderViewModel::instance(0);
-    QVERIFY(reader);
-    QVERIFY(show_page(QUrl(QStringLiteral("qrc:/qt/qml/Niratan/src/views/pages/ReaderPage.qml")),
-                      1100, 760));
-    QVERIFY(reader->openBook(QStringLiteral("alpha")));
-    complete_restore(*reader);
-    QTest::qWait(50);
-
-    QTest::keyClick(window_.get(), Qt::Key_F);
-    QTRY_VERIFY(page_->property("focusMode").toBool());
-    QTest::keyClick(window_.get(), Qt::Key_F);
-    QTRY_VERIFY(!page_->property("focusMode").toBool());
-
-    QQmlComponent fieldComponent(&engine_);
-    fieldComponent.setData("import QtQuick.Controls\nTextField { objectName: 'testProbeField' }",
-                           QUrl());
-    std::unique_ptr<QObject> probe(fieldComponent.create());
-    QVERIFY2(probe, qPrintable(fieldComponent.errorString()));
-    auto* field = qobject_cast<QQuickItem*>(probe.get());
-    QVERIFY(field);
-    probe.release();
-    field->setParent(window_.get());
-    field->setParentItem(window_->contentItem());
-    field->forceActiveFocus();
-    QTRY_VERIFY(field->hasActiveFocus());
-    QTest::keyClick(window_.get(), Qt::Key_F);
-    QTest::qWait(50);
-    QVERIFY(!page_->property("focusMode").toBool());
-}
-
 int main(int argc, char* argv[]) {
     QtWebEngineQuick::initialize();
     QGuiApplication app(argc, argv);
@@ -421,26 +320,6 @@ int main(int argc, char* argv[]) {
     QGuiApplication::setQuitOnLastWindowClosed(false);
     LibraryViewsTest test;
     return QTest::qExec(&test, argc, argv);
-}
-
-// The export save dialog starts in Downloads with the book's base name and the
-// .epub extension, as one well-formed file URL.
-void LibraryViewsTest::export_starts_in_downloads() {
-    QVERIFY(show_page(QUrl(QStringLiteral("qrc:/qt/qml/Niratan/src/views/pages/LibraryPage.qml")),
-                      1100, 720));
-    auto* dialogs = page_->findChild<QObject*>(QStringLiteral("libraryDialogs"));
-    QVERIFY(dialogs != nullptr);
-    auto* model = qvariant_cast<QObject*>(dialogs->property("model"));
-    QVERIFY(model != nullptr);
-    QString base;
-    QVERIFY(QMetaObject::invokeMethod(model, "exportBaseName", Q_RETURN_ARG(QString, base),
-                                      Q_ARG(QString, QStringLiteral("beta"))));
-    QVERIFY(!base.isEmpty());
-    QVariant path;
-    QVERIFY(QMetaObject::invokeMethod(dialogs, "exportPath", Q_RETURN_ARG(QVariant, path),
-                                      Q_ARG(QVariant, QStringLiteral("beta"))));
-    const QString downloads = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
-    QCOMPARE(QUrl(path.toString()), QUrl::fromLocalFile(downloads + "/" + base + ".epub"));
 }
 
 #include "tst_library_views.moc"

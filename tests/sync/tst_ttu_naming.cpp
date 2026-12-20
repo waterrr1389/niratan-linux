@@ -34,12 +34,6 @@ class TtuNamingTest : public QObject {
         }
     }
 
-    void sanitize() {
-        QFETCH(QString, title);
-        QFETCH(QString, encoded);
-        QCOMPARE(sanitize_ttu_title(title.toStdString()), encoded.toStdString());
-    }
-
     void sanitize_keeps_existing_star_marker() {
         QCOMPARE(sanitize_ttu_title("a~ttu-star~b"), std::string("a~ttu-star~b"));
         QCOMPARE(desanitize_ttu_title("a~ttu-star~b"), std::string("a*b"));

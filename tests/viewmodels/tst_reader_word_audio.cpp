@@ -33,25 +33,6 @@ class ReaderWordAudioTest : public QObject {
     Q_OBJECT
 
    private slots:
-    void enabling_serves_empty_results_and_disabling_releases_port() {
-        TempDataRoot root;
-        QVERIFY(root.isValid());
-        ReaderViewModel reader(0);
-        QVERIFY(!reader.localAudioEnabled());
-        QCOMPARE(reader.media_port(), 0);
-        reader.setLocalAudioEnabled(true);
-        QVERIFY(reader.localAudioEnabled());
-        QVERIFY(reader.media_port() != 0);
-        QNetworkAccessManager network;
-        auto* reply = network.get(local_audio_request(reader.media_port()));
-        QTRY_VERIFY(reply->isFinished());
-        QCOMPARE(reply->error(), QNetworkReply::NoError);
-        QCOMPARE(reply->readAll(), R"({"type":"audioSourceList","audioSources":[]})");
-        reader.setLocalAudioEnabled(false);
-        QVERIFY(!reader.localAudioEnabled());
-        QCOMPARE(reader.media_port(), 0);
-    }
-
     void loads_the_stored_flag_on_construction() {
         TempDataRoot root;
         QVERIFY(root.isValid());

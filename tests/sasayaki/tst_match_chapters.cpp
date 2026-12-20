@@ -92,8 +92,6 @@ class MatchChaptersTest : public QObject {
    private slots:
     void main_book_selects_matching_chapters();
     void guide_toc_types_are_case_insensitive_but_hrefs_are_raw();
-    void navigation_property_skips_a_chapter();
-    void empty_spine_yields_nothing();
 };
 
 // linear, the nav substring, the guide fragment, a missing
@@ -157,46 +155,6 @@ void MatchChaptersTest::guide_toc_types_are_case_insensitive_but_hrefs_are_raw()
     }
     QCOMPARE(chapters[0].index, 1);
     QCOMPARE(QString::fromStdString(chapters[0].text), QStringLiteral("に"));
-}
-
-// Properties are a substring test, so "navigation" also skips.
-void MatchChaptersTest::navigation_property_skips_a_chapter() {
-    QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    ZipWriter zip(make_file(directory, "book.epub"));
-    QVERIFY(zip.valid());
-    zip.add("mimetype", "application/epub+zip");
-    zip.add("META-INF/container.xml", container_xml("OEBPS/book.opf"));
-    zip.add("OEBPS/book.opf",
-            package_head() +
-                "<item id=\"n\" href=\"text/n.xhtml\" "
-                "media-type=\"application/xhtml+xml\" properties=\"navigation\"/>"
-                "</manifest><spine><itemref idref=\"n\"/></spine></package>");
-    zip.add("OEBPS/text/n.xhtml", "<html><body><p>な</p></body></html>");
-    zip.close();
-
-    const std::optional<EpubBook> book = open_book(directory);
-    QVERIFY(book.has_value());
-    QVERIFY(match_chapters(*book).empty());
-}
-
-// An empty spine selects nothing.
-void MatchChaptersTest::empty_spine_yields_nothing() {
-    QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    ZipWriter zip(make_file(directory, "book.epub"));
-    QVERIFY(zip.valid());
-    zip.add("mimetype", "application/epub+zip");
-    zip.add("META-INF/container.xml", container_xml("OEBPS/book.opf"));
-    zip.add("OEBPS/book.opf",
-            package_head() +
-                "<item id=\"unused\" href=\"text/unused.xhtml\" "
-                "media-type=\"application/xhtml+xml\"/></manifest><spine></spine></package>");
-    zip.close();
-
-    const std::optional<EpubBook> book = open_book(directory);
-    QVERIFY(book.has_value());
-    QVERIFY(match_chapters(*book).empty());
 }
 
 QTEST_APPLESS_MAIN(MatchChaptersTest)

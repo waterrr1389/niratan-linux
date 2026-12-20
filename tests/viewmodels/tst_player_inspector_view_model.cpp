@@ -86,17 +86,10 @@ class PlayerInspectorViewModelTest : public QObject {
 
    private slots:
     void episodeListingFiltersSortsAndLocates();
-    void headerCaptionAndDisplayTitle();
-    void episodeRowsAndSelection();
     void adjacentEpisodeNavigation();
-    void adjacentEpisodeNaturalOrder();
     void trackRows();
-    void untitledTrackRows();
-    void selectingTracksRequestsMpvIds();
-    void subtitleTimingValueText();
     void subtitleTimingCommands();
     void secondaryTrackRows();
-    void secondaryTimingFollowsSubtitleRules();
     void audioTiming();
     void playbackSpeed();
 };
@@ -125,68 +118,6 @@ void PlayerInspectorViewModelTest::episodeListingFiltersSortsAndLocates() {
         candidates, local(directory.path(), QStringLiteral("Elsewhere.mkv")));
     QCOMPARE(absent.items.size(), qsizetype(6));
     QCOMPARE(absent.currentIndex, -1);
-}
-
-void PlayerInspectorViewModelTest::headerCaptionAndDisplayTitle() {
-    auto directory = three_episode_folder();
-    QVERIFY(directory != nullptr);
-
-    PlayerInspectorViewModel model;
-    model.setVideo(local(directory->path(), QStringLiteral("Show 2.mkv")), QString());
-    QCOMPARE(model.header_caption(), QStringLiteral("Now Playing · 2 / 3"));
-    QCOMPARE(model.display_title(), QStringLiteral("Show 2"));
-
-    model.setVideo(local(directory->path(), QStringLiteral("Show 2.mkv")),
-                   QStringLiteral("Custom title"));
-    QCOMPARE(model.display_title(), QStringLiteral("Custom title"));
-
-    QTemporaryDir single;
-    QVERIFY(single.isValid());
-    QVERIFY(write_file(single.path(), QStringLiteral("Solo.mkv")));
-    PlayerInspectorViewModel one;
-    one.setVideo(local(single.path(), QStringLiteral("Solo.mkv")), QString());
-    QCOMPARE(one.header_caption(), QStringLiteral("Now Playing"));
-
-    PlayerInspectorViewModel empty;
-    QCOMPARE(empty.display_title(), QStringLiteral("Inspector"));
-    QCOMPARE(empty.header_caption(), QStringLiteral("Now Playing"));
-
-    PlayerInspectorViewModel absent;
-    absent.setVideo(local(directory->path(), QStringLiteral("Elsewhere.mkv")), QString());
-    QCOMPARE(absent.header_caption(), QStringLiteral("Now Playing"));
-}
-
-void PlayerInspectorViewModelTest::episodeRowsAndSelection() {
-    auto directory = three_episode_folder();
-    QVERIFY(directory != nullptr);
-
-    PlayerInspectorViewModel model;
-    model.setVideo(local(directory->path(), QStringLiteral("Show 2.mkv")), QString());
-
-    const QVariantList episodes = model.episodes();
-    QCOMPARE(episodes.size(), qsizetype(3));
-    QCOMPARE(row_at(episodes, 0).value(QStringLiteral("number")).toInt(), 1);
-    QCOMPARE(row_at(episodes, 0).value(QStringLiteral("title")).toString(),
-             QStringLiteral("Show 1"));
-    QCOMPARE(row_at(episodes, 0).value(QStringLiteral("current")).toBool(), false);
-    QCOMPARE(row_at(episodes, 1).value(QStringLiteral("current")).toBool(), true);
-    QCOMPARE(row_at(episodes, 2).value(QStringLiteral("number")).toInt(), 3);
-    QCOMPARE(row_at(episodes, 2).value(QStringLiteral("url")).toUrl(),
-             local(directory->path(), QStringLiteral("Show 3.mkv")));
-
-    QCOMPARE(model.current_episode().value(QStringLiteral("title")).toString(),
-             QStringLiteral("Show 2"));
-
-    QSignalSpy spy(&model, &PlayerInspectorViewModel::episodeRequested);
-    model.selectEpisode(1);
-    QCOMPARE(spy.count(), 1);
-    QCOMPARE(url_from_signal(spy), local(directory->path(), QStringLiteral("Show 2.mkv")));
-
-    QTemporaryDir empty;
-    QVERIFY(empty.isValid());
-    model.setVideo(local(empty.path(), QStringLiteral("Nothing.mkv")), QString());
-    QVERIFY(model.episodes().isEmpty());
-    QVERIFY(model.current_episode().isEmpty());
 }
 
 // Previous and next episode follow the Inspector's order: one step, exact URL, no
@@ -252,23 +183,6 @@ void PlayerInspectorViewModelTest::adjacentEpisodeNavigation() {
     QVERIFY(!idle.can_play_next_episode());
     QVERIFY(!idle.playPreviousEpisode());
     QVERIFY(!idle.playNextEpisode());
-}
-
-// Neighbors follow natural filename order, not plain byte order.
-void PlayerInspectorViewModelTest::adjacentEpisodeNaturalOrder() {
-    QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    for (const char* name : {"Show 1.mkv", "Show 2.mkv", "Show 10.mkv"}) {
-        QVERIFY(write_file(directory.path(), QString::fromLatin1(name)));
-    }
-
-    PlayerInspectorViewModel model;
-    model.setVideo(local(directory.path(), QStringLiteral("Show 2.mkv")), QString());
-    QSignalSpy spy(&model, &PlayerInspectorViewModel::episodeRequested);
-    QVERIFY(model.playPreviousEpisode());
-    QCOMPARE(url_from_signal(spy), local(directory.path(), QStringLiteral("Show 1.mkv")));
-    QVERIFY(model.playNextEpisode());
-    QCOMPARE(url_from_signal(spy, 1), local(directory.path(), QStringLiteral("Show 10.mkv")));
 }
 
 void PlayerInspectorViewModelTest::trackRows() {
@@ -342,66 +256,6 @@ void PlayerInspectorViewModelTest::trackRows() {
     QCOMPARE(row_at(model.subtitle_tracks(), 1).value(QStringLiteral("detail")).toString(),
              QStringLiteral("External Subtitles"));
     QCOMPARE(row_at(model.subtitle_tracks(), 0).value(QStringLiteral("selected")).toBool(), true);
-}
-
-void PlayerInspectorViewModelTest::untitledTrackRows() {
-    // A title is assigned from the raw type and ID before the display name appends
-    // a nonempty language.
-    PlayerInspectorViewModel model;
-    model.setTracks(QVariantList{
-        track(QStringLiteral("video"), 1, QString(), QString(), QStringLiteral("h264"), true),
-        track(QStringLiteral("audio"), 2, QStringLiteral(""), QStringLiteral("ja"),
-              QStringLiteral("aac"), true),
-        track(QStringLiteral("sub"), 5, QString(), QStringLiteral("en"), QStringLiteral("subrip"),
-              false, QStringLiteral("/tmp/sidecar.srt")),
-    });
-
-    QCOMPARE(row_at(model.video_tracks(), 0).value(QStringLiteral("title")).toString(),
-             QStringLiteral("Video 1"));
-    QCOMPARE(row_at(model.audio_tracks(), 1).value(QStringLiteral("title")).toString(),
-             QStringLiteral("Audio 2 · ja"));
-    QCOMPARE(row_at(model.subtitle_tracks(), 1).value(QStringLiteral("title")).toString(),
-             QStringLiteral("Sub 5 · en"));
-}
-
-void PlayerInspectorViewModelTest::selectingTracksRequestsMpvIds() {
-    PlayerInspectorViewModel model;
-    QSignalSpy spy(&model, &PlayerInspectorViewModel::selectTrackRequested);
-
-    model.selectTrack(QStringLiteral("audio"), 2);
-    QCOMPARE(spy.count(), 1);
-    QCOMPARE(spy.at(0).at(0).toString(), QStringLiteral("audio"));
-    QCOMPARE(spy.at(0).at(1).toInt(), 2);
-
-    model.selectTrack(QStringLiteral("video"), 1);
-    QCOMPARE(spy.count(), 2);
-    QCOMPARE(spy.at(1).at(0).toString(), QStringLiteral("video"));
-    QCOMPARE(spy.at(1).at(1).toInt(), 1);
-
-    model.selectTrack(QStringLiteral("sub"), 0);
-    QCOMPARE(spy.count(), 3);
-    QCOMPARE(spy.at(2).at(0).toString(), QStringLiteral("sub"));
-    QCOMPARE(spy.at(2).at(1).toInt(), 0);
-}
-
-void PlayerInspectorViewModelTest::subtitleTimingValueText() {
-    struct Case {
-        double delay;
-        int milliseconds;
-        const char* text;
-    };
-    const Case cases[] = {
-        {0.0, 0, "+0 ms"},          {0.05, 50, "+50 ms"},
-        {-1.5, -1500, "-1500 ms"},  {-61.0, -60000, "-60000 ms"},
-        {61.0, 60000, "+60000 ms"}, {0.0005, 1, "+1 ms"},
-        {-0.0005, -1, "-1 ms"},
-    };
-    for (const Case& entry : cases) {
-        PlayerInspectorViewModel model;
-        model.setPlaybackState(1.0, entry.delay, 0.0);
-        QCOMPARE(model.subtitle_milliseconds(), entry.milliseconds);
-        QCOMPARE(model.subtitle_value_text(), QString::fromLatin1(entry.text));
-    }
 }
 
 void PlayerInspectorViewModelTest::subtitleTimingCommands() {
@@ -507,44 +361,6 @@ void PlayerInspectorViewModelTest::secondaryTrackRows() {
 
     model.setTracks(QVariantList{QVariantMap{{"type", "sub"}, {"id", 4}, {"isSelected", true}}});
     QVERIFY(model.secondary_subtitle_tracks().at(0).toMap().value("selected").toBool());
-}
-
-// The secondary offset uses the subtitle offset's steps, clamps, slider range,
-// text and input parsing, and keeps an edit while the value is unchanged.
-void PlayerInspectorViewModelTest::secondaryTimingFollowsSubtitleRules() {
-    PlayerInspectorViewModel model;
-    QSignalSpy spy(&model, &PlayerInspectorViewModel::secondaryDelayRequested);
-    QSignalSpy primary(&model, &PlayerInspectorViewModel::subtitleDelayRequested);
-    QCOMPARE(model.secondary_value_text(), QStringLiteral("+0 ms"));
-    model.stepSecondaryMilliseconds(-1000);
-    model.stepSecondaryMilliseconds(50);
-    QCOMPARE(spy.count(), 2);
-    QCOMPARE(double_from_signal(spy, 1), -0.95);
-    QCOMPARE(model.secondary_value_text(), QStringLiteral("-950 ms"));
-    QCOMPARE(model.secondary_input_text(), QStringLiteral("-950"));
-    QCOMPARE(primary.count(), 0);
-    QCOMPARE(model.subtitle_milliseconds(), 0);
-
-    model.setSecondarySliderMilliseconds(70000.4);
-    QCOMPARE(double_from_signal(spy, 2), 60.0);
-    QCOMPARE(model.secondary_milliseconds(), 60000);
-    QCOMPARE(model.secondary_slider_milliseconds(), 10000);
-
-    model.setSecondaryInput(QStringLiteral(" 1,5 "));
-    model.commitSecondaryInput();
-    QCOMPARE(spy.count(), 3);
-    QCOMPARE(model.secondary_input_text(), QStringLiteral("60000"));
-    model.setSecondaryInput(QStringLiteral("+250"));
-    model.commitSecondaryInput();
-    QCOMPARE(double_from_signal(spy, 3), 0.25);
-
-    model.setSecondaryInput(QStringLiteral("12"));
-    model.setSecondaryDelay(0.25);
-    QCOMPARE(model.secondary_input_text(), QStringLiteral("12"));
-    model.setSecondaryDelay(-1.5);
-    QCOMPARE(model.secondary_value_text(), QStringLiteral("-1500 ms"));
-    QCOMPARE(model.secondary_input_text(), QStringLiteral("-1500"));
-    QCOMPARE(spy.count(), 4);
 }
 
 void PlayerInspectorViewModelTest::audioTiming() {

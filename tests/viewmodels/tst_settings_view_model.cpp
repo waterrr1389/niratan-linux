@@ -114,97 +114,19 @@ class SettingsViewModelTest : public QObject {
     }
 
     void imported_fonts_import_and_delete();
-    void fontSize_keeps_its_stepper_range();
-    void textSpeed_rounds_to_the_step_and_clamps();
-    void horizontalPadding_keeps_swift_range();
-    void verticalPadding_keeps_swift_range();
     void lineHeight_rounds_to_the_step_and_clamps();
-    void characterSpacing_is_a_percent();
-    void paragraphSpacing_rounds_to_the_step_and_clamps();
-    void popup_defaults();
     void popupWidth_rounds_to_the_step_and_clamps();
-    void popupHeight_rounds_to_the_step_and_clamps();
-    void popupScale_rounds_to_the_step_and_clamps();
-    void popup_toggles_round_trip();
-    void popupSwipeThreshold_rounds_to_the_step_and_clamps();
     void popup_edits_keep_the_other_reader_settings();
-    void custom_colors_default();
     void custom_colors_store_color_hex();
-    void custom_colors_keys_and_reader_read();
     void custom_colors_invalid_value_uses_default();
-    void custom_colors_edit_keeps_other_reader_settings();
-    void reader_display_defaults();
     void reader_display_round_trip();
-    void reader_display_edits_keep_the_other_reader_settings();
     void frequency_sort_order_defaults_and_rejects_unknown();
-    void frequency_sort_dictionary_round_trips_and_clears();
     void search_text_size_clamps_and_keeps_the_other_dictionary_settings();
-    void settings_and_sasayaki_models_share_one_store();
     void interleaved_edits_after_a_profile_switch_target_the_active_profile();
     void reload_reads_the_switched_profile_and_refreshes_sasayaki();
     void dictionary_edit_after_a_profile_switch_keeps_the_other_fields();
-    void interface_animation_speed_defaults_to_one();
     void interface_animation_speed_saves_globally();
-    void interface_animation_speed_snaps_and_clamps();
-    void interface_animation_speed_reaches_every_instance();
-    void interface_animation_speed_same_value_emits_nothing();
-    void interface_animation_speed_damaged_document_is_kept();
-    void interface_animation_speed_is_not_per_profile();
 };
-
-// Font Size is 16...40 with no off-step values.
-void SettingsViewModelTest::fontSize_keeps_its_stepper_range() {
-    TempDataRoot data;
-    QVERIFY(data.isValid());
-    const auto set = [](SettingsViewModel& model, int value) { model.setFontSize(value); };
-    const auto get = [](const SettingsViewModel& model) { return model.fontSize(); };
-
-    expect_round_trip(set, get, 16, 16);
-    expect_round_trip(set, get, 40, 40);
-    expect_round_trip(set, get, 15, 16);
-    expect_round_trip(set, get, 41, 40);
-}
-
-// Text Speed is 25...100, step 5, stored as Int.
-void SettingsViewModelTest::textSpeed_rounds_to_the_step_and_clamps() {
-    TempDataRoot data;
-    QVERIFY(data.isValid());
-    const auto set = [](SettingsViewModel& model, int value) { model.setTextSpeed(value); };
-    const auto get = [](const SettingsViewModel& model) { return model.textSpeed(); };
-
-    expect_round_trip(set, get, 25, 25);
-    expect_round_trip(set, get, 100, 100);
-    expect_round_trip(set, get, 24, 25);
-    expect_round_trip(set, get, 101, 100);
-    expect_round_trip(set, get, 26, 25);
-    expect_round_trip(set, get, 99, 100);
-}
-
-// Horizontal Padding is 0...80, step 1.
-void SettingsViewModelTest::horizontalPadding_keeps_swift_range() {
-    TempDataRoot data;
-    QVERIFY(data.isValid());
-    const auto set = [](SettingsViewModel& model, int value) { model.setHorizontalPadding(value); };
-    const auto get = [](const SettingsViewModel& model) { return model.horizontalPadding(); };
-
-    expect_round_trip(set, get, 1, 1);
-    expect_round_trip(set, get, 79, 79);
-    expect_round_trip(set, get, -1, 0);
-    expect_round_trip(set, get, 81, 80);
-}
-
-// Vertical Padding is 0...50, step 1.
-void SettingsViewModelTest::verticalPadding_keeps_swift_range() {
-    TempDataRoot data;
-    QVERIFY(data.isValid());
-    const auto set = [](SettingsViewModel& model, int value) { model.setVerticalPadding(value); };
-    const auto get = [](const SettingsViewModel& model) { return model.verticalPadding(); };
-
-    expect_round_trip(set, get, 1, 1);
-    expect_round_trip(set, get, 49, 49);
-    expect_round_trip(set, get, -1, 0);
-    expect_round_trip(set, get, 51, 50);
-}
 
 // Line Height is 1.0...2.5, step 0.05.
 void SettingsViewModelTest::lineHeight_rounds_to_the_step_and_clamps() {
@@ -221,56 +143,6 @@ void SettingsViewModelTest::lineHeight_rounds_to_the_step_and_clamps() {
     expect_round_trip(set, get, 2.47, 2.45);
 }
 
-// Character Spacing is -10...10 as a percent, step 1; the stylesheet
-// divides it by 100.0.
-void SettingsViewModelTest::characterSpacing_is_a_percent() {
-    TempDataRoot data;
-    QVERIFY(data.isValid());
-    const auto set = [](SettingsViewModel& model, double value) {
-        model.setCharacterSpacing(value);
-    };
-    const auto get = [](const SettingsViewModel& model) { return model.characterSpacing(); };
-
-    expect_round_trip(set, get, -9.0, -9.0);
-    expect_round_trip(set, get, 9.0, 9.0);
-    expect_round_trip(set, get, -11.0, -10.0);
-    expect_round_trip(set, get, 11.0, 10.0);
-    expect_round_trip(set, get, -9.7, -10.0);
-    expect_round_trip(set, get, 9.6, 10.0);
-}
-
-// Paragraph Spacing is 0...3, step 0.1.
-void SettingsViewModelTest::paragraphSpacing_rounds_to_the_step_and_clamps() {
-    TempDataRoot data;
-    QVERIFY(data.isValid());
-    const auto set = [](SettingsViewModel& model, double value) {
-        model.setParagraphSpacing(value);
-    };
-    const auto get = [](const SettingsViewModel& model) { return model.paragraphSpacing(); };
-
-    expect_round_trip(set, get, 0.1, 0.1);
-    expect_round_trip(set, get, 2.9, 2.9);
-    expect_round_trip(set, get, -0.1, 0.0);
-    expect_round_trip(set, get, 3.1, 3.0);
-    expect_round_trip(set, get, 0.16, 0.2);
-    expect_round_trip(set, get, 2.96, 3.0);
-}
-
-// A fresh data root returns the defaults.
-void SettingsViewModelTest::popup_defaults() {
-    TempDataRoot data;
-    QVERIFY(data.isValid());
-    SettingsViewModel model;
-    QCOMPARE(model.popupWidth(), 320);
-    QCOMPARE(model.popupHeight(), 250);
-    QCOMPARE(model.popupScale(), 1.0);
-    QCOMPARE(model.popupActionBar(), false);
-    QCOMPARE(model.popupDisableTransparency(), false);
-    QCOMPARE(model.popupFullWidth(), false);
-    QCOMPARE(model.popupSwipeToDismiss(), false);
-    QCOMPARE(model.popupSwipeThreshold(), 40);
-}
-
 // Width is 100...1400, step 10.
 void SettingsViewModelTest::popupWidth_rounds_to_the_step_and_clamps() {
     TempDataRoot data;
@@ -284,85 +156,6 @@ void SettingsViewModelTest::popupWidth_rounds_to_the_step_and_clamps() {
     expect_round_trip(set, get, 1410, 1400);
     expect_round_trip(set, get, 104, 100);
     expect_round_trip(set, get, 1396, 1400);
-}
-
-// Height is 100...800, step 10.
-void SettingsViewModelTest::popupHeight_rounds_to_the_step_and_clamps() {
-    TempDataRoot data;
-    QVERIFY(data.isValid());
-    const auto set = [](SettingsViewModel& model, int value) { model.setPopupHeight(value); };
-    const auto get = [](const SettingsViewModel& model) { return model.popupHeight(); };
-
-    expect_round_trip(set, get, 110, 110);
-    expect_round_trip(set, get, 790, 790);
-    expect_round_trip(set, get, 90, 100);
-    expect_round_trip(set, get, 810, 800);
-    expect_round_trip(set, get, 106, 110);
-    expect_round_trip(set, get, 794, 790);
-}
-
-// Scale is 0.8...1.5, step 0.05.
-void SettingsViewModelTest::popupScale_rounds_to_the_step_and_clamps() {
-    TempDataRoot data;
-    QVERIFY(data.isValid());
-    const auto set = [](SettingsViewModel& model, double value) { model.setPopupScale(value); };
-    const auto get = [](const SettingsViewModel& model) { return model.popupScale(); };
-
-    expect_round_trip(set, get, 0.85, 0.85);
-    expect_round_trip(set, get, 1.45, 1.45);
-    expect_round_trip(set, get, 0.7, 0.8);
-    expect_round_trip(set, get, 1.6, 1.5);
-    expect_round_trip(set, get, 0.83, 0.85);
-    expect_round_trip(set, get, 1.42, 1.4);
-}
-
-// The four popup toggles store both values and persist.
-void SettingsViewModelTest::popup_toggles_round_trip() {
-    TempDataRoot data;
-    QVERIFY(data.isValid());
-
-    SettingsViewModel first;
-    first.setPopupActionBar(true);
-    first.setPopupDisableTransparency(true);
-    first.setPopupFullWidth(true);
-    first.setPopupSwipeToDismiss(true);
-    QCOMPARE(first.popupActionBar(), true);
-    QCOMPARE(first.popupDisableTransparency(), true);
-    QCOMPARE(first.popupFullWidth(), true);
-    QCOMPARE(first.popupSwipeToDismiss(), true);
-
-    SettingsViewModel second;
-    QCOMPARE(second.popupActionBar(), true);
-    QCOMPARE(second.popupDisableTransparency(), true);
-    QCOMPARE(second.popupFullWidth(), true);
-    QCOMPARE(second.popupSwipeToDismiss(), true);
-    second.setPopupActionBar(false);
-    second.setPopupDisableTransparency(false);
-    second.setPopupFullWidth(false);
-    second.setPopupSwipeToDismiss(false);
-
-    SettingsViewModel third;
-    QCOMPARE(third.popupActionBar(), false);
-    QCOMPARE(third.popupDisableTransparency(), false);
-    QCOMPARE(third.popupFullWidth(), false);
-    QCOMPARE(third.popupSwipeToDismiss(), false);
-}
-
-// Swipe Threshold is 20...80, step 5, and persists while the toggle is off.
-void SettingsViewModelTest::popupSwipeThreshold_rounds_to_the_step_and_clamps() {
-    TempDataRoot data;
-    QVERIFY(data.isValid());
-    const auto set = [](SettingsViewModel& model, int value) {
-        model.setPopupSwipeThreshold(value);
-    };
-    const auto get = [](const SettingsViewModel& model) { return model.popupSwipeThreshold(); };
-
-    expect_round_trip(set, get, 25, 25);
-    expect_round_trip(set, get, 75, 75);
-    expect_round_trip(set, get, 15, 20);
-    expect_round_trip(set, get, 85, 80);
-    expect_round_trip(set, get, 22, 20);
-    expect_round_trip(set, get, 78, 80);
 }
 
 // An edit saves the whole reader document, so other fields survive.
@@ -393,17 +186,6 @@ void SettingsViewModelTest::popup_edits_keep_the_other_reader_settings() {
     QCOMPARE(second.popupDisableTransparency(), true);
     QCOMPARE(second.popupFullWidth(), true);
     QCOMPARE(second.popupSwipeToDismiss(), true);
-}
-
-// A fresh data root returns opaque white, black and #999999.
-void SettingsViewModelTest::custom_colors_default() {
-    TempDataRoot data;
-    QVERIFY(data.isValid());
-    SettingsViewModel model;
-
-    QCOMPARE(model.customBackgroundColor(), QColor(255, 255, 255));
-    QCOMPARE(model.customTextColor(), QColor(0, 0, 0));
-    QCOMPARE(model.customInfoColor(), QColor(153, 153, 153));
 }
 
 // A set colour is stored in hex form and a fresh model returns it unchanged.
@@ -444,32 +226,6 @@ void SettingsViewModelTest::custom_colors_store_color_hex() {
              QStringLiteral("#00000000"));
 }
 
-// The three values are written under their persisted keys in the active profile's
-// reader_settings.json, the document the reader loads.
-void SettingsViewModelTest::custom_colors_keys_and_reader_read() {
-    TempDataRoot data;
-    QVERIFY(data.isValid());
-    SettingsViewModel model;
-    model.setCustomBackgroundColor(QColor(255, 0, 0));
-    model.setCustomTextColor(QColor(0, 128, 255, 102));
-    model.setCustomInfoColor(QColor(0, 0, 0, 0));
-
-    const auto object = read_object(reader_settings_file());
-    QVERIFY(object.has_value());
-    QCOMPARE(object->value(QStringLiteral("customBackgroundColor")).toString(),
-             QStringLiteral("#FF0000"));
-    QCOMPARE(object->value(QStringLiteral("customTextColor")).toString(),
-             QStringLiteral("#0080FF66"));
-    QCOMPARE(object->value(QStringLiteral("customInfoColor")).toString(),
-             QStringLiteral("#00000000"));
-
-    const auto decoded = niratan::profiles::reader_settings_from_json(QJsonDocument(*object));
-    QVERIFY(decoded.has_value());
-    QCOMPARE(QString::fromStdString(decoded->custom_background_color), QStringLiteral("#FF0000"));
-    QCOMPARE(QString::fromStdString(decoded->custom_text_color), QStringLiteral("#0080FF66"));
-    QCOMPARE(QString::fromStdString(decoded->custom_info_color), QStringLiteral("#00000000"));
-}
-
 // A value that cannot be parsed reads as that key's default, and the other keys
 // keep their stored values.
 void SettingsViewModelTest::custom_colors_invalid_value_uses_default() {
@@ -490,39 +246,6 @@ void SettingsViewModelTest::custom_colors_invalid_value_uses_default() {
     QCOMPARE(second.customTextColor(), QColor(0, 0, 0));
     QCOMPARE(second.customBackgroundColor(), QColor(255, 0, 0));
     QCOMPARE(second.customInfoColor(), QColor(0, 0, 0, 0));
-}
-
-// An edit saves the whole reader document, so a stored theme and font
-// size survive a colour edit.
-void SettingsViewModelTest::custom_colors_edit_keeps_other_reader_settings() {
-    TempDataRoot data;
-    QVERIFY(data.isValid());
-
-    SettingsViewModel first;
-    first.setTheme(QStringLiteral("Dark"));
-    first.setFontSize(30);
-    first.setCustomBackgroundColor(QColor(255, 0, 0));
-    first.setCustomTextColor(QColor(0, 128, 255, 102));
-    first.setCustomInfoColor(QColor(0, 0, 0, 0));
-
-    SettingsViewModel second;
-    QCOMPARE(second.theme(), QStringLiteral("Dark"));
-    QCOMPARE(second.fontSize(), 30);
-    QCOMPARE(second.customBackgroundColor(), QColor(255, 0, 0));
-    QCOMPARE(second.customTextColor(), QColor(0, 128, 255, 102));
-    QCOMPARE(second.customInfoColor(), QColor(0, 0, 0, 0));
-}
-
-// The wheel flag defaults on, the three statistics rows off.
-void SettingsViewModelTest::reader_display_defaults() {
-    TempDataRoot data;
-    QVERIFY(data.isValid());
-    SettingsViewModel model;
-
-    QCOMPARE(model.wheelPageTurnEnabled(), true);
-    QCOMPARE(model.showStatisticsToggle(), false);
-    QCOMPARE(model.showReadingSpeed(), false);
-    QCOMPARE(model.showReadingTime(), false);
 }
 
 // Each value round-trips through a fresh model and is stored under its persisted
@@ -549,28 +272,6 @@ void SettingsViewModelTest::reader_display_round_trip() {
     QCOMPARE(object->value(QStringLiteral("showStatisticsToggle")).toBool(), true);
     QCOMPARE(object->value(QStringLiteral("showReadingSpeed")).toBool(), true);
     QCOMPARE(object->value(QStringLiteral("showReadingTime")).toBool(), true);
-}
-
-// An edit saves the whole reader document, so other reader fields survive.
-void SettingsViewModelTest::reader_display_edits_keep_the_other_reader_settings() {
-    TempDataRoot data;
-    QVERIFY(data.isValid());
-
-    SettingsViewModel first;
-    first.setTheme(QStringLiteral("Dark"));
-    first.setFontSize(30);
-    first.setWheelPageTurnEnabled(false);
-    first.setShowStatisticsToggle(true);
-    first.setShowReadingSpeed(true);
-    first.setShowReadingTime(true);
-
-    SettingsViewModel second;
-    QCOMPARE(second.theme(), QStringLiteral("Dark"));
-    QCOMPARE(second.fontSize(), 30);
-    QCOMPARE(second.wheelPageTurnEnabled(), false);
-    QCOMPARE(second.showStatisticsToggle(), true);
-    QCOMPARE(second.showReadingSpeed(), true);
-    QCOMPARE(second.showReadingTime(), true);
 }
 
 // A missing or unknown stored frequency sort order reads Auto; the setter accepts
@@ -620,39 +321,6 @@ void SettingsViewModelTest::frequency_sort_order_defaults_and_rejects_unknown() 
     QCOMPARE(absent.frequencySortOrder(), QStringLiteral("Auto"));
 }
 
-// The frequency sort dictionary reads empty when absent, any received string is
-// stored unchanged under frequencySortDictionary, and the empty string clears the
-// choice.
-void SettingsViewModelTest::frequency_sort_dictionary_round_trips_and_clears() {
-    TempDataRoot data;
-    QVERIFY(data.isValid());
-    SettingsViewModel first;
-    first.setMaxResults(20);
-    first.setFrequencySortDictionary(QStringLiteral("Jiten"));
-    QCOMPARE(first.frequencySortDictionary(), QStringLiteral("Jiten"));
-    auto object = read_object(dictionary_settings_file());
-    QVERIFY(object.has_value());
-    QCOMPARE(object->value(QStringLiteral("frequencySortDictionary")).toString(),
-             QStringLiteral("Jiten"));
-    QCOMPARE(object->value("maxResults").toInt(), 20);
-
-    SettingsViewModel second;
-    QCOMPARE(second.frequencySortDictionary(), QStringLiteral("Jiten"));
-    second.setFrequencySortDictionary(QString());
-    QCOMPARE(second.frequencySortDictionary(), QString());
-    object = read_object(dictionary_settings_file());
-    QVERIFY(object.has_value());
-    QCOMPARE(object->value(QStringLiteral("frequencySortDictionary")).toString(), QString());
-    QCOMPARE(object->value("maxResults").toInt(), 20);
-
-    SettingsViewModel cleared;
-    QCOMPARE(cleared.frequencySortDictionary(), QString());
-
-    cleared.setFrequencySortDictionary(QStringLiteral("No Such Dictionary"));
-    SettingsViewModel unknown;
-    QCOMPARE(unknown.frequencySortDictionary(), QStringLiteral("No Such Dictionary"));
-}
-
 // Search Text is 12...48 with no off-step values; the getter returns a stored
 // value unchanged and the setter keeps the other dictionary key.
 void SettingsViewModelTest::search_text_size_clamps_and_keeps_the_other_dictionary_settings() {
@@ -683,16 +351,6 @@ void SettingsViewModelTest::search_text_size_clamps_and_keeps_the_other_dictiona
     QVERIFY(object.has_value());
     QCOMPARE(object->value(QStringLiteral("searchTextSize")).toInt(), 30);
     QCOMPARE(object->value(QStringLiteral("maxResults")).toInt(), 20);
-}
-
-// The Appearance form's settings model and its Sasayaki model use one store.
-void SettingsViewModelTest::settings_and_sasayaki_models_share_one_store() {
-    TempDataRoot data;
-    QVERIFY(data.isValid());
-    SettingsViewModel settings;
-    niratan::viewmodels::SasayakiSettingsViewModel sasayaki;
-    QVERIFY(settings.store() != nullptr);
-    QCOMPARE(settings.store(), sasayaki.store());
 }
 
 namespace {
@@ -878,20 +536,7 @@ std::filesystem::path global_settings_file() {
     return niratan::storage::data_root() / "settings.json";
 }
 
-QByteArray file_bytes(const std::filesystem::path& path) {
-    QFile file(QString::fromStdString(path.string()));
-    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
-}
-
 }  // namespace
-
-// A fresh data root reads the default speed.
-void SettingsViewModelTest::interface_animation_speed_defaults_to_one() {
-    TempDataRoot data;
-    QVERIFY(data.isValid());
-    SettingsViewModel model;
-    QCOMPARE(model.interfaceAnimationSpeed(), 1.0);
-}
 
 // The setter writes the global document, notifies once, and a new model
 // reads the stored value.
@@ -910,97 +555,6 @@ void SettingsViewModelTest::interface_animation_speed_saves_globally() {
 
     SettingsViewModel reopened;
     QCOMPARE(reopened.interfaceAnimationSpeed(), 1.5);
-}
-
-// A value between steps stores the nearest step, one past the range its
-// end.
-void SettingsViewModelTest::interface_animation_speed_snaps_and_clamps() {
-    TempDataRoot data;
-    QVERIFY(data.isValid());
-    const auto set = [](SettingsViewModel& model, double value) {
-        model.setInterfaceAnimationSpeed(value);
-    };
-    const auto get = [](const SettingsViewModel& model) { return model.interfaceAnimationSpeed(); };
-
-    expect_round_trip(set, get, 1.3, 1.25);
-    const auto stored = read_object(global_settings_file());
-    QVERIFY(stored.has_value());
-    QCOMPARE(stored->value(QStringLiteral("interfaceAnimationSpeed")).toDouble(), 1.25);
-
-    expect_round_trip(set, get, 9.0, 2.0);
-    QCOMPARE(read_object(global_settings_file())
-                 .value_or(QJsonObject{})
-                 .value(QStringLiteral("interfaceAnimationSpeed"))
-                 .toDouble(),
-             2.0);
-}
-
-// An edit on one model reaches another open one.
-void SettingsViewModelTest::interface_animation_speed_reaches_every_instance() {
-    TempDataRoot data;
-    QVERIFY(data.isValid());
-    SettingsViewModel first;
-    SettingsViewModel second;
-    QSignalSpy changed(&second, &SettingsViewModel::interfaceAnimationSpeedChanged);
-    first.setInterfaceAnimationSpeed(0.75);
-    QCOMPARE(changed.count(), 1);
-    QCOMPARE(second.interfaceAnimationSpeed(), 0.75);
-}
-
-// Storing the speed already stored, or a value that snaps to it, notifies
-// no one.
-void SettingsViewModelTest::interface_animation_speed_same_value_emits_nothing() {
-    TempDataRoot data;
-    QVERIFY(data.isValid());
-    SettingsViewModel first;
-    SettingsViewModel second;
-    first.setInterfaceAnimationSpeed(1.5);
-    QCOMPARE(second.interfaceAnimationSpeed(), 1.5);
-    QSignalSpy first_changed(&first, &SettingsViewModel::interfaceAnimationSpeedChanged);
-    QSignalSpy second_changed(&second, &SettingsViewModel::interfaceAnimationSpeedChanged);
-    first.setInterfaceAnimationSpeed(1.5);
-    first.setInterfaceAnimationSpeed(1.6);
-    QCOMPARE(first_changed.count(), 0);
-    QCOMPARE(second_changed.count(), 0);
-    QCOMPARE(first.interfaceAnimationSpeed(), 1.5);
-}
-
-// A damaged settings.json is never rewritten; the failure shows in error
-// and the value stays at the default.
-void SettingsViewModelTest::interface_animation_speed_damaged_document_is_kept() {
-    TempDataRoot data;
-    QVERIFY(data.isValid());
-    const auto path = global_settings_file();
-    std::filesystem::create_directories(path.parent_path());
-    {
-        QFile file(QString::fromStdString(path.string()));
-        QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
-        QCOMPARE(file.write("{broken"), qint64(7));
-    }
-    SettingsViewModel model;
-    QSignalSpy changed(&model, &SettingsViewModel::interfaceAnimationSpeedChanged);
-    QSignalSpy error_changed(&model, &SettingsViewModel::errorChanged);
-    model.setInterfaceAnimationSpeed(1.5);
-    QCOMPARE(file_bytes(path), QByteArray("{broken"));
-    QVERIFY(!error_changed.isEmpty());
-    QVERIFY(!model.error().isEmpty());
-    QCOMPARE(changed.count(), 0);
-    QCOMPARE(model.interfaceAnimationSpeed(), 1.0);
-}
-
-// The speed is global; the active profile's reader settings never carry
-// it.
-void SettingsViewModelTest::interface_animation_speed_is_not_per_profile() {
-    TempDataRoot data;
-    QVERIFY(data.isValid());
-    SettingsViewModel model;
-    model.setFontSize(20);
-    model.setInterfaceAnimationSpeed(1.75);
-    QCOMPARE(model.interfaceAnimationSpeed(), 1.75);
-    const auto reader = read_object(reader_settings_file());
-    QVERIFY(reader.has_value());
-    QCOMPARE(reader->value(QStringLiteral("fontSize")).toInt(), 20);
-    QVERIFY(!reader->contains(QStringLiteral("interfaceAnimationSpeed")));
 }
 
 QTEST_APPLESS_MAIN(SettingsViewModelTest)

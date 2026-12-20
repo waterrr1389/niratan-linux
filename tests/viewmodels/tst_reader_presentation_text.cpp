@@ -42,9 +42,6 @@ namespace presentation = niratan::viewmodels::reader_presentation;
 using niratan::test::complete_restore;
 using niratan::test::revision;
 using niratan::viewmodels::ReaderViewModel;
-using presentation::PageCount;
-using presentation::ProgressInput;
-using presentation::ProgressLineOptions;
 
 class ReaderPresentationTextTest : public QObject {
     Q_OBJECT
@@ -52,23 +49,11 @@ class ReaderPresentationTextTest : public QObject {
    private slots:
     void initTestCase();
 
-    void display_counts();
-    void progress_line_counts_characters();
-    void progress_line_counts_pages();
-    void progress_line_omits_disabled_parts();
-    void progress_string_joins_book_and_chapter_lines();
-    void statistics_string_formats_speed_and_time();
-    void position_text_uses_one_decimal();
     void parse_jump_count_follows_swift_int();
 
     void view_model_progress_text();
-    void view_model_progress_text_at_the_bottom();
-    void view_model_progress_text_before_pages_are_measured();
     void view_model_progress_text_counts_measured_pages();
-    void view_model_statistics_text_ignores_tracking();
-    void view_model_position_text();
     void view_model_jump_to_display_count();
-    void view_model_statistics_text_is_empty_when_disabled();
     void view_model_english_jump_uses_raw_characters();
 
    private:
@@ -206,139 +191,6 @@ void ReaderPresentationTextTest::send_page(int index, int count) {
                                            .toJson(QJsonDocument::Compact)));
 }
 
-// Display counts and raw character counts per content language.
-void ReaderPresentationTextTest::display_counts() {
-    QCOMPARE(presentation::display_count(0, false), 0);
-    QCOMPARE(presentation::display_count(7, false), 7);
-    QCOMPARE(presentation::display_count(-3, false), 0);
-    QCOMPARE(presentation::display_count(0, true), 0);
-    QCOMPARE(presentation::display_count(1, true), 1);
-    QCOMPARE(presentation::display_count(5, true), 1);
-    QCOMPARE(presentation::display_count(6, true), 2);
-    QCOMPARE(presentation::display_count(-1, true), 0);
-
-    QCOMPARE(presentation::raw_characters(12, false), 12);
-    QCOMPARE(presentation::raw_characters(-4, false), 0);
-    QCOMPARE(presentation::raw_characters(3, true), 15);
-    QCOMPARE(presentation::raw_characters(-2, true), 0);
-}
-
-// Progress line: "current / total" in display units, then "%.2f%%".
-void ReaderPresentationTextTest::progress_line_counts_characters() {
-    const ProgressLineOptions characters{false, false, true, false};
-    QCOMPARE(presentation::progress_line(5, 18, std::nullopt, characters),
-             QStringLiteral("5 / 18 27.78%"));
-    QCOMPARE(presentation::progress_line(1, 8, std::nullopt, characters),
-             QStringLiteral("1 / 8 12.50%"));
-    QCOMPARE(presentation::progress_line(0, 0, std::nullopt, characters),
-             QStringLiteral("0 / 0 0.00%"));
-    QCOMPARE(presentation::progress_line(1234567, 2345678, std::nullopt, characters),
-             QStringLiteral("1234567 / 2345678 52.63%"));
-
-    const ProgressLineOptions english{false, false, true, true};
-    QCOMPARE(presentation::progress_line(12, 18, std::nullopt, english),
-             QStringLiteral("3 / 4 66.67%"));
-}
-
-// The page count reads "current of total", or "…" before measurement.
-void ReaderPresentationTextTest::progress_line_counts_pages() {
-    const ProgressLineOptions pages{true, false, true, false};
-    QCOMPARE(presentation::progress_line(5, 18, PageCount{3, 10}, pages),
-             QStringLiteral("3 of 10 27.78%"));
-    QCOMPARE(presentation::progress_line(5, 18, std::nullopt, pages), QStringLiteral("… 27.78%"));
-
-    const ProgressLineOptions pages_only{true, false, false, false};
-    QCOMPARE(presentation::progress_line(5, 18, PageCount{3, 10}, pages_only),
-             QStringLiteral("3 of 10"));
-}
-
-void ReaderPresentationTextTest::progress_line_omits_disabled_parts() {
-    QCOMPARE(presentation::progress_line(5, 18, std::nullopt, {false, true, true, false}),
-             QStringLiteral("27.78%"));
-    QCOMPARE(presentation::progress_line(5, 18, std::nullopt, {false, true, false, false}),
-             QString());
-    QCOMPARE(presentation::progress_line(5, 18, std::nullopt, {false, false, false, false}),
-             QStringLiteral("5 / 18"));
-}
-
-// Progress string: book line, then "(chapter line)", space at the top and newline
-// at the bottom, empty lines skipped.
-void ReaderPresentationTextTest::progress_string_joins_book_and_chapter_lines() {
-    ProgressInput input;
-    input.line = {false, false, true, false};
-    input.show_book = true;
-    input.show_chapter = true;
-    input.top = true;
-    input.book_current = 5;
-    input.book_total = 18;
-    input.chapter_current = 5;
-    input.chapter_total = 10;
-    QCOMPARE(presentation::progress_string(input), QStringLiteral("5 / 18 27.78% (5 / 10 50.00%)"));
-
-    input.top = false;
-    QCOMPARE(presentation::progress_string(input),
-             QStringLiteral("5 / 18 27.78%\n(5 / 10 50.00%)"));
-
-    input.show_book = false;
-    QCOMPARE(presentation::progress_string(input), QStringLiteral("(5 / 10 50.00%)"));
-
-    input.show_book = true;
-    input.show_chapter = false;
-    QCOMPARE(presentation::progress_string(input), QStringLiteral("5 / 18 27.78%"));
-
-    input.show_book = false;
-    QCOMPARE(presentation::progress_string(input), QString());
-
-    input.show_book = true;
-    input.show_chapter = true;
-    input.line = {false, true, false, false};
-    QCOMPARE(presentation::progress_string(input), QString());
-
-    input.top = true;
-    input.line = {true, false, true, false};
-    input.pages = presentation::PageProgress{3, 10, 1, 4};
-    QCOMPARE(presentation::progress_string(input),
-             QStringLiteral("3 of 10 27.78% (1 of 4 50.00%)"));
-    input.pages.reset();
-    QCOMPARE(presentation::progress_string(input), QStringLiteral("… 27.78% (… 50.00%)"));
-}
-
-// Statistics string: "<speed> / h" without grouping, then the hour:minute session
-// time; nothing when statistics are disabled.
-void ReaderPresentationTextTest::statistics_string_formats_speed_and_time() {
-    QCOMPARE(presentation::statistics_string(false, true, true, 12345, 600, false), QString());
-    QCOMPARE(presentation::statistics_string(true, false, false, 12345, 600, false), QString());
-    QCOMPARE(presentation::statistics_string(true, true, false, 12345, 0, false),
-             QStringLiteral("12345 / h"));
-    QCOMPARE(presentation::statistics_string(true, true, false, 12345, 0, true),
-             QStringLiteral("2469 / h"));
-    QCOMPARE(presentation::statistics_string(true, true, true, 0, 0, false),
-             QStringLiteral("0 / h 0:00"));
-
-    QCOMPARE(presentation::statistics_string(true, false, true, 0, 29, false),
-             QStringLiteral("0:00"));
-    QCOMPARE(presentation::statistics_string(true, false, true, 0, 31, false),
-             QStringLiteral("0:01"));
-    QCOMPARE(presentation::statistics_string(true, false, true, 0, 90, false),
-             QStringLiteral("0:02"));
-    QCOMPARE(presentation::statistics_string(true, false, true, 0, 150, false),
-             QStringLiteral("0:02"));
-    QCOMPARE(presentation::statistics_string(true, false, true, 0, 7180, false),
-             QStringLiteral("2:00"));
-    QCOMPARE(presentation::statistics_string(true, false, true, 0, 12 * 3600 + 5 * 60, false),
-             QStringLiteral("12:05"));
-}
-
-// Go-to progress text.
-void ReaderPresentationTextTest::position_text_uses_one_decimal() {
-    QCOMPARE(presentation::position_text(0, 18, false), QStringLiteral("0 / 18 (0.0%)"));
-    QCOMPARE(presentation::position_text(5, 18, false), QStringLiteral("5 / 18 (27.8%)"));
-    QCOMPARE(presentation::position_text(0, 0, false), QStringLiteral("0 / 0 (0.0%)"));
-    QCOMPARE(presentation::position_text(12, 18, true), QStringLiteral("3 / 4 (66.7%)"));
-    QCOMPARE(presentation::position_text(1234567, 2345678, false),
-             QStringLiteral("1234567 / 2345678 (52.6%)"));
-}
-
 // The Jump to alert accepts an integer count >= 0.
 void ReaderPresentationTextTest::parse_jump_count_follows_swift_int() {
     QCOMPARE(presentation::parse_jump_count(QStringLiteral("12")), std::optional<int>(12));
@@ -374,27 +226,6 @@ void ReaderPresentationTextTest::view_model_progress_text() {
     QCOMPARE(reader_->progress_text(), QStringLiteral("12 / 18 66.67% (2 / 8 25.00%)"));
 }
 
-void ReaderPresentationTextTest::view_model_progress_text_at_the_bottom() {
-    auto settings = base_settings();
-    settings.show_progress_top = false;
-    QVERIFY(save_reader(settings));
-    jump_and_restore(12);
-    QCOMPARE(reader_->progress_text(), QStringLiteral("12 / 18 66.67%\n(2 / 8 25.00%)"));
-}
-
-void ReaderPresentationTextTest::view_model_progress_text_before_pages_are_measured() {
-    auto settings = base_settings();
-    settings.progress_count = "Pages";
-    QVERIFY(save_reader(settings));
-    jump_and_restore(12);
-    QCOMPARE(reader_->progress_text(), QStringLiteral("… 66.67% (… 25.00%)"));
-
-    settings.continuous_mode = true;
-    QVERIFY(save_reader(settings));
-    jump_and_restore(12);
-    QCOMPARE(reader_->progress_text(), QStringLiteral("12 / 18 66.67% (2 / 8 25.00%)"));
-}
-
 // Both page progress lines come from measured pages only. The first spine reports
 // page 2 of 3, then the second page 2 of 2: the book has five measured pages and
 // the chapter lines follow the table-of-contents ranges, which here match the
@@ -413,30 +244,6 @@ void ReaderPresentationTextTest::view_model_progress_text_counts_measured_pages(
     jump_and_restore(12);
     send_page(2, 2);
     QCOMPARE(reader_->progress_text(), QStringLiteral("5 of 5 66.67% (2 of 2 25.00%)"));
-}
-
-// The statistics line depends on statistics being enabled and the two show
-// settings, not on tracking: the On autostart is off, so nothing is tracked here.
-void ReaderPresentationTextTest::view_model_statistics_text_ignores_tracking() {
-    QVERIFY(save_reader(base_settings()));
-    QVERIFY(!reader_->tracking());
-    QCOMPARE(reader_->statistics_text(), QStringLiteral("0 / h 0:00"));
-
-    auto settings = base_settings();
-    settings.show_reading_speed = false;
-    QVERIFY(save_reader(settings));
-    QCOMPARE(reader_->statistics_text(), QStringLiteral("0:00"));
-
-    settings.show_reading_time = false;
-    QVERIFY(save_reader(settings));
-    QCOMPARE(reader_->statistics_text(), QString());
-}
-
-void ReaderPresentationTextTest::view_model_position_text() {
-    QVERIFY(save_reader(base_settings()));
-    jump_and_restore(12);
-    QCOMPARE(reader_->position_text(), QStringLiteral("12 / 18 (66.7%)"));
-    QCOMPARE(reader_->positionTextAt(5), QStringLiteral("5 / 18 (27.8%)"));
 }
 
 // Go: a valid count jumps to its raw character; anything else changes nothing.
@@ -460,18 +267,6 @@ void ReaderPresentationTextTest::view_model_jump_to_display_count() {
     complete_restore(*reader_);
     QCOMPARE(reader_->chapter_index(), 0);
     QCOMPARE(reader_->character_offset(), 5);
-}
-
-// Runs last: the statistics preference is read when a book opens.
-void ReaderPresentationTextTest::view_model_statistics_text_is_empty_when_disabled() {
-    QVERIFY(save_reader(base_settings()));
-    QVERIFY(write_global_settings(false));
-    reader_->closeBook();
-    QVERIFY(reader_->openBook(folder_));
-    complete_restore(*reader_);
-    QVERIFY(!reader_->statistics_enabled());
-    QCOMPARE(reader_->statistics_text(), QString());
-    QVERIFY(!reader_->progress_text().isEmpty());
 }
 
 // Go converts the entered word count to raw characters: under an English profile

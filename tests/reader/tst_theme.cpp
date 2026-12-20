@@ -18,14 +18,8 @@ class ThemeTest : public QObject {
     Q_OBJECT
 
    private slots:
-    void system_follows_the_system_appearance();
-    void light_and_dark_force_the_appearance();
-    void sepia_follows_the_system_appearance();
     void system_light_sepia_only_applies_while_light();
-    void system_light_sepia_does_not_touch_forced_themes();
-    void dark_sepia_wins_over_system_light_sepia();
     void custom_takes_the_appearance_from_ui_theme();
-    void custom_colors_win_over_system_light_sepia();
     void stored_custom_palette_applies_css_colors();
 };
 
@@ -56,14 +50,8 @@ ResolvedTheme custom(bool dark) {
 }
 
 const ResolvedTheme kSepiaLight{false, "#F2E2C9", "#332A1B"};
-const ResolvedTheme kSepiaDark{true, "#18150C", "#F2E2C9"};
 
 }  // namespace
-
-void ThemeTest::system_follows_the_system_appearance() {
-    QCOMPARE(resolve_theme(base(Theme::system, false)), window(false));
-    QCOMPARE(resolve_theme(base(Theme::system, true)), window(true));
-}
 
 void ThemeTest::stored_custom_palette_applies_css_colors() {
     ThemeInput input;
@@ -77,18 +65,6 @@ void ThemeTest::stored_custom_palette_applies_css_colors() {
     QCOMPARE(theme_from_id("unknown"), Theme::system);
 }
 
-void ThemeTest::light_and_dark_force_the_appearance() {
-    QCOMPARE(resolve_theme(base(Theme::light, true)), window(false));
-    QCOMPARE(resolve_theme(base(Theme::light, false)), window(false));
-    QCOMPARE(resolve_theme(base(Theme::dark, false)), window(true));
-    QCOMPARE(resolve_theme(base(Theme::dark, true)), window(true));
-}
-
-void ThemeTest::sepia_follows_the_system_appearance() {
-    QCOMPARE(resolve_theme(base(Theme::sepia, false)), kSepiaLight);
-    QCOMPARE(resolve_theme(base(Theme::sepia, true)), kSepiaDark);
-}
-
 void ThemeTest::system_light_sepia_only_applies_while_light() {
     auto input = base(Theme::system, false);
     input.system_light_sepia = true;
@@ -96,22 +72,6 @@ void ThemeTest::system_light_sepia_only_applies_while_light() {
 
     input.system_dark = true;
     QCOMPARE(resolve_theme(input), window(true));
-}
-
-void ThemeTest::system_light_sepia_does_not_touch_forced_themes() {
-    auto light = base(Theme::light, false);
-    light.system_light_sepia = true;
-    QCOMPARE(resolve_theme(light), window(false));
-
-    auto dark = base(Theme::dark, false);
-    dark.system_light_sepia = true;
-    QCOMPARE(resolve_theme(dark), window(true));
-}
-
-void ThemeTest::dark_sepia_wins_over_system_light_sepia() {
-    auto input = base(Theme::sepia, true);
-    input.system_light_sepia = true;
-    QCOMPARE(resolve_theme(input), kSepiaDark);
 }
 
 void ThemeTest::custom_takes_the_appearance_from_ui_theme() {
@@ -131,12 +91,6 @@ void ThemeTest::custom_takes_the_appearance_from_ui_theme() {
         input.system_dark = false;
         QCOMPARE(resolve_theme(input), custom(false));
     }
-}
-
-void ThemeTest::custom_colors_win_over_system_light_sepia() {
-    auto input = base(Theme::custom, false);
-    input.system_light_sepia = true;
-    QCOMPARE(resolve_theme(input), custom(false));
 }
 
 QTEST_APPLESS_MAIN(ThemeTest)

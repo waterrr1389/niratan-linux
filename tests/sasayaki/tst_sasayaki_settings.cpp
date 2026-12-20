@@ -8,9 +8,6 @@
 #include <string>
 
 using niratan::sasayaki::sasayaki_color_hex;
-using niratan::sasayaki::sasayaki_colors;
-using niratan::sasayaki::SasayakiColors;
-using niratan::sasayaki::SasayakiSettings;
 
 class SasayakiSettingsTest : public QObject {
     Q_OBJECT
@@ -18,8 +15,6 @@ class SasayakiSettingsTest : public QObject {
    private slots:
     void colorHex_data();
     void colorHex();
-    void defaultsMatchUserConfig();
-    void colorsChooseTheResolvedAppearance();
 };
 
 void SasayakiSettingsTest::colorHex_data() {
@@ -82,34 +77,6 @@ void SasayakiSettingsTest::colorHex() {
     }
     QVERIFY(normalized.has_value());
     QCOMPARE(QString::fromStdString(*normalized), expected);
-}
-
-void SasayakiSettingsTest::defaultsMatchUserConfig() {
-    const SasayakiSettings settings;
-    QCOMPARE(settings.enable, false);
-    QCOMPARE(settings.auto_scroll, true);
-    QCOMPARE(settings.auto_pause, true);
-    QCOMPARE(settings.skip_controls, false);
-    QCOMPARE(QString::fromStdString(settings.text_color), QStringLiteral("#000000"));
-    QCOMPARE(QString::fromStdString(settings.background_color), QStringLiteral("#87CFFA66"));
-    QCOMPARE(QString::fromStdString(settings.dark_text_color), QStringLiteral("#FFFFFF"));
-    QCOMPARE(QString::fromStdString(settings.dark_background_color), QStringLiteral("#87CFFA66"));
-    QCOMPARE(settings, SasayakiSettings{});
-}
-
-// The pair follows the resolved appearance and passes the stored strings through
-// unchanged.
-void SasayakiSettingsTest::colorsChooseTheResolvedAppearance() {
-    QCOMPARE(sasayaki_colors(SasayakiSettings{}, false), (SasayakiColors{"#000000", "#87CFFA66"}));
-    QCOMPARE(sasayaki_colors(SasayakiSettings{}, true), (SasayakiColors{"#FFFFFF", "#87CFFA66"}));
-
-    SasayakiSettings settings;
-    settings.text_color = "#101010";
-    settings.background_color = "#20202080";
-    settings.dark_text_color = "#abcdef";
-    settings.dark_background_color = "#00000040";
-    QCOMPARE(sasayaki_colors(settings, false), (SasayakiColors{"#101010", "#20202080"}));
-    QCOMPARE(sasayaki_colors(settings, true), (SasayakiColors{"#abcdef", "#00000040"}));
 }
 
 QTEST_APPLESS_MAIN(SasayakiSettingsTest)

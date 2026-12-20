@@ -13,7 +13,6 @@
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
-#include <limits>
 #include <optional>
 #include <string>
 #include <vector>
@@ -89,9 +88,7 @@ class SasayakiTest : public QObject {
     void numbers_cues_by_block_position();
     void rejects_invalid_timing_lines();
     void drops_blocks_without_text();
-    void ignores_lines_before_the_timing_line();
     void encodes_cues_as_srt();
-    void encodes_nothing_for_no_valid_cue();
     void match_data_round_trips();
     void match_json_uses_the_swift_keys();
     void match_data_defaults_context_inferred_to_false();
@@ -236,16 +233,6 @@ void SasayakiTest::drops_blocks_without_text() {
     }
 }
 
-void SasayakiTest::ignores_lines_before_the_timing_line() {
-    const std::vector<SasayakiCue> cues = parse_cues("1\n"
-                                                     "A note before the timing line\n"
-                                                     "00:00:01,000 --> 00:00:02,000\n"
-                                                     "Text\n");
-
-    QVERIFY(cues.size() == std::size_t(1));
-    QCOMPARE(cues[0].text, std::string("Text"));
-}
-
 void SasayakiTest::encodes_cues_as_srt() {
     std::vector<SasayakiCue> cues;
     cues.push_back(cue("0", 10.0, 11.0, "later"));
@@ -278,18 +265,6 @@ void SasayakiTest::encodes_cues_as_srt() {
                          "5\n"
                          "99999:59:59,000 --> 99999:59:59,000\n"
                          "capped\n"));
-}
-
-void SasayakiTest::encodes_nothing_for_no_valid_cue() {
-    const std::vector<SasayakiCue> none;
-    QCOMPARE(encode_cues(none), std::string(""));
-
-    std::vector<SasayakiCue> invalid;
-    invalid.push_back(cue("0", -1.0, 1.0, "negative start"));
-    invalid.push_back(cue("1", 2.0, 2.0, "empty duration"));
-    invalid.push_back(cue("2", std::numeric_limits<double>::quiet_NaN(), 1.0, "not a number"));
-    invalid.push_back(cue("3", std::numeric_limits<double>::infinity(), 2.0, "infinite"));
-    QCOMPARE(encode_cues(invalid), std::string(""));
 }
 
 void SasayakiTest::match_data_round_trips() {

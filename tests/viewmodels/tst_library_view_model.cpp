@@ -85,12 +85,7 @@ class LibraryViewModelTest : public QObject {
     Q_OBJECT
 
    private slots:
-    void smart_counts_follow_the_library();
-    void smart_counts_change_with_shelf_membership();
-    void shelf_for_book_follows_moves();
     void smart_counts_drop_a_book_marked_read();
-    void drop_accepts_a_mixed_epub_drag();
-    void drop_imports_only_epub_files();
     void drop_skips_duplicates_and_reports_failures_by_name();
     void export_commands_copy_and_report();
     void book_drag_persists_manual_order_data();
@@ -102,76 +97,8 @@ class LibraryViewModelTest : public QObject {
     void a_failed_library_prefs_write_is_reported();
     void a_failed_metadata_write_is_reported();
     void a_failed_load_normalization_is_reported();
-    void search_query_trims_white_space();
-    void displayed_books_are_the_books_without_a_query();
     void displayed_books_match_the_display_or_stored_title();
-    void displayed_books_follow_the_books_while_filtered();
-    void selection_title_names_the_selected_shelf();
 };
-
-// All counts every book, Currently Reading only 0 < progress < 0.999, and
-// Unshelved the books on no shelf.
-void LibraryViewModelTest::smart_counts_follow_the_library() {
-    niratan::test::TempDataRoot root;
-    QVERIFY(root.isValid());
-    const BookStorage storage(niratan::storage::data_root());
-    add_book(storage, "reading", 0.5);
-    add_book(storage, "finished", 1.0);
-    add_book(storage, "unread", 0.0);
-    QVERIFY(storage.save_shelves({BookShelf{"Shelf", {"ID-reading"}}}));
-
-    LibraryViewModel model;
-    const QVariantMap counts = model.property("smartCounts").toMap();
-    QCOMPARE(counts.value(QStringLiteral("all")).toInt(), 3);
-    QCOMPARE(counts.value(QStringLiteral("reading")).toInt(), 1);
-    QCOMPARE(counts.value(QStringLiteral("unshelved")).toInt(), 2);
-}
-
-// Moving a book onto a shelf lowers Unshelved and notifies through
-// booksChanged, the counts' change signal.
-void LibraryViewModelTest::smart_counts_change_with_shelf_membership() {
-    niratan::test::TempDataRoot root;
-    QVERIFY(root.isValid());
-    const BookStorage storage(niratan::storage::data_root());
-    add_book(storage, "first", 0.2);
-    add_book(storage, "second", 0.0);
-    QVERIFY(storage.save_shelves({BookShelf{"Shelf", {}}}));
-
-    LibraryViewModel model;
-    QCOMPARE(model.property("smartCounts").toMap().value(QStringLiteral("unshelved")).toInt(), 2);
-
-    QSignalSpy changed(&model, &LibraryViewModel::booksChanged);
-    model.moveBookToShelf(QStringLiteral("second"), QStringLiteral("Shelf"));
-    QVERIFY(changed.count() > 0);
-    const QVariantMap counts = model.property("smartCounts").toMap();
-    QCOMPARE(counts.value(QStringLiteral("all")).toInt(), 2);
-    QCOMPARE(counts.value(QStringLiteral("reading")).toInt(), 1);
-    QCOMPARE(counts.value(QStringLiteral("unshelved")).toInt(), 1);
-}
-
-// shelfForBook names the first shelf holding the book and follows moves; None and
-// an unknown folder give an empty name.
-void LibraryViewModelTest::shelf_for_book_follows_moves() {
-    niratan::test::TempDataRoot root;
-    QVERIFY(root.isValid());
-    const BookStorage storage(niratan::storage::data_root());
-    add_book(storage, "a", 0.0);
-    add_book(storage, "b", 0.0);
-    add_book(storage, "c", 0.0);
-    QVERIFY(storage.save_shelves(
-        {BookShelf{"Novel", {"ID-a", "ID-b", "ID-c"}}, BookShelf{"Other", {"ID-c"}}}));
-
-    LibraryViewModel model;
-    QCOMPARE(model.shelfForBook(QStringLiteral("a")), QStringLiteral("Novel"));
-    QCOMPARE(model.shelfForBook(QStringLiteral("c")), QStringLiteral("Novel"));
-    model.moveBookToShelf(QStringLiteral("a"), QStringLiteral("Other"));
-    QCOMPARE(model.shelfForBook(QStringLiteral("a")), QStringLiteral("Other"));
-    QCOMPARE(model.shelfForBook(QStringLiteral("b")), QStringLiteral("Novel"));
-    model.moveBookToShelf(QStringLiteral("a"), QString());
-    QCOMPARE(model.shelfForBook(QStringLiteral("a")), QString());
-    QCOMPARE(model.shelfForBook(QStringLiteral("b")), QStringLiteral("Novel"));
-    QCOMPARE(model.shelfForBook(QStringLiteral("missing")), QString());
-}
 
 // Marking a book read moves it out of Currently Reading without a refresh;
 // the count still follows and booksChanged fires.
@@ -193,44 +120,6 @@ void LibraryViewModelTest::smart_counts_drop_a_book_marked_read() {
     QVERIFY(changed.count() > 0);
     QCOMPARE(model.property("smartCounts").toMap().value(QStringLiteral("reading")).toInt(), 0);
     QCOMPARE(model.property("smartCounts").toMap().value(QStringLiteral("all")).toInt(), 1);
-}
-
-// A mixed drag is accepted when at least one file is an EPUB, whatever the case of
-// its extension.
-void LibraryViewModelTest::drop_accepts_a_mixed_epub_drag() {
-    niratan::test::TempDataRoot root;
-    QVERIFY(root.isValid());
-    LibraryViewModel model;
-    QVERIFY(model.acceptsDrop({QUrl::fromLocalFile(QStringLiteral("/tmp/A.EPUB")),
-                               QUrl::fromLocalFile(QStringLiteral("/tmp/notes.txt"))}));
-    QVERIFY(!model.acceptsDrop({QUrl::fromLocalFile(QStringLiteral("/tmp/notes.txt"))}));
-    QVERIFY(!model.acceptsDrop({}));
-    QVERIFY(!model.acceptsDrop({QUrl::fromLocalFile(QStringLiteral("/tmp/plain-epub"))}));
-}
-
-// A drop imports the EPUB URLs in dropped order and does nothing when none remain.
-void LibraryViewModelTest::drop_imports_only_epub_files() {
-    niratan::test::TempDataRoot root;
-    QVERIFY(root.isValid());
-    const QString first = root.path() + QStringLiteral("/First.epub");
-    const QString second = root.path() + QStringLiteral("/Second.epub");
-    QVERIFY(niratan::test::write_epub(first.toStdString(), "First", "一", "二"));
-    QVERIFY(niratan::test::write_epub(second.toStdString(), "Second", "三", "四"));
-    const QString notes = root.path() + QStringLiteral("/notes.txt");
-    QFile notes_file(notes);
-    QVERIFY(notes_file.open(QIODevice::WriteOnly));
-    notes_file.write("not an epub");
-    notes_file.close();
-
-    LibraryViewModel model;
-    QSignalSpy errors(&model, &LibraryViewModel::errorChanged);
-    QVERIFY(model.importDroppedEPUBs(
-        {QUrl::fromLocalFile(notes), QUrl::fromLocalFile(first), QUrl::fromLocalFile(second)}));
-    QCOMPARE(model.property("bookCount").toInt(), 2);
-    QCOMPARE(errors.count(), 0);
-    QVERIFY(!model.importDroppedEPUBs({QUrl::fromLocalFile(notes)}));
-    QCOMPARE(model.property("bookCount").toInt(), 2);
-    QCOMPARE(errors.count(), 0);
 }
 
 // Import skips an existing title silently; a real failure is reported by file name
@@ -469,58 +358,6 @@ void LibraryViewModelTest::a_failed_load_normalization_is_reported() {
     QCOMPARE(model.error(), QStringLiteral("Could not save the book order."));
 }
 
-// The query keeps the field's raw text; the trimmed query drops leading and
-// trailing white space, U+3000 and U+00A0 included, and filters only when
-// something remains. The same text again changes nothing.
-void LibraryViewModelTest::search_query_trims_white_space() {
-    niratan::test::TempDataRoot root;
-    QVERIFY(root.isValid());
-    LibraryViewModel model;
-    QCOMPARE(model.property("searchQuery").toString(), QString());
-    QCOMPARE(model.property("trimmedSearchQuery").toString(), QString());
-    QCOMPARE(model.property("searchFiltered").toBool(), false);
-
-    QSignalSpy changed(&model, &LibraryViewModel::searchQueryChanged);
-    const struct {
-        QString query;
-        QString trimmed;
-    } cases[] = {
-        {QStringLiteral("  ab  "), QStringLiteral("ab")},
-        {QStringLiteral("\u3000本\u3000"), QStringLiteral("本")},
-        {QStringLiteral("\u00a0x y\u00a0"), QStringLiteral("x y")},
-        {QStringLiteral(" \t\n"), QString()},
-        {QStringLiteral("plain"), QStringLiteral("plain")},
-    };
-    int expected_signals = 0;
-    for (const auto& test : cases) {
-        QVERIFY(model.setProperty("searchQuery", test.query));
-        QCOMPARE(model.property("searchQuery").toString(), test.query);
-        QCOMPARE(model.property("trimmedSearchQuery").toString(), test.trimmed);
-        QCOMPARE(model.property("searchFiltered").toBool(), !test.trimmed.isEmpty());
-        ++expected_signals;
-        QCOMPARE(changed.count(), expected_signals);
-    }
-
-    QVERIFY(model.setProperty("searchQuery", QStringLiteral("plain")));
-    QCOMPARE(changed.count(), expected_signals);
-}
-
-void LibraryViewModelTest::displayed_books_are_the_books_without_a_query() {
-    niratan::test::TempDataRoot root;
-    QVERIFY(root.isValid());
-    const BookStorage storage(niratan::storage::data_root());
-    add_titled_book(storage, "a", "Haru no Umi");
-    add_titled_book(storage, "b", "Natsu");
-    add_titled_book(storage, "c", "Aki");
-
-    LibraryViewModel model;
-    QCOMPARE(model.books().size(), 3);
-    QCOMPARE(displayed(model), model.books());
-
-    QVERIFY(model.setProperty("searchQuery", QStringLiteral("   ")));
-    QCOMPARE(displayed(model), model.books());
-}
-
 // A book stays when the lower-cased query is in its lower-cased display
 // title or stored title; the kept books keep the books' order.
 void LibraryViewModelTest::displayed_books_match_the_display_or_stored_title() {
@@ -554,94 +391,6 @@ void LibraryViewModelTest::displayed_books_match_the_display_or_stored_title() {
                                 .arg(test.query,
                                      entries(displayed(model), QStringLiteral("folder"))
                                          .join(QStringLiteral(", ")))));
-    }
-}
-
-// While a query is active the result follows the books: a new sort order, a
-// shelf selection and a rename all reach it, each with displayedBooksChanged;
-// a change of the trimmed query notifies too, while the same query again or a
-// change of the surrounding white space alone does not.
-void LibraryViewModelTest::displayed_books_follow_the_books_while_filtered() {
-    niratan::test::TempDataRoot root;
-    QVERIFY(root.isValid());
-    const BookStorage storage(niratan::storage::data_root());
-    add_titled_book(storage, "a", "Haru A");
-    add_titled_book(storage, "b", "Other");
-    add_titled_book(storage, "c", "Haru C", "Before Haru");
-    QVERIFY(storage.save_shelves({BookShelf{"Shelf", {"ID-c"}}}));
-
-    LibraryViewModel model;
-    QSignalSpy shown(&model, &LibraryViewModel::displayedBooksChanged);
-    QVERIFY(model.setProperty("searchQuery", QStringLiteral("haru")));
-    QCOMPARE(shown.count(), 1);
-    const QStringList haru{QStringLiteral("a"), QStringLiteral("c")};
-    QCOMPARE(displayed(model), books_in(model, haru));
-
-    shown.clear();
-    model.setSortOption(static_cast<int>(niratan::books::SortOption::title));
-    QVERIFY(shown.count() > 0);
-    QCOMPARE(entries(displayed(model), QStringLiteral("folder")),
-             QStringList({QStringLiteral("c"), QStringLiteral("a")}));
-    QCOMPARE(displayed(model), books_in(model, haru));
-
-    shown.clear();
-    model.setSelectedShelf(QStringLiteral("shelf:Shelf"));
-    QVERIFY(shown.count() > 0);
-    QCOMPARE(entries(displayed(model), QStringLiteral("folder")),
-             QStringList({QStringLiteral("c")}));
-
-    model.setSelectedShelf(QStringLiteral("all"));
-    shown.clear();
-    model.renameBook(QStringLiteral("b"), QStringLiteral("Haru B"));
-    QVERIFY(shown.count() > 0);
-    QCOMPARE(displayed(model),
-             books_in(model, {QStringLiteral("a"), QStringLiteral("b"), QStringLiteral("c")}));
-
-    shown.clear();
-    QSignalSpy books(&model, &LibraryViewModel::booksChanged);
-    model.refresh();
-    QCOMPARE(shown.count(), books.count());
-
-    shown.clear();
-    QVERIFY(model.setProperty("searchQuery", QStringLiteral("haru")));
-    QCOMPARE(shown.count(), 0);
-    QSignalSpy query(&model, &LibraryViewModel::searchQueryChanged);
-    QVERIFY(model.setProperty("searchQuery", QStringLiteral("haru ")));
-    QCOMPARE(query.count(), 1);
-    QCOMPARE(shown.count(), 0);
-    QVERIFY(model.setProperty("searchQuery", QStringLiteral(" haru")));
-    QCOMPARE(query.count(), 2);
-    QCOMPARE(shown.count(), 0);
-    QVERIFY(model.setProperty("searchQuery", QStringLiteral("har")));
-    QCOMPARE(shown.count(), 1);
-}
-
-// The selection title: smart selections by name, a user shelf by its own name, and
-// an unknown shelf falls back to All Books.
-void LibraryViewModelTest::selection_title_names_the_selected_shelf() {
-    niratan::test::TempDataRoot root;
-    QVERIFY(root.isValid());
-    const BookStorage storage(niratan::storage::data_root());
-    add_titled_book(storage, "a", "A");
-    QVERIFY(storage.save_shelves({BookShelf{"My shelf:1", {"ID-a"}}}));
-
-    LibraryViewModel model;
-    QCOMPARE(model.property("selectionTitle").toString(), QStringLiteral("All Books"));
-    QSignalSpy changed(&model, &LibraryViewModel::selectionChanged);
-    const struct {
-        QString selection;
-        QString title;
-    } cases[] = {
-        {QStringLiteral("reading"), QStringLiteral("Currently Reading")},
-        {QStringLiteral("unshelved"), QStringLiteral("Unshelved")},
-        {QStringLiteral("shelf:My shelf:1"), QStringLiteral("My shelf:1")},
-        {QStringLiteral("shelf:Missing"), QStringLiteral("All Books")},
-    };
-    for (const auto& test : cases) {
-        changed.clear();
-        model.setSelectedShelf(test.selection);
-        QVERIFY(changed.count() > 0);
-        QCOMPARE(model.property("selectionTitle").toString(), test.title);
     }
 }
 

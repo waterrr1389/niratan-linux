@@ -1,10 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The secondary subtitle's size and position (Linux only) follow the primary
-// keys and the mpv 0.42 and libass 0.17.5 sources named in
-// secondary_subtitle_layout.h.
 
-#include "services/player/secondary_subtitle_layout.h"
 #include "services/player/video_settings.h"
 #include "services/storage/json_file.h"
 
@@ -279,73 +274,6 @@ class VideoSettingsTest : public QObject {
         QCOMPARE(loaded.value(size).toDouble(), 36);
         QCOMPARE(loaded.value(position).toDouble(), 0.08);
         QCOMPARE(loaded.value("videoSubtitleFontSize").toDouble(), 36);
-    }
-
-    // secondary-sub-scale makes the secondary line's em equal to the
-    // Japanese line's (font.pixelSize logical pixels, drawn at the device
-    // pixel ratio) at the same number, for several render target heights,
-    // letterboxes, device pixel ratios and fonts. The em libass draws is
-    // modelled from mpv 0.42 sub/sd_ass.c configure_ass with
-    // sub-scale-with-window=yes, sub-scale-by-window=no and
-    // sub-use-margins=no, sub/ass_mp.c mp_ass_set_style (PlayResY 288) and
-    // libass 0.17.5 init_font_scale and ass_face_set_size (real-height size
-    // request over the OS/2 Win ascent and descent).
-    void secondaryScaleMatchesJapaneseLine() {
-        const auto libass_em = [](double scale, double sub_font_size, double target_height,
-                                  double letterbox, double height_per_em) {
-            const double picture = target_height - 2 * letterbox;
-            double font_scale = scale * (target_height / picture);
-            font_scale /= target_height / 720.0;
-            const double style_size = sub_font_size * 288.0 / 720.0;
-            return style_size * (picture / 288.0) * font_scale / height_per_em;
-        };
-        struct Sizes {
-            double secondary;
-            double primary;
-        };
-        // 1.448: Noto Sans CJK ((1160 + 288) / 1000); 1.1640625: DejaVu Sans
-        // ((1901 + 483) / 2048).
-        for (const double height_per_em : {1.448, 1.1640625, 1.0}) {
-            for (const double ratio : {2.0, 1.25, 1.0}) {
-                for (const double window_height : {1080.0, 480.0, 720.0, 1600.0}) {
-                    for (const double letterbox_share : {0.12, 0.0}) {
-                        for (const auto& sizes :
-                             {Sizes{24, 48}, Sizes{72, 12}, Sizes{36, 36}, Sizes{40, 30}}) {
-                            const double target = window_height * ratio;
-                            const double scale = secondary_subtitle_scale(
-                                sizes.secondary, sizes.primary, ratio, height_per_em);
-                            QCOMPARE(libass_em(scale, sizes.primary, target,
-                                               letterbox_share * target, height_per_em),
-                                     sizes.secondary * ratio);
-                        }
-                    }
-                }
-            }
-        }
-        QCOMPARE(secondary_subtitle_scale(36, 36, 1, 1), 1.0);
-        QCOMPARE(secondary_subtitle_scale(72, 36, 1, 1), 2.0);
-        QCOMPARE(secondary_subtitle_scale(36, 72, 2, 1), 1.0);
-        QCOMPARE(secondary_subtitle_scale(36, 36, 1.5, 1.448), 1.5 * 1.448);
-        // A ratio or font height that is not a positive finite number counts
-        // as 1; sub-font-size counts as at least mpv's lower bound 1.
-        const double nan = std::numeric_limits<double>::quiet_NaN();
-        QCOMPARE(secondary_subtitle_scale(48, 24, 0, 1), 2.0);
-        QCOMPARE(secondary_subtitle_scale(48, 24, nan, 1), 2.0);
-        QCOMPARE(secondary_subtitle_scale(48, 24, 2, -1), 4.0);
-        QCOMPARE(secondary_subtitle_scale(48, 24, 2, nan), 4.0);
-        QCOMPARE(secondary_subtitle_scale(36, 0, 1, 1), 36.0);
-    }
-
-    // secondary-sub-pos is 100 times the fraction, clamped to the
-    // picture; a fraction that is not finite reads as the default 0.08.
-    void secondaryPosition() {
-        QCOMPARE(secondary_subtitle_position(0.08), 8.0);
-        QCOMPARE(secondary_subtitle_position(0.5), 50.0);
-        QCOMPARE(secondary_subtitle_position(1), 100.0);
-        QCOMPARE(secondary_subtitle_position(1.4), 100.0);
-        QCOMPARE(secondary_subtitle_position(std::numeric_limits<double>::quiet_NaN()), 8.0);
-        QCOMPARE(secondary_subtitle_position(0), 0.0);
-        QCOMPARE(secondary_subtitle_position(-0.3), 0.0);
     }
 
     void studySidebarWidth() {

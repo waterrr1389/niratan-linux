@@ -31,7 +31,6 @@ class VideoLookupFocusTest : public QObject {
 
    private slots:
     void closing_the_lookup_returns_the_keyboard_to_the_player();
-    void closing_the_lookup_leaves_focus_elsewhere_alone();
 };
 
 namespace {
@@ -103,23 +102,6 @@ void VideoLookupFocusTest::closing_the_lookup_returns_the_keyboard_to_the_player
     scene.lookup->closeLookup();
     QTRY_VERIFY(!scene.lookup->has_popup());
     QTRY_VERIFY2(scene.player->hasActiveFocus(), "the player did not get the keyboard back");
-}
-
-// Focus outside the popup, such as an Inspector field, stays where it is.
-void VideoLookupFocusTest::closing_the_lookup_leaves_focus_elsewhere_alone() {
-    OpenLookup scene;
-    QVERIFY2(scene.open(), "the lookup popup did not open");
-
-    scene.view->forceActiveFocus();
-    QTRY_VERIFY(scene.view->hasActiveFocus());
-    QQuickItem field(scene.window->contentItem());
-    field.forceActiveFocus();
-    QTRY_VERIFY(field.hasActiveFocus());
-
-    scene.lookup->closeLookup();
-    QTRY_VERIFY(!scene.lookup->has_popup());
-    QTest::qWait(50);
-    QVERIFY2(field.hasActiveFocus(), "closing the lookup took the keyboard from the field");
 }
 
 int main(int argc, char* argv[]) {

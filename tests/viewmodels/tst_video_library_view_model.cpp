@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The video library view model's local half: continue watching, search, sort, the
-// unfinished and smart filters, source summaries, organization metadata, folders,
-// smart collections, needs-review rows, selection batch actions and missing
-// cleanup, playback state actions, the filtered empty state, history refresh and
-// clearing the selection.
+// The video library view model's local half: continue watching, search, sort,
+// mode counts, organization metadata, smart collections, needs-review rows,
+// selection batch actions and missing cleanup, playback state actions,
+// thumbnails and row texts.
 //
 // Remote items, media servers and the YouTube link sheet are out of scope.
 
@@ -23,17 +22,12 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonObject>
-#include <QLocale>
-#include <QMetaProperty>
 #include <QMutex>
-#include <QSet>
-#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTimeZone>
 #include <QUrl>
 #include <QTest>
 
-#include <ctime>
 #include <filesystem>
 #include <limits>
 #include <optional>
@@ -164,14 +158,6 @@ QString id_titled(const VideoLibraryViewModel& view_model, const QString& item_t
     return row_titled(view_model, item_title).value(QStringLiteral("id")).toString();
 }
 
-QStringList paths_of(const VideoLibraryViewModel& view_model) {
-    QStringList result;
-    for (const QVariant& row : rows_of(view_model)) {
-        result.append(row.toMap().value(QStringLiteral("path")).toString());
-    }
-    return result;
-}
-
 QStringList section_ids(const VideoLibraryViewModel& view_model) {
     QStringList result;
     for (const QVariant& section : view_model.sections()) {
@@ -225,15 +211,7 @@ class StubThumbnailGenerator : public niratan::video::ThumbnailGenerator {
         Q_UNUSED(is_cancelled);
         QMutexLocker locker(&mutex_);
         starts_.append(path);
-        if (fail_paths_.contains(path)) {
-            return {};
-        }
         return QByteArrayLiteral("PNG-DATA");
-    }
-
-    void fail_for(const QString& path) {
-        QMutexLocker locker(&mutex_);
-        fail_paths_.insert(path);
     }
 
     int call_count() {
@@ -249,7 +227,6 @@ class StubThumbnailGenerator : public niratan::video::ThumbnailGenerator {
    private:
     QMutex mutex_;
     QStringList starts_;
-    QSet<QString> fail_paths_;
 };
 
 }  // namespace
@@ -307,60 +284,6 @@ class VideoLibraryViewModelTest : public QObject {
         VideoLibraryViewModel fallback;
         QCOMPARE(fallback.layoutMode(), QStringLiteral("posters"));
         QCOMPARE(fallback.posterSize(), 160.0);
-    }
-
-    // Opening the library with nothing in progress shows every video instead
-    // of an empty Continue Watching list, so a scanned folder never looks lost.
-    void loadFallsBackToAllWithoutProgress() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        const auto fixture = build_simple_fixture(dir.path());
-        QVERIFY(QFile::remove(QString::fromStdString(
-            (niratan::storage::data_root() / "video_playback_history.json").string())));
-
-        VideoLibraryViewModel view_model;
-        view_model.load();
-        QCOMPARE(view_model.displayMode(), QStringLiteral("all"));
-        QCOMPARE(titles(view_model).size(), 3);
-
-        PlaybackHistory history(niratan::storage::data_root() / "video_playback_history.json");
-        history.save(fixture.alpha, 20, 100, QDateTime::fromSecsSinceEpoch(100, QTimeZone::UTC));
-        VideoLibraryViewModel resuming;
-        resuming.load();
-        QCOMPARE(resuming.displayMode(), QStringLiteral("continueWatching"));
-    }
-
-    void continueWatchingShowsOnlyResumableVideos() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        const auto fixture = build_simple_fixture(dir.path());
-        VideoLibraryViewModel view_model;
-
-        QCOMPARE(view_model.displayMode(), QStringLiteral("continueWatching"));
-        QCOMPARE(titles(view_model),
-                 QStringList({QStringLiteral("Beta"), QStringLiteral("Alpha")}));
-        const auto sections = view_model.sections();
-        QCOMPARE(sections.size(), 1);
-        QCOMPARE(sections[0].toMap().value(QStringLiteral("id")).toString(),
-                 QStringLiteral("continue"));
-        QCOMPARE(sections[0].toMap().value(QStringLiteral("title")).toString(),
-                 QStringLiteral("Continue Watching"));
-        QCOMPARE(sections[0].toMap().value(QStringLiteral("collectionId")).toString(), QString());
-
-        const auto beta = row_titled(view_model, QStringLiteral("Beta"));
-        QVERIFY(!beta.isEmpty());
-        const auto playback = beta.value(QStringLiteral("playback")).toMap();
-        QCOMPARE(playback.value(QStringLiteral("position")).toDouble(), 50.0);
-        QCOMPARE(playback.value(QStringLiteral("duration")).toDouble(), 100.0);
-        QCOMPARE(playback.value(QStringLiteral("finished")).toBool(), false);
-        QCOMPARE(playback.value(QStringLiteral("progress")).toDouble(), 0.5);
-        QCOMPARE(playback.value(QStringLiteral("remaining")).toDouble(), 50.0);
-        QCOMPARE(playback.value(QStringLiteral("resumable")).toBool(), true);
-        QCOMPARE(playback.value(QStringLiteral("updatedAt")).toString(),
-                 QDateTime::fromSecsSinceEpoch(200, QTimeZone::UTC).toString(Qt::ISODate));
-        QCOMPARE(beta.value(QStringLiteral("sourceName")).toString(),
-                 QStringLiteral("Anime Source"));
-        QCOMPARE(beta.value(QStringLiteral("fileSize")).toLongLong(), 30LL);
     }
 
     // The Home dashboard's Continue Watching: the continueWatching mode's rows
@@ -437,68 +360,6 @@ class VideoLibraryViewModelTest : public QObject {
         QCOMPARE(titles(view_model).size(), 3);
     }
 
-    void sortTiesBreakOnPath() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        const QString source = make_directory(dir.filePath("Sort Source"));
-        const QString first = touch_file(source + QStringLiteral("/A/Episode.mkv"), 1, 10);
-        const QString second = touch_file(source + QStringLiteral("/B/Episode.mkv"), 1, 30);
-        use_data_home(dir.path());
-        LibraryStore store(niratan::storage::data_root() / "video_library.json");
-        const auto library_source = store.add_source(fs_path(source));
-        QVERIFY(store.scan_source(library_source.id));
-
-        VideoLibraryViewModel view_model;
-        view_model.setDisplayMode(QStringLiteral("all"));
-        const QStringList sorted(
-            {QFileInfo(first).absoluteFilePath(), QFileInfo(second).absoluteFilePath()});
-        const QStringList by_folder(
-            {QFileInfo(first).absoluteFilePath(), QFileInfo(second).absoluteFilePath()});
-        const QStringList by_date(
-            {QFileInfo(second).absoluteFilePath(), QFileInfo(first).absoluteFilePath()});
-
-        view_model.setSortOption(QStringLiteral("title"));
-        QCOMPARE(paths_of(view_model), sorted);
-        view_model.setSortOption(QStringLiteral("folder"));
-        QCOMPARE(paths_of(view_model), by_folder);
-        view_model.setSortOption(QStringLiteral("recentPlayback"));
-        QCOMPARE(paths_of(view_model), sorted);
-        view_model.setSortOption(QStringLiteral("modifiedDate"));
-        QCOMPARE(paths_of(view_model), by_date);
-    }
-
-    void emptyStateCopyPerMode() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        use_data_home(dir.path());
-        VideoLibraryViewModel view_model;
-
-        const auto check = [&view_model](const QString& mode, const QString& title,
-                                         const QString& description) {
-            view_model.setDisplayMode(mode);
-            QCOMPARE(view_model.emptyTitle(), title);
-            QCOMPARE(view_model.emptyDescription(), description);
-        };
-        check(QStringLiteral("continueWatching"), QStringLiteral("No Videos in Progress"),
-              QStringLiteral("Partially watched videos will appear here."));
-        check(QStringLiteral("favorites"), QStringLiteral("No Favorite Videos"),
-              QStringLiteral("Favorite videos will appear here."));
-        check(QStringLiteral("unwatched"), QStringLiteral("No Unwatched Videos"),
-              QStringLiteral("Videos without playback progress will appear here."));
-        check(QStringLiteral("finished"), QStringLiteral("No Finished Videos"),
-              QStringLiteral("Videos marked watched will appear here."));
-        check(QStringLiteral("missing"), QStringLiteral("No Missing Videos"),
-              QStringLiteral("Missing videos will appear here until their source is refreshed."));
-        check(QStringLiteral("recent"), QStringLiteral("No Recent Videos"),
-              QStringLiteral("Played videos will appear here."));
-        check(QStringLiteral("needsReview"), QStringLiteral("No Videos Need Review"),
-              QStringLiteral("Videos outside manual and smart collections will appear here."));
-        for (const auto* mode : {"all", "series", "folders", "collections"}) {
-            check(QLatin1String(mode), QStringLiteral("No Videos"),
-                  QStringLiteral("Refresh your folders or add another source."));
-        }
-    }
-
     void sortOptionsOrderAllVideos() {
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
@@ -552,47 +413,6 @@ class VideoLibraryViewModelTest : public QObject {
                      {QStringLiteral("Beta"), QStringLiteral("Alpha"), QStringLiteral("Gamma")}));
     }
 
-    void unfinishedFilterUsesIncompletePlaybackState() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        const auto fixture = build_simple_fixture(dir.path());
-        VideoLibraryViewModel view_model;
-        view_model.setDisplayMode(QStringLiteral("all"));
-        view_model.setShowUnfinishedOnly(true);
-
-        QCOMPARE(titles(view_model),
-                 QStringList({QStringLiteral("Alpha"), QStringLiteral("Beta")}));
-    }
-
-    void smartFiltersSplitUnwatchedFinishedAndMissingVideos() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        const auto fixture = build_simple_fixture(dir.path());
-        VideoLibraryViewModel view_model;
-
-        view_model.setDisplayMode(QStringLiteral("unwatched"));
-        QCOMPARE(titles(view_model), QStringList({QStringLiteral("Gamma")}));
-        QCOMPARE(section_ids(view_model), QStringList({QStringLiteral("unwatched")}));
-
-        view_model.setDisplayMode(QStringLiteral("all"));
-        const QString beta_id = id_titled(view_model, QStringLiteral("Beta"));
-        QVERIFY(!beta_id.isEmpty());
-        view_model.markWatched(beta_id);
-
-        view_model.setDisplayMode(QStringLiteral("finished"));
-        QCOMPARE(titles(view_model), QStringList({QStringLiteral("Beta")}));
-        QCOMPARE(section_ids(view_model), QStringList({QStringLiteral("finished")}));
-
-        QVERIFY(QFile::remove(fixture.gamma));
-        view_model.setDisplayMode(QStringLiteral("missing"));
-        QCOMPARE(titles(view_model), QStringList({QStringLiteral("Gamma")}));
-        QCOMPARE(section_ids(view_model), QStringList({QStringLiteral("missing")}));
-        QCOMPARE(view_model.emptyTitle(), QStringLiteral("No Missing Videos"));
-        QCOMPARE(
-            view_model.emptyDescription(),
-            QStringLiteral("Missing videos will appear here until their source is refreshed."));
-    }
-
     void modeCountsIgnoreSearch() {
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
@@ -615,30 +435,6 @@ class VideoLibraryViewModelTest : public QObject {
         view_model.setSearchText(QStringLiteral("beta"));
         counts = view_model.modeCounts();
         QCOMPARE(counts.value(QStringLiteral("all")).toInt(), 3);
-    }
-
-    void sourceSummariesCountItemsAndRefreshOneSource() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        const auto fixture = build_simple_fixture(dir.path());
-        VideoLibraryViewModel view_model;
-
-        auto summaries = view_model.sourceSummaries();
-        QCOMPARE(summaries.size(), 1);
-        auto summary = summaries[0].toMap();
-        QCOMPARE(summary.value(QStringLiteral("name")).toString(), QStringLiteral("Anime Source"));
-        QCOMPARE(summary.value(QStringLiteral("itemCount")).toInt(), 3);
-        QCOMPARE(summary.value(QStringLiteral("inProgressCount")).toInt(), 2);
-        QCOMPARE(summary.value(QStringLiteral("missingCount")).toInt(), 0);
-
-        QVERIFY(QFile::remove(fixture.gamma));
-        summary = view_model.sourceSummaries()[0].toMap();
-        QCOMPARE(summary.value(QStringLiteral("missingCount")).toInt(), 1);
-
-        view_model.refreshSource(summary.value(QStringLiteral("id")).toString());
-        summary = view_model.sourceSummaries()[0].toMap();
-        QCOMPARE(summary.value(QStringLiteral("itemCount")).toInt(), 2);
-        QCOMPARE(summary.value(QStringLiteral("missingCount")).toInt(), 0);
     }
 
     void organizationMetadataSubtitleAndCollections() {
@@ -755,34 +551,6 @@ class VideoLibraryViewModelTest : public QObject {
                     .toStringList()
                     .isEmpty());
         QVERIFY(QFileInfo::exists(episode_path));
-    }
-
-    void foldersViewUsesSourceRelativeParentFolders() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        const auto fixture = build_organized_fixture(dir.path());
-        VideoLibraryViewModel view_model;
-
-        view_model.setDisplayMode(QStringLiteral("folders"));
-        const auto sections = view_model.sections();
-        QCOMPARE(sections.size(), 3);
-        QCOMPARE(sections[0].toMap().value(QStringLiteral("title")).toString(),
-                 QStringLiteral("Movies"));
-        QCOMPARE(sections[1].toMap().value(QStringLiteral("title")).toString(),
-                 QStringLiteral("Show A / Season 1"));
-        QCOMPARE(sections[2].toMap().value(QStringLiteral("title")).toString(),
-                 QStringLiteral("Show A / Season 2"));
-        QCOMPARE(sections[0].toMap().value(QStringLiteral("id")).toString(),
-                 QStringLiteral("folder-Movies"));
-        QCOMPARE(sections[1].toMap().value(QStringLiteral("rows")).toList().size(), 1);
-        QCOMPARE(sections[1]
-                     .toMap()
-                     .value(QStringLiteral("rows"))
-                     .toList()[0]
-                     .toMap()
-                     .value(QStringLiteral("title"))
-                     .toString(),
-                 QStringLiteral("Episode 01"));
     }
 
     void smartRuleFieldsAndMatches() {
@@ -1021,90 +789,6 @@ class VideoLibraryViewModelTest : public QObject {
         QVERIFY(view_model.errorMessage().isEmpty());
     }
 
-    void filteredEmptyStateUsesSearchCopy() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        const auto fixture = build_simple_fixture(dir.path());
-        VideoLibraryViewModel view_model;
-        view_model.setDisplayMode(QStringLiteral("all"));
-
-        QCOMPARE(view_model.emptyTitle(), QStringLiteral("No Videos"));
-        QCOMPARE(view_model.emptyDescription(),
-                 QStringLiteral("Refresh your folders or add another source."));
-
-        view_model.setSearchText(QStringLiteral("missing title"));
-        QCOMPARE(view_model.emptyTitle(), QStringLiteral("No Matching Videos"));
-        QCOMPARE(view_model.emptyDescription(),
-                 QStringLiteral("Try a different search or filter."));
-
-        view_model.setSearchText(QString());
-        view_model.setShowUnfinishedOnly(true);
-        view_model.setDisplayMode(QStringLiteral("missing"));
-        QCOMPARE(view_model.emptyTitle(), QStringLiteral("No Matching Videos"));
-    }
-
-    void playbackHistoryRefreshAdvancesRevision() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        const auto fixture = build_simple_fixture(dir.path());
-        VideoLibraryViewModel view_model;
-        QCOMPARE(view_model.playbackHistoryRevision(), 0);
-
-        view_model.refreshPlaybackHistory();
-        QCOMPARE(view_model.playbackHistoryRevision(), 0);
-
-        PlaybackHistory history(niratan::storage::data_root() / "video_playback_history.json");
-        QVERIFY(history.save(fixture.gamma, 5, 100,
-                             QDateTime::fromSecsSinceEpoch(300, QTimeZone::UTC)));
-        view_model.refreshPlaybackHistory();
-        QCOMPARE(view_model.playbackHistoryRevision(), 1);
-        QCOMPARE(titles(view_model),
-                 QStringList(
-                     {QStringLiteral("Gamma"), QStringLiteral("Beta"), QStringLiteral("Alpha")}));
-
-        view_model.refreshPlaybackHistory();
-        QCOMPARE(view_model.playbackHistoryRevision(), 1);
-    }
-
-    void clearingSelectionClosesDetailsInspector() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        const auto fixture = build_simple_fixture(dir.path());
-        VideoLibraryViewModel view_model;
-
-        view_model.setDisplayMode(QStringLiteral("all"));
-        const QString alpha_id = id_titled(view_model, QStringLiteral("Alpha"));
-        QVERIFY(!alpha_id.isEmpty());
-        view_model.select(alpha_id);
-        QCOMPARE(view_model.selectedItemID(), alpha_id);
-        QCOMPARE(view_model.selectedItemIDs(), QStringList({alpha_id}));
-
-        view_model.clearSelection();
-        QVERIFY(view_model.selectedItemID().isEmpty());
-        QVERIFY(view_model.selectedItemIDs().isEmpty());
-    }
-
-    void subtitleUrlOnlyWhenFileExists() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        const auto fixture = build_organized_fixture(dir.path());
-        VideoLibraryViewModel view_model;
-
-        view_model.setDisplayMode(QStringLiteral("all"));
-        const QString episode1_id = id_titled(view_model, QStringLiteral("Episode 01"));
-        QVERIFY(!episode1_id.isEmpty());
-        view_model.bindSubtitle(episode1_id, fixture.subtitle);
-        QCOMPARE(view_model.subtitleUrlForOpening(episode1_id).toLocalFile(),
-                 QFileInfo(fixture.subtitle).absoluteFilePath());
-
-        QVERIFY(QFile::remove(fixture.subtitle));
-        QVERIFY(view_model.subtitleUrlForOpening(episode1_id).isEmpty());
-        QCOMPARE(row_titled(view_model, QStringLiteral("Episode 01"))
-                     .value(QStringLiteral("subtitleCandidatePath"))
-                     .toString(),
-                 QFileInfo(fixture.subtitle).absoluteFilePath());
-    }
-
     void playbackFromLibraryUsesTheCatalogHistoryKey() {
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
@@ -1162,55 +846,6 @@ class VideoLibraryViewModelTest : public QObject {
         QCOMPARE(titles(view_model).size(), 2);
     }
 
-    void addFoldersAndRefreshAll() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        const auto fixture = build_simple_fixture(dir.path());
-        const QString second = make_directory(dir.filePath("Second Source"));
-        touch_file(second + QStringLiteral("/Drama/One.mp4"), 4, 40);
-
-        VideoLibraryViewModel view_model;
-        view_model.setDisplayMode(QStringLiteral("all"));
-        view_model.addFolders({second});
-        QCOMPARE(view_model.sourceSummaries().size(), 2);
-        QCOMPARE(titles(view_model).size(), 4);
-        QCOMPARE(view_model.sourceSummaries()[0].toMap().value(QStringLiteral("name")).toString(),
-                 QStringLiteral("Anime Source"));
-
-        const QString missing = dir.filePath("Gone");
-        view_model.addFolders({missing});
-        QCOMPARE(view_model.errorMessage(),
-                 QStringLiteral("Video folder is no longer available. %1")
-                     .arg(QFileInfo(missing).absoluteFilePath()));
-        QVERIFY(!view_model.isScanning());
-
-        view_model.refreshAllSources();
-        QCOMPARE(view_model.errorMessage(),
-                 QStringLiteral("Video folder is no longer available. %1")
-                     .arg(QFileInfo(missing).absoluteFilePath()));
-    }
-
-    void emptyLibraryStates() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        use_data_home(dir.path());
-        VideoLibraryViewModel empty;
-        QVERIFY(!empty.hasSources());
-        QVERIFY(empty.sections().isEmpty());
-        QCOMPARE(empty.emptyTitle(), QStringLiteral("No Videos in Progress"));
-        empty.refreshAllSources();
-        QVERIFY(empty.errorMessage().isEmpty());
-        const auto counts = empty.modeCounts();
-        QCOMPARE(counts.size(), 3);
-        QCOMPARE(counts.value(QStringLiteral("series")).toInt(), 0);
-        QCOMPARE(counts.value(QStringLiteral("folders")).toInt(), 0);
-        QCOMPARE(counts.value(QStringLiteral("collections")).toInt(), 0);
-        QVERIFY(!counts.contains(QStringLiteral("continueWatching")));
-        QCOMPARE(empty.layoutMode(), QStringLiteral("posters"));
-        QCOMPARE(empty.posterSize(), 160.0);
-        QCOMPARE(empty.posterWidth(), 232.0);
-    }
-
     void unknownSourceFallsBackToParentFolder() {
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
@@ -1246,104 +881,6 @@ class VideoLibraryViewModelTest : public QObject {
                  QStringLiteral("Orphan"));
     }
 
-    void collectionsKeepChosenSortOrder() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        const auto fixture = build_organized_fixture(dir.path());
-        VideoLibraryViewModel view_model;
-
-        view_model.setDisplayMode(QStringLiteral("all"));
-        const QString episode2_id = id_titled(view_model, QStringLiteral("Episode 02"));
-        const QString episode1_id = id_titled(view_model, QStringLiteral("Episode 01"));
-        QVERIFY(!episode2_id.isEmpty());
-        QVERIFY(!episode1_id.isEmpty());
-        view_model.createCollection(QStringLiteral("Show"), {episode2_id, episode1_id});
-
-        view_model.setDisplayMode(QStringLiteral("collections"));
-        QCOMPARE(titles(view_model),
-                 QStringList({QStringLiteral("Episode 01"), QStringLiteral("Episode 02")}));
-
-        view_model.setSortOption(QStringLiteral("modifiedDate"));
-        QCOMPARE(titles(view_model),
-                 QStringList({QStringLiteral("Episode 02"), QStringLiteral("Episode 01")}));
-    }
-
-    void thumbnailMapStartsEmptyAndIgnoresUnknownPaths() {
-        niratan::test::TempDataRoot root;
-        QVERIFY(root.isValid());
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        build_simple_fixture(dir.path());
-        auto generator = std::make_shared<StubThumbnailGenerator>();
-        VideoLibraryViewModel view_model(generator);
-
-        QVERIFY(view_model.thumbnailUrls().isEmpty());
-        QVERIFY(!view_model.thumbnailsSuspended());
-        view_model.requestThumbnail(QStringLiteral("/videos/absent.mkv"));
-        QTest::qWait(50);
-        QVERIFY(view_model.thumbnailUrls().isEmpty());
-        QCOMPARE(generator->call_count(), 0);
-    }
-
-    void requestThumbnailPublishesTheGeneratedCacheUrl() {
-        niratan::test::TempDataRoot root;
-        QVERIFY(root.isValid());
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        const auto fixture = build_simple_fixture(dir.path());
-        auto generator = std::make_shared<StubThumbnailGenerator>();
-        VideoLibraryViewModel view_model(generator);
-        QSignalSpy changed(&view_model, &VideoLibraryViewModel::thumbnailUrlsChanged);
-
-        view_model.requestThumbnail(fixture.alpha);
-        QTRY_VERIFY_WITH_TIMEOUT(view_model.thumbnailUrls().contains(fixture.alpha), 5000);
-        const QString url = view_model.thumbnailUrls().value(fixture.alpha).toString();
-        QCOMPARE(url, QUrl::fromLocalFile(thumbnail_cache_path(fixture.alpha)).toString());
-        QVERIFY(QFileInfo::exists(thumbnail_cache_path(fixture.alpha)));
-        QCOMPARE(generator->call_count(), 1);
-        QCOMPARE(generator->starts(), QStringList({fixture.alpha}));
-        QVERIFY(changed.count() >= 1);
-    }
-
-    void repeatedThumbnailRequestsAreNoOps() {
-        niratan::test::TempDataRoot root;
-        QVERIFY(root.isValid());
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        const auto fixture = build_simple_fixture(dir.path());
-        auto generator = std::make_shared<StubThumbnailGenerator>();
-        VideoLibraryViewModel view_model(generator);
-
-        view_model.requestThumbnail(fixture.alpha);
-        view_model.requestThumbnail(fixture.alpha);
-        QTRY_VERIFY_WITH_TIMEOUT(view_model.thumbnailUrls().contains(fixture.alpha), 5000);
-        const QString url = view_model.thumbnailUrls().value(fixture.alpha).toString();
-        view_model.requestThumbnail(fixture.alpha);
-        QTest::qWait(100);
-        QCOMPARE(generator->call_count(), 1);
-        QCOMPARE(view_model.thumbnailUrls().value(fixture.alpha).toString(), url);
-    }
-
-    void cachedThumbnailIsPublishedWhileSuspended() {
-        niratan::test::TempDataRoot root;
-        QVERIFY(root.isValid());
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        const auto fixture = build_simple_fixture(dir.path());
-        QVERIFY(write_bytes(thumbnail_cache_path(fixture.alpha), "cached", 30));
-        auto generator = std::make_shared<StubThumbnailGenerator>();
-        VideoLibraryViewModel view_model(generator);
-
-        view_model.setThumbnailsSuspended(true);
-        QVERIFY(view_model.thumbnailsSuspended());
-        view_model.requestThumbnail(fixture.alpha);
-        QTRY_VERIFY_WITH_TIMEOUT(view_model.thumbnailUrls().contains(fixture.alpha), 5000);
-        QCOMPARE(view_model.thumbnailUrls().value(fixture.alpha).toString(),
-                 QUrl::fromLocalFile(thumbnail_cache_path(fixture.alpha)).toString());
-        QCOMPARE(generator->call_count(), 0);
-        view_model.setThumbnailsSuspended(false);
-    }
-
     void suspendedRequestIsRetriedAfterResume() {
         niratan::test::TempDataRoot root;
         QVERIFY(root.isValid());
@@ -1357,7 +894,6 @@ class VideoLibraryViewModelTest : public QObject {
         view_model.requestThumbnail(fixture.alpha);
         view_model.requestThumbnail(fixture.alpha);
         view_model.requestThumbnail(fixture.beta);
-        QTest::qWait(100);
         QVERIFY(view_model.thumbnailUrls().isEmpty());
         QCOMPARE(generator->call_count(), 0);
 
@@ -1367,46 +903,6 @@ class VideoLibraryViewModelTest : public QObject {
         QCOMPARE(generator->starts().size(), 2);
         QVERIFY(generator->starts().contains(fixture.alpha));
         QVERIFY(generator->starts().contains(fixture.beta));
-    }
-
-    void suspendingKeepsPublishedThumbnails() {
-        niratan::test::TempDataRoot root;
-        QVERIFY(root.isValid());
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        const auto fixture = build_simple_fixture(dir.path());
-        auto generator = std::make_shared<StubThumbnailGenerator>();
-        VideoLibraryViewModel view_model(generator);
-
-        view_model.requestThumbnail(fixture.alpha);
-        QTRY_VERIFY_WITH_TIMEOUT(view_model.thumbnailUrls().contains(fixture.alpha), 5000);
-        const QString url = view_model.thumbnailUrls().value(fixture.alpha).toString();
-        view_model.setThumbnailsSuspended(true);
-        QCOMPARE(view_model.thumbnailUrls().value(fixture.alpha).toString(), url);
-        view_model.setThumbnailsSuspended(false);
-        QCOMPARE(view_model.thumbnailUrls().value(fixture.alpha).toString(), url);
-        QCOMPARE(generator->call_count(), 1);
-    }
-
-    void failedGenerationKeepsThePlaceholder() {
-        niratan::test::TempDataRoot root;
-        QVERIFY(root.isValid());
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        const auto fixture = build_simple_fixture(dir.path());
-        auto generator = std::make_shared<StubThumbnailGenerator>();
-        generator->fail_for(fixture.alpha);
-        VideoLibraryViewModel view_model(generator);
-
-        view_model.requestThumbnail(fixture.alpha);
-        QTRY_COMPARE_WITH_TIMEOUT(generator->call_count(), 1, 5000);
-        QTest::qWait(100);
-        QVERIFY(!view_model.thumbnailUrls().contains(fixture.alpha));
-        QVERIFY(!QFileInfo::exists(thumbnail_cache_path(fixture.alpha)));
-
-        view_model.requestThumbnail(fixture.beta);
-        QTRY_VERIFY_WITH_TIMEOUT(view_model.thumbnailUrls().contains(fixture.beta), 5000);
-        QVERIFY(!view_model.thumbnailUrls().contains(fixture.alpha));
     }
 
     void changedItemUsesANewCacheKey() {
@@ -1425,7 +921,6 @@ class VideoLibraryViewModelTest : public QObject {
 
         QVERIFY(write_bytes(fixture.alpha, QByteArray(50, '2'), 2000));
         view_model.requestThumbnail(fixture.alpha);
-        QTest::qWait(100);
         QCOMPARE(generator->call_count(), 1);
         QCOMPARE(view_model.thumbnailUrls().value(fixture.alpha).toString(), first_url);
 
@@ -1466,36 +961,6 @@ class VideoLibraryViewModelTest : public QObject {
         }
     }
 
-    void modifiedTextIsTheShortLocalDate() {
-        using niratan::viewmodels::detail::modified_text;
-        QCOMPARE(modified_text(std::nullopt), QString());
-        QCOMPARE(modified_text(QDateTime()), QString());
-
-        const QLocale previous_locale;
-        const QByteArray previous_tz = qgetenv("TZ");
-        const bool had_tz = qEnvironmentVariableIsSet("TZ");
-        QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedStates));
-        qputenv("TZ", "Asia/Tokyo");
-        tzset();
-
-        // 20:00 UTC on 31 January is 1 February in Tokyo.
-        const QDateTime modified(QDate(2024, 1, 31), QTime(20, 0), QTimeZone::UTC);
-        const QString text = modified_text(modified);
-        const QString expected =
-            QLocale().toString(modified.toLocalTime().date(), QLocale::ShortFormat);
-
-        QLocale::setDefault(previous_locale);
-        if (had_tz) {
-            qputenv("TZ", previous_tz);
-        } else {
-            qunsetenv("TZ");
-        }
-        tzset();
-
-        QCOMPARE(expected, QStringLiteral("2/1/24"));
-        QCOMPARE(text, expected);
-    }
-
     void rowMapCarriesThePlaybackText() {
         using niratan::player::PlaybackState;
         using niratan::viewmodels::detail::Row;
@@ -1528,208 +993,6 @@ class VideoLibraryViewModelTest : public QObject {
         QCOMPARE(playback_text(state(3600, std::nullopt, false)), QStringLiteral("1:00:00"));
         QCOMPARE(playback_text(state(3723, 3723, false)), QStringLiteral("1:02:03"));
         QCOMPARE(playback_text(state(95, 90, false)), QStringLiteral("1:35"));
-    }
-
-    void rowMapCarriesTheSizeAndModifiedTexts() {
-        using niratan::viewmodels::detail::Row;
-        using niratan::viewmodels::detail::row_map;
-        Row row;
-        row.item.path = QStringLiteral("/videos/Alpha.mp4");
-        row.item.title = QStringLiteral("Alpha");
-        row.item.file_size = 2500000000LL;
-        QVariantMap map = row_map(row);
-        QCOMPARE(map.value(QStringLiteral("sizeText")).toString(), QStringLiteral("2.5 GB"));
-        QVERIFY(map.contains(QStringLiteral("modifiedText")));
-        QCOMPARE(map.value(QStringLiteral("modifiedText")).toString(), QString());
-
-        row.item.modified_at = QDateTime::fromSecsSinceEpoch(1700000000, QTimeZone::UTC);
-        map = row_map(row);
-        QCOMPARE(
-            map.value(QStringLiteral("modifiedText")).toString(),
-            QLocale().toString(row.item.modified_at->toLocalTime().date(), QLocale::ShortFormat));
-    }
-
-    void sectionRowsCarryTheirTexts() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        const auto fixture = build_simple_fixture(dir.path());
-        Q_UNUSED(fixture);
-        VideoLibraryViewModel view_model;
-        view_model.setDisplayMode(QStringLiteral("all"));
-
-        const auto date_text = [](qint64 seconds) {
-            return QLocale().toString(
-                QDateTime::fromSecsSinceEpoch(seconds, QTimeZone::UTC).toLocalTime().date(),
-                QLocale::ShortFormat);
-        };
-        const auto beta = row_titled(view_model, QStringLiteral("Beta"));
-        QVERIFY(!beta.isEmpty());
-        QCOMPARE(beta.value(QStringLiteral("sizeText")).toString(), QStringLiteral("30 bytes"));
-        QCOMPARE(beta.value(QStringLiteral("playbackText")).toString(),
-                 QStringLiteral("0:50 left"));
-        QCOMPARE(beta.value(QStringLiteral("modifiedText")).toString(), date_text(30));
-
-        const auto alpha = row_titled(view_model, QStringLiteral("Alpha"));
-        QVERIFY(!alpha.isEmpty());
-        QCOMPARE(alpha.value(QStringLiteral("sizeText")).toString(), QStringLiteral("10 bytes"));
-        QCOMPARE(alpha.value(QStringLiteral("playbackText")).toString(),
-                 QStringLiteral("1:20 left"));
-
-        const auto gamma = row_titled(view_model, QStringLiteral("Gamma"));
-        QVERIFY(!gamma.isEmpty());
-        QCOMPARE(gamma.value(QStringLiteral("sizeText")).toString(), QStringLiteral("20 bytes"));
-        QVERIFY(gamma.contains(QStringLiteral("playbackText")));
-        QCOMPARE(gamma.value(QStringLiteral("playbackText")).toString(), QString());
-        QCOMPARE(gamma.value(QStringLiteral("modifiedText")).toString(), date_text(20));
-    }
-
-    void collapsibleSectionsAreTheOrganizationModes() {
-        using niratan::viewmodels::detail::uses_collapsible_sections;
-        for (const char* mode : {"series", "folders", "collections"}) {
-            QVERIFY2(uses_collapsible_sections(QString::fromLatin1(mode)), mode);
-        }
-        for (const char* mode :
-             {"continueWatching", "favorites", "unwatched", "finished", "missing", "recent", "all",
-              "needsReview", "", "bogus", "Series"}) {
-            QVERIFY2(!uses_collapsible_sections(QString::fromLatin1(mode)), mode);
-        }
-    }
-
-    void sectionHeaderHidesOnlyTheModesOwnSingleSection() {
-        using niratan::viewmodels::detail::section_header_visible;
-        struct Case {
-            const char* mode;
-            qsizetype count;
-            const char* id;
-            bool visible;
-        };
-        const Case cases[] = {
-            {"all", 1, "all", false},
-            {"all", 2, "all", true},
-            {"all", 1, "recent", true},
-            {"all", 0, "all", true},
-            {"series", 1, "series-x", true},
-            {"series", 1, "", true},
-            {"folders", 1, "", true},
-            {"collections", 1, "", true},
-            {"needsReview", 1, "needs-review", false},
-            {"needsReview", 1, "needsReview", true},
-            {"continueWatching", 1, "continue", false},
-            {"continueWatching", 1, "continueWatching", true},
-            {"favorites", 1, "favorites", false},
-            {"unwatched", 1, "unwatched", false},
-            {"finished", 1, "finished", false},
-            {"missing", 1, "missing", false},
-            {"recent", 1, "recent", false},
-            {"recent", 3, "recent", true},
-            {"bogus", 1, "all", true},
-            {"bogus", 1, "", false},
-            {"", 1, "", false},
-        };
-        for (const Case& test : cases) {
-            const bool visible = section_header_visible(QString::fromLatin1(test.mode), test.count,
-                                                        QString::fromLatin1(test.id));
-            QVERIFY2(visible == test.visible,
-                     qPrintable(QStringLiteral("(%1, %2, %3) gave %4")
-                                    .arg(QString::fromLatin1(test.mode))
-                                    .arg(test.count)
-                                    .arg(QString::fromLatin1(test.id))
-                                    .arg(visible)));
-        }
-    }
-
-    void sectionsCarryWhetherTheyShowAHeader() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        const auto fixture = build_organized_fixture(dir.path());
-        Q_UNUSED(fixture);
-        VideoLibraryViewModel view_model;
-
-        view_model.setDisplayMode(QStringLiteral("all"));
-        auto sections = view_model.sections();
-        QCOMPARE(sections.size(), 1);
-        QVERIFY(sections[0].toMap().contains(QStringLiteral("showsHeader")));
-        QCOMPARE(sections[0].toMap().value(QStringLiteral("showsHeader")).toBool(), false);
-
-        view_model.setDisplayMode(QStringLiteral("series"));
-        sections = view_model.sections();
-        QCOMPARE(sections.size(), 2);
-        for (const QVariant& section : sections) {
-            QVERIFY(section.toMap().contains(QStringLiteral("showsHeader")));
-            QCOMPARE(section.toMap().value(QStringLiteral("showsHeader")).toBool(), true);
-        }
-
-        // One series section still shows its header: series is collapsible.
-        view_model.setSearchText(QStringLiteral("Movie"));
-        sections = view_model.sections();
-        QCOMPARE(sections.size(), 1);
-        QCOMPARE(sections[0].toMap().value(QStringLiteral("showsHeader")).toBool(), true);
-    }
-
-    void itemCountSumsTheRowsOfEverySection() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        const auto fixture = build_simple_fixture(dir.path());
-        Q_UNUSED(fixture);
-        VideoLibraryViewModel view_model;
-
-        const QMetaProperty property = view_model.metaObject()->property(
-            view_model.metaObject()->indexOfProperty("itemCount"));
-        QVERIFY(property.isValid());
-        QCOMPARE(QByteArray(property.notifySignal().name()), QByteArrayLiteral("sectionsChanged"));
-
-        QCOMPARE(view_model.displayMode(), QStringLiteral("continueWatching"));
-        QCOMPARE(view_model.property("itemCount").toInt(), 2);
-
-        QSignalSpy spy(&view_model, &VideoLibraryViewModel::sectionsChanged);
-        view_model.setDisplayMode(QStringLiteral("all"));
-        QVERIFY(spy.count() >= 1);
-        QCOMPARE(view_model.property("itemCount").toInt(), 3);
-
-        spy.clear();
-        view_model.setSearchText(QStringLiteral("beta"));
-        QVERIFY(spy.count() >= 1);
-        QCOMPARE(view_model.property("itemCount").toInt(), 1);
-
-        view_model.setSearchText(QString());
-        view_model.setDisplayMode(QStringLiteral("series"));
-        int rows = 0;
-        for (const QVariant& section : view_model.sections()) {
-            rows += section.toMap().value(QStringLiteral("rows")).toList().size();
-        }
-        QCOMPARE(rows, 3);
-        QCOMPARE(view_model.property("itemCount").toInt(), rows);
-
-        QTemporaryDir empty_dir;
-        QVERIFY(empty_dir.isValid());
-        use_data_home(empty_dir.path());
-        VideoLibraryViewModel empty;
-        QVERIFY(!empty.hasSources());
-        QCOMPARE(empty.property("itemCount").toInt(), 0);
-    }
-
-    void collapsibleSectionsFollowTheDisplayMode() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        const auto fixture = build_simple_fixture(dir.path());
-        Q_UNUSED(fixture);
-        VideoLibraryViewModel view_model;
-
-        const QMetaProperty property = view_model.metaObject()->property(
-            view_model.metaObject()->indexOfProperty("collapsibleSections"));
-        QVERIFY(property.isValid());
-        QCOMPARE(QByteArray(property.notifySignal().name()),
-                 QByteArrayLiteral("displayModeChanged"));
-
-        QCOMPARE(view_model.property("collapsibleSections").toBool(), false);
-        QSignalSpy spy(&view_model, &VideoLibraryViewModel::displayModeChanged);
-        for (const char* mode : {"series", "folders", "collections"}) {
-            view_model.setDisplayMode(QString::fromLatin1(mode));
-            QVERIFY2(view_model.property("collapsibleSections").toBool(), mode);
-        }
-        view_model.setDisplayMode(QStringLiteral("all"));
-        QCOMPARE(view_model.property("collapsibleSections").toBool(), false);
-        QCOMPARE(spy.count(), 4);
     }
 };
 

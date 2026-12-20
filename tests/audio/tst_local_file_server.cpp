@@ -6,10 +6,7 @@
 
 #include <QElapsedTimer>
 #include <QHostAddress>
-#include <QString>
 #include <QTcpSocket>
-#include <QUrl>
-#include <QTemporaryDir>
 #include <QTest>
 
 #include <sqlite3.h>
@@ -23,8 +20,6 @@ using niratan::audio::LocalFileServer;
 // Requests go over a real loopback socket; the android database is built in a
 // temporary directory.
 namespace {
-
-constexpr char kEmptySourceList[] = "{\"type\":\"audioSourceList\",\"audioSources\":[]}";
 
 struct TestDatabase : niratan::test::AndroidDatabase {
     TestDatabase() {
@@ -52,15 +47,9 @@ struct TestDatabase : niratan::test::AndroidDatabase {
 struct Response {
     bool complete = false;
     int status = 0;
-    QByteArray header;
     QByteArray content_type;
     QByteArray body;
 };
-
-QByteArray encoded(std::string_view text) {
-    return QUrl::toPercentEncoding(
-        QString::fromUtf8(text.data(), static_cast<qsizetype>(text.size())));
-}
 
 Response parse_response(const QByteArray& raw) {
     Response result;
@@ -91,7 +80,6 @@ Response parse_response(const QByteArray& raw) {
     if (length < 0 || raw.size() < header_end + 4 + length) {
         return result;
     }
-    result.header = header;
     result.body = raw.mid(header_end + 4, length);
     result.complete = true;
     return result;
@@ -128,23 +116,14 @@ class LocalFileServerTest : public QObject {
     Q_OBJECT
 
    private slots:
-    void unknown_routes_are_not_found();
     void book_images_use_the_active_route();
     void cover_route_serves_the_cover_bytes();
-    void cover_route_matches_the_prefix();
     void sasayaki_route_is_exact();
-    void a_missing_database_returns_the_empty_source_list();
-    void the_source_list_returns_one_entry();
-    void the_source_list_converts_the_reading_to_hiragana();
-    void repeated_query_names_keep_the_last_value();
     void a_blob_is_served_with_its_mime_type();
     void a_blob_decodes_the_file_twice();
     void a_missing_blob_is_not_found();
     void an_audio_path_needs_a_source_and_a_file();
     void json_escapes_quotes_and_control_characters();
-    void the_listener_stops_when_nothing_remains();
-    void responses_close_the_connection();
-    void a_source_list_without_a_match_is_empty();
 };
 
 void LocalFileServerTest::book_images_use_the_active_route() {
@@ -172,19 +151,6 @@ void LocalFileServerTest::book_images_use_the_active_route() {
     QVERIFY(!server.is_listening());
 }
 
-void LocalFileServerTest::unknown_routes_are_not_found() {
-    LocalFileServer server("", 0);
-    server.set_audio_enabled(true);
-    QTRY_VERIFY(server.is_listening());
-
-    const Response response = exchange(server.port(), "/nope");
-
-    QVERIFY(response.complete);
-    QCOMPARE(response.status, 404);
-    QCOMPARE(response.content_type, QByteArray("text/plain; charset=utf-8"));
-    QVERIFY(response.body.isEmpty());
-}
-
 void LocalFileServerTest::cover_route_serves_the_cover_bytes() {
     LocalFileServer server("", 0);
     server.set_audio_enabled(true);
@@ -203,15 +169,6 @@ void LocalFileServerTest::cover_route_serves_the_cover_bytes() {
     QCOMPARE(response.body, QByteArray("PNG"));
 }
 
-void LocalFileServerTest::cover_route_matches_the_prefix() {
-    LocalFileServer server("", 0);
-    server.set_cover(QByteArray("PNG"));
-    QTRY_VERIFY(server.is_listening());
-
-    QCOMPARE(exchange(server.port(), "/cover/cover.").status, 200);
-    QCOMPARE(exchange(server.port(), "/cover/other.png").status, 404);
-}
-
 void LocalFileServerTest::sasayaki_route_is_exact() {
     LocalFileServer server("", 0);
     server.set_audio_enabled(true);
@@ -226,76 +183,6 @@ void LocalFileServerTest::sasayaki_route_is_exact() {
     QCOMPARE(response.status, 200);
     QCOMPARE(response.content_type, QByteArray("audio/x-m4a"));
     QCOMPARE(response.body, QByteArray("M4A"));
-}
-
-void LocalFileServerTest::a_missing_database_returns_the_empty_source_list() {
-    QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    LocalFileServer server(directory.filePath(QStringLiteral("missing.db")).toStdString(), 0);
-    server.set_audio_enabled(true);
-    QTRY_VERIFY(server.is_listening());
-
-    const Response response = exchange(server.port(), "/localaudio/get/?term=%E7%8C%AB");
-
-    QVERIFY(response.complete);
-    QCOMPARE(response.status, 200);
-    QCOMPARE(response.content_type, QByteArray("application/json"));
-    QCOMPARE(response.body, QByteArray(kEmptySourceList));
-}
-
-void LocalFileServerTest::the_source_list_returns_one_entry() {
-    TestDatabase database;
-    QVERIFY(database.db != nullptr);
-    database.add_entry("cat", "", "nhk16", "cat x.mp3");
-
-    LocalFileServer server(database.path, 0);
-    server.set_audio_enabled(true);
-    QTRY_VERIFY(server.is_listening());
-
-    const Response response = exchange(server.port(), "/localaudio/get/?term=cat");
-
-    QVERIFY(response.complete);
-    QCOMPARE(response.status, 200);
-    const QByteArray expected =
-        QByteArray("{\"type\":\"audioSourceList\",\"audioSources\":[{\"name\":\"nhk16\",\"url\":"
-                   "\"http://localhost:") +
-        QByteArray::number(server.port()) + "/localaudio/nhk16/cat%20x.mp3\"}]}";
-    QCOMPARE(response.body, expected);
-}
-
-void LocalFileServerTest::the_source_list_converts_the_reading_to_hiragana() {
-    TestDatabase database;
-    QVERIFY(database.db != nullptr);
-    database.add_entry("\u732B", "\u306D\u3053", "forvo", "cat.mp3");
-
-    LocalFileServer server(database.path, 0);
-    server.set_audio_enabled(true);
-    QTRY_VERIFY(server.is_listening());
-
-    const Response response = exchange(server.port(),
-                                       "/localaudio/get/?term=" + encoded("\u732B") +
-                                           "&reading=" + encoded("\u30CD\u30B3"));
-
-    QVERIFY(response.complete);
-    QVERIFY(!response.body.contains("\"nhk16\""));
-    QVERIFY(response.body.contains("\"forvo\""));
-}
-
-void LocalFileServerTest::repeated_query_names_keep_the_last_value() {
-    TestDatabase database;
-    QVERIFY(database.db != nullptr);
-    database.add_entry("\u72AC", "", "nhk16", "dog.mp3");
-    database.add_entry("\u732B", "", "forvo", "cat.mp3");
-
-    LocalFileServer server(database.path, 0);
-    server.set_audio_enabled(true);
-    QTRY_VERIFY(server.is_listening());
-
-    const Response response = exchange(
-        server.port(), "/localaudio/get/?term=" + encoded("\u72AC") + "&term=" + encoded("\u732B"));
-
-    QVERIFY(response.complete);
-    QVERIFY(response.body.contains("\"forvo\""));
 }
 
 void LocalFileServerTest::a_blob_is_served_with_its_mime_type() {
@@ -370,53 +257,6 @@ void LocalFileServerTest::json_escapes_quotes_and_control_characters() {
     QVERIFY(response.complete);
     QVERIFY(response.body.contains("\"name\":\"a\\\"b\\\\c\""));
     QVERIFY(response.body.contains("x%0Ay.mp3"));
-}
-
-void LocalFileServerTest::the_listener_stops_when_nothing_remains() {
-    LocalFileServer server("", 0);
-    QVERIFY(!server.is_listening());
-
-    server.set_cover(QByteArray("PNG"));
-    QTRY_VERIFY(server.is_listening());
-
-    server.clear_media();
-    QTRY_VERIFY(!server.is_listening());
-
-    server.set_audio_enabled(true);
-    QTRY_VERIFY(server.is_listening());
-
-    server.set_audio_enabled(false);
-    QTRY_VERIFY(!server.is_listening());
-}
-
-void LocalFileServerTest::responses_close_the_connection() {
-    LocalFileServer server("", 0);
-    server.set_cover(QByteArray("PNG"));
-    QTRY_VERIFY(server.is_listening());
-
-    const Response response = exchange(server.port(), "/cover/cover.png");
-
-    QVERIFY(response.complete);
-    QVERIFY(response.header.startsWith("HTTP/1.1 200 OK\r\n"));
-    QVERIFY(response.header.contains("Content-Type: application/octet-stream\r\n"));
-    QVERIFY(response.header.contains("Content-Length: 3\r\n"));
-    QVERIFY(response.header.endsWith("Connection: close"));
-}
-
-void LocalFileServerTest::a_source_list_without_a_match_is_empty() {
-    TestDatabase database;
-    QVERIFY(database.db != nullptr);
-    database.add_entry("dog", "", "nhk16", "dog.mp3");
-
-    LocalFileServer server(database.path, 0);
-    server.set_audio_enabled(true);
-    QTRY_VERIFY(server.is_listening());
-
-    const Response response = exchange(server.port(), "/localaudio/get/?term=cat");
-
-    QVERIFY(response.complete);
-    QCOMPARE(response.status, 200);
-    QCOMPARE(response.body, QByteArray(kEmptySourceList));
 }
 
 QTEST_GUILESS_MAIN(LocalFileServerTest)

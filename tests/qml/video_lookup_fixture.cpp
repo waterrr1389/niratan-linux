@@ -97,7 +97,6 @@ QString VideoLookupFixture::page_value(QQuickItem* surface, const QString& expre
 
 void VideoLookupFixture::click_scene(QPointF point) {
     QTest::mouseClick(window_, Qt::LeftButton, Qt::NoModifier, point.toPoint());
-    QTest::qWait(30);
 }
 
 bool VideoLookupFixture::click_popup_word(QQuickItem* surface, const QString& text, QRectF* rect,

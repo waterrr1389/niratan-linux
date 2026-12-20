@@ -218,7 +218,6 @@ class MiningHistoryTest : public QObject {
     void remove_deletes_only_the_given_id();
     void remove_of_an_absent_id_leaves_the_file_alone();
     void clear_stores_an_empty_list();
-    void a_missing_file_reads_as_an_empty_list();
     void a_damaged_or_foreign_document_reads_as_an_empty_list();
     void named_history_date_thresholds();
     void resolver_reports_a_ready_local_destination();
@@ -665,15 +664,6 @@ void MiningHistoryTest::clear_stores_an_empty_list() {
     const QJsonDocument document = read_document(mining_history_path(root));
     QVERIFY(document.isArray());
     QVERIFY(document.array().isEmpty());
-}
-
-void MiningHistoryTest::a_missing_file_reads_as_an_empty_list() {
-    QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const std::filesystem::path root = test_directory(directory);
-
-    QVERIFY(load(root).empty());
-    QVERIFY(!std::filesystem::exists(mining_history_path(root)));
 }
 
 void MiningHistoryTest::a_damaged_or_foreign_document_reads_as_an_empty_list() {

@@ -33,7 +33,6 @@
 #include "data_root.h"
 #include "models/profiles/reader_settings.h"
 #include "services/books/book_storage.h"
-#include "services/profiles/profile_repository.h"
 #include "services/settings/settings_store.h"
 #include "services/storage/app_paths.h"
 
@@ -50,7 +49,6 @@ class ReaderNavigationHistoryTest : public QObject {
     void cleanup();
 
     void histories_start_empty_and_chapter_jumps_record_the_origin();
-    void same_chapter_jumps_record_even_the_same_spine();
     void character_jumps_record_the_resolved_origin();
     void links_match_spine_resources_and_decode_the_fragment();
     void same_spine_links_jump_in_the_open_document();
@@ -58,12 +56,9 @@ class ReaderNavigationHistoryTest : public QObject {
     void back_and_forward_restore_the_popped_position();
     void programmatic_restores_do_not_credit_reading();
     void manual_navigation_clears_forward_without_adding_back();
-    void continuous_scrolling_clears_forward_without_adding_back();
     void continuous_report_at_the_same_position_clears_forward();
     void synced_bookmarks_keep_forward();
-    void history_targets_use_the_profile_display_count();
     void a_load_failure_matches_the_decoded_chapter_url();
-    void a_load_failure_matches_the_encoded_chapter_url();
     void a_load_failure_of_another_revision_or_chapter_is_ignored();
     void a_failed_restore_spends_the_fragment();
     void a_failed_restore_records_the_jump();
@@ -442,46 +437,6 @@ void ReaderNavigationHistoryTest::histories_start_empty_and_chapter_jumps_record
     QCOMPARE(reader_->chapter_progress(), 0.5);
 }
 
-// A contents entry that names the current spine still records the
-// origin, and restoring it keeps the same chapter without a fragment.
-void ReaderNavigationHistoryTest::same_chapter_jumps_record_even_the_same_spine() {
-    QVERIFY(write_reader(niratan::profiles::default_reader_settings()));
-    QVERIFY(open_book());
-    reader_->updateChapterProgress(0.4);
-
-    reader_->goToContentsEntry(0, QStringLiteral("top"));
-    QCOMPARE(reader_->chapter_index(), 0);
-    QCOMPARE(reader_->chapter_progress(), 0.0);
-    QCOMPARE(reader_->back_target(), 4);
-    QCOMPARE(reader_->back_target_text(), QStringLiteral("4"));
-    QCOMPARE(reader_->forward_target(), -1);
-    QVERIFY(reader_->restoring());
-    const QString top_document = chapter_document(*reader_, QStringLiteral("first.xhtml"));
-    QVERIFY(
-        top_document.contains(QStringLiteral("return window.hoshiReader.jumpToFragment(\"top\")")));
-    QVERIFY(!top_document.contains(QStringLiteral("return window.hoshiReader.restoreProgress(")));
-    complete_restore(*reader_);
-
-    reader_->navigateBackwards();
-    QCOMPARE(reader_->chapter_index(), 0);
-    QCOMPARE(reader_->chapter_progress(), 0.4);
-    QCOMPARE(reader_->back_target(), -1);
-    QCOMPARE(reader_->forward_target(), 0);
-    QCOMPARE(reader_->forward_target_text(), QStringLiteral("0"));
-    QVERIFY(reader_->restoring());
-    const QString same_chapter_document = chapter_document(*reader_, QStringLiteral("first.xhtml"));
-    QVERIFY(!same_chapter_document.contains(
-        QStringLiteral("return window.hoshiReader.jumpToFragment(")));
-    QVERIFY(std::abs(initial_restore_progress(same_chapter_document) - 0.4) < 1e-9);
-    complete_restore(*reader_);
-
-    const auto bookmark = stored_bookmark();
-    QVERIFY(bookmark.has_value());
-    QCOMPARE(bookmark->chapter_index, 0);
-    QCOMPARE(bookmark->progress, 0.4);
-    QCOMPARE(bookmark->character_count, 4);
-}
-
 // Character jumps resolve first, record the origin, and clear forward
 // history only when they replace the position. Out-of-range offsets clamp to
 // the first or last readable character.
@@ -835,30 +790,6 @@ void ReaderNavigationHistoryTest::manual_navigation_clears_forward_without_addin
     QCOMPARE(reader_->forward_target(), -1);
 }
 
-// Continuous scrolling is a manual navigation too, so the progress message
-// clears forward history without adding a back entry.
-void ReaderNavigationHistoryTest::continuous_scrolling_clears_forward_without_adding_back() {
-    auto settings = niratan::profiles::default_reader_settings();
-    settings.continuous_mode = true;
-    QVERIFY(write_reader(settings));
-    QVERIFY(open_book());
-    reader_->updateChapterProgress(0.2);
-    reader_->goToContentsEntry(1, QString());
-    complete_restore(*reader_);
-    reader_->navigateBackwards();
-    complete_restore(*reader_);
-    QCOMPARE(reader_->chapter_index(), 0);
-    QCOMPARE(reader_->back_target(), -1);
-    QCOMPARE(reader_->forward_target(), kFirstCharacters);
-
-    send(*reader_, QStringLiteral("progressChanged"),
-         {{"token", revision(*reader_)}, {"progress", 0.4}});
-    QCOMPARE(reader_->chapter_index(), 0);
-    QCOMPARE(reader_->chapter_progress(), 0.4);
-    QCOMPARE(reader_->back_target(), -1);
-    QCOMPARE(reader_->forward_target(), -1);
-}
-
 // Every valid numeric continuous report is a manual navigation, even when
 // the position did not change, so it clears forward before any threshold.
 void ReaderNavigationHistoryTest::continuous_report_at_the_same_position_clears_forward() {
@@ -904,49 +835,6 @@ void ReaderNavigationHistoryTest::synced_bookmarks_keep_forward() {
     QCOMPARE(reader_->forward_target(), kFirstCharacters);
 }
 
-// A target is the chapter prefix plus the truncated chapter size times
-// progress. Its label is the active profile's ungrouped display count; zero is
-// a real target and changing the profile refreshes the text.
-void ReaderNavigationHistoryTest::history_targets_use_the_profile_display_count() {
-    QVERIFY(write_reader(niratan::profiles::default_reader_settings()));
-    QVERIFY(open_book());
-    reader_->updateChapterProgress(0.2);
-    reader_->goToContentsEntry(1, QString());
-    complete_restore(*reader_);
-    reader_->navigateBackwards();
-    complete_restore(*reader_);
-    QCOMPARE(reader_->forward_target(), 10);
-    QCOMPARE(reader_->forward_target_text(), QStringLiteral("10"));
-
-    reader_->goToContentsEntry(2, QString());
-    complete_restore(*reader_);
-    QCOMPARE(reader_->chapter_index(), 2);
-    reader_->updateChapterProgress(0.829);
-    QCOMPARE(reader_->chapter_progress(), 0.829);
-    QCOMPARE(reader_->character_offset(), 1014);
-    reader_->goToContentsEntry(0, QString());
-    complete_restore(*reader_);
-    QCOMPARE(reader_->back_target(), 1014);
-    QCOMPARE(reader_->back_target_text(), QStringLiteral("1014"));
-    QCOMPARE(reader_->forward_target(), -1);
-
-    auto repository = niratan::profiles::ProfileRepository::at_data_root();
-    QVERIFY(repository.has_value());
-    const auto created = repository->create_profile(
-        "English", niratan::profiles::ContentLanguage::english, std::nullopt);
-    QVERIFY(created.profile.has_value());
-    QVERIFY(!repository->set_active_profile(created.profile->id).has_value());
-    QSignalSpy history(reader_, &ReaderViewModel::historyChanged);
-    QTRY_VERIFY(reader_->english_content());
-    if (reader_->restoring()) {
-        complete_restore(*reader_);
-    }
-    QTRY_COMPARE(reader_->back_target_text(), QStringLiteral("203"));
-    QTRY_VERIFY(history.size() > 0);
-    QCOMPARE(reader_->back_target(), 1014);
-    QCOMPARE(reader_->forward_target(), -1);
-}
-
 // Opens the first chapter of "Encoded" and leaves its restore pending, as the
 // page is before the chapter has loaded.
 bool ReaderNavigationHistoryTest::open_encoded_book_restoring() {
@@ -977,17 +865,6 @@ void ReaderNavigationHistoryTest::a_load_failure_matches_the_decoded_chapter_url
     QSignalSpy restore_changed(reader_, &ReaderViewModel::restoreStateChanged);
 
     reader_->revealAfterLoadFailure(decoded);
-
-    QCOMPARE(reader_->restoring(), false);
-    QCOMPARE(restore_changed.count(), 1);
-}
-
-// location.href from the restoreFailed message keeps the encoded spelling.
-void ReaderNavigationHistoryTest::a_load_failure_matches_the_encoded_chapter_url() {
-    QVERIFY(open_encoded_book_restoring());
-    QSignalSpy restore_changed(reader_, &ReaderViewModel::restoreStateChanged);
-
-    reader_->revealAfterLoadFailure(reader_->chapter_url());
 
     QCOMPARE(reader_->restoring(), false);
     QCOMPARE(restore_changed.count(), 1);

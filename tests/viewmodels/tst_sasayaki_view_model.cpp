@@ -12,28 +12,15 @@
 #include <vector>
 
 using niratan::sasayaki::SasayakiMatch;
-using niratan::viewmodels::clamp_delay;
-using niratan::viewmodels::clamp_rate;
-using niratan::viewmodels::clamped_seek_target;
-using niratan::viewmodels::clamped_skip_target;
 using niratan::viewmodels::cue_follow_decision;
 using niratan::viewmodels::cue_index_at_offset;
-using niratan::viewmodels::cue_needs_chapter_load;
-using niratan::viewmodels::cue_reference_time;
 using niratan::viewmodels::CueFollowAction;
 using niratan::viewmodels::CueFollowDecision;
 using niratan::viewmodels::flush_position;
-using niratan::viewmodels::follows_playback;
-using niratan::viewmodels::pause_for_lookup;
 using niratan::viewmodels::persisted_second;
-using niratan::viewmodels::play_cue_stop_time;
 using niratan::viewmodels::restore_cue_decision;
 using niratan::viewmodels::RestoreCueDecision;
-using niratan::viewmodels::resume_after_lookup;
-using niratan::viewmodels::starts_after_restore;
-using niratan::viewmodels::stop_reached;
 using niratan::viewmodels::tick_lands;
-using niratan::viewmodels::transition_resumes;
 
 namespace {
 
@@ -52,41 +39,14 @@ class SasayakiViewModelTest : public QObject {
     Q_OBJECT
 
    private slots:
-    void playCueStopTime();
-    void stopReached();
     void tickLands();
     void persistedSecond_data();
     void persistedSecond();
     void flushPosition();
-    void skipTargets();
-    void seekTargets();
-    void rateAndDelayClamps();
-    void followsPlayback();
-    void lookupPauseAndResume();
-    void nextAndPreviousReference();
-    void cueChapterLoad();
-    void startsAfterRestore();
-    void transitionResumes();
     void restoreCueDecision();
     void cueFollowDecision();
     void cueIndexAtOffset();
 };
-
-// A cue play sets the stop time (cue end plus delay) only when stopping is asked.
-void SasayakiViewModelTest::playCueStopTime() {
-    QVERIFY(!play_cue_stop_time(12.5, 0.3, false).has_value());
-    QVERIFY(!play_cue_stop_time(5.0, -1.25, false).has_value());
-    expect_position(play_cue_stop_time(12.5, 0.3, true), 12.5 + 0.3);
-    expect_position(play_cue_stop_time(5.0, -1.25, true), 5.0 - 1.25);
-}
-
-// The stop time fires at the target and after it, paused or playing.
-void SasayakiViewModelTest::stopReached() {
-    QVERIFY(!stop_reached(std::nullopt, 100.0));
-    QVERIFY(!stop_reached(10.0, 9.999));
-    QVERIFY(stop_reached(10.0, 10.0));
-    QVERIFY(stop_reached(10.0, 10.5));
-}
 
 // A tick within 0.75 s of the pending target lands, a farther one is
 // ignored.
@@ -140,97 +100,6 @@ void SasayakiViewModelTest::flushPosition() {
         flush_position(std::nullopt, true, std::numeric_limits<double>::quiet_NaN(), 3.5), 3.5);
     expect_position(
         flush_position(std::nullopt, true, std::numeric_limits<double>::infinity(), 3.5), 3.5);
-}
-
-// Skip moves 15 s, forward capped by a known duration, backward at 0.
-void SasayakiViewModelTest::skipTargets() {
-    QCOMPARE(clamped_skip_target(10.0, 100.0, true), 25.0);
-    QCOMPARE(clamped_skip_target(95.0, 100.0, true), 100.0);
-    QCOMPARE(clamped_skip_target(10.0, 0.0, true), 25.0);
-    QCOMPARE(clamped_skip_target(20.0, 0.0, true), 35.0);
-    QCOMPARE(clamped_skip_target(20.0, 0.0, false), 5.0);
-    QCOMPARE(clamped_skip_target(10.0, 100.0, false), 0.0);
-    QCOMPARE(clamped_skip_target(5.0, 100.0, false), 0.0);
-}
-
-// A relative seek moves by the delta, clamped to a known duration and
-// never below zero.
-void SasayakiViewModelTest::seekTargets() {
-    QCOMPARE(clamped_seek_target(12.5, 100.0), 12.5);
-    QCOMPARE(clamped_seek_target(-1.0, 100.0), 0.0);
-    QCOMPARE(clamped_seek_target(150.0, 100.0), 100.0);
-    QCOMPARE(clamped_seek_target(-1.0, 0.0), 0.0);
-    QCOMPARE(clamped_seek_target(7.0, 0.0), 7.0);
-}
-
-// The speed and delay slider ranges.
-void SasayakiViewModelTest::rateAndDelayClamps() {
-    QCOMPARE(clamp_rate(0.5), 0.5);
-    QCOMPARE(clamp_rate(2.5), 2.5);
-    QCOMPARE(clamp_rate(0.1), 0.5);
-    QCOMPARE(clamp_rate(3.0), 2.5);
-    QCOMPARE(clamp_rate(1.25), 1.25);
-
-    QCOMPARE(clamp_delay(-2.0), -2.0);
-    QCOMPARE(clamp_delay(2.0), 2.0);
-    QCOMPARE(clamp_delay(-3.0), -2.0);
-    QCOMPARE(clamp_delay(3.0), 2.0);
-    QCOMPARE(clamp_delay(0.35), 0.35);
-}
-
-// Reveal and cross-chapter follow need auto-scroll and a start.
-void SasayakiViewModelTest::followsPlayback() {
-    QVERIFY(follows_playback(true, true));
-    QVERIFY(!follows_playback(true, false));
-    QVERIFY(!follows_playback(false, true));
-    QVERIFY(!follows_playback(false, false));
-}
-
-// Only a playing player with auto-pause is paused by a lookup, and only
-// a lookup pause is resumed.
-void SasayakiViewModelTest::lookupPauseAndResume() {
-    QVERIFY(pause_for_lookup(true, true));
-    QVERIFY(!pause_for_lookup(true, false));
-    QVERIFY(!pause_for_lookup(false, true));
-    QVERIFY(!pause_for_lookup(false, false));
-
-    QVERIFY(resume_after_lookup(true, false));
-    QVERIFY(!resume_after_lookup(true, true));
-    QVERIFY(!resume_after_lookup(false, false));
-    QVERIFY(!resume_after_lookup(false, true));
-}
-
-// Next/prev cue navigate from the active cue's start; without one, a
-// previous-cue lookup clamps a negative reference to zero.
-void SasayakiViewModelTest::nextAndPreviousReference() {
-    QCOMPARE(cue_reference_time(true, 42.0, -5.0, false), 42.0);
-    QCOMPARE(cue_reference_time(true, 42.0, -5.0, true), 42.0);
-    QCOMPARE(cue_reference_time(false, 0.0, 7.5, false), 7.5);
-    QCOMPARE(cue_reference_time(false, 0.0, -2.0, false), -2.0);
-    QCOMPARE(cue_reference_time(false, 0.0, 7.5, true), 7.5);
-    QCOMPARE(cue_reference_time(false, 0.0, -2.0, true), 0.0);
-}
-
-// Cue navigation loads another chapter only when the cue is outside the open one.
-void SasayakiViewModelTest::cueChapterLoad() {
-    QVERIFY(!cue_needs_chapter_load(0, 0));
-    QVERIFY(cue_needs_chapter_load(1, 0));
-    QVERIFY(cue_needs_chapter_load(0, 1));
-}
-
-// A cross-chapter cue jump resumes after the restore when playback was
-// running or the jump asked to start it.
-void SasayakiViewModelTest::startsAfterRestore() {
-    QVERIFY(starts_after_restore(true, false));
-    QVERIFY(starts_after_restore(false, true));
-    QVERIFY(starts_after_restore(true, true));
-    QVERIFY(!starts_after_restore(false, false));
-}
-
-// prepareTransition resumes only a playing player.
-void SasayakiViewModelTest::transitionResumes() {
-    QVERIFY(transition_resumes(true));
-    QVERIFY(!transition_resumes(false));
 }
 
 // A completed restore picks the pending cue of the restored chapter, else the

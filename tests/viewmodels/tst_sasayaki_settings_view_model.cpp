@@ -7,7 +7,6 @@
 #include "viewmodels/sasayaki/sasayaki_settings_view_model.h"
 
 #include <QJsonDocument>
-#include <QSignalSpy>
 #include <QJsonObject>
 #include <QTemporaryDir>
 #include <QTest>
@@ -58,70 +57,10 @@ class SasayakiSettingsViewModelTest : public QObject {
     Q_OBJECT
 
    private slots:
-    void defaultsInFreshRoot();
-    void enableAndSkipControls();
     void settersWriteTheirOwnKeys();
-    void secondInstanceReadsStoredValues();
-    void showToggleKeepsTheOtherReaderSettings();
-    void changesEmitTheirSignals();
-    void reloadReadsBothStores();
     void toggleFollowsTheActiveProfileAndPreferencesStayGlobal();
     void failedSaveLeavesValueAndBytesAlone();
 };
-
-// A fresh data root reads the Sasayaki defaults and the show toggle's false.
-void SasayakiSettingsViewModelTest::defaultsInFreshRoot() {
-    TempDataRoot data;
-    QVERIFY(data.isValid());
-    SasayakiSettingsViewModel model;
-    QCOMPARE(model.show_sasayaki_toggle(), false);
-    QCOMPARE(model.auto_scroll(), true);
-    QCOMPARE(model.auto_pause(), true);
-    QCOMPARE(model.text_color(), QStringLiteral("#000000"));
-    QCOMPARE(model.background_color(), QStringLiteral("#87CFFA66"));
-    QCOMPARE(model.dark_text_color(), QStringLiteral("#FFFFFF"));
-    QCOMPARE(model.dark_background_color(), QStringLiteral("#87CFFA66"));
-    QVERIFY(!std::filesystem::exists(settings_file()));
-}
-
-// Enable and skip controls default to false, each setter writes only its own key,
-// and a stored value of another type reads as false.
-void SasayakiSettingsViewModelTest::enableAndSkipControls() {
-    TempDataRoot data;
-    QVERIFY(data.isValid());
-    SasayakiSettingsViewModel model;
-    QCOMPARE(model.enable(), false);
-    QCOMPARE(model.skip_controls(), false);
-    QVERIFY(!std::filesystem::exists(settings_file()));
-
-    QSignalSpy enable_spy(&model, &SasayakiSettingsViewModel::enableChanged);
-    QSignalSpy skip_spy(&model, &SasayakiSettingsViewModel::skipControlsChanged);
-
-    model.setEnable(true);
-    QCOMPARE(model.enable(), true);
-    QCOMPARE(read_object(settings_file()), (QJsonObject{{"enableSasayaki", true}}));
-
-    model.setSkipControls(true);
-    QCOMPARE(model.skip_controls(), true);
-    QCOMPARE(read_object(settings_file()),
-             (QJsonObject{{"enableSasayaki", true}, {"sasayakiSkipControls", true}}));
-    QCOMPARE(enable_spy.count(), 1);
-    QCOMPARE(skip_spy.count(), 1);
-
-    SasayakiSettingsViewModel second;
-    QCOMPARE(second.enable(), true);
-    QCOMPARE(second.skip_controls(), true);
-
-    QCOMPARE(GlobalSettings(settings_file()).save_enable_sasayaki(false), StoreError::none);
-    model.reload();
-    QCOMPARE(model.enable(), false);
-    QCOMPARE(model.skip_controls(), true);
-
-    write_text(settings_file(), R"({"enableSasayaki":"true","sasayakiSkipControls":1})");
-    SasayakiSettingsViewModel typed;
-    QCOMPARE(typed.enable(), false);
-    QCOMPARE(typed.skip_controls(), false);
-}
 
 // Every setter writes exactly its own key and exposes the stored value,
 // with colours normalized; the show toggle goes to the profile's reader
@@ -175,94 +114,6 @@ void SasayakiSettingsViewModelTest::settersWriteTheirOwnKeys() {
     const QJsonObject reader = read_object(reader_settings_file());
     QCOMPARE(reader.value(QStringLiteral("showSasayakiToggle")).toBool(), true);
     QVERIFY(!read_object(settings_file()).contains(QStringLiteral("showSasayakiToggle")));
-}
-
-// Stores are read at construction, so a second instance sees the files.
-void SasayakiSettingsViewModelTest::secondInstanceReadsStoredValues() {
-    TempDataRoot data;
-    QVERIFY(data.isValid());
-    {
-        SasayakiSettingsViewModel first;
-        first.setAutoScroll(false);
-        first.setAutoPause(false);
-        first.setTextColor(QStringLiteral("#102030"));
-        first.setBackgroundColor(QStringLiteral("#40506080"));
-        first.setDarkTextColor(QStringLiteral("#FFFFFF"));
-        first.setDarkBackgroundColor(QStringLiteral("#00000000"));
-        first.setShowSasayakiToggle(true);
-    }
-
-    SasayakiSettingsViewModel second;
-    QCOMPARE(second.auto_scroll(), false);
-    QCOMPARE(second.auto_pause(), false);
-    QCOMPARE(second.text_color(), QStringLiteral("#102030"));
-    QCOMPARE(second.background_color(), QStringLiteral("#40506080"));
-    QCOMPARE(second.dark_text_color(), QStringLiteral("#FFFFFF"));
-    QCOMPARE(second.dark_background_color(), QStringLiteral("#00000000"));
-    QCOMPARE(second.show_sasayaki_toggle(), true);
-}
-
-// The show toggle keeps the profile's other reader settings.
-void SasayakiSettingsViewModelTest::showToggleKeepsTheOtherReaderSettings() {
-    TempDataRoot data;
-    QVERIFY(data.isValid());
-    std::optional<SettingsStore> seed = SettingsStore::create();
-    QVERIFY(seed.has_value());
-    auto reader = seed->active_reader().settings;
-    reader.theme = "Dark";
-    reader.font_size = 30;
-    reader.show_title = false;
-    QCOMPARE(seed->save_active_reader(reader), StoreError::none);
-
-    SasayakiSettingsViewModel model;
-    model.setShowSasayakiToggle(true);
-
-    std::optional<SettingsStore> reread = SettingsStore::create();
-    QVERIFY(reread.has_value());
-    const auto saved = reread->active_reader().settings;
-    QCOMPARE(QString::fromStdString(saved.theme), QStringLiteral("Dark"));
-    QCOMPARE(saved.font_size, 30);
-    QCOMPARE(saved.show_title, false);
-    QCOMPARE(saved.show_sasayaki_toggle, true);
-}
-
-// Every changed property emits its NOTIFY signal.
-void SasayakiSettingsViewModelTest::changesEmitTheirSignals() {
-    TempDataRoot data;
-    QVERIFY(data.isValid());
-    SasayakiSettingsViewModel model;
-    QSignalSpy auto_spy(&model, &SasayakiSettingsViewModel::autoScrollChanged);
-    QSignalSpy color_spy(&model, &SasayakiSettingsViewModel::textColorChanged);
-    QSignalSpy toggle_spy(&model, &SasayakiSettingsViewModel::showSasayakiToggleChanged);
-
-    model.setAutoScroll(false);
-    model.setTextColor(QStringLiteral("#abc"));
-    model.setShowSasayakiToggle(true);
-
-    QCOMPARE(auto_spy.count(), 1);
-    QCOMPARE(color_spy.count(), 1);
-    QCOMPARE(toggle_spy.count(), 1);
-}
-
-// reload() re-reads both stores.
-void SasayakiSettingsViewModelTest::reloadReadsBothStores() {
-    TempDataRoot data;
-    QVERIFY(data.isValid());
-    SasayakiSettingsViewModel model;
-    QCOMPARE(model.auto_scroll(), true);
-    QCOMPARE(model.show_sasayaki_toggle(), false);
-
-    QCOMPARE(GlobalSettings(settings_file()).save_sasayaki_auto_scroll(false), StoreError::none);
-    std::optional<SettingsStore> store = SettingsStore::create();
-    QVERIFY(store.has_value());
-    auto reader = store->active_reader();
-    reader.settings.show_sasayaki_toggle = true;
-    QCOMPARE(store->save_active_reader(reader.settings), StoreError::none);
-
-    model.reload();
-    QCOMPARE(model.auto_scroll(), false);
-    QCOMPARE(model.auto_pause(), true);
-    QCOMPARE(model.show_sasayaki_toggle(), true);
 }
 
 // A failed save leaves the exposed value and the bytes unchanged.

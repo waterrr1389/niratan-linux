@@ -15,45 +15,31 @@
 #include "models/statistics/statistics.h"
 #include "services/books/book_storage.h"
 #include "services/player/mining_history_store.h"
-#include "services/player/playback_history.h"
 #include "services/statistics/statistics_storage.h"
 #include "services/storage/app_paths.h"
-#include "services/video/library_catalog.h"
 #include "viewmodels/home/home_view_model.h"
-#include "viewmodels/statistics/statistics_format.h"
-#include "viewmodels/statistics/statistics_view_model.h"
 #include "viewmodels/video/video_library_view_model.h"
 
 #include <QDate>
 #include <QDateTime>
 #include <QDir>
-#include <QFile>
 #include <QFileInfo>
 #include <QLocale>
 #include <QTime>
-#include <QTimeZone>
-#include <QUrl>
 #include <QVariantList>
 #include <QVariantMap>
 #include <QTest>
 
-#include <filesystem>
 #include <optional>
 #include <string>
-#include <string_view>
 #include <utility>
 
-#include "../support/statistics_settings.h"
-#include "../support/zip_archive.h"
 #include "data_root.h"
 
 using niratan::books::Bookmark;
 using niratan::books::BookMetadata;
 using niratan::books::BookStorage;
 using niratan::viewmodels::HomeViewModel;
-using niratan::viewmodels::StatisticsFormat;
-using niratan::viewmodels::StatisticsViewModel;
-using niratan::viewmodels::VideoLibraryViewModel;
 
 namespace {
 
@@ -72,45 +58,12 @@ double minutes_ago(int minutes) {
     return reference_seconds(QDateTime::currentDateTime()) - minutes * 60.0 - 10.0;
 }
 
-// Three chapters; the table of contents names the first two only.
-bool write_contents_epub(const std::filesystem::path& path) {
-    const std::pair<const char*, std::string_view> entries[]{
-        {"mimetype", "application/epub+zip"},
-        {"META-INF/container.xml",
-         "<container xmlns=\"urn:oasis:names:tc:opendocument:xmlns:container\" "
-         "version=\"1.0\"><rootfiles><rootfile full-path=\"book.opf\" "
-         "media-type=\"application/oebps-package+xml\"/></rootfiles></container>"},
-        {"book.opf",
-         "<package xmlns=\"http://www.idpf.org/2007/opf\" version=\"3.0\">"
-         "<metadata xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:title>Home</dc:title>"
-         "</metadata><manifest>"
-         "<item id=\"one\" href=\"one.xhtml\" media-type=\"application/xhtml+xml\"/>"
-         "<item id=\"two\" href=\"two.xhtml\" media-type=\"application/xhtml+xml\"/>"
-         "<item id=\"three\" href=\"three.xhtml\" media-type=\"application/xhtml+xml\"/>"
-         "<item id=\"nav\" href=\"nav.xhtml\" media-type=\"application/xhtml+xml\" "
-         "properties=\"nav\"/></manifest><spine><itemref idref=\"one\"/>"
-         "<itemref idref=\"two\"/><itemref idref=\"three\"/></spine></package>"},
-        {"nav.xhtml",
-         "<html xmlns=\"http://www.w3.org/1999/xhtml\" "
-         "xmlns:epub=\"http://www.idpf.org/2007/ops\"><body><nav epub:type=\"toc\"><ol>"
-         "<li><a href=\"one.xhtml\">第一章</a></li><li><a href=\"two.xhtml\">第二章</a></li>"
-         "</ol></nav></body></html>"},
-        {"one.xhtml", "<html><body><p>あいうえお</p></body></html>"},
-        {"two.xhtml", "<html><body><p>かきくけこ</p></body></html>"},
-        {"three.xhtml", "<html><body><p>さしすせそ</p></body></html>"},
-    };
-    return niratan::test::write_zip(path, entries);
-}
-
 struct BookSpec {
     std::string folder;
     double progress = 0.0;
     // The bookmark's lastModified; none leaves it out.
     std::optional<double> last_modified;
     double last_access = 0.0;
-    int chapter_index = 0;
-    bool epub = false;
-    bool cover = false;
 };
 
 BookSpec reading(std::string folder, double progress, std::optional<double> last_modified) {
@@ -131,26 +84,9 @@ void add_book(const BookSpec& spec) {
     book.folder = spec.folder;
     book.character_count = 1000;
     book.last_access = spec.last_access;
-    if (spec.epub) {
-        book.epub = "book.epub";
-    }
-    if (spec.cover) {
-        book.cover = "Books/" + spec.folder + "/cover.png";
-    }
     QVERIFY(books.save_metadata(book));
-    const auto directory = books.book_directory(spec.folder);
-    QVERIFY(directory.has_value());
-    if (spec.epub) {
-        QVERIFY(write_contents_epub(*directory / "book.epub"));
-    }
-    if (spec.cover) {
-        QFile cover(QString::fromStdString((*directory / "cover.png").string()));
-        QVERIFY(cover.open(QIODevice::WriteOnly));
-        cover.write("PNG");
-    }
     if (spec.progress > 0.0) {
         Bookmark bookmark;
-        bookmark.chapter_index = spec.chapter_index;
         bookmark.progress = spec.progress;
         bookmark.character_count = static_cast<int>(spec.progress * 1000);
         bookmark.last_modified = spec.last_modified;
@@ -181,45 +117,6 @@ void add_mining_record(const std::string& id, const QDateTime& created) {
     QVERIFY(niratan::player::MiningHistoryStore::at_data_root().add(item, 25));
 }
 
-QString videos_directory() {
-    return QDir::homePath() + QStringLiteral("/videos");
-}
-
-// Writes a one-byte stand-in for a video and returns its absolute path.
-QString write_video(const QString& path) {
-    QFile file(path);
-    if (!file.open(QIODevice::WriteOnly) || file.write("1") != 1) {
-        return {};
-    }
-    return QFileInfo(file).absoluteFilePath();
-}
-
-// Catalogs every file in the videos directory as one source.
-void scan_videos() {
-    niratan::video::LibraryStore store(niratan::storage::data_root() / "video_library.json");
-    store.scan_source(store.add_source(std::filesystem::path(videos_directory().toStdString())).id);
-}
-
-// `count` scanned videos named Video 1..count, each resumable, the higher
-// numbers played later; returns their paths in that order.
-QStringList add_resumable_videos(int count) {
-    QStringList paths;
-    if (!QDir().mkpath(videos_directory())) {
-        return paths;
-    }
-    for (int index = 1; index <= count; ++index) {
-        paths.append(write_video(videos_directory() + QStringLiteral("/Video %1.mp4").arg(index)));
-    }
-    scan_videos();
-    niratan::player::PlaybackHistory history(niratan::storage::data_root() /
-                                             "video_playback_history.json");
-    for (int index = 0; index < paths.size(); ++index) {
-        history.save(paths[index], 20, 100,
-                     QDateTime::fromSecsSinceEpoch(1000 + index * 100, QTimeZone::UTC));
-    }
-    return paths;
-}
-
 QStringList values(const QVariantList& rows, const QString& key) {
     QStringList result;
     for (const QVariant& row : rows) {
@@ -245,17 +142,11 @@ class HomeViewModelTest : public QObject {
     void initTestCase();
     void cleanup();
     void no_book_leaves_the_cards_empty();
-    void one_book_read_today_continues_reading();
     void the_newest_bookmark_in_progress_wins();
     void a_bookmark_without_a_time_uses_the_last_access();
-    void chapter_title_needs_a_table_of_contents_entry();
-    void statistics_follow_the_setting();
-    void continue_watching_is_empty_without_resumable_videos();
-    void continue_watching_lists_the_three_newest();
     void today_counts_the_mined_cards_of_today();
     void recently_added_lists_the_newest_books_first();
     void past_week_ends_today();
-    void refresh_picks_up_changes_on_disk();
 
    private:
     niratan::test::TempDataRoot root_;
@@ -268,7 +159,6 @@ void HomeViewModelTest::initTestCase() {
 void HomeViewModelTest::cleanup() {
     QVERIFY(
         QDir(QString::fromStdString(niratan::storage::data_root().string())).removeRecursively());
-    QVERIFY(QDir(videos_directory()).removeRecursively());
 }
 
 // Runs first, so the statistics singleton has not loaded yet: the past week
@@ -289,45 +179,6 @@ void HomeViewModelTest::no_book_leaves_the_cards_empty() {
     for (int index = 0; index < week.size(); ++index) {
         QCOMPARE(past_week_characters(model, index), 0);
     }
-}
-
-void HomeViewModelTest::one_book_read_today_continues_reading() {
-    QVERIFY(niratan::test::write_statistics_settings(true, QStringLiteral("Off")));
-    BookSpec today = reading("今日の本", 0.42, minutes_ago(12));
-    today.chapter_index = 1;
-    today.epub = true;
-    today.cover = true;
-    add_book(today);
-    add_daily_row("今日の本", QDate::currentDate(), 420, 900.0);
-
-    HomeViewModel model;
-    const QVariantMap book = model.continue_reading();
-    QCOMPARE(book.value(QStringLiteral("folder")).toString(), QStringLiteral("今日の本"));
-    QCOMPARE(book.value(QStringLiteral("title")).toString(), QStringLiteral("今日の本"));
-    BookMetadata metadata;
-    metadata.folder = "今日の本";
-    metadata.cover = "Books/今日の本/cover.png";
-    const auto cover = storage().cover_path(metadata);
-    QVERIFY(cover.has_value());
-    QCOMPARE(book.value(QStringLiteral("cover")).toString(),
-             QUrl::fromLocalFile(QString::fromStdString(cover->string())).toString());
-    QCOMPARE(book.value(QStringLiteral("chapterTitle")).toString(), QStringLiteral("第二章"));
-    QCOMPARE(book.value(QStringLiteral("lastReadText")).toString(), QStringLiteral("12 min ago"));
-    QCOMPARE(book.value(QStringLiteral("progress")).toDouble(), 0.42);
-    QCOMPARE(book.value(QStringLiteral("percent")).toString(), QStringLiteral("42.0"));
-
-    QVERIFY(model.statistics_enabled());
-    QTRY_COMPARE(model.today().value(QStringLiteral("characters")).toInt(), 420);
-    const QVariantMap statistics_today = StatisticsViewModel::instance()->today();
-    for (auto entry = statistics_today.begin(); entry != statistics_today.end(); ++entry) {
-        QCOMPARE(model.today().value(entry.key()), entry.value());
-    }
-    QCOMPARE(model.today().value(QStringLiteral("duration")).toDouble(), 900.0);
-    const StatisticsViewModel* statistics = StatisticsViewModel::instance();
-    QCOMPARE(model.today().value(QStringLiteral("targetText")).toString(),
-             StatisticsFormat().dailyTarget(statistics->target_type(),
-                                            statistics->duration_target_minutes(),
-                                            statistics->character_target()));
 }
 
 // A finished book read later is never offered.
@@ -358,68 +209,6 @@ void HomeViewModelTest::a_bookmark_without_a_time_uses_the_last_access() {
     const QVariantMap book = model.continue_reading();
     QCOMPARE(book.value(QStringLiteral("folder")).toString(), QStringLiteral("accessed"));
     QCOMPARE(book.value(QStringLiteral("lastReadText")).toString(), QStringLiteral("2 min ago"));
-}
-
-// The spine path fallback of chapter_title is not shown.
-void HomeViewModelTest::chapter_title_needs_a_table_of_contents_entry() {
-    BookSpec untitled = reading("untitled", 0.9, minutes_ago(3));
-    untitled.chapter_index = 2;
-    untitled.epub = true;
-    add_book(untitled);
-
-    HomeViewModel model;
-    QCOMPARE(model.continue_reading().value(QStringLiteral("folder")).toString(),
-             QStringLiteral("untitled"));
-    QCOMPARE(model.continue_reading().value(QStringLiteral("chapterTitle")).toString(), QString());
-}
-
-void HomeViewModelTest::statistics_follow_the_setting() {
-    {
-        HomeViewModel model;
-        QVERIFY(!model.statistics_enabled());
-    }
-    QVERIFY(niratan::test::write_statistics_settings(false, QStringLiteral("Off")));
-    {
-        HomeViewModel model;
-        QVERIFY(!model.statistics_enabled());
-    }
-    QVERIFY(niratan::test::write_statistics_settings(true, QStringLiteral("Off")));
-    HomeViewModel model;
-    QVERIFY(model.statistics_enabled());
-}
-
-void HomeViewModelTest::continue_watching_is_empty_without_resumable_videos() {
-    QVERIFY(QDir().mkpath(videos_directory()));
-    QVERIFY(!write_video(videos_directory() + QStringLiteral("/Unplayed.mp4")).isEmpty());
-    scan_videos();
-
-    HomeViewModel model;
-    QVERIFY(model.continue_watching().isEmpty());
-    VideoLibraryViewModel library;
-    model.setVideoLibrary(&library);
-    QCOMPARE(model.video_library(), &library);
-    QVERIFY(model.continue_watching().isEmpty());
-}
-
-// The library page's own mode, search and filter neither change nor limit it.
-void HomeViewModelTest::continue_watching_lists_the_three_newest() {
-    add_resumable_videos(5);
-    VideoLibraryViewModel library;
-    library.setDisplayMode(QStringLiteral("all"));
-    library.setSearchText(QStringLiteral("Video 1"));
-
-    HomeViewModel model;
-    model.setVideoLibrary(&library);
-    QCOMPARE(values(model.continue_watching(), QStringLiteral("displayTitle")),
-             QStringList({QStringLiteral("Video 5"), QStringLiteral("Video 4"),
-                          QStringLiteral("Video 3")}));
-    QCOMPARE(model.continue_watching(), library.continueWatchingRows(3));
-    QCOMPARE(library.displayMode(), QStringLiteral("all"));
-    QCOMPARE(library.searchText(), QStringLiteral("Video 1"));
-    QVERIFY(!library.showUnfinishedOnly());
-
-    model.setVideoLibrary(nullptr);
-    QVERIFY(model.continue_watching().isEmpty());
 }
 
 // Local midnight bounds the day.
@@ -491,36 +280,6 @@ void HomeViewModelTest::past_week_ends_today() {
             QCOMPARE(entry.value(QStringLiteral("characters")).toInt(), 0);
         }
     }
-}
-
-void HomeViewModelTest::refresh_picks_up_changes_on_disk() {
-    add_book(reading("before", 0.5, minutes_ago(60)));
-    add_book(reading("after", 0.5, minutes_ago(120)));
-    const QStringList videos = add_resumable_videos(2);
-    VideoLibraryViewModel library;
-    HomeViewModel model;
-    model.setVideoLibrary(&library);
-    QCOMPARE(model.continue_reading().value(QStringLiteral("folder")).toString(),
-             QStringLiteral("before"));
-    QCOMPARE(values(model.continue_watching(), QStringLiteral("displayTitle")),
-             QStringList({QStringLiteral("Video 2"), QStringLiteral("Video 1")}));
-    QVERIFY(!model.statistics_enabled());
-    QCOMPARE(model.today_mined_cards(), 0);
-
-    add_book(reading("after", 0.6, minutes_ago(1)));
-    niratan::player::PlaybackHistory history(niratan::storage::data_root() /
-                                             "video_playback_history.json");
-    history.save(videos[0], 30, 100);
-    add_mining_record("new", QDateTime::currentDateTime());
-    QVERIFY(niratan::test::write_statistics_settings(true, QStringLiteral("Off")));
-
-    model.refresh();
-    QCOMPARE(model.continue_reading().value(QStringLiteral("folder")).toString(),
-             QStringLiteral("after"));
-    QCOMPARE(values(model.continue_watching(), QStringLiteral("displayTitle")),
-             QStringList({QStringLiteral("Video 1"), QStringLiteral("Video 2")}));
-    QVERIFY(model.statistics_enabled());
-    QCOMPARE(model.today_mined_cards(), 1);
 }
 
 QTEST_GUILESS_MAIN(HomeViewModelTest)

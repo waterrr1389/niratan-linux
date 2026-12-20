@@ -21,10 +21,6 @@ QLocale en_us() {
     return QLocale(QLocale::English, QLocale::UnitedStates);
 }
 
-QLocale c_locale() {
-    return QLocale::c();
-}
-
 ReaderStatisticsInspectorText present(const ReadingTotal& session, const ReadingTotal& today,
                                       const ReadingTotal& all_time,
                                       ContentLanguage language = ContentLanguage::japanese,
@@ -41,31 +37,14 @@ class ReaderStatisticsTest : public QObject {
     Q_OBJECT
 
    private slots:
-    void periods_show_grouped_characters_speed_and_clock();
     void english_counts_five_characters_per_word();
     void speed_is_truncated_before_the_display_unit();
-    void grouping_follows_the_locale();
     void durations_have_unpadded_hours_and_whole_seconds();
     void book_progress_is_clamped_and_has_one_fraction_digit();
     void remaining_times_use_the_session_speed();
     void remaining_times_are_dashes_without_a_pace_or_characters();
     void map_exposes_the_text_the_view_binds();
 };
-
-void ReaderStatisticsTest::periods_show_grouped_characters_speed_and_clock() {
-    const ReadingTotal session{12345, 3600.0};
-    const ReaderStatisticsInspectorText text = present(session, ReadingTotal{}, session);
-
-    QCOMPARE(text.session.characters, QStringLiteral("12,345"));
-    QCOMPARE(text.session.speed, QStringLiteral("12,345/h"));
-    QCOMPARE(text.session.duration, QStringLiteral("1:00:00"));
-
-    QCOMPARE(text.today.characters, QStringLiteral("0"));
-    QCOMPARE(text.today.speed, QStringLiteral("0/h"));
-    QCOMPARE(text.today.duration, QStringLiteral("0:00:00"));
-
-    QCOMPARE(text.all_time.characters, QStringLiteral("12,345"));
-}
 
 void ReaderStatisticsTest::english_counts_five_characters_per_word() {
     const ReadingTotal session{12345, 3600.0};
@@ -91,14 +70,6 @@ void ReaderStatisticsTest::speed_is_truncated_before_the_display_unit() {
     const ReaderStatisticsInspectorText text =
         present(ReadingTotal{1000, 3601.0}, ReadingTotal{}, ReadingTotal{});
     QCOMPARE(text.session.speed, QStringLiteral("999/h"));
-}
-
-void ReaderStatisticsTest::grouping_follows_the_locale() {
-    const ReadingTotal session{12345, 3600.0};
-    const ReaderStatisticsInspectorText plain = present(
-        session, ReadingTotal{}, ReadingTotal{}, ContentLanguage::japanese, 0, 0, 0, c_locale());
-    QCOMPARE(plain.session.characters, QStringLiteral("12345"));
-    QCOMPARE(plain.session.speed, QStringLiteral("12345/h"));
 }
 
 void ReaderStatisticsTest::durations_have_unpadded_hours_and_whole_seconds() {

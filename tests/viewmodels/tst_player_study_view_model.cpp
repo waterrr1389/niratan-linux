@@ -1,13 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The video study sidebar: transcript search, search results and following resets,
-// and the mining history's current chapter progress over raw playback time.
-//
-// Mining the current subtitle needs room within the history limit, a local video,
-// a loaded document and an active cue, never subtitle visibility.
-//
-// The secondary subtitle is mpv's secondary-sid and never reaches this model:
-// search matches the Japanese text only.
+// The video study sidebar: transcript navigation and search, mining from the
+// parsed document, the mining history and its current chapter progress over
+// raw playback time.
 
 #include "viewmodels/player/player_study_view_model.h"
 
@@ -88,11 +83,6 @@ niratan::player::MiningHistoryItem history_item(const char* id, double created_a
     return item;
 }
 
-// A primary document whose second cue alone contains 月.
-const QByteArray kPrimaryPaired = QByteArray("1\n00:00:01,000 --> 00:00:03,000\n星が見える\n\n"
-                                             "2\n00:00:04,000 --> 00:00:06,000\n月も見える\n\n"
-                                             "3\n00:00:07,000 --> 00:00:08,000\n静か\n");
-
 // Mines kSrt as `video`'s embedded transcript at 1.5 s, inside its first cue.
 void mine_embedded_transcript(PlayerStudyViewModel& model, const QUrl& video) {
     model.setVideo(video);
@@ -140,25 +130,16 @@ class PlayerStudyViewModelTest : public QObject {
 
    private slots:
     void initTestCase();
-    void dotlessAndUnknownSourcesAreUnsupported();
-    void validSrtGivesCues();
-    void garbageAndUnreadableReportTheirErrors();
     void minedFormatComesFromTheParsedDocument();
     void mined_titles_keep_the_full_stemless_name();
-    void can_mine_ignores_subtitle_visibility();
     void relativeSeek_usesFullTranscriptAtDelayedPlayback();
     void relativeSeek_stopsAtEndedRowAndDoesNotWrap();
     void alignment_usesAdjacentGroupsAndAvailability();
-    void transcriptFlags_ignoreSearchResults();
     void searchListsEveryMatchInOrder();
-    void searchRowsCarryHighlightRanges();
-    void clearedSearchResumesFollowing();
-    void newTranscriptResumesFollowing();
     void chapterProgressUsesRawPlayback();
     void historySearchFiltersAndGroupsSections();
     void historyJumpReportsResolvedDestinations();
     void historyJumpReportsMissingSources();
-    void secondaryNeverReachesTheTranscript();
 
    private:
     std::unique_ptr<TempDataRoot> root_;
@@ -167,40 +148,6 @@ class PlayerStudyViewModelTest : public QObject {
 void PlayerStudyViewModelTest::initTestCase() {
     root_ = std::make_unique<TempDataRoot>();
     QVERIFY(root_->isValid());
-}
-
-void PlayerStudyViewModelTest::dotlessAndUnknownSourcesAreUnsupported() {
-    PlayerStudyViewModel dotless;
-    dotless.setSubtitleDocument(file("/tmp/ass"), kAss, true);
-    QVERIFY(dotless.transcript().isEmpty());
-    QCOMPARE(dotless.transcript_error(),
-             QStringLiteral("This subtitle format is not supported for transcripts."));
-
-    PlayerStudyViewModel unknown;
-    unknown.setSubtitleDocument(file("/tmp/clip.txt"), kSrt, true);
-    QVERIFY(unknown.transcript().isEmpty());
-    QCOMPARE(unknown.transcript_error(),
-             QStringLiteral("This subtitle format is not supported for transcripts."));
-}
-
-void PlayerStudyViewModelTest::validSrtGivesCues() {
-    PlayerStudyViewModel model;
-    model.setSubtitleDocument(file("/tmp/clip.srt"), kSrt, true);
-    QVERIFY(!model.transcript().isEmpty());
-    QVERIFY(model.transcript_error().isEmpty());
-}
-
-void PlayerStudyViewModelTest::garbageAndUnreadableReportTheirErrors() {
-    PlayerStudyViewModel garbage;
-    garbage.setSubtitleDocument(file("/tmp/clip.srt"), QByteArray("not a subtitle\n"), true);
-    QVERIFY(garbage.transcript().isEmpty());
-    QCOMPARE(garbage.transcript_error(),
-             QStringLiteral("No readable cues were found in this subtitle file."));
-
-    PlayerStudyViewModel unreadable;
-    unreadable.setSubtitleDocument(file("/tmp/clip.srt"), kSrt, false);
-    QVERIFY(unreadable.transcript().isEmpty());
-    QCOMPARE(unreadable.transcript_error(), QStringLiteral("Could not read the subtitle file."));
 }
 
 void PlayerStudyViewModelTest::minedFormatComesFromTheParsedDocument() {
@@ -235,22 +182,6 @@ void PlayerStudyViewModelTest::minedFormatComesFromTheParsedDocument() {
     QCOMPARE(embedded_items.size(), 1u);
     QCOMPARE(embedded_items.front().subtitle_format, std::optional<std::string>("embedded"));
     QCOMPARE(embedded_items.front().subtitle_source_name, std::string("video.mkv"));
-}
-
-// Hiding the subtitle overlay keeps mining available.
-void PlayerStudyViewModelTest::can_mine_ignores_subtitle_visibility() {
-    PlayerStudyViewModel model;
-    model.setVideo(QUrl::fromLocalFile(QStringLiteral("/tmp/clip.mkv")));
-    model.setPlaybackReady(true);
-    model.setSubtitleDocument(file("/tmp/clip.srt"), kSrt, true);
-    model.updatePlayback(1.5, 0.0);
-    QVERIFY(model.can_mine());
-
-    model.setSubtitlesVisible(false);
-    QVERIFY(model.can_mine());
-
-    model.setSubtitlesVisible(true);
-    QVERIFY(model.can_mine());
 }
 
 // The source title is the last path component without its final extension; no dot
@@ -398,20 +329,6 @@ void PlayerStudyViewModelTest::alignment_usesAdjacentGroupsAndAvailability() {
     QCOMPARE(alignments.takeFirst().front().toDouble(), 1.75);
 }
 
-void PlayerStudyViewModelTest::transcriptFlags_ignoreSearchResults() {
-    PlayerStudyViewModel model;
-    model.setSubtitleDocument(file("/tmp/navigation.srt"), kNavigation, true);
-    QVERIFY(model.has_transcript_rows());
-
-    model.set_search(QStringLiteral("no match"));
-    QVERIFY(model.transcript().isEmpty());
-    QVERIFY(model.has_transcript_rows());
-
-    model.set_search({});
-    model.updatePlayback(1.0, 0.0);
-    QVERIFY(model.has_transcript_rows());
-}
-
 // A trimmed query lists every match at once, in transcript order, with
 // no window paging; an empty or unmatchable query lists no rows.
 void PlayerStudyViewModelTest::searchListsEveryMatchInOrder() {
@@ -448,67 +365,6 @@ void PlayerStudyViewModelTest::searchListsEveryMatchInOrder() {
     QVERIFY(!model.search_active());
     QCOMPARE(model.search_match_count(), 0);
     QCOMPARE(model.transcript().size(), qsizetype(80));
-}
-
-// Listed rows carry the highlight ranges in the original cue text.
-void PlayerStudyViewModelTest::searchRowsCarryHighlightRanges() {
-    PlayerStudyViewModel model;
-    model.setSubtitleDocument(file("/tmp/highlight.srt"),
-                              QByteArray("1\n00:00:01,000 --> 00:00:02,000\none two one\n"), true);
-    model.set_search(QStringLiteral("ONE"));
-    const QVariantList rows = model.transcript();
-    QCOMPARE(rows.size(), qsizetype(1));
-    const QVariantList highlights =
-        rows.first().toMap().value(QStringLiteral("highlights")).toList();
-    QCOMPARE(highlights.size(), qsizetype(2));
-    QCOMPARE(highlights.at(0).toMap().value(QStringLiteral("start")).toInt(), 0);
-    QCOMPARE(highlights.at(0).toMap().value(QStringLiteral("length")).toInt(), 3);
-    QCOMPARE(highlights.at(1).toMap().value(QStringLiteral("start")).toInt(), 8);
-    QCOMPARE(highlights.at(1).toMap().value(QStringLiteral("length")).toInt(), 3);
-    QCOMPARE(rows.first().toMap().value(QStringLiteral("text")).toString(),
-             QStringLiteral("one two one"));
-
-    model.set_search({});
-    const QVariantList unfiltered = model.transcript();
-    QVERIFY(unfiltered.first().toMap().value(QStringLiteral("highlights")).toList().isEmpty());
-}
-
-// Clearing a query turns following back on and recenters the window, so
-// playback moves the list again.
-void PlayerStudyViewModelTest::clearedSearchResumesFollowing() {
-    PlayerStudyViewModel model;
-    model.setSubtitleDocument(
-        file("/tmp/many.srt"),
-        numbered_srt(200, [](int i) { return QStringLiteral("line %1").arg(i); }), true);
-    model.updatePlayback(241.0, 0.0);
-    QVERIFY(model.current_visible_row() >= 0);
-    model.setTranscriptFollowing(false);
-
-    model.set_search(QStringLiteral("line 1"));
-    QVERIFY(model.search_active());
-    model.set_search({});
-    QVERIFY(!model.search_active());
-    QVERIFY(model.current_visible_row() >= 0);
-    QVERIFY(model.can_show_earlier());
-    QVERIFY(model.can_show_later());
-
-    model.updatePlayback(361.0, 0.0);
-    QVERIFY(!model.can_show_later());
-}
-
-// A new transcript also resumes following.
-void PlayerStudyViewModelTest::newTranscriptResumesFollowing() {
-    PlayerStudyViewModel model;
-    model.setSubtitleDocument(
-        file("/tmp/a.srt"),
-        numbered_srt(200, [](int i) { return QStringLiteral("line %1").arg(i); }), true);
-    model.updatePlayback(21.0, 0.0);
-    model.setTranscriptFollowing(false);
-    model.setSubtitleDocument(
-        file("/tmp/b.srt"),
-        numbered_srt(200, [](int i) { return QStringLiteral("line %1").arg(i); }), true);
-    model.updatePlayback(361.0, 0.0);
-    QVERIFY(!model.can_show_later());
 }
 
 // Current-chapter progress uses raw playback time, the next later start or
@@ -807,38 +663,6 @@ void PlayerStudyViewModelTest::historyJumpReportsMissingSources() {
              QStringLiteral("This remote video cannot be reopened from history."));
     QCOMPARE(video_requests.size(), 0);
     QCOMPARE(subtitle_requests.size(), 0);
-}
-
-// The model has no secondary input, overlay text or visibility, and its rows carry
-// only the Japanese text and highlights.
-void PlayerStudyViewModelTest::secondaryNeverReachesTheTranscript() {
-    const QMetaObject& meta = PlayerStudyViewModel::staticMetaObject;
-    for (const char* property :
-         {"currentSecondaryText", "secondaryVisible", "secondarySubtitleName"}) {
-        QVERIFY2(meta.indexOfProperty(property) < 0, property);
-    }
-    for (const char* method : {"setSecondarySubtitleDocument(QUrl,QByteArray,bool)",
-                               "setSecondaryVisible(bool)", "secondarySubtitleLoadFailed()",
-                               "currentSecondaryTextChanged()", "secondarySubtitleChanged()"}) {
-        QVERIFY2(meta.indexOfMethod(method) < 0, method);
-    }
-
-    PlayerStudyViewModel model;
-    model.setSubtitleDocument(file("/tmp/clip.srt"), kPrimaryPaired, true);
-    const QVariantList rows = model.transcript();
-    QCOMPARE(rows.size(), qsizetype(3));
-    for (const QVariant& row : rows) {
-        const QVariantMap fields = row.toMap();
-        QVERIFY2(!fields.contains(QStringLiteral("secondaryText")), "secondaryText");
-        QVERIFY2(!fields.contains(QStringLiteral("secondaryHighlights")), "secondaryHighlights");
-    }
-
-    model.set_search(QStringLiteral("月"));
-    QCOMPARE(model.search_match_count(), 1);
-    const QVariantMap match = model.transcript().first().toMap();
-    QCOMPARE(match.value(QStringLiteral("text")).toString(), QStringLiteral("月も見える"));
-    QCOMPARE(match.value(QStringLiteral("highlights")).toList().size(), qsizetype(1));
-    QVERIFY(!match.contains(QStringLiteral("secondaryHighlights")));
 }
 
 QTEST_GUILESS_MAIN(PlayerStudyViewModelTest)

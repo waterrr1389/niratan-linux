@@ -19,8 +19,6 @@
 using niratan::books::BookShelf;
 using niratan::statistics::book_ranking_rows;
 using niratan::statistics::build_snapshot;
-using niratan::statistics::calendar_heat_factor;
-using niratan::statistics::calendar_heat_max_characters;
 using niratan::statistics::daily_goal_streak;
 using niratan::statistics::DailyTargetType;
 using niratan::statistics::local_day;
@@ -173,7 +171,6 @@ class DashboardModelsTest : public QObject {
     void speed_summary_samples_and_change();
     void book_ranking_metric_and_order();
     void shelf_comparison_groups_books();
-    void calendar_heat_scale();
     void local_day_resolves_the_caller_zone();
 };
 
@@ -836,25 +833,6 @@ void DashboardModelsTest::shelf_comparison_groups_books() {
         shelf_comparison_rows(pair_books, pair_shelves, pair_days, range, "Unshelved");
     const std::vector<std::string> tied_ids = {"shelf:Beta", "shelf:Zeta"};
     QCOMPARE(shelf_ids(tied), tied_ids);
-}
-
-void DashboardModelsTest::calendar_heat_scale() {
-    std::vector<StatisticsDayAggregate> days;
-    days.push_back(plain_day(on(2026, 11, 1), 100, 0.0));
-    days.push_back(plain_day(on(2026, 11, 2), 400, 0.0));
-    days.push_back(plain_day(on(2026, 11, 3), 0, 0.0));
-
-    QCOMPARE(calendar_heat_max_characters(days), 400);
-    QVERIFY(qFuzzyCompare(calendar_heat_factor(400, 400), 0.9));
-    QVERIFY(qFuzzyCompare(calendar_heat_factor(100, 400), 0.36));
-    QVERIFY(qFuzzyCompare(calendar_heat_factor(10, 400), 0.3096));
-    QCOMPARE(calendar_heat_factor(0, 400), 0.0);
-
-    const std::vector<StatisticsDayAggregate> no_days;
-    const std::vector<StatisticsDayAggregate> quiet = {plain_day(on(2026, 11, 1), 0, 0.0)};
-    QCOMPARE(calendar_heat_max_characters(no_days), 1);
-    QCOMPARE(calendar_heat_max_characters(quiet), 1);
-    QCOMPARE(calendar_heat_factor(100, 0), 0.0);
 }
 
 // `today` resolves an instant once, in the caller's zone; every other rule

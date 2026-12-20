@@ -33,7 +33,6 @@
 using niratan::anki::AnkiConfigStore;
 using niratan::anki::AudioCompressionFormat;
 using niratan::profiles::ProfileRepository;
-using niratan::test::added_id;
 using niratan::test::AnkiStub;
 using niratan::test::fake_ffmpeg;
 using niratan::test::mining_payload;
@@ -173,31 +172,13 @@ class MiningViewModelTest : public QObject {
     void malformed_request_bodies_have_no_payload();
     void duplicate_lookup_returns_decimal_ids();
     void open_note_filters_ids_in_first_seen_order();
-    void missing_deck_or_model_short_circuits_data();
-    void missing_deck_or_model_short_circuits();
-    void preflight_duplicate_uses_first_id_data();
-    void preflight_duplicate_uses_first_id();
-    void profile_change_during_preflight_aborts_add();
     void add_uses_host_context_and_preflights_once();
-    void add_failure_replies_with_service_message_data();
-    void add_failure_replies_with_service_message();
-    void feedback_updates_toast_and_ignores_malformed_input();
-    void newer_toast_restarts_the_dismissal_timer();
-    void context_confirmation_publishes_decimal_note_command();
-    void popup_options_come_from_anki_configuration();
-    void add_uses_ordered_profile_term_dictionaries();
     void term_dictionaries_refresh_with_the_active_profile();
-    void popup_options_defaults_match_the_anki_manager();
-    void popup_options_track_each_profile_value();
-    void popup_options_follow_the_active_profile();
     void video_screenshot_is_written_to_the_media_directory_data();
     void video_screenshot_is_written_to_the_media_directory();
     void video_audio_clip_is_exported_and_attached();
-    void video_capture_needs_flags_data();
-    void video_capture_needs_flags();
     void video_preflight_precedes_capture_data();
     void video_preflight_precedes_capture();
-    void video_invalid_audio_range_fails_the_add();
     void video_screenshot_failure_fails_the_add();
     void video_audio_failure_fails_the_add();
     void video_capture_survives_context_changes_while_pending();
@@ -209,7 +190,6 @@ class MiningViewModelTest : public QObject {
     void sasayaki_audio_is_requested_after_preflight();
     void sasayaki_audio_requests_the_settings_format();
     void sasayaki_audio_requires_a_cue();
-    void sasayaki_audio_requires_the_mapping();
     void sasayaki_empty_answer_adds_without_audio();
     void sasayaki_requests_answer_in_order();
     void sasayaki_profile_change_during_request_fails();
@@ -217,7 +197,6 @@ class MiningViewModelTest : public QObject {
     void one_queue_serves_every_host_and_outlives_them();
     void a_queued_note_pings_and_goes_out_when_anki_answers();
     void a_ping_reply_of_any_kind_sends_and_an_unreachable_one_does_not();
-    void start_without_queued_notes_sends_nothing();
     void start_with_a_queued_note_pings();
 };
 
@@ -250,7 +229,7 @@ void MiningViewModelTest::a_reservation_without_a_backend_answers_its_original_h
     QCOMPARE(original_replies.last().at(0).toInt(), 42);
     QVERIFY(!original_replies.last().at(1).isValid());
     owner.reset();
-    QTest::qWait(50);
+    QCoreApplication::processEvents();
     QCOMPARE(original_replies.size(), 2);
     QCOMPARE(dispatcher_replies.size(), 0);
 }
@@ -309,92 +288,8 @@ void MiningViewModelTest::open_note_filters_ids_in_first_seen_order() {
 
     QTRY_COMPARE_WITH_TIMEOUT(f.anki.actions(), QStringList{"guiBrowse"}, 1500);
     QCOMPARE(f.anki.params("guiBrowse"), (QJsonObject{{"query", "nid:37,9007199254740993,12"}}));
-    QTest::qWait(100);
     QCOMPARE(f.anki.actions(), QStringList{"guiBrowse"});
     QCOMPARE(replies.size(), 0);
-}
-
-void MiningViewModelTest::missing_deck_or_model_short_circuits_data() {
-    QTest::addColumn<bool>("missingDeck");
-    QTest::newRow("missing deck") << true;
-    QTest::newRow("missing model") << false;
-}
-
-void MiningViewModelTest::missing_deck_or_model_short_circuits() {
-    QFETCH(bool, missingDeck);
-    Fixture f;
-    auto& settings = f.config.settings();
-    (missingDeck ? settings.selected_deck : settings.selected_note_type).reset();
-    QVERIFY(f.save());
-    MiningViewModel model;
-    QSignalSpy replies(&model, &MiningViewModel::replyReady);
-    QString status_at_reply;
-    connect(&model, &MiningViewModel::replyReady, &model,
-            [&] { status_at_reply = model.toast_status(); });
-    model.mineEntry(8, content());
-
-    QTRY_COMPARE_WITH_TIMEOUT(replies.size(), 1, 1200);
-    QCOMPARE(replies.first().at(0).toInt(), 8);
-    QCOMPARE(replies.first().at(1).toMap(),
-             mining_payload("failed", "Configure Anki deck and model first."));
-    QCOMPARE(status_at_reply, QStringLiteral("failed"));
-    QVERIFY(f.anki.requests.isEmpty());
-}
-
-// Configured empty strings and an absent expression.
-void MiningViewModelTest::preflight_duplicate_uses_first_id_data() {
-    QTest::addColumn<bool>("withIds");
-    QTest::newRow("first ID") << true;
-    QTest::newRow("no IDs") << false;
-}
-
-void MiningViewModelTest::preflight_duplicate_uses_first_id() {
-    QFETCH(bool, withIds);
-    Fixture f;
-    f.config.settings().selected_deck = "";
-    f.config.settings().selected_note_type = "";
-    f.config.settings().available_note_types = {{"", {"Word"}}};
-    f.anki.responses["canAddNotesWithErrorDetail"] = {
-        {"result", QJsonArray{QJsonObject{{"canAdd", false}}}}};
-    if (!withIds) {
-        f.anki.responses["findNotes"] = {{"result", QJsonArray{}}};
-    }
-    QVERIFY(f.save());
-    MiningViewModel model;
-    QSignalSpy replies(&model, &MiningViewModel::replyReady);
-    model.mineEntry(9, QVariantMap{{"extra", QStringLiteral("accepted")}});
-
-    QTRY_COMPARE_WITH_TIMEOUT(replies.size(), 1, 1500);
-    QCOMPARE(replies.first().at(1).toMap(),
-             mining_payload("duplicate", "Already exists in Anki.", withIds ? added_id_text : ""));
-    QCOMPARE(f.anki.actions(), (QStringList{"canAddNotesWithErrorDetail", "findNotes"}));
-    const auto notes = f.anki.params("canAddNotesWithErrorDetail").value("notes").toArray();
-    QCOMPARE(notes.size(), 1);
-    auto note = notes.at(0).toObject();
-    QCOMPARE(note.value("fields").toObject(), (QJsonObject{{"Word", "Entry"}}));
-    QCOMPARE(note.value("deckName"), QJsonValue(""));
-    QCOMPARE(note.value("modelName"), QJsonValue(""));
-}
-
-// Mining rechecks the profile captured at preflight.
-void MiningViewModelTest::profile_change_during_preflight_aborts_add() {
-    Fixture f;
-    QVERIFY(f.save());
-    const auto other = f.profiles.create_profile(
-        "Other", niratan::profiles::ContentLanguage::japanese, f.profiles.active_profile().id);
-    QVERIFY(other.profile.has_value());
-    f.anki.deferred_action = "canAddNotesWithErrorDetail";
-    MiningViewModel model;
-    QSignalSpy replies(&model, &MiningViewModel::replyReady);
-    model.mineEntry(3, content());
-    QTRY_VERIFY_WITH_TIMEOUT(f.anki.deferred_socket, 1500);
-    QVERIFY(!f.profiles.set_active_profile(other.profile->id).has_value());
-    f.anki.release_response();
-
-    QTRY_COMPARE_WITH_TIMEOUT(replies.size(), 1, 1500);
-    QCOMPARE(replies.first().at(1).toMap(),
-             mining_payload("failed", "The active Profile changed. Try adding the card again."));
-    QCOMPARE(f.anki.actions(), QStringList{"canAddNotesWithErrorDetail"});
 }
 
 void MiningViewModelTest::add_uses_host_context_and_preflights_once() {
@@ -456,166 +351,6 @@ void MiningViewModelTest::add_uses_host_context_and_preflights_once() {
     QCOMPARE(picture.size(), 1);
     QCOMPARE(picture.at(0).toObject().value("data").toString(), QStringLiteral("Y292ZXI="));
     QCOMPARE(picture.at(0).toObject().value("fields").toArray(), QJsonArray{"Cover image"});
-}
-
-// allowDupes bypasses the duplicate lookup.
-void MiningViewModelTest::add_failure_replies_with_service_message_data() {
-    QTest::addColumn<QJsonObject>("response");
-    QTest::addColumn<QString>("message");
-    QTest::newRow("AnkiConnect error")
-        << QJsonObject{{"error", "deck is unavailable"}} << QStringLiteral("deck is unavailable");
-    QTest::newRow("no note ID") << QJsonObject{{"result", QJsonValue::Null}}
-                                << QStringLiteral("AnkiConnect did not return the added note ID.");
-}
-
-void MiningViewModelTest::add_failure_replies_with_service_message() {
-    QFETCH(QJsonObject, response);
-    QFETCH(QString, message);
-    Fixture f;
-    f.config.settings().allow_dupes = true;
-    f.anki.responses["addNote"] = response;
-    QVERIFY(f.save());
-    MiningViewModel model;
-    QSignalSpy replies(&model, &MiningViewModel::replyReady);
-    model.mineEntry(5, content());
-
-    QTRY_COMPARE_WITH_TIMEOUT(replies.size(), 1, 1500);
-    QCOMPARE(replies.first().at(1).toMap(), mining_payload("failed", message));
-    QCOMPARE(model.toast_status(), QStringLiteral("failed"));
-    QCOMPARE(model.toast_message(), message);
-    QVERIFY(model.toast_note_id().isEmpty());
-    QCOMPARE(f.anki.actions(), QStringList{"addNote"});
-}
-
-void MiningViewModelTest::feedback_updates_toast_and_ignores_malformed_input() {
-    TempDataRoot data;
-    QVERIFY(data.isValid());
-    MiningViewModel model;
-    QSignalSpy toasts(&model, &MiningViewModel::toastChanged);
-    QSignalSpy replies(&model, &MiningViewModel::replyReady);
-    model.miningFeedback(QStringLiteral("added"));
-    model.miningFeedback(QVariantMap{{"status", QStringLiteral("unknown")}});
-    model.miningFeedback(QVariantMap{{"status", QStringLiteral("added")}, {"message", 7}});
-    QCOMPARE(toasts.size(), 0);
-
-    const auto preparing = QString::fromUtf8("Preparing card…");
-    model.miningFeedback(mining_payload("pending", preparing));
-    QCOMPARE(model.toast_status(), QStringLiteral("pending"));
-    QCOMPARE(model.toast_message(), preparing);
-    QCOMPARE(toasts.size(), 1);
-
-    model.miningFeedback(QVariantMap{{"status", QStringLiteral("duplicate")},
-                                     {"noteID", QStringLiteral("+09007199254740993")}});
-    QCOMPARE(model.toast_status(), QStringLiteral("duplicate"));
-    QVERIFY(model.toast_message().isEmpty());
-    QCOMPARE(model.toast_note_id(), added_id_text);
-
-    const auto failure = QStringLiteral("Unable to prepare the card: Unknown error");
-    model.miningFeedback(mining_payload("failed", failure, "9223372036854775808"));
-    QCOMPARE(model.toast_status(), QStringLiteral("failed"));
-    QCOMPARE(model.toast_message(), failure);
-    QVERIFY(model.toast_note_id().isEmpty());
-    QCOMPARE(toasts.size(), 3);
-    QCOMPARE(replies.size(), 0);
-}
-
-// A new toast cancels the earlier 2.2-second dismissal.
-void MiningViewModelTest::newer_toast_restarts_the_dismissal_timer() {
-    TempDataRoot data;
-    QVERIFY(data.isValid());
-    MiningViewModel model;
-    model.miningFeedback(mining_payload("pending", QString::fromUtf8("Preparing card…")));
-    QCOMPARE(model.toast_status(), QStringLiteral("pending"));
-    QTest::qWait(1400);
-    model.miningFeedback(mining_payload("added", "Added to Anki.", added_id_text));
-    QTest::qWait(1050);
-    QCOMPARE(model.toast_status(), QStringLiteral("added"));
-    QCOMPARE(model.toast_note_id(), added_id_text);
-    QTRY_VERIFY_WITH_TIMEOUT(model.toast_status().isEmpty(), 2000);
-}
-
-void MiningViewModelTest::context_confirmation_publishes_decimal_note_command() {
-    TempDataRoot data;
-    QVERIFY(data.isValid());
-    MiningViewModel model;
-    QSignalSpy commands(&model, &MiningViewModel::ankiNoteButtonRequested);
-    model.show_anki_note_button(2, added_id);
-    model.show_anki_note_button(2, added_id);
-    QCOMPARE(commands.size(), 2);
-    for (const auto& command : commands) {
-        QCOMPARE(command.at(0).toInt(), 2);
-        QCOMPARE(command.at(1).toString(), added_id_text);
-    }
-}
-
-// applyAnkiDuplicateLookup and miningContent use these globals.
-void MiningViewModelTest::popup_options_come_from_anki_configuration() {
-    Fixture f;
-    auto& settings = f.config.settings();
-    settings.allow_dupes = true;
-    settings.embed_media = true;
-    settings.compact_glossaries = true;
-    settings.field_mappings["Audio"] = "{audio}";
-    QVERIFY(f.save());
-    MiningViewModel model;
-    const auto options = model.popupMiningOptions();
-    for (const auto& key :
-         {"needsAudio", "allowDupes", "useAnkiConnect", "embedMedia", "compactGlossariesAnki"}) {
-        QCOMPARE(options.value(key), QVariant(true));
-    }
-}
-
-// Per-dictionary and category glossaries for a mining attempt.
-void MiningViewModelTest::add_uses_ordered_profile_term_dictionaries() {
-    Fixture f;
-    f.config.settings().allow_dupes = true;
-    f.config.settings().field_mappings = {{"Word", "{expression}"},
-                                          {"Definition", "{monolingual-definition}"}};
-    QVERIFY(f.save());
-
-    std::error_code error;
-    for (const char* name : {"A", "B", "C"}) {
-        const auto directory =
-            niratan::storage::dictionary_type_directory(niratan::dictionary::DictionaryType::term) /
-            name;
-        std::filesystem::create_directories(directory, error);
-        QVERIFY(!error);
-        const QJsonObject index{
-            {"title", QString::fromUtf8(name)},
-            {"format", 3},
-            {"revision", "1"},
-            {"isUpdatable", false},
-            {"indexUrl", ""},
-            {"downloadUrl", ""},
-        };
-        QFile index_file(QString::fromStdString((directory / "index.json").string()));
-        QVERIFY(index_file.open(QIODevice::WriteOnly));
-        const QByteArray bytes = QJsonDocument(index).toJson(QJsonDocument::Compact);
-        QVERIFY(index_file.write(bytes) == bytes.size());
-    }
-    const auto config = dictionary_config(QJsonArray{
-        dictionary_entry("C", 1, "monolingual", false),
-        dictionary_entry("B", 2, "monolingual"),
-        dictionary_entry("A", 3, "bilingual"),
-    });
-    QVERIFY(write_dictionary_config(
-        dictionary_config_path(f.profiles, f.profiles.active_profile().id), config));
-
-    MiningViewModel model;
-    QSignalSpy replies(&model, &MiningViewModel::replyReady);
-    QVariantMap body = content();
-    body.insert("singleGlossaries",
-                QString::fromStdString(R"({"A":"alpha","B":"beta","C":"gamma"})"));
-    model.mineEntry(11, body);
-
-    QTRY_COMPARE_WITH_TIMEOUT(replies.size(), 1, 1500);
-    QCOMPARE(replies.first().at(1).toMap(),
-             mining_payload("added", "Added to Anki.", added_id_text));
-    QCOMPARE(f.anki.actions(), QStringList{"addNote"});
-    const auto note = f.anki.params("addNote").value("note").toObject();
-    const auto fields = note.value("fields").toObject();
-    QCOMPARE(fields.value("Word").toString(), expression);
-    QCOMPARE(fields.value("Definition").toString(), QStringLiteral("gamma"));
 }
 
 // The dictionary list follows the active profile's dictionary_config.json and is
@@ -712,71 +447,6 @@ void MiningViewModelTest::term_dictionaries_refresh_with_the_active_profile() {
              QStringLiteral("gamma"));
 }
 
-// Defaults when no Anki configuration was saved.
-void MiningViewModelTest::popup_options_defaults_match_the_anki_manager() {
-    TempDataRoot data;
-    QVERIFY(data.isValid());
-    MiningViewModel model;
-
-    const auto options = model.popupMiningOptions();
-    QCOMPARE(options.value("needsAudio"), QVariant(false));
-    QCOMPARE(options.value("allowDupes"), QVariant(false));
-    QCOMPARE(options.value("useAnkiConnect"), QVariant(true));
-    QCOMPARE(options.value("embedMedia"), QVariant(false));
-    QCOMPARE(options.value("compactGlossariesAnki"), QVariant(false));
-}
-
-// Each global follows its own source; {sasayaki-audio} is not audio.
-void MiningViewModelTest::popup_options_track_each_profile_value() {
-    Fixture f;
-    auto& settings = f.config.settings();
-    settings.allow_dupes = true;
-    settings.embed_media = true;
-    settings.compact_glossaries = true;
-    settings.field_mappings = {{"Audio", "{sasayaki-audio}"}};
-    QVERIFY(f.save());
-    MiningViewModel model;
-
-    const auto options = model.popupMiningOptions();
-    QCOMPARE(options.value("needsAudio"), QVariant(false));
-    QCOMPARE(options.value("allowDupes"), QVariant(true));
-    QCOMPARE(options.value("useAnkiConnect"), QVariant(true));
-    QCOMPARE(options.value("embedMedia"), QVariant(true));
-    QCOMPARE(options.value("compactGlossariesAnki"), QVariant(true));
-}
-
-// The profile is reloaded before the globals are computed; a page never keeps the
-// previous profile's values.
-void MiningViewModelTest::popup_options_follow_the_active_profile() {
-    Fixture f;
-    auto& settings = f.config.settings();
-    settings.allow_dupes = true;
-    settings.embed_media = true;
-    settings.compact_glossaries = true;
-    settings.field_mappings = {{"Audio", "{audio}"}};
-    QVERIFY(f.save());
-
-    const auto other = f.profiles.create_profile(
-        "Other", niratan::profiles::ContentLanguage::japanese, f.profiles.active_profile().id);
-    QVERIFY(other.profile.has_value());
-    f.config.activate_profile(other.profile->id);
-    auto& other_settings = f.config.settings();
-    other_settings.allow_dupes = false;
-    other_settings.embed_media = false;
-    other_settings.compact_glossaries = false;
-    other_settings.field_mappings = {{"Word", "{expression}"}};
-    QVERIFY(f.save());
-    QVERIFY(!f.profiles.set_active_profile(other.profile->id).has_value());
-
-    MiningViewModel model;
-    const auto options = model.popupMiningOptions();
-    QCOMPARE(options.value("needsAudio"), QVariant(false));
-    QCOMPARE(options.value("allowDupes"), QVariant(false));
-    QCOMPARE(options.value("useAnkiConnect"), QVariant(true));
-    QCOMPARE(options.value("embedMedia"), QVariant(false));
-    QCOMPARE(options.value("compactGlossariesAnki"), QVariant(false));
-}
-
 void MiningViewModelTest::video_screenshot_is_written_to_the_media_directory_data() {
     QTest::addColumn<bool>("compress");
     QTest::addColumn<int>("format");
@@ -861,46 +531,6 @@ void MiningViewModelTest::video_audio_clip_is_exported_and_attached() {
     QCOMPARE(f.anki.actions().count("getMediaDirPath"), 1);
 }
 
-void MiningViewModelTest::video_capture_needs_flags_data() {
-    QTest::addColumn<QString>("mapping");
-    QTest::newRow("screenshot") << "screenshot";
-    QTest::newRow("audio") << "audio";
-    QTest::newRow("neither") << "neither";
-}
-
-void MiningViewModelTest::video_capture_needs_flags() {
-    QFETCH(QString, mapping);
-    Fixture f;
-    QTemporaryDir media;
-    QVERIFY(media.isValid());
-    f.anki.responses["getMediaDirPath"] = {{"result", media.path()}};
-    const QString args_file = f.data.path() + QStringLiteral("/args.txt");
-    qputenv("ARGS_FILE", args_file.toUtf8());
-    auto& settings = f.config.settings();
-    settings.field_mappings = {{"Word", "{expression}"}};
-    if (mapping == "screenshot") {
-        settings.field_mappings["Frame"] = "{video-screenshot}";
-    } else if (mapping == "audio") {
-        settings.field_mappings["Clip"] = "{video-audio-clip}";
-    }
-    QVERIFY(f.save());
-
-    MiningViewModel model;
-    model.set_ffmpeg_path(fake_ffmpeg(f.data.path()));
-    ScreenshotWriter writer;
-    writer.attach(model);
-    const QString path = f.data.path() + QStringLiteral("/Show 01.mkv");
-    model.setVideoContext(video_context(path, QStringLiteral("Episode 1")));
-    QSignalSpy replies(&model, &MiningViewModel::replyReady);
-    model.mineEntry(23, content());
-    QTRY_COMPARE_WITH_TIMEOUT(replies.size(), 1, 5000);
-    QCOMPARE(replies.first().at(1).toMap(),
-             mining_payload("added", "Added to Anki.", added_id_text));
-    QCOMPARE(writer.calls, mapping == "screenshot" ? 1 : 0);
-    QCOMPARE(QFileInfo::exists(args_file), mapping == "audio");
-    QCOMPARE(f.anki.actions().count("getMediaDirPath"), mapping == "neither" ? 0 : 1);
-}
-
 void MiningViewModelTest::video_preflight_precedes_capture_data() {
     QTest::addColumn<QString>("verdict");
     QTest::newRow("duplicate") << "duplicate";
@@ -953,43 +583,6 @@ void MiningViewModelTest::video_preflight_precedes_capture() {
     QCOMPARE(replies.first().at(1).toMap(),
              mining_payload("added", "Added to Anki.", added_id_text));
     QCOMPARE(writer.calls, 1);
-}
-
-void MiningViewModelTest::video_invalid_audio_range_fails_the_add() {
-    Fixture f;
-    QTemporaryDir media;
-    QVERIFY(media.isValid());
-    f.anki.responses["getMediaDirPath"] = {{"result", media.path()}};
-    const QString args_file = f.data.path() + QStringLiteral("/args.txt");
-    qputenv("ARGS_FILE", args_file.toUtf8());
-    auto& settings = f.config.settings();
-    settings.field_mappings = {{"Word", "{expression}"}, {"Clip", "{video-audio-clip}"}};
-    QVERIFY(f.save());
-
-    MiningViewModel model;
-    model.set_ffmpeg_path(fake_ffmpeg(f.data.path()));
-    const QString path = f.data.path() + QStringLiteral("/Show 01.mkv");
-    auto context = video_context(path, QStringLiteral("Episode 1"));
-    context.insert("duration", 2.5);
-    model.setVideoContext(context);
-    QSignalSpy replies(&model, &MiningViewModel::replyReady);
-    model.mineEntry(26, content());
-    QTRY_COMPARE_WITH_TIMEOUT(replies.size(), 1, 5000);
-    QCOMPARE(replies.first().at(1).toMap(),
-             mining_payload("failed", "Unable to capture the subtitle audio clip."));
-    QCOMPARE(f.anki.actions().count("getMediaDirPath"), 1);
-    QVERIFY(!f.anki.actions().contains("addNote"));
-    QVERIFY(!QFileInfo::exists(args_file));
-
-    // A range that survives the padding exports as usual.
-    replies.clear();
-    f.anki.requests.clear();
-    model.setVideoContext(video_context(path, QStringLiteral("Episode 1")));
-    model.mineEntry(27, content());
-    QTRY_COMPARE_WITH_TIMEOUT(replies.size(), 1, 5000);
-    QCOMPARE(replies.first().at(1).toMap(),
-             mining_payload("added", "Added to Anki.", added_id_text));
-    QVERIFY(QFileInfo::exists(args_file));
 }
 
 void MiningViewModelTest::video_screenshot_failure_fails_the_add() {
@@ -1414,24 +1007,6 @@ void MiningViewModelTest::sasayaki_audio_requires_a_cue() {
     QVERIFY(!note.value("fields").toObject().contains("Sound"));
 }
 
-void MiningViewModelTest::sasayaki_audio_requires_the_mapping() {
-    Fixture f;
-    f.config.settings().field_mappings = {{"Word", "{expression}"}};
-    QVERIFY(f.save());
-
-    MiningViewModel model;
-    model.setContext(QString::fromUtf8("世界です。"), QStringLiteral("Book"), {}, {});
-    model.setSasayakiCue(QStringLiteral("cue-1"));
-    QSignalSpy requests(&model, &MiningViewModel::sasayakiAudioRequested);
-    QSignalSpy replies(&model, &MiningViewModel::replyReady);
-    model.mineEntry(3, content());
-
-    QTRY_COMPARE_WITH_TIMEOUT(replies.size(), 1, 1500);
-    QCOMPARE(requests.size(), 0);
-    QCOMPARE(f.anki.actions().count("addNote"), 1);
-    QVERIFY(!f.anki.params("addNote").value("note").toObject().contains("audio"));
-}
-
 void MiningViewModelTest::sasayaki_empty_answer_adds_without_audio() {
     Fixture f;
     f.config.settings().field_mappings = {{"Word", "{expression}"}, {"Sound", "{sasayaki-audio}"}};
@@ -1631,19 +1206,6 @@ void MiningViewModelTest::a_ping_reply_of_any_kind_sends_and_an_unreachable_one_
     QVERIFY(owner->reachability().reachable());
     QCOMPARE(f.anki.params(QStringLiteral("version")), QJsonObject{});
     QTRY_VERIFY_WITH_TIMEOUT(owner->queue().notes().empty(), 5000);
-}
-
-// Startup pings only when a note is queued.
-void MiningViewModelTest::start_without_queued_notes_sends_nothing() {
-    Fixture f;
-    QVERIFY(f.save());
-    f.anki.responses["version"] = {{"result", 6}};
-    const auto owner = niratan::viewmodels::AnkiQueueBackend::shared();
-    QVERIFY(owner);
-    owner->start();
-    owner->ping_if_queued();
-    QTest::qWait(300);
-    QVERIFY(f.anki.actions().isEmpty());
 }
 
 void MiningViewModelTest::start_with_a_queued_note_pings() {

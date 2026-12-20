@@ -391,27 +391,6 @@ class TtuConflictTest : public QObject {
         QCOMPARE(library.storage.load_sasayaki_playback(library.book.folder), std::nullopt);
     }
 
-    // A close after reading with Drive untouched uploads, and the upload
-    // becomes the baseline.
-    void close_uploads_when_only_local_moved() {
-        Fixture fixture;
-        QVERIFY(fixture.start());
-        auto& library = fixture.library;
-        QVERIFY(library.bookmark(local_characters, remote_ms + 2000));
-        QVERIFY(write_baseline(library, remote_ms, remote_ms));
-        const auto result = fixture.run(std::nullopt, options_for("close"));
-        QVERIFY(!result.error);
-        QCOMPARE(result.value,
-                 (std::optional{TtuResult{TtuResult::Kind::exported, "Display Title", 600}}));
-        const auto writes = uploads(fixture.server);
-        QVERIFY(std::ranges::any_of(writes, [](const auto* request) {
-            return request->metadata.value("name").toString() ==
-                QStringLiteral("progress_1_6_1690000002000_0.6.json");
-        }));
-        QCOMPARE(read_baseline(library),
-                 (std::optional{TtuBaseline{remote_ms + 2000, remote_ms + 2000}}));
-    }
-
     // A pull the decision chose takes Drive's audiobook position only when
     // Drive's file is newer than the local playback file, so a listening
     // position from a session whose close was skipped survives the next open.

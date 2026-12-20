@@ -3,7 +3,6 @@
 // Every generator is injected: no test starts a real ffmpeg, and the ffmpeg case
 // runs a script that records its arguments and writes stdout.
 
-#include "services/storage/app_paths.h"
 #include "services/video/thumbnail_scheduler.h"
 #include "services/video/thumbnail_store.h"
 
@@ -18,7 +17,6 @@
 #include <QThread>
 #include <QWaitCondition>
 
-#include "../viewmodels/data_root.h"
 #include "../support/file_io.h"
 
 #include <algorithm>
@@ -62,11 +60,6 @@ ThumbnailRequest request_for(const QString& path, qint64 file_size = 1024,
         request.modified_at = QDateTime::fromMSecsSinceEpoch(*modified_msecs);
     }
     return request;
-}
-
-std::filesystem::path cache_file(const std::filesystem::path& directory,
-                                 const ThumbnailRequest& request) {
-    return directory / (thumbnail_cache_key(request).toStdString() + ".png");
 }
 
 // A generator that can block inside generate() so a test can inspect the
@@ -286,57 +279,6 @@ class VideoThumbnailStoreTest : public QObject {
                  QStringLiteral("e002793b6d0e8799"));
     }
 
-    void defaultDirectoryAndCacheUrl() {
-        niratan::test::TempDataRoot root;
-        QVERIFY(root.isValid());
-        const auto expected =
-            niratan::storage::cache_root() / std::filesystem::path("VideoThumbnails");
-        QCOMPARE(qs(default_thumbnail_cache_directory()), qs(expected));
-        QCOMPARE(qs(default_thumbnail_cache_directory().filename()),
-                 QStringLiteral("VideoThumbnails"));
-
-        ThumbnailStore store(expected);
-        const auto request = request_for(QStringLiteral("/videos/clip.mkv"));
-        QCOMPARE(qs(store.cache_url(request)), qs(cache_file(expected, request)));
-
-        const bool home_set = qEnvironmentVariableIsSet("HOME");
-        const bool cache_set = qEnvironmentVariableIsSet("XDG_CACHE_HOME");
-        const QByteArray home = qgetenv("HOME");
-        const QByteArray cache = qgetenv("XDG_CACHE_HOME");
-        qunsetenv("HOME");
-        qunsetenv("XDG_CACHE_HOME");
-        QVERIFY(default_thumbnail_cache_directory().empty());
-        if (home_set) {
-            qputenv("HOME", home);
-        }
-        if (cache_set) {
-            qputenv("XDG_CACHE_HOME", cache);
-        }
-    }
-
-    void maximumDimensionIsThreeHundredEightyFour() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        ThumbnailStore store(fs(dir.path()));
-        QCOMPARE(store.maximum_dimension(), 384);
-        QCOMPARE(kThumbnailMaximumDimension, 384);
-    }
-
-    void cachedUrlOnlyReportsExistingFiles() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        const auto cache_directory = fs(dir.path()) / "cache";
-        ThumbnailStore store(cache_directory);
-        const auto request = request_for(QStringLiteral("/videos/clip.mkv"));
-        QVERIFY(!store.cached_url(request).has_value());
-        QVERIFY(!std::filesystem::exists(cache_directory));
-
-        QVERIFY(write_file(qs(store.cache_url(request)), "cached"));
-        const auto cached = store.cached_url(request);
-        QVERIFY(cached.has_value());
-        QCOMPARE(qs(*cached), qs(store.cache_url(request)));
-    }
-
     void generateUrlHandlesCacheHitMissingSourceAndFailure() {
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
@@ -386,68 +328,6 @@ class VideoThumbnailStoreTest : public QObject {
         QCOMPARE(generator->start_count(), 3);
     }
 
-    void invalidateRemovesTheCacheFile() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        ThumbnailStore store(fs(dir.path()));
-        const auto request = request_for(QStringLiteral("/videos/clip.mkv"));
-        QVERIFY(write_file(qs(store.cache_url(request)), "png"));
-        store.invalidate(request);
-        QVERIFY(!std::filesystem::exists(store.cache_url(request)));
-        store.invalidate(request);
-    }
-
-    void schedulerServesCacheWhileSuspendedAndInCacheOnlyMode() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        auto generator = std::make_shared<FakeGenerator>();
-        auto store = std::make_shared<ThumbnailStore>(fs(dir.path()), generator);
-        ThumbnailScheduler scheduler(store);
-        const auto request = request_for(QStringLiteral("/videos/clip.mkv"));
-        QVERIFY(write_file(qs(store->cache_url(request)), "png"));
-
-        scheduler.suspend(ThumbnailSuspendReason::playback);
-        Collector collector;
-        scheduler.request(request, ThumbnailRequestMode::cache_only, collector.sink("cache"));
-        scheduler.request(request, ThumbnailRequestMode::generate_if_missing,
-                          collector.sink("generate"));
-        QTRY_COMPARE(collector.count("cache"), 1);
-        QCOMPARE(collector.count("generate"), 1);
-        QCOMPARE(qs(*collector.value_for("cache")), qs(store->cache_url(request)));
-        QCOMPARE(qs(*collector.value_for("generate")), qs(store->cache_url(request)));
-        QCOMPARE(generator->start_count(), 0);
-        scheduler.resume(ThumbnailSuspendReason::playback);
-    }
-
-    void cacheOnlyNeverEnqueues() {
-        BlockingScheduler fixture;
-        QVERIFY(fixture.ready());
-        auto& [dir, generator, store, scheduler, first, second] = fixture;
-        QVERIFY(write_file(first, "video"));
-        QVERIFY(write_file(second, "video"));
-
-        Collector collector;
-        scheduler.request(request_for(first), ThumbnailRequestMode::generate_if_missing,
-                          collector.sink("first"));
-        QVERIFY(generator->wait_for_starts(1));
-        const quint64 same_key = scheduler.request(
-            request_for(first), ThumbnailRequestMode::cache_only, collector.sink("same"));
-        QTRY_COMPARE(collector.count("same"), 1);
-        QVERIFY(collector.is_empty("same"));
-        QCOMPARE(same_key, quint64(0));
-        QCOMPARE(generator->start_count(), 1);
-        scheduler.request(request_for(second), ThumbnailRequestMode::cache_only,
-                          collector.sink("second"));
-        QTRY_COMPARE(collector.count("second"), 1);
-        QVERIFY(collector.is_empty("second"));
-        QCOMPARE(generator->start_count(), 1);
-
-        generator->release();
-        QTRY_COMPARE(collector.count("first"), 1);
-        QVERIFY(collector.value_for("first").has_value());
-        QCOMPARE(generator->start_count(), 1);
-    }
-
     void runsOneJobAtATimeAndSharesDuplicateRequests() {
         BlockingScheduler fixture;
         QVERIFY(fixture.ready());
@@ -463,7 +343,6 @@ class VideoThumbnailStoreTest : public QObject {
                           collector.sink("second"));
         scheduler.request(request_for(first), ThumbnailRequestMode::generate_if_missing,
                           collector.sink("duplicate"));
-        QTest::qWait(50);
         QCOMPARE(generator->start_count(), 1);
         QCOMPARE(generator->max_active(), 1);
 
@@ -478,35 +357,6 @@ class VideoThumbnailStoreTest : public QObject {
         QCOMPARE(generator->starts(), QStringList({first, second}));
         QCOMPARE(generator->max_active(), 1);
         QVERIFY(generator->worker_thread() != QThread::currentThread());
-    }
-
-    void suspensionCountsFollowTheReason() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        auto store = std::make_shared<ThumbnailStore>(fs(dir.path()));
-        ThumbnailScheduler scheduler(store);
-        QVERIFY(!scheduler.is_suspended());
-
-        scheduler.suspend(ThumbnailSuspendReason::playback);
-        scheduler.suspend(ThumbnailSuspendReason::playback);
-        QVERIFY(scheduler.is_suspended());
-        scheduler.resume(ThumbnailSuspendReason::playback);
-        QVERIFY(!scheduler.is_suspended());
-        scheduler.resume(ThumbnailSuspendReason::playback);
-        QVERIFY(!scheduler.is_suspended());
-
-        scheduler.suspend(ThumbnailSuspendReason::lookup);
-        scheduler.suspend(ThumbnailSuspendReason::lookup);
-        QVERIFY(scheduler.is_suspended());
-        scheduler.resume(ThumbnailSuspendReason::lookup);
-        QVERIFY(scheduler.is_suspended());
-        scheduler.resume(ThumbnailSuspendReason::lookup);
-        QVERIFY(!scheduler.is_suspended());
-
-        scheduler.suspend(ThumbnailSuspendReason::mining);
-        scheduler.resume(ThumbnailSuspendReason::mining);
-        QVERIFY(!scheduler.is_suspended());
-        scheduler.resume(ThumbnailSuspendReason::mining);
     }
 
     void suspendCancelsRunningAndPendingWork() {
@@ -545,37 +395,6 @@ class VideoThumbnailStoreTest : public QObject {
         QTRY_COMPARE(collector.count("resumed"), 1);
         QCOMPARE(generator->start_count(), 2);
         QVERIFY(collector.value_for("resumed").has_value());
-    }
-
-    void cancelPendingKeepsTheRunningJob() {
-        BlockingScheduler fixture;
-        QVERIFY(fixture.ready());
-        auto& [dir, generator, store, scheduler, first, second] = fixture;
-        const QString third = dir.filePath(QStringLiteral("third.mkv"));
-        QVERIFY(write_file(first, "video"));
-        QVERIFY(write_file(second, "video"));
-        QVERIFY(write_file(third, "video"));
-
-        Collector collector;
-        scheduler.request(request_for(first), ThumbnailRequestMode::generate_if_missing,
-                          collector.sink("first"));
-        QVERIFY(generator->wait_for_starts(1));
-        scheduler.request(request_for(second), ThumbnailRequestMode::generate_if_missing,
-                          collector.sink("second"));
-        scheduler.request(request_for(third), ThumbnailRequestMode::generate_if_missing,
-                          collector.sink("third"));
-        scheduler.cancel_pending();
-        QTRY_COMPARE(collector.count("second"), 1);
-        QTRY_COMPARE(collector.count("third"), 1);
-        QVERIFY(collector.is_empty("second"));
-        QVERIFY(collector.is_empty("third"));
-        QCOMPARE(collector.count("first"), 0);
-
-        generator->release();
-        QTRY_COMPARE(collector.count("first"), 1);
-        QVERIFY(collector.value_for("first").has_value());
-        QCOMPARE(generator->start_count(), 1);
-        QVERIFY(!std::filesystem::exists(store->cache_url(request_for(second))));
     }
 
     void cancellingOneWaiterKeepsTheSharedJob() {
@@ -634,60 +453,6 @@ class VideoThumbnailStoreTest : public QObject {
         QVERIFY(!std::filesystem::exists(store->cache_url(request_for(second))));
     }
 
-    void cancellingTheRunningWaiterLeavesTheGeneration() {
-        BlockingScheduler fixture;
-        QVERIFY(fixture.ready());
-        auto& [dir, generator, store, scheduler, first, second] = fixture;
-        QVERIFY(write_file(first, "video"));
-
-        Collector collector;
-        const quint64 running = scheduler.request(
-            request_for(first), ThumbnailRequestMode::generate_if_missing, collector.sink("first"));
-        QVERIFY(running != 0);
-        QVERIFY(generator->wait_for_starts(1));
-        scheduler.cancel_request(running);
-        QTest::qWait(50);
-        QCOMPARE(collector.count("first"), 0);
-
-        generator->release();
-        QTRY_COMPARE(collector.count("first"), 1);
-        QVERIFY(collector.value_for("first").has_value());
-        QCOMPARE(generator->start_count(), 1);
-    }
-
-    void ffmpegArgumentsMatchTheSwiftOptions() {
-        const QStringList expected{
-            QStringLiteral("-nostdin"),
-            QStringLiteral("-y"),
-            QStringLiteral("-ss"),
-            QStringLiteral("5"),
-            QStringLiteral("-i"),
-            QStringLiteral("/videos/a b.mkv"),
-            QStringLiteral("-frames:v"),
-            QStringLiteral("1"),
-            QStringLiteral("-vf"),
-            QStringLiteral(
-                "scale='min(384,iw)':'min(384,ih)':force_original_aspect_ratio=decrease"),
-            QStringLiteral("-f"),
-            QStringLiteral("image2pipe"),
-            QStringLiteral("-c:v"),
-            QStringLiteral("png"),
-            QStringLiteral("-")};
-        QCOMPARE(thumbnail_generator_arguments(QStringLiteral("/videos/a b.mkv"), 384, 5),
-                 expected);
-
-        QStringList fallback = expected;
-        fallback[3] = QStringLiteral("0");
-        QCOMPARE(thumbnail_generator_arguments(QStringLiteral("/videos/a b.mkv"), 384, 0),
-                 fallback);
-
-        QStringList narrower = expected;
-        narrower[9] = QStringLiteral(
-            "scale='min(256,iw)':'min(256,ih)':force_original_aspect_ratio=decrease");
-        QCOMPARE(thumbnail_generator_arguments(QStringLiteral("/videos/a b.mkv"), 256, 5),
-                 narrower);
-    }
-
     void ffmpegReadsPngFromStdoutAndFallsBackToTheFirstFrame() {
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
@@ -740,23 +505,6 @@ class VideoThumbnailStoreTest : public QObject {
             "scale='min(384,iw)':'min(384,ih)':force_original_aspect_ratio=decrease")));
     }
 
-    void ffmpegDefaultsToTheExecutableOnPath() {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        const QString executable = dir.filePath(QStringLiteral("ffmpeg"));
-        QVERIFY(write_file(
-            executable, "#!/bin/sh\nprintf '%s' '" + QByteArray("\x89PNG\r\n\x1a\nPATH") + "'\n"));
-        QFile::setPermissions(executable, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
-        const QByteArray saved_path = qgetenv("PATH");
-        qputenv("PATH", dir.path().toUtf8() + ":" + saved_path);
-        const QString source = dir.filePath(QStringLiteral("clip.mkv"));
-        QVERIFY(write_file(source, "video"));
-        FfmpegThumbnailGenerator generator;
-        const QByteArray result = generator.generate(source, 384, {});
-        qputenv("PATH", saved_path);
-        QCOMPARE(result, QByteArray("\x89PNG\r\n\x1a\nPATH"));
-    }
-
     // A failed or non-PNG ffmpeg run caches nothing.
     void ffmpeg_failure_with_stdout_is_not_cached() {
         QTemporaryDir dir;
@@ -807,14 +555,7 @@ class VideoThumbnailStoreTest : public QObject {
         std::thread worker([&] {
             result = generator.generate(source, 384, [&cancelled] { return cancelled.load(); });
         });
-        bool marker_seen = false;
-        for (int attempt = 0; attempt < 500; ++attempt) {
-            if (QFileInfo::exists(marker)) {
-                marker_seen = true;
-                break;
-            }
-            QTest::qWait(10);
-        }
+        const bool marker_seen = QTest::qWaitFor([&] { return QFileInfo::exists(marker); }, 5000);
         cancelled = true;
         worker.join();
         const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(

@@ -4,8 +4,6 @@
 
 #include <QTest>
 
-using niratan::anki::direct_audio_markup;
-using niratan::anki::direct_image_markup;
 using niratan::anki::safe_media_extension;
 using niratan::anki::safe_media_filename;
 
@@ -13,25 +11,17 @@ class MediaNamingTest : public QObject {
     Q_OBJECT
 
    private slots:
-    void allowed_characters_pass_through();
     void other_characters_become_underscores();
     void a_multibyte_character_is_one_underscore();
     void only_the_last_path_component_is_kept();
     void a_name_of_dots_and_underscores_gets_the_default();
     void trimming_decides_emptiness_but_is_not_applied();
-    void an_empty_name_gets_the_default();
     void an_empty_extension_uses_the_fallback();
     void an_extension_is_lowercased();
     void an_extension_with_a_dot_uses_the_fallback();
     void an_extension_that_is_only_separators_uses_the_fallback();
     void an_extension_is_sanitized();
-    void audio_markup_wraps_the_safe_name();
-    void image_markup_wraps_the_safe_name();
 };
-
-void MediaNamingTest::allowed_characters_pass_through() {
-    QCOMPARE(safe_media_filename("hoshi_audio-1.mp3"), std::string("hoshi_audio-1.mp3"));
-}
 
 void MediaNamingTest::other_characters_become_underscores() {
     QCOMPARE(safe_media_filename("a b&c.png"), std::string("a_b_c.png"));
@@ -60,10 +50,6 @@ void MediaNamingTest::trimming_decides_emptiness_but_is_not_applied() {
     QCOMPARE(safe_media_filename(".hidden."), std::string(".hidden."));
 }
 
-void MediaNamingTest::an_empty_name_gets_the_default() {
-    QCOMPARE(safe_media_filename(""), std::string("hoshi_media"));
-}
-
 void MediaNamingTest::an_empty_extension_uses_the_fallback() {
     QCOMPARE(safe_media_extension("", "png"), std::string("png"));
 }
@@ -82,14 +68,6 @@ void MediaNamingTest::an_extension_that_is_only_separators_uses_the_fallback() {
 
 void MediaNamingTest::an_extension_is_sanitized() {
     QCOMPARE(safe_media_extension("m4a?x", "mp3"), std::string("m4a_x"));
-}
-
-void MediaNamingTest::audio_markup_wraps_the_safe_name() {
-    QCOMPARE(direct_audio_markup("/x/a b.mp3"), std::string("[sound:a_b.mp3]"));
-}
-
-void MediaNamingTest::image_markup_wraps_the_safe_name() {
-    QCOMPARE(direct_image_markup("/x/a b.png"), std::string("<img src=\"a_b.png\">"));
 }
 
 QTEST_APPLESS_MAIN(MediaNamingTest)

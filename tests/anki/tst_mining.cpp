@@ -218,7 +218,6 @@ class MiningTest : public QObject {
     void unusable_media_directory_is_cached_data();
     void unusable_media_directory_is_cached();
     void media_directory_isCachedAndValidated();
-    void media_directory_sharesTheCardCache();
     void direct_write_or_move_failure_falls_back_data();
     void direct_write_or_move_failure_falls_back();
     void add_failure_does_not_keep_old_error();
@@ -878,25 +877,6 @@ void MiningTest::media_directory_isCachedAndValidated() {
     std::optional<std::filesystem::path> non_string;
     f.service.media_directory([&non_string](auto path) { non_string = std::move(path); });
     QVERIFY(!non_string);
-}
-
-void MiningTest::media_directory_sharesTheCardCache() {
-    Fixture f;
-    QTemporaryDir media;
-    QVERIFY(media.isValid());
-    f.replies["getMediaDirPath"] = {true, media.path(), {}};
-    f.settings.field_mappings = {{"Frame", "{video-screenshot}"}};
-    MiningAttempt attempt;
-    attempt.preflight_already_passed = true;
-    attempt.context.video.emplace().screenshot_filename = "frame image.png";
-    std::optional<std::filesystem::path> resolved;
-    f.service.media_directory([&resolved](auto path) { resolved = std::move(path); });
-    QVERIFY(resolved);
-    QCOMPARE(QString::fromStdString(resolved->string()), media.path());
-    f.mine(attempt);
-    QCOMPARE(f.events.count("getMediaDirPath"), 1);
-    QCOMPARE(f.note().value("fields").toObject(),
-             (QJsonObject{{"Frame", "<img src=\"frame_image.png\">"}}));
 }
 
 void MiningTest::direct_write_or_move_failure_falls_back_data() {

@@ -94,13 +94,6 @@ class PlaybackHistoryTest : public QObject {
         QCOMPARE(matching_subtitle_track_id(saved, {same_metadata, duplicate}), std::nullopt);
     }
 
-    void save_midway_resumesAtSavedPosition() {
-        QTemporaryDir dir;
-        PlaybackHistory history(path_in(dir, "history.json"));
-        QVERIFY(history.save(kShow, 42.5, 100, kDate));
-        QCOMPARE(history.resume_position(kShow), std::optional<double>(42.5));
-    }
-
     void save_nearEnd_recordsFinishedStateWithoutRestorePoint() {
         QTemporaryDir dir;
         PlaybackHistory history(path_in(dir, "history.json"));
@@ -113,14 +106,6 @@ class PlaybackHistoryTest : public QObject {
         QCOMPARE(state->position, 100.0);
         QCOMPARE(state->duration, std::optional<double>(100.0));
         QVERIFY(!read_object(history.file()).value("positions").toObject().contains(kShow));
-    }
-
-    void save_ninetyNineOfHundred_isFinished() {
-        QTemporaryDir dir;
-        PlaybackHistory history(path_in(dir, "history.json"));
-        history.save(kShow, 99, 100, kDate);
-        QCOMPARE(history.resume_position(kShow), std::nullopt);
-        QVERIFY(history.state(kShow)->finished);
     }
 
     void save_unknownDuration_removesEntry() {

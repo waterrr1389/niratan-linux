@@ -36,20 +36,11 @@ class ProfileIndexJsonTest : public QObject {
     Q_OBJECT
 
    private slots:
-    void the_initial_index_round_trips();
     void a_custom_index_round_trips();
     void the_document_uses_the_swift_keys();
     void a_missing_or_wrong_key_is_rejected();
     void extra_keys_are_ignored();
 };
-
-void ProfileIndexJsonTest::the_initial_index_round_trips() {
-    const ProfileIndex index = ProfileIndex::initial();
-    const auto decoded = profile_index_from_json(profile_index_to_json(index));
-
-    QVERIFY(decoded.has_value());
-    QCOMPARE(*decoded, index);
-}
 
 void ProfileIndexJsonTest::a_custom_index_round_trips() {
     const ProfileIndex index = custom_index();

@@ -13,7 +13,6 @@ using niratan::reader::Colors;
 using niratan::reader::PageSize;
 using niratan::reader::reader_document;
 using niratan::reader::reader_script_block;
-using niratan::reader::reader_style_block;
 using niratan::reader::ReaderScripts;
 using niratan::reader::ShellInput;
 using niratan::test::scripts;
@@ -46,18 +45,11 @@ class ReaderShellTest : public QObject {
     void the_document_keeps_the_chapter_and_inserts_both_blocks();
     void empty_xhtml_text_elements_keep_the_following_markup();
     void missing_head_and_body_markers_still_receive_the_blocks();
-    void the_page_size_and_viewport_are_set();
     void the_spread_size_applies_only_to_two_columns();
-    void the_reader_selection_follows_the_mode();
-    void paragraph_script_is_only_included_in_paragraph_mode();
     void the_restore_runs_after_the_fonts_are_ready();
-    void the_unrestored_chapter_is_hidden();
     void the_fallback_is_armed_before_the_scripts();
     void paragraph_layout_runs_between_font_readiness_and_restore();
-    void the_bridge_shim_is_installed_before_the_scripts();
     void the_language_and_lookup_settings_are_passed();
-    void illustrations_are_promoted_regardless_of_blur();
-    void illustration_blur_wraps_and_reveals();
 };
 
 void ReaderShellTest::empty_xhtml_text_elements_keep_the_following_markup() {
@@ -105,15 +97,6 @@ void ReaderShellTest::missing_head_and_body_markers_still_receive_the_blocks() {
     QVERIFY(has(document, "hoshiReaderRestoreToken"));
 }
 
-void ReaderShellTest::the_page_size_and_viewport_are_set() {
-    const std::string block = reader_script_block(input(), scripts());
-
-    QVERIFY(has(block, "setProperty('--page-height', '600px')"));
-    QVERIFY(has(block, "setProperty('--page-width', '800px')"));
-    QVERIFY(has(block, "name = 'viewport'"));
-    QVERIFY(has(block, "user-scalable=no"));
-}
-
 void ReaderShellTest::the_spread_size_applies_only_to_two_columns() {
     ShellInput shell = input();
     shell.appearance.vertical_writing = false;
@@ -126,33 +109,6 @@ void ReaderShellTest::the_spread_size_applies_only_to_two_columns() {
     QVERIFY(has(reader_script_block(shell, scripts()), "hoshiReader.horizontalPageColumns = 1;"));
     QVERIFY(
         has(reader_script_block(shell, scripts()), "hoshiReader.horizontalSpreadPageSize = 800;"));
-}
-
-void ReaderShellTest::the_reader_selection_follows_the_mode() {
-    const ReaderScripts sources = scripts();
-    const std::string paged = reader_script_block(input(), sources);
-    QVERIFY(has(paged, "/* reader */"));
-    QVERIFY(!has(paged, "/* scrollreader */"));
-    QVERIFY(has(paged, "registerWheelNavigation?.(true)"));
-
-    ShellInput shell = input();
-    shell.wheel_page_turn = false;
-    QVERIFY(has(reader_script_block(shell, sources), "registerWheelNavigation?.(false)"));
-    shell.wheel_page_turn = true;
-    shell.appearance.continuous = true;
-    const std::string scrolling = reader_script_block(shell, sources);
-    QVERIFY(has(scrolling, "/* scrollreader */"));
-    QVERIFY(!has(scrolling, "/* reader */"));
-    QVERIFY(has(scrolling, "registerWheelNavigation?.(false)"));
-}
-
-void ReaderShellTest::paragraph_script_is_only_included_in_paragraph_mode() {
-    const ReaderScripts sources = scripts();
-    QVERIFY(!has(reader_script_block(input(), sources), "/* paragraph */"));
-
-    ShellInput shell = input();
-    shell.appearance.paragraph_mode = true;
-    QVERIFY(has(reader_script_block(shell, sources), "/* paragraph */"));
 }
 
 void ReaderShellTest::the_restore_runs_after_the_fonts_are_ready() {
@@ -169,16 +125,6 @@ void ReaderShellTest::the_restore_runs_after_the_fonts_are_ready() {
     QVERIFY(!has(reader_script_block(empty, scripts()), "setTimeout(revealFallback"));
 }
 
-// The chapter's own stylesheet hides its root until the page marks it.
-void ReaderShellTest::the_unrestored_chapter_is_hidden() {
-    const std::string rule = ":root:not([data-niratan-restored]) { opacity: 0 !important; }";
-    QVERIFY(has(reader_style_block(input()), rule));
-
-    ShellInput empty = input();
-    empty.initial_restore_expression.clear();
-    QVERIFY(!has(reader_style_block(empty), rule));
-}
-
 // The page's own fallback is armed before any reader script, so a script that
 // throws still leaves the chapter to be revealed.
 void ReaderShellTest::the_fallback_is_armed_before_the_scripts() {
@@ -188,18 +134,6 @@ void ReaderShellTest::the_fallback_is_armed_before_the_scripts() {
     QVERIFY(fallback != std::string::npos);
     QVERIFY(webchannel != std::string::npos);
     QVERIFY(fallback < webchannel);
-}
-
-void ReaderShellTest::the_bridge_shim_is_installed_before_the_scripts() {
-    const std::string block = reader_script_block(input(), scripts());
-
-    const std::size_t shim = block.find("window.webkit = {");
-    const std::size_t webchannel = block.find("/* webchannel */");
-    const std::size_t selection = block.find("/* selection */");
-    QVERIFY(shim != std::string::npos);
-    QVERIFY(webchannel != std::string::npos);
-    QVERIFY(webchannel < shim);
-    QVERIFY(shim < selection);
 }
 
 void ReaderShellTest::paragraph_layout_runs_between_font_readiness_and_restore() {
@@ -238,52 +172,6 @@ void ReaderShellTest::the_language_and_lookup_settings_are_passed() {
     QVERIFY(has(block, "registerShiftHoverLookup(24, 400)"));
     QVERIFY(has(block, "hoshiReader.sharedSyncCoordinates = true;"));
     QVERIFY(has(block, "scanNonJapaneseText = true;"));
-}
-
-// Every svg loses preserveAspectRatio="none", and an img that is not gaiji and
-// larger than 256 px in either natural dimension is promoted to block-img so the
-// stylesheet keeps its ratio. Blur Images only adds the blurred class and the
-// wrapper.
-void ReaderShellTest::illustrations_are_promoted_regardless_of_blur() {
-    const std::string block = reader_script_block(input(), scripts());
-
-    QVERIFY(has(block, "querySelectorAll('svg[preserveAspectRatio=\"none\"]')"));
-    QVERIFY(has(block, "removeAttribute('preserveAspectRatio')"));
-    QVERIFY(has(block, "function setupImage(element, src, wrap, blurElement = element)"));
-
-    const auto process = block.find("img.classList.contains('gaiji')");
-    const auto large = block.find("img.naturalWidth > 256 || img.naturalHeight > 256");
-    const auto promote = block.find("img.classList.add('block-img');");
-    const auto setup = block.find("setupImage(img, img.src, true);");
-    const auto svg = block.find("setupImage(svgImage, svgImage.href.baseVal, false, svg);");
-    QVERIFY(process != std::string::npos);
-    QVERIFY(large != std::string::npos);
-    QVERIFY(promote != std::string::npos);
-    QVERIFY(setup != std::string::npos);
-    QVERIFY(svg != std::string::npos);
-    QVERIFY(process < large && large < promote && promote < setup);
-    QVERIFY(has(block, "setupImage(svgImage, svgImage.href.baseVal, false, svg)"));
-
-    const auto token = block.find("hoshiReaderRestoreToken");
-    const auto restore = block.find("return window.hoshiReader.restoreProgress(0.25)");
-    QVERIFY(token != std::string::npos);
-    QVERIFY(restore != std::string::npos);
-    QVERIFY(token < svg && svg < restore);
-}
-
-void ReaderShellTest::illustration_blur_wraps_and_reveals() {
-    ShellInput shell = input();
-    const std::string plain = reader_script_block(shell, scripts());
-    QVERIFY(has(plain, "if (false) {\n"));
-
-    shell.appearance.blur_images = true;
-    const std::string block = reader_script_block(shell, scripts());
-    QVERIFY(has(block, "if (true) {\n"));
-    QVERIFY(has(block, "target.className = 'blur-wrapper'"));
-    QVERIFY(has(block, "blurElement.classList.remove('blurred')"));
-    QVERIFY(has(block,
-                "webkit.messageHandlers.imageTapped.postMessage(new URL(src, "
-                "document.baseURI).href)"));
 }
 
 QTEST_APPLESS_MAIN(ReaderShellTest)

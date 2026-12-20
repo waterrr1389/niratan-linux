@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The Video window on a desktop with two screens: the default frame and the
-// aspect fit are bounded by the window's own screen. A Video window closed
+// The Video window on a desktop with two screens. A Video window closed
 // while maximized comes back maximized, also after a restart, through
-// settings.json's videoWindowMaximized.
+// settings.json's videoWindowMaximized, on the main window's screen.
 //
 // main() gives Qt's offscreen platform two side-by-side screens of different
 // sizes, a laptop panel and a smaller second display, so a frame computed
@@ -21,7 +20,6 @@
 #include <QMetaObject>
 #include <QObject>
 #include <QQmlApplicationEngine>
-#include <QQuickItem>
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QScreen>
@@ -62,8 +60,6 @@ class VideoWindowScreensTest : public QObject {
 
    private slots:
     void initTestCase();
-    void default_frame_lands_on_the_main_windows_screen();
-    void aspect_fit_stays_within_its_screen();
     void maximized_state_survives_a_restart_on_its_screen();
 };
 
@@ -73,65 +69,6 @@ void VideoWindowScreensTest::initTestCase() {
     QVERIFY(screen_named(QStringLiteral("Virtual-1")) != nullptr);
     QCOMPARE(screen_named(QStringLiteral("eDP-2"))->geometry(), QRect(0, 0, 1506, 941));
     QCOMPARE(screen_named(QStringLiteral("Virtual-1"))->geometry(), QRect(1506, 0, 1456, 786));
-}
-
-// The default frame is centred in the main window's screen, not in the
-// virtual desktop that spans both.
-void VideoWindowScreensTest::default_frame_lands_on_the_main_windows_screen() {
-    niratan::test::TempDataRoot root;
-    QVERIFY(root.isValid());
-    const auto fixture = niratan::test::make_video_fixture(root.path());
-
-    QQmlApplicationEngine engine;
-    auto* window = niratan::test::load_main_window(engine);
-    QVERIFY(window != nullptr);
-    QScreen* second = screen_named(QStringLiteral("Virtual-1"));
-    QVERIFY(second != nullptr);
-    window->setScreen(second);
-    window->setPosition(second->geometry().topLeft() + QPoint(40, 40));
-    QVERIFY(QTest::qWaitForWindowExposed(window));
-    QTRY_COMPARE(window->screen(), second);
-    window->setProperty("sectionIndex", 3);
-    QQuickItem* card = nullptr;
-    NIRATAN_SETUP(niratan::test::wait_for_card(window, fixture.alpha, card));
-    QQuickWindow* video = nullptr;
-    NIRATAN_SETUP(niratan::test::open_card(window, card, video));
-    QVERIFY(QTest::qWaitForWindowExposed(video));
-
-    const QRect available = second->availableGeometry();
-    QTRY_VERIFY2(
-        available.contains(video->frameGeometry()),
-        qPrintable(
-            QStringLiteral("frame %1 is not on the main window's screen").arg(describe(video))));
-    QCOMPARE(video->size(), QSize(1132, 637));
-}
-
-// Fitting a tall window to a wide video with the study sidebar keeps the
-// frame within the window's own screen.
-void VideoWindowScreensTest::aspect_fit_stays_within_its_screen() {
-    niratan::test::TempDataRoot root;
-    QVERIFY(root.isValid());
-
-    QQmlApplicationEngine engine;
-    QQuickWindow* video = nullptr;
-    NIRATAN_SETUP(niratan::test::load_video_window(engine, video));
-    QScreen* first = screen_named(QStringLiteral("eDP-2"));
-    QVERIFY(first != nullptr);
-    video->setScreen(first);
-    video->show();
-    QVERIFY(QTest::qWaitForWindowExposed(video));
-    QTRY_COMPARE(video->screen(), first);
-    video->setHeight(900);
-    QTRY_COMPARE(video->height(), 900);
-
-    QVERIFY(QMetaObject::invokeMethod(video, "fitVideoWindow", Q_ARG(QVariant, 16.0 / 9.0),
-                                      Q_ARG(QVariant, 340.0)));
-    const QRect available = first->availableGeometry();
-    QTRY_VERIFY2(available.contains(video->frameGeometry()),
-                 qPrintable(QStringLiteral("fitted frame %1 leaves its screen %2x%3")
-                                .arg(describe(video))
-                                .arg(available.width())
-                                .arg(available.height())));
 }
 
 namespace {
@@ -149,11 +86,9 @@ QQuickWindow* open_video_on(QQmlApplicationEngine& engine, QScreen* screen, cons
         return nullptr;
     }
     auto* video = niratan::test::open_clip(window, clip);
-    if (video == nullptr) {
+    if (video == nullptr || !QTest::qWaitForWindowExposed(video)) {
         return nullptr;
     }
-    // The platform settles the shown window's state after a few passes.
-    QTest::qWait(300);
     return video;
 }
 
@@ -182,11 +117,11 @@ void VideoWindowScreensTest::maximized_state_survives_a_restart_on_its_screen() 
         QQmlApplicationEngine engine;
         auto* video = open_video_on(engine, first, fixture.alpha);
         QVERIFY(video != nullptr);
-        QCOMPARE(video->visibility(), QWindow::Windowed);
+        QTRY_COMPARE(video->visibility(), QWindow::Windowed);
         video->showMaximized();
         QTRY_COMPARE(video->visibility(), QWindow::Maximized);
         QTRY_VERIFY(stored_maximized());
-        QTest::qWait(100);
+        QTRY_VERIFY(video->windowStates() & Qt::WindowMaximized);
         QVERIFY(QMetaObject::invokeMethod(video, "close"));
         QTRY_VERIFY(!video->isVisible());
         QTRY_VERIFY(stored_maximized());
@@ -195,12 +130,12 @@ void VideoWindowScreensTest::maximized_state_survives_a_restart_on_its_screen() 
     QQmlApplicationEngine engine;
     auto* video = open_video_on(engine, second, fixture.beta);
     QVERIFY(video != nullptr);
-    QCOMPARE(video->visibility(), QWindow::Maximized);
-    QCOMPARE(video->screen(), second);
+    QTRY_COMPARE(video->visibility(), QWindow::Maximized);
+    QTRY_COMPARE(video->screen(), second);
     const QRect available = second->availableGeometry();
-    QVERIFY2(available.contains(video->frameGeometry()),
-             qPrintable(QStringLiteral("maximized frame %1 is not on the main window's screen")
-                            .arg(describe(video))));
+    QTRY_VERIFY2(available.contains(video->frameGeometry()),
+                 qPrintable(QStringLiteral("maximized frame %1 is not on the main window's screen")
+                                .arg(describe(video))));
 
     video->showNormal();
     QTRY_COMPARE(video->visibility(), QWindow::Windowed);

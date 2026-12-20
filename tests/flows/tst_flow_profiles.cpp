@@ -31,7 +31,6 @@
 #include "../support/page_script.h"
 #include "../support/mining_bridge.h"
 
-#include <QElapsedTimer>
 #include <QEventLoop>
 #include <QGuiApplication>
 #include <QJsonArray>
@@ -263,18 +262,10 @@ void FlowProfilesTest::english_profile_lookup_and_mining_then_japanese_is_unchan
         QStringLiteral("window.hoshiMiningRequestBase = 0; window.hoshiMiningOptions = ") +
             options + QStringLiteral(";\n") + popup.bridge_script());
 
-    QString handler;
-    QElapsedTimer timer;
-    timer.start();
-    while (timer.elapsed() < 10000) {
-        handler = evaluate_text(popup_page,
-                                QStringLiteral("typeof window.webkit?.messageHandlers?.mineEntry"));
-        if (handler == QStringLiteral("object")) {
-            break;
-        }
-        QTest::qWait(50);
-    }
-    QCOMPARE(handler, QStringLiteral("object"));
+    QTRY_COMPARE_WITH_TIMEOUT(
+        evaluate_text(popup_page,
+                      QStringLiteral("typeof window.webkit?.messageHandlers?.mineEntry")),
+        QStringLiteral("object"), 10000);
     QCOMPARE(evaluate_text(popup_page, QStringLiteral("window.lookupEntries[0].expression")),
              kWord);
 

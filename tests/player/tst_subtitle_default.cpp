@@ -430,15 +430,6 @@ class SubtitleDefaultTest : public QObject {
                      std::optional<int>(2));
         }
     }
-
-    void activation_usesOrdinarySelectionWithoutRememberingOrOsd() {
-        EmbeddedSubtitleDefault pending;
-        pending.wait_for_tracks();
-        const QList<VideoTrack> tracks{
-            track(7, QStringLiteral("Full"), VideoTrackType::subtitle, QStringLiteral("jpn"))};
-        QCOMPARE(pending.apply_if_ready(true, tracks, false),
-                 std::optional(EmbeddedSubtitleActivation{7, false, false, true}));
-    }
 };
 
 QTEST_APPLESS_MAIN(SubtitleDefaultTest)

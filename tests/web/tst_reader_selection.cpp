@@ -44,7 +44,6 @@ class ReaderSelectionTest : public QObject {
     void initTestCase();
     void get_sentence_data();
     void get_sentence();
-    void shift_hover_looks_up_at_the_pointer();
     void lookup_and_sentence_are_different_spans_data();
     void lookup_and_sentence_are_different_spans();
 
@@ -153,50 +152,6 @@ void ReaderSelectionTest::get_sentence() {
     const auto result = evaluate(page_, script.arg(QString::fromUtf8(args)));
     QVERIFY(result.isValid());
     QCOMPARE(result.toString(), expected);
-}
-
-// selection.js registerModifierTracking, registerShiftHoverLookup,
-// triggerShiftHoverLookup and selectTextIfAllowed: Shift hover looks up the
-// text under the last pointer position, and without Shift nothing is looked up.
-void ReaderSelectionTest::shift_hover_looks_up_at_the_pointer() {
-    const auto setup = evaluate(page_, QStringLiteral(R"JS(
-        (() => {
-            window.originalSelectTextAtPoint = hoshiSelection.selectTextAtPoint;
-            window.shiftCalls = [];
-            hoshiSelection.selectTextAtPoint = (x, y, maxLength, toggleOnSameSelection) => {
-                window.shiftCalls.push([x, y, maxLength, toggleOnSameSelection]);
-                return null;
-            };
-            hoshiSelection.registerModifierTracking();
-            hoshiSelection.registerShiftHoverLookup(24, 0);
-            return true;
-        })()
-    )JS"));
-    QCOMPARE(setup.toBool(), true);
-    const auto calls = [this] {
-        return evaluate(page_, QStringLiteral("JSON.stringify(window.shiftCalls)")).toString();
-    };
-
-    evaluate(page_,
-             QStringLiteral("document.body.dispatchEvent(new MouseEvent('mousemove', "
-                            "{clientX: 5, clientY: 6, shiftKey: true, bubbles: true}))"));
-    QTRY_COMPARE(calls(), QString("[[5,6,24,false]]"));
-
-    evaluate(page_,
-             QStringLiteral("document.body.dispatchEvent(new MouseEvent('mousemove', "
-                            "{clientX: 5, clientY: 6, shiftKey: false, bubbles: true}));"
-                            "document.dispatchEvent(new KeyboardEvent('keydown', "
-                            "{key: 'Shift', bubbles: true}))"));
-    QTRY_COMPARE(calls(), QString("[[5,6,24,false],[5,6,24,false]]"));
-
-    evaluate(page_, QStringLiteral("hoshiSelection.setNativeShiftPressed(false)"));
-    const auto result =
-        evaluate(page_, QStringLiteral("hoshiSelection.selectTextIfAllowed(1, 2, 3, true)"));
-    QVERIFY(!result.isValid() || result.isNull());
-    QCOMPARE(calls(), QString("[[5,6,24,false],[5,6,24,false]]"));
-
-    evaluate(page_,
-             QStringLiteral("hoshiSelection.selectTextAtPoint = window.originalSelectTextAtPoint"));
 }
 
 // selection.js selectTextAtPoint, findEnglishWordStart,

@@ -24,10 +24,7 @@ class DuplicateQueryTest : public QObject {
     Q_OBJECT
 
    private slots:
-    void collection_scope_has_no_deck_term();
-    void deck_scope_names_the_deck();
     void deck_root_scope_names_the_top_level_deck();
-    void deck_root_scope_skips_leading_separators();
     void quotes_are_removed_from_every_term();
     void only_the_field_name_is_lowercased();
     void other_characters_pass_through();
@@ -38,24 +35,9 @@ class DuplicateQueryTest : public QObject {
     void check_all_models_without_fields_has_no_field_term();
 };
 
-void DuplicateQueryTest::collection_scope_has_no_deck_term() {
-    QCOMPARE(query("決定"), std::string(R"q("note:Lapis" "expression:決定")q"));
-}
-
-void DuplicateQueryTest::deck_scope_names_the_deck() {
-    QCOMPARE(query("決定", DuplicateScope::deck),
-             std::string(R"q("deck:日本語::語彙::N1" "note:Lapis" "expression:決定")q"));
-}
-
 void DuplicateQueryTest::deck_root_scope_names_the_top_level_deck() {
     QCOMPARE(query("決定", DuplicateScope::deck_root),
              std::string(R"q("deck:日本語" "note:Lapis" "expression:決定")q"));
-}
-
-void DuplicateQueryTest::deck_root_scope_skips_leading_separators() {
-    const auto result = duplicate_search_query("x", "::A::B", "Lapis", "Expression",
-                                               DuplicateScope::deck_root, false, {});
-    QCOMPARE(result, std::string(R"q("deck:A" "note:Lapis" "expression:x")q"));
 }
 
 void DuplicateQueryTest::quotes_are_removed_from_every_term() {

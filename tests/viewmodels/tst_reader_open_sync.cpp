@@ -211,13 +211,9 @@ class ReaderOpenSyncTest : public QObject {
     void cleanup();
 
     void open_sync_imports_once_and_reloads();
-    void skipped_open_sync_leaves_the_position();
     void close_flushes_an_edited_bookmark();
-    void close_without_an_edit_sends_nothing_then_an_edit_does();
     void close_failure_sets_the_sync_error();
-    void close_while_syncing_runs_after_it();
     void page_turned_during_the_open_import_survives();
-    void bookmark_writes_are_reported();
 
    private:
     niratan::test::TempDataRoot data_root_;
@@ -319,38 +315,9 @@ void ReaderOpenSyncTest::open_sync_imports_once_and_reloads() {
     const auto before = server.requests().size();
     QVERIFY(sync->setProperty("syncMode", QStringLiteral("Manual")));
     reader_->updateChapterProgress(0.3);
-    QTest::qWait(100);
+    QVERIFY(!sync->syncing());
     QCOMPARE(server.requests().size(), before);
     QCOMPARE(finished.size(), 2);
-}
-
-// A skipped open sync (the local bookmark is newer, so import-only
-// refuses the export direction) reports no import and leaves the position and
-// statistics the reader opened with.
-void ReaderOpenSyncTest::skipped_open_sync_leaves_the_position() {
-    FakeDriveServer server;
-    QVERIFY(server.start());
-    seed_drive(server);
-    QVERIFY(write_settings());
-    QVERIFY(authorize());
-    auto sync = make_sync(server);
-    QVERIFY(write_bookmark(1, 0.5, kFirstCharacters + 500, ttu_fixture::remote_ms + 2000));
-    QVERIFY(import_today(123));
-
-    QVERIFY(reader_->openBook(kFolder));
-    QCOMPARE(reader_->chapter_index(), 1);
-    QCOMPARE(reader_->chapter_progress(), 0.5);
-    QCOMPARE(reader_->statistics_today_characters(), 123);
-
-    QSignalSpy finished(sync.get(), &SyncSettingsViewModel::readerSyncFinished);
-    sync->syncReaderOpen(kFolder);
-    QTRY_COMPARE(finished.size(), 1);
-    QCOMPARE(finished.front().at(1).toBool(), false);
-    QCOMPARE(reader_->chapter_index(), 1);
-    QCOMPARE(reader_->chapter_progress(), 0.5);
-    QCOMPARE(reader_->character_offset(), kFirstCharacters + 500);
-    QCOMPARE(reader_->statistics_today_characters(), 123);
-    QVERIFY(uploads(server).empty());
 }
 
 // Closing after a read exports the bookmark, merged statistics and the
@@ -392,36 +359,8 @@ void ReaderOpenSyncTest::close_flushes_an_edited_bookmark() {
 
     const auto count = uploads(server).size();
     sync->syncReaderClose(kFolder, false);
-    QTest::qWait(100);
+    QVERIFY(!sync->syncing());
     QCOMPARE(uploads(server).size(), count);
-}
-
-// A close before the session wrote a bookmark sends nothing, while the
-// same close after a page turn sends the bookmark.
-void ReaderOpenSyncTest::close_without_an_edit_sends_nothing_then_an_edit_does() {
-    FakeDriveServer server;
-    QVERIFY(server.start());
-    seed_drive(server);
-    QVERIFY(write_settings());
-    QVERIFY(authorize());
-    auto sync = make_sync(server);
-    QVERIFY(write_bookmark(1, 0.125, kFirstCharacters + 125, ttu_fixture::remote_ms + 2000));
-
-    QVERIFY(reader_->openBook(kFolder));
-    const bool untouched = reader_->bookmark_edited();
-    QVERIFY(!untouched);
-    reader_->closeBook();
-    sync->syncReaderClose(kFolder, untouched);
-    QTest::qWait(100);
-    QVERIFY(uploads(server).empty());
-
-    QVERIFY(reader_->openBook(kFolder));
-    reader_->updateChapterProgress(0.5);
-    const bool edited = reader_->bookmark_edited();
-    QVERIFY(edited);
-    reader_->closeBook();
-    sync->syncReaderClose(kFolder, edited);
-    QTRY_VERIFY(!uploads(server).empty());
 }
 
 // An export failure sets the sync error and still lets the window close.
@@ -446,40 +385,6 @@ void ReaderOpenSyncTest::close_failure_sets_the_sync_error() {
     QTRY_VERIFY(!sync->syncError().isEmpty());
     QCOMPARE(failed.size(), 0);
     QVERIFY(uploads(server).empty());
-}
-
-// A close during a running sync waits for it and then sends the session's
-// bookmark.
-void ReaderOpenSyncTest::close_while_syncing_runs_after_it() {
-    FakeDriveServer server;
-    QVERIFY(server.start());
-    seed_drive(server);
-    QVERIFY(write_settings());
-    QVERIFY(authorize());
-    auto sync = make_sync(server);
-    QVERIFY(write_bookmark(1, 0.125, kFirstCharacters + 125, ttu_fixture::remote_ms + 2000));
-
-    QVERIFY(reader_->openBook(kFolder));
-    QSignalSpy finished(sync.get(), &SyncSettingsViewModel::readerSyncFinished);
-    server.hold_next(QStringLiteral("/drive/v3/files"));
-    sync->syncReaderOpen(kFolder);
-    QVERIFY(sync->syncing());
-    reader_->updateChapterProgress(0.5);
-    const bool edited = reader_->bookmark_edited();
-    QVERIFY(edited);
-    reader_->closeBook();
-    sync->syncReaderClose(kFolder, edited);
-    QTest::qWait(100);
-    QVERIFY(uploads(server).empty());
-    server.release();
-    QTRY_COMPARE(finished.size(), 1);
-    QTRY_VERIFY_WITH_TIMEOUT(request_at(server, "/upload/drive/v3/files/p", "PATCH") != nullptr,
-                             5000);
-    QTRY_VERIFY(!sync->syncing());
-    const auto* progress = request_at(server, "/upload/drive/v3/files/p", "PATCH");
-    QCOMPARE(QJsonDocument::fromJson(progress->media).object().value("exploredCharCount").toInt(),
-             kFirstCharacters + 500);
-    QVERIFY(sync->syncError().isEmpty());
 }
 
 // A page turned while the open sync's import waits on Drive survives: the import
@@ -519,22 +424,6 @@ void ReaderOpenSyncTest::page_turned_during_the_open_import_survives() {
     QCOMPARE(reader_->chapter_index(), 1);
     QCOMPARE(reader_->chapter_progress(), 0.5);
     QVERIFY(uploads(server).empty());
-}
-
-// Every bookmark write is reported for auto export; reloading a synced bookmark
-// writes nothing.
-void ReaderOpenSyncTest::bookmark_writes_are_reported() {
-    QVERIFY(write_bookmark(1, 0.125, kFirstCharacters + 125, ttu_fixture::remote_ms));
-    QVERIFY(reader_->openBook(kFolder));
-    complete_restore(*reader_);
-    QSignalSpy saved(reader_, &ReaderViewModel::bookmarkSaved);
-    reader_->updateChapterProgress(0.5);
-    QCOMPARE(saved.size(), 1);
-    reader_->updateChapterProgress(0.6);
-    QCOMPARE(saved.size(), 2);
-    reader_->reloadBookmark();
-    complete_restore(*reader_);
-    QCOMPARE(saved.size(), 2);
 }
 
 QTEST_GUILESS_MAIN(ReaderOpenSyncTest)

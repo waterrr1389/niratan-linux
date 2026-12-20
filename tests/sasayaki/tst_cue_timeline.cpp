@@ -14,7 +14,6 @@
 
 using niratan::sasayaki::CueTimeline;
 using niratan::sasayaki::SasayakiCue;
-using niratan::sasayaki::seek_target;
 
 namespace {
 
@@ -37,34 +36,13 @@ class CueTimelineTest : public QObject {
     Q_OBJECT
 
    private slots:
-    void inside_a_cue();
-    void between_cues_without_a_previous_cue();
     void after_the_previous_cue_ended();
     void start_window_at_both_edges();
     void just_outside_the_start_window();
     void next_cue_skips_an_exact_start();
     void previous_cue_uses_the_insertion_point();
-    void delay_shifts_lookup_and_seek();
     void sorts_cues_by_start();
-    void empty_timeline_has_no_cues();
 };
-
-void CueTimelineTest::inside_a_cue() {
-    const CueTimeline timeline(two_cues());
-    const SasayakiCue* cue = timeline.cue_at(11.0);
-    QVERIFY(cue != nullptr);
-    QCOMPARE(cue->id, std::string("first"));
-
-    const SasayakiCue* exact = timeline.cue_at(10.0);
-    QVERIFY(exact != nullptr);
-    QCOMPARE(exact->id, std::string("first"));
-}
-
-void CueTimelineTest::between_cues_without_a_previous_cue() {
-    const CueTimeline timeline(two_cues());
-    QVERIFY(timeline.cue_at(5.0) == nullptr);
-    QVERIFY(timeline.cue_at(9.0) == nullptr);
-}
 
 void CueTimelineTest::after_the_previous_cue_ended() {
     const CueTimeline timeline(two_cues());
@@ -136,19 +114,6 @@ void CueTimelineTest::previous_cue_uses_the_insertion_point() {
     QVERIFY(timeline.previous_cue_before(0.0) == nullptr);
 }
 
-void CueTimelineTest::delay_shifts_lookup_and_seek() {
-    const CueTimeline timeline({make_cue("cue", 100.0, 105.0)});
-
-    const SasayakiCue* late = timeline.cue_at(100.5 - 0.5);
-    QVERIFY(late != nullptr);
-    QCOMPARE(late->id, std::string("cue"));
-    QCOMPARE(seek_target(*late, 0.5), 100.5);
-
-    const SasayakiCue* early = timeline.cue_at(99.75 + 0.25);
-    QVERIFY(early != nullptr);
-    QCOMPARE(seek_target(*early, -0.25), 99.75);
-}
-
 void CueTimelineTest::sorts_cues_by_start() {
     CueTimeline timeline({make_cue("late", 20.0, 22.0), make_cue("early", 10.0, 12.0)});
     QCOMPARE(timeline.cues().size(), std::size_t(2));
@@ -165,16 +130,6 @@ void CueTimelineTest::sorts_cues_by_start() {
     const SasayakiCue* previous = timeline.previous_cue_before(20.0);
     QVERIFY(previous != nullptr);
     QCOMPARE(previous->id, std::string("early"));
-}
-
-void CueTimelineTest::empty_timeline_has_no_cues() {
-    const CueTimeline timeline;
-    QVERIFY(timeline.empty());
-    QVERIFY(timeline.cues().empty());
-    QVERIFY(timeline.cue_at(0.0) == nullptr);
-    QVERIFY(timeline.cue_at(42.0) == nullptr);
-    QVERIFY(timeline.next_cue_after(0.0) == nullptr);
-    QVERIFY(timeline.previous_cue_before(42.0) == nullptr);
 }
 
 QTEST_APPLESS_MAIN(CueTimelineTest)

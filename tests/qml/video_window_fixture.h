@@ -180,11 +180,4 @@ inline void wait_for_player(QQuickWindow* video, QQuickItem*& player) {
                 nullptr);
 }
 
-// A Video window loaded on its own, not yet shown.
-inline void load_video_window(QQmlApplicationEngine& engine, QQuickWindow*& video) {
-    engine.load(QUrl(QStringLiteral("qrc:/qt/qml/Niratan/src/views/shell/VideoWindow.qml")));
-    video = qobject_cast<QQuickWindow*>(engine.rootObjects().value(0));
-    QVERIFY(video != nullptr);
-}
-
 }  // namespace niratan::test

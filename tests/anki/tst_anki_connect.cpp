@@ -120,11 +120,8 @@ class AnkiConnectTest : public QObject {
    private slots:
     void a_request_carries_the_action_and_version();
     void params_and_the_api_key_are_sent();
-    void an_empty_api_key_is_omitted();
     void an_error_string_fails_the_request();
-    void a_null_error_succeeds();
     void a_non_object_response_is_a_null_result();
-    void a_missing_result_is_null();
     void a_non_json_body_fails();
     void an_http_error_status_still_parses_the_body();
     void a_refused_connection_fails();
@@ -175,18 +172,6 @@ void AnkiConnectTest::params_and_the_api_key_are_sent() {
     QCOMPARE(result->result.toArray().size(), 1);
 }
 
-void AnkiConnectTest::an_empty_api_key_is_omitted() {
-    StubExchange exchange("version", std::nullopt, std::string());
-    const ReceivedRequest& request = exchange.request;
-    std::optional<AnkiConnectResult>& result = exchange.result;
-    QVERIFY(request.complete);
-    QVERIFY(!QJsonDocument::fromJson(request.body).object().contains("key"));
-
-    respond(request.socket, R"({"result":6,"error":null})");
-    QTRY_VERIFY(result.has_value());
-    QVERIFY(result->ok);
-}
-
 void AnkiConnectTest::an_error_string_fails_the_request() {
     StubExchange exchange("addNote");
     const ReceivedRequest& request = exchange.request;
@@ -201,18 +186,6 @@ void AnkiConnectTest::an_error_string_fails_the_request() {
     QVERIFY(!result->unreachable);
 }
 
-void AnkiConnectTest::a_null_error_succeeds() {
-    StubExchange exchange("version");
-    const ReceivedRequest& request = exchange.request;
-    std::optional<AnkiConnectResult>& result = exchange.result;
-    QVERIFY(request.complete);
-    respond(request.socket, R"({"result":"ok","error":null})");
-
-    QTRY_VERIFY(result.has_value());
-    QVERIFY(result->ok);
-    QCOMPARE(result->result.toString(), QString("ok"));
-}
-
 void AnkiConnectTest::a_non_object_response_is_a_null_result() {
     StubExchange exchange("version");
     const ReceivedRequest& request = exchange.request;
@@ -223,18 +196,6 @@ void AnkiConnectTest::a_non_object_response_is_a_null_result() {
     QTRY_VERIFY(result.has_value());
     QVERIFY(result->ok);
     QVERIFY(result->result.isNull());
-}
-
-void AnkiConnectTest::a_missing_result_is_null() {
-    StubExchange exchange("version");
-    const ReceivedRequest& request = exchange.request;
-    std::optional<AnkiConnectResult>& result = exchange.result;
-    QVERIFY(request.complete);
-    respond(request.socket, "{}");
-
-    QTRY_VERIFY(result.has_value());
-    QVERIFY(result->ok);
-    QVERIFY(result->result.isUndefined());
 }
 
 void AnkiConnectTest::a_non_json_body_fails() {

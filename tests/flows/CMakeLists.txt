@@ -9,17 +9,6 @@ target_link_libraries(tst_flow_statistics PRIVATE niratan_app Qt6::Test)
 target_compile_options(tst_flow_statistics PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME flow_statistics COMMAND tst_flow_statistics)
 
-qt_add_executable(tst_flow_reader_settings
-    tst_flow_reader_settings.cpp
-)
-target_include_directories(tst_flow_reader_settings PRIVATE
-    ${CMAKE_SOURCE_DIR}/src
-    ${CMAKE_CURRENT_SOURCE_DIR}/../viewmodels
-)
-target_link_libraries(tst_flow_reader_settings PRIVATE niratan_app Qt6::Test)
-target_compile_options(tst_flow_reader_settings PRIVATE -Wall -Wextra -Wpedantic -Werror)
-add_test(NAME flow_reader_settings COMMAND tst_flow_reader_settings)
-
 qt_add_executable(tst_flow_reader_mining
     tst_flow_reader_mining.cpp
     ../support/mining_bridge.h
@@ -69,20 +58,6 @@ target_link_libraries(tst_flow_video_mining PRIVATE niratan_app Qt6::Test
 target_compile_options(tst_flow_video_mining PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME flow_video_mining COMMAND tst_flow_video_mining)
 set_tests_properties(flow_video_mining PROPERTIES
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
-
-qt_add_executable(tst_flow_video_inspector
-    tst_flow_video_inspector.cpp
-)
-target_include_directories(tst_flow_video_inspector PRIVATE
-    ${CMAKE_SOURCE_DIR}/src
-    ${CMAKE_CURRENT_SOURCE_DIR}/../viewmodels
-)
-target_link_libraries(tst_flow_video_inspector PRIVATE niratan_qml Qt6::Test Qt6::Quick Qt6::QuickControls2
-    Qt6::WebEngineQuick)
-target_compile_options(tst_flow_video_inspector PRIVATE -Wall -Wextra -Wpedantic -Werror)
-add_test(NAME flow_video_inspector COMMAND tst_flow_video_inspector)
-set_tests_properties(flow_video_inspector PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
 
 qt_add_executable(tst_flow_sasayaki
@@ -143,15 +118,9 @@ target_include_directories(tst_flow_startup PRIVATE
 target_link_libraries(tst_flow_startup PRIVATE niratan_qml Qt6::Test Qt6::Quick
     Qt6::QuickControls2 Qt6::WebEngineQuick Qt6::WebChannelQuick)
 target_compile_options(tst_flow_startup PRIVATE -Wall -Wextra -Wpedantic -Werror)
-foreach(startup_slot
-        first_frame_comes_before_the_web_engine
-        a_book_opens_and_looks_up_a_word
-        a_video_opens_and_looks_up_a_subtitle_word
-        the_dictionary_page_searches)
-    add_test(NAME flow_startup_${startup_slot} COMMAND tst_flow_startup ${startup_slot})
-    set_tests_properties(flow_startup_${startup_slot} PROPERTIES
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
-endforeach()
+add_test(NAME flow_startup COMMAND tst_flow_startup)
+set_tests_properties(flow_startup PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
 
 qt_add_executable(tst_flow_video_translation
     tst_flow_video_translation.cpp

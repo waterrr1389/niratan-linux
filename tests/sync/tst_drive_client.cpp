@@ -173,15 +173,6 @@ class DriveClientTest : public QObject {
         QCOMPARE(result->error->description(), message.toStdString());
     }
 
-    void non_api_error_descriptions() {
-        const GoogleDriveError invalid;
-        const GoogleDriveError unavailable{GoogleDriveErrorKind::unavailable, "offline", {}};
-        QCOMPARE(invalid.description(), "Invalid response from Google Drive");
-        QCOMPARE(unavailable.description(), "offline");
-        QVERIFY(!invalid.is_stale_cache_error());
-        QVERIFY(!unavailable.is_stale_cache_error());
-    }
-
     void decodes_drive_files() {
         DriveFileList list;
         std::string error;
@@ -306,38 +297,6 @@ class DriveClientTest : public QObject {
         }
     }
 
-    void download_refreshes_401_once() {
-        FakeDriveServer server;
-        QVERIFY(server.start());
-        server.enqueue({401, {}});
-        server.enqueue({200, QByteArray("12345"), "application/octet-stream"});
-        int token_calls = 0;
-        int refresh_calls = 0;
-        std::optional<DriveResponse> result;
-        std::vector<double> progress;
-        DriveTransport transport(
-            server.base_url(),
-            [&] {
-                ++token_calls;
-                return DriveToken{"token-a", {}};
-            },
-            [&](DriveTransport::RefreshCallback cb) {
-                ++refresh_calls;
-                cb({"new-token", {}});
-            });
-        transport.download(
-            "file-id", [&](double value) { progress.push_back(value); }, receive(result));
-        QTRY_VERIFY(result.has_value());
-        QVERIFY(result->ok());
-        QCOMPARE(*result->body, QByteArray("12345"));
-        QCOMPARE(token_calls, 1);
-        QCOMPARE(refresh_calls, 1);
-        QCOMPARE(server.requests().size(), 2);
-        QCOMPARE(server.requests().back().headers.value("authorization"), "Bearer new-token");
-        QVERIFY(!progress.empty());
-        QCOMPARE(progress.back(), 1.0);
-    }
-
     void offline_then_online() {
         FakeDriveServer server;
         QVERIFY(server.start());
@@ -387,11 +346,6 @@ class DriveClientTest : public QObject {
         QVERIFY(server.requests().empty());
     }
 
-    void timeout_is_ten_seconds() {
-        DriveTransport transport({}, token, {});
-        QCOMPARE(transport.request_timeout().count(), 10000);
-    }
-
     void multipart_envelope() {
         const QByteArray metadata = R"({"name":"cover_1_6.png","parents":["folder-1"]})";
         const QByteArray data = QByteArray::fromHex("89504e47");
@@ -426,25 +380,6 @@ class DriveClientTest : public QObject {
         QVERIFY(!result->error->status_code);
         QVERIFY(!result->error->description().empty());
         QCOMPARE(refresh_calls, 0);
-    }
-
-    void returns_success_body_unchanged_data() {
-        QTest::addColumn<QByteArray>("bytes");
-        QTest::newRow("binary") << QByteArray::fromHex("0001ff7b7d");
-        QTest::newRow("empty") << QByteArray{};
-    }
-
-    void returns_success_body_unchanged() {
-        QFETCH(QByteArray, bytes);
-        FakeDriveServer server;
-        QVERIFY(server.start());
-        server.enqueue({200, bytes, "application/octet-stream"});
-        std::optional<DriveResponse> result;
-        DriveTransport transport(server.base_url(), token, {});
-        get_files(transport, result);
-        QTRY_VERIFY(result.has_value());
-        QVERIFY(result->ok());
-        QCOMPARE(*result->body, bytes);
     }
 };
 

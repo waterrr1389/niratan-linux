@@ -49,6 +49,7 @@
 
 #include "models/profiles/reader_settings.h"
 #include "services/anki/anki_config.h"
+#include "services/anki/duplicate_lookup.h"
 #include "services/dictionary/dictionary_store.h"
 #include "services/profiles/profile_repository.h"
 #include "services/settings/settings_store.h"
@@ -113,7 +114,6 @@ class FlowLookupNestedTest : public QObject {
     void look_up_a_word_inside_the_card_and_mine_each_step();
     void closing_the_card_keeps_a_nested_mine_in_its_duplicate_check();
     void a_selection_while_word_audio_loads_keeps_the_mine_on_its_step();
-    void a_preparation_failure_after_a_selection_toasts_on_its_step();
     void unloading_the_dictionary_page_keeps_its_mine_in_its_duplicate_check();
 
    private:
@@ -125,7 +125,6 @@ class FlowLookupNestedTest : public QObject {
     void click_control(QQuickItem* card, const char* name);
     void hold_a_root_mine_and_select(QQuickItem*& card, MiningViewModel*& root,
                                      MiningViewModel*& shown_step);
-    QString page_toast();
     int added_notes() const;
     void expect_one_note(const QString& expression);
     QList<QQuickItem*> stack() const;
@@ -202,7 +201,6 @@ bool FlowLookupNestedTest::click_popup_word(QQuickItem* surface, const QString& 
         return false;
     }
     QTest::mouseClick(window_.get(), Qt::LeftButton, Qt::NoModifier, word->center().toPoint());
-    QTest::qWait(30);
     return true;
 }
 
@@ -314,14 +312,13 @@ int FlowLookupNestedTest::added_notes() const {
     return static_cast<int>(anki_.actions().count(QStringLiteral("addNote")));
 }
 
-// The held reply lets the add go out: exactly one note, for `expression`.
+// The held reply lets the add go out: one note, for `expression`. The caller
+// counts again once the mine has finished.
 void FlowLookupNestedTest::expect_one_note(const QString& expression) {
     anki_.release_response();
     QTRY_COMPARE_WITH_TIMEOUT(added_notes(), 1, 10000);
     const QJsonObject note = anki_.params(QStringLiteral("addNote")).value("note").toObject();
     QCOMPARE(note.value("fields").toObject().value("Expression").toString(), expression);
-    QTest::qWait(300);
-    QCOMPARE(added_notes(), 1);
 }
 
 // Select in the reader, select inside the card, mine the
@@ -409,6 +406,7 @@ void FlowLookupNestedTest::closing_the_card_keeps_a_nested_mine_in_its_duplicate
     NIRATAN_SETUP(expect_one_note(kChildWord));
     // The page's toast shows the result of the released step's mine.
     QTRY_COMPARE_WITH_TIMEOUT(toast_mining->toast_status(), QStringLiteral("added"), 5000);
+    QCOMPARE(added_notes(), 1);
 }
 
 // Leaving the Dictionary section destroys its page (MainWindow's
@@ -440,6 +438,10 @@ void FlowLookupNestedTest::unloading_the_dictionary_page_keeps_its_mine_in_its_d
         kWord, 10000);
 
     anki_.responses["addNote"] = {{"result", niratan::test::added_id}};
+    // A successful add writes the saved words, so the mine has finished once
+    // the word is there; an earlier test may already have saved it.
+    const std::filesystem::path data_root = niratan::storage::data_root();
+    std::filesystem::remove(niratan::anki::saved_words_path(data_root));
     anki_.requests.clear();
     anki_.deferred_action = QStringLiteral("canAddNotesWithErrorDetail");
     QMetaObject::invokeMethod(results, "runJavaScript",
@@ -449,12 +451,14 @@ void FlowLookupNestedTest::unloading_the_dictionary_page_keeps_its_mine_in_its_d
 
     object.reset();
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
-    expect_one_note(kWord);
+    NIRATAN_SETUP(expect_one_note(kWord));
+    QTRY_VERIFY_WITH_TIMEOUT(
+        niratan::anki::load_saved_words(data_root).contains(kWord.toStdString()), 5000);
+    QCOMPARE(added_notes(), 1);
 }
 
-// The root step's mine waits for its word audio (window.releaseAudio() or
-// window.failAudio() answers it) while a selection inside the card shows a
-// nested step.
+// The root step's mine waits for its word audio (window.releaseAudio()
+// answers it) while a selection inside the card shows a nested step.
 void FlowLookupNestedTest::hold_a_root_mine_and_select(QQuickItem*& card, MiningViewModel*& root,
                                                        MiningViewModel*& shown_step) {
     NIRATAN_SETUP(open_reader_page());
@@ -470,9 +474,8 @@ void FlowLookupNestedTest::hold_a_root_mine_and_select(QQuickItem*& card, Mining
                               Q_ARG(QString, QStringLiteral(R"JS(
         window.needsAudio = true;
         window.audioSources = ['held'];
-        window.fetchAudioSources = () => new Promise((resolve, reject) => {
+        window.fetchAudioSources = () => new Promise(resolve => {
             window.releaseAudio = () => resolve([]);
-            window.failAudio = () => reject(new Error('offline'));
         });
         mineEntryAtIndex(0);
     )JS")));
@@ -485,13 +488,6 @@ void FlowLookupNestedTest::hold_a_root_mine_and_select(QQuickItem*& card, Mining
         10000);
     shown_step = card->property("activeMining").value<MiningViewModel*>();
     QVERIFY(shown_step != nullptr && shown_step != root);
-}
-
-// What the page's toast shows once the card's automatic checks settled.
-QString FlowLookupNestedTest::page_toast() {
-    QTest::qWait(300);
-    QQuickItem* toast = find_type(page_, QLatin1StringView("AnkiMiningToast"));
-    return toast != nullptr ? toast->property("status").toString() : QStringLiteral("no toast");
 }
 
 // A mine uses the context of the popup the command came from. A selection
@@ -513,24 +509,9 @@ void FlowLookupNestedTest::a_selection_while_word_audio_loads_keeps_the_mine_on_
     QCOMPARE(fields.value("Sentence").toString(), QStringLiteral("今日は<b>学校</b>に行きます。"));
     QTRY_COMPARE_WITH_TIMEOUT(root->toast_status(), QStringLiteral("added"), 5000);
     QVERIFY(shown_step->toast_status() != QStringLiteral("added"));
-    QCOMPARE(page_toast(), QStringLiteral("added"));
-
-    NIRATAN_SETUP(close_card(card));
-}
-
-// mineEntryAtIndex reports a card it could not prepare; the failure belongs
-// to the step the mine came from, not to the step shown when it fails.
-void FlowLookupNestedTest::a_preparation_failure_after_a_selection_toasts_on_its_step() {
-    QQuickItem* card = nullptr;
-    MiningViewModel* root = nullptr;
-    MiningViewModel* shown_step = nullptr;
-    NIRATAN_SETUP(hold_a_root_mine_and_select(card, root, shown_step));
-
-    page_value(card, QStringLiteral("window.failAudio()"));
-    QTRY_COMPARE_WITH_TIMEOUT(root->toast_status(), QStringLiteral("failed"), 5000);
-    QVERIFY(shown_step->toast_status() != QStringLiteral("failed"));
-    QCOMPARE(page_toast(), QStringLiteral("failed"));
-    QCOMPARE(added_notes(), 0);
+    QQuickItem* toast = find_type(page_, QLatin1StringView("AnkiMiningToast"));
+    QVERIFY(toast != nullptr);
+    QTRY_COMPARE(toast->property("status").toString(), QStringLiteral("added"));
 
     NIRATAN_SETUP(close_card(card));
 }

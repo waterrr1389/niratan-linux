@@ -59,10 +59,6 @@ inline QQuickItem* web_view_in(QQuickItem* item) {
     return nullptr;
 }
 
-inline QObject* popup_model_of(QQuickItem* surface) {
-    return surface->property("popupModel").value<QObject*>();
-}
-
 // The MiningViewModel of the step the card shows: the card's own at the root
 // step, the step's own at a nested one.
 inline QObject* mining_of(QQuickItem* surface) {

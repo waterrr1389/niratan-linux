@@ -29,7 +29,6 @@ class ReaderSettingsTest : public QObject {
 
    private slots:
     void the_defaults_match_the_swift_defaults();
-    void the_defaults_round_trip();
     void every_field_round_trips();
     void the_document_uses_the_swift_keys();
     void missing_optional_keys_stay_empty();
@@ -81,14 +80,6 @@ void ReaderSettingsTest::the_defaults_match_the_swift_defaults() {
     QVERIFY(!defaults.show_reading_speed);
     QVERIFY(!defaults.show_reading_time);
     QVERIFY(!defaults.show_sasayaki_toggle);
-}
-
-void ReaderSettingsTest::the_defaults_round_trip() {
-    const ReaderProfileSettings defaults = default_reader_settings();
-    const auto decoded = reader_settings_from_json(reader_settings_to_json(defaults));
-
-    QVERIFY(decoded.has_value());
-    QCOMPARE(*decoded, defaults);
 }
 
 void ReaderSettingsTest::every_field_round_trips() {

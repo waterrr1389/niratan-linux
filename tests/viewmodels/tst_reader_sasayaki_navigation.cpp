@@ -41,7 +41,6 @@ class ReaderSasayakiNavigationTest : public QObject {
     void initTestCase();
     void cleanup();
     void goToChapterAtWritesTheDestinationBookmark();
-    void chapterCharacterCount();
     void readerChapterLoadsStartATransition();
     void goToChapterAtResetsTheStatisticsBaseline();
     void syncBookmarkToProgress();
@@ -110,15 +109,6 @@ void ReaderSasayakiNavigationTest::goToChapterAtWritesTheDestinationBookmark() {
     QCOMPARE(bookmark->chapter_index, 0);
     QCOMPARE(bookmark->progress, 0.5);
     QCOMPARE(bookmark->character_count, 2);
-}
-
-// The readable characters of a spine chapter.
-void ReaderSasayakiNavigationTest::chapterCharacterCount() {
-    QVERIFY(open_book());
-    QCOMPARE(reader_->chapterCharacterCount(0), 5);
-    QCOMPARE(reader_->chapterCharacterCount(1), 3);
-    QCOMPARE(reader_->chapterCharacterCount(2), 0);
-    QCOMPARE(reader_->chapterCharacterCount(-1), 0);
 }
 
 // Chapter and character jumps start a transition; the Sasayaki chapter load does

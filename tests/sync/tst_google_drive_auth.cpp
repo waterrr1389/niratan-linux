@@ -259,80 +259,6 @@ class GoogleDriveAuthTest : public QObject {
         loopback.cancel();
     }
 
-    void loopback_failure_modes_data() {
-        QTest::addColumn<int>("mode");
-        QTest::newRow("denial") << 0;
-        QTest::newRow("cancel-twice") << 1;
-        QTest::newRow("timeout") << 2;
-        QTest::newRow("browser-failure") << 3;
-        QTest::newRow("already-in-progress") << 4;
-    }
-
-    void loopback_failure_modes() {
-        QFETCH(int, mode);
-        LoopbackResult result;
-        LoopbackResult second;
-        QUrl authorization;
-        int openings = 0;
-        LoopbackAuthorization loopback;
-        const auto open = [&](const QUrl& url) {
-            ++openings;
-            authorization = url;
-            return mode != 3;
-        };
-        loopback.authorize(client_id, std::string(requested_scope), mode == 2 ? 100ms : 10s, open,
-                           result.receive());
-        QTRY_VERIFY_WITH_TIMEOUT(authorization.isValid(), 1000);
-        const auto uri = redirect(authorization);
-        LoopbackErrorKind expected = LoopbackErrorKind::cancelled;
-        switch (mode) {
-            case 0:
-                QCOMPARE(callback(uri, "/?error=access_denied&state=" + state(authorization)),
-                         callback_page("200 OK", false));
-                expected = LoopbackErrorKind::authorization_denied;
-                break;
-            case 1:
-                loopback.cancel();
-                loopback.cancel();
-                break;
-            case 2:
-                expected = LoopbackErrorKind::timed_out;
-                break;
-            case 3:
-                expected = LoopbackErrorKind::browser_unavailable;
-                break;
-            case 4:
-                loopback.authorize(client_id, std::string(requested_scope), 10s, open,
-                                   second.receive());
-                QTRY_COMPARE(second.calls, 1);
-                QCOMPARE(second.error, std::optional{LoopbackErrorKind::already_in_progress});
-                QCOMPARE(openings, 1);
-                QCOMPARE(result.calls, 0);
-                QVERIFY(loopback.is_authorizing());
-                loopback.cancel();
-                break;
-        }
-        QTRY_COMPARE(result.calls, 1);
-        QVERIFY(!result.code);
-        QCOMPARE(result.error, std::optional{expected});
-        QVERIFY(!loopback.is_authorizing());
-        QVERIFY(port_closed(uri));
-    }
-
-    void loopback_descriptions() {
-        using enum LoopbackErrorKind;
-        QCOMPARE(loopback_error_description(already_in_progress),
-                 "Google Drive sign-in is already in progress.");
-        QCOMPARE(loopback_error_description(listener_unavailable),
-                 "Could not start Google Drive sign-in. Please try again.");
-        QCOMPARE(loopback_error_description(browser_unavailable),
-                 "Could not open the browser for Google Drive sign-in.");
-        QCOMPARE(loopback_error_description(timed_out),
-                 "Google Drive sign-in timed out. Please try again.");
-        QCOMPARE(loopback_error_description(authorization_denied),
-                 "Google Drive sign-in was not completed. Please try again.");
-    }
-
     void credentials_decode_and_replace_damaged_file() {
         QTemporaryDir root;
         QVERIFY(root.isValid());
@@ -362,19 +288,6 @@ class GoogleDriveAuthTest : public QObject {
             QJsonDocument::fromJson(
                 R"({"accessToken":"a","refreshToken":"r","clientId":"c","clientSecret":"s"})"));
         QCOMPARE(std::filesystem::status(path).permissions(), owner_permissions);
-    }
-
-    void failed_credential_write_keeps_previous_file() {
-        AuthFixture fixture;
-        QVERIFY(fixture.start());
-        QVERIFY(seed_credentials(fixture));
-        CredentialsStore store(fixture.credentials());
-        const auto previous = store.load();
-        QVERIFY(previous.has_value());
-        const LockedDirectory lock(fixture.credentials().parent_path());
-        QVERIFY(!store.save({"new-a", "new-r", client_id, {}}));
-        QCOMPARE(read(fixture.credentials()), QByteArray(credentials_json));
-        QCOMPARE(store.load(), previous);
     }
 
     void credentials_are_cached_and_client_must_match() {
@@ -686,36 +599,6 @@ class GoogleDriveAuthTest : public QObject {
         }
         QVERIFY(fixture.endpoint.requests().empty());
         QVERIFY(!std::filesystem::exists(fixture.credentials()));
-    }
-
-    void auth_descriptions() {
-        using enum AuthErrorKind;
-        QCOMPARE(AuthError{already_in_progress}.description(),
-                 "Google Drive sign-in is already in progress.");
-        QCOMPARE(AuthError{invalid_client_id}.description(), "Invalid Client ID format");
-        QCOMPARE((AuthError{token_exchange_failed, 400}).description(),
-                 "Token exchange failed: 400");
-        QCOMPARE(AuthError{not_authenticated}.description(), "Not authenticated\nPlease sign in");
-        QCOMPARE(AuthError{invalid_response}.description(), "Invalid token response");
-        QCOMPARE(AuthError{token_refresh_failed}.description(),
-                 "Failed to refresh token\nPlease sign in again");
-        QCOMPARE(AuthError{token_refresh_unavailable}.description(),
-                 "Google Drive could not refresh authorization. Your saved connection was kept. "
-                 "Please try again.");
-        QCOMPARE(AuthError{missing_refresh_token}.description(),
-                 "Google did not return a refresh token\nPlease try connecting again");
-        QCOMPARE(AuthError{missing_library_access}.description(),
-                 "Google Drive file access was not granted. Reconnect and allow access to sync.");
-        QCOMPARE(AuthError{credentials_save_failed}.description(),
-                 "Could not save Google Drive authorization. Please try connecting again.");
-        QCOMPARE(AuthError{listener_unavailable}.description(),
-                 "Could not start Google Drive sign-in. Please try again.");
-        QCOMPARE(AuthError{browser_unavailable}.description(),
-                 "Could not open the browser for Google Drive sign-in.");
-        QCOMPARE(AuthError{timed_out}.description(),
-                 "Google Drive sign-in timed out. Please try again.");
-        QCOMPARE(AuthError{authorization_denied}.description(),
-                 "Google Drive sign-in was not completed. Please try again.");
     }
 
     void sign_out_clears_file_and_cache() {

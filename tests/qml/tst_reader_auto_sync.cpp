@@ -173,7 +173,7 @@ void ReaderAutoSyncTest::open_close_and_imported_reload_wiring() {
     window_->show();
     QVERIFY(QTest::qWaitForWindowExposed(window_));
     window_->close();
-    QTest::qWait(500);
+    QTRY_VERIFY(!sync_->syncing());
     QVERIFY2(sync_->syncError().isEmpty(), qPrintable(sync_->syncError()));
 
     // (5) An imported open sync reloads the reader and the audiobook. The

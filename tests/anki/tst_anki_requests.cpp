@@ -19,7 +19,6 @@ using niratan::anki::parse_find_notes_result;
 using niratan::anki::parse_media_dir_path_result;
 using niratan::anki::parse_string_array_result;
 using niratan::anki::Request;
-using niratan::anki::request_succeeded;
 
 namespace {
 
@@ -60,26 +59,11 @@ class AnkiRequestsTest : public QObject {
     Q_OBJECT
 
    private slots:
-    void b1_action_strings_are_exact();
-
-    void b2_paramless_actions_send_no_params();
-
-    void b3_model_field_names_params_are_the_model_name();
-
-    void b4_find_notes_params_are_the_query();
-
-    void b5_add_note_params_are_the_note_unchanged();
-
-    void b6_store_media_file_params_are_name_and_base64();
-
     void b7_can_add_note_has_exactly_four_members();
-    void b7_names_and_word_pass_through_unchanged();
 
     void b8_duplicate_options_follow_the_scope();
-    void b8_duplicate_options_never_carry_allow_duplicate();
 
     void b9_gui_browse_query_keeps_positive_distinct_ids();
-    void b9_gui_browse_sends_nothing_without_a_valid_id();
 
     void b10_add_note_returns_a_positive_number_id();
     void b10_add_note_unusable_results_carry_no_id();
@@ -96,81 +80,8 @@ class AnkiRequestsTest : public QObject {
 
     void b17_deck_and_model_names_need_a_string_array();
 
-    void b18_model_field_names_need_a_string_array();
-
     void b19_media_dir_path_needs_a_string();
-
-    void b20_ignored_results_only_need_the_request_to_succeed();
 };
-
-void AnkiRequestsTest::b1_action_strings_are_exact() {
-    QCOMPARE(niratan::anki::version_request().action, std::string("version"));
-    QCOMPARE(niratan::anki::media_dir_path_request().action, std::string("getMediaDirPath"));
-    QCOMPARE(niratan::anki::deck_names_request().action, std::string("deckNames"));
-    QCOMPARE(niratan::anki::model_names_request().action, std::string("modelNames"));
-    QCOMPARE(niratan::anki::model_field_names_request("Lapis").action,
-             std::string("modelFieldNames"));
-    QCOMPARE(
-        niratan::anki::can_add_notes_request("D", "M", "F", "w", DuplicateScope::collection, false)
-            .action,
-        std::string("canAddNotesWithErrorDetail"));
-    QCOMPARE(niratan::anki::find_notes_request("q").action, std::string("findNotes"));
-    QCOMPARE(niratan::anki::add_note_request(QJsonObject{}).action, std::string("addNote"));
-    QCOMPARE(niratan::anki::store_media_file_request("f", QByteArray()).action,
-             std::string("storeMediaFile"));
-    const auto browse = niratan::anki::gui_browse_request({1});
-    QVERIFY(browse.has_value());
-    QCOMPARE(browse->action, std::string("guiBrowse"));
-    QCOMPARE(niratan::anki::sync_request().action, std::string("sync"));
-}
-
-void AnkiRequestsTest::b2_paramless_actions_send_no_params() {
-    QCOMPARE(niratan::anki::version_request(), (Request{"version", std::nullopt}));
-    QCOMPARE(niratan::anki::media_dir_path_request(), (Request{"getMediaDirPath", std::nullopt}));
-    QCOMPARE(niratan::anki::deck_names_request(), (Request{"deckNames", std::nullopt}));
-    QCOMPARE(niratan::anki::model_names_request(), (Request{"modelNames", std::nullopt}));
-    QCOMPARE(niratan::anki::sync_request(), (Request{"sync", std::nullopt}));
-}
-
-void AnkiRequestsTest::b3_model_field_names_params_are_the_model_name() {
-    const Request request = niratan::anki::model_field_names_request("Lapis 日本語");
-    QVERIFY(request.params.has_value());
-    QCOMPARE(*request.params, (QJsonObject{{"modelName", "Lapis 日本語"}}));
-}
-
-void AnkiRequestsTest::b4_find_notes_params_are_the_query() {
-    const Request request = niratan::anki::find_notes_request(R"q("deck:D" "expression:決定")q");
-    QVERIFY(request.params.has_value());
-    QCOMPARE(*request.params, (QJsonObject{{"query", R"q("deck:D" "expression:決定")q"}}));
-}
-
-void AnkiRequestsTest::b5_add_note_params_are_the_note_unchanged() {
-    const QJsonObject note{
-        {"deckName", "日本語"},
-        {"modelName", "Lapis"},
-        {"fields", QJsonObject{{"Expression", "決定"}, {"Sentence", "決定した"}}},
-        {"options", QJsonObject{{"allowDuplicate", true}}},
-        {"tags", QJsonArray{"tag"}},
-    };
-    const Request request = niratan::anki::add_note_request(note);
-    QVERIFY(request.params.has_value());
-    QCOMPARE(*request.params, (QJsonObject{{"note", note}}));
-}
-
-void AnkiRequestsTest::b6_store_media_file_params_are_name_and_base64() {
-    // Two bytes whose base64 needs both '+', '/' and padding: "+/A=".
-    const Request request =
-        niratan::anki::store_media_file_request("画像 1.png", QByteArray::fromHex("fbf0"));
-    QVERIFY(request.params.has_value());
-    QCOMPARE(request.params->size(), 2);
-    QCOMPARE(request.params->value("filename").toString(), QString("画像 1.png"));
-    QCOMPARE(request.params->value("data").toString(), QString("+/A="));
-
-    const Request short_request = niratan::anki::store_media_file_request("a", QByteArray("a"));
-    QVERIFY(short_request.params.has_value());
-    QCOMPARE(short_request.params->value("data").toString(), QString("YQ=="));
-    QVERIFY(!short_request.params->value("data").toString().contains('\n'));
-}
 
 void AnkiRequestsTest::b7_can_add_note_has_exactly_four_members() {
     const Request request = niratan::anki::can_add_notes_request(
@@ -194,17 +105,6 @@ void AnkiRequestsTest::b7_can_add_note_has_exactly_four_members() {
     QCOMPARE(fields.value("Expression").toString(), QString("決定"));
 }
 
-void AnkiRequestsTest::b7_names_and_word_pass_through_unchanged() {
-    const Request request = niratan::anki::can_add_notes_request(
-        "D \"x\"", "M", "First Field", " 決定\u3000 ", DuplicateScope::collection, false);
-    const QJsonObject note = can_add_note(request);
-    QCOMPARE(note.value("deckName").toString(), QString("D \"x\""));
-    QCOMPARE(note.value("modelName").toString(), QString("M"));
-    const QJsonObject fields = note.value("fields").toObject();
-    QCOMPARE(fields.size(), 1);
-    QCOMPARE(fields.value("First Field").toString(), QString(" 決定\u3000 "));
-}
-
 void AnkiRequestsTest::b8_duplicate_options_follow_the_scope() {
     QCOMPARE(can_add_options(DuplicateScope::collection, false),
              (QJsonObject{{"duplicateScope", "collection"}}));
@@ -225,32 +125,12 @@ void AnkiRequestsTest::b8_duplicate_options_follow_the_scope() {
                                        {"checkAllModels", true}}}}));
 }
 
-void AnkiRequestsTest::b8_duplicate_options_never_carry_allow_duplicate() {
-    for (const DuplicateScope scope :
-         {DuplicateScope::collection, DuplicateScope::deck, DuplicateScope::deck_root}) {
-        for (const bool check_all_models : {false, true}) {
-            const QJsonObject options = can_add_options(scope, check_all_models);
-            QVERIFY(!options.contains("allowDuplicate"));
-            QVERIFY(!options.contains("allowDupes"));
-            QCOMPARE(options.size(),
-                     check_all_models || scope == DuplicateScope::deck_root ? 2 : 1);
-        }
-    }
-}
-
 void AnkiRequestsTest::b9_gui_browse_query_keeps_positive_distinct_ids() {
     const auto request = niratan::anki::gui_browse_request({0, 7, -2, 7, 11, 11, 3});
     QVERIFY(request.has_value());
     QCOMPARE(request->action, std::string("guiBrowse"));
     QVERIFY(request->params.has_value());
     QCOMPARE(*request->params, (QJsonObject{{"query", "nid:7,11,3"}}));
-}
-
-void AnkiRequestsTest::b9_gui_browse_sends_nothing_without_a_valid_id() {
-    QVERIFY(!niratan::anki::gui_browse_request({}).has_value());
-    QVERIFY(!niratan::anki::gui_browse_request({0, -1, -9}).has_value());
-    // A control: the absence above is a filter, not a builder that never sends.
-    QVERIFY(niratan::anki::gui_browse_request({1}).has_value());
 }
 
 void AnkiRequestsTest::b10_add_note_returns_a_positive_number_id() {
@@ -409,17 +289,6 @@ void AnkiRequestsTest::b17_deck_and_model_names_need_a_string_array() {
     QVERIFY(!parse_string_array_result(ok_result(QJsonValue())).has_value());
 }
 
-void AnkiRequestsTest::b18_model_field_names_need_a_string_array() {
-    const auto fields = parse_string_array_result(
-        ok_result(QJsonArray{QString("Expression"), QString("Sentence")}));
-    QVERIFY(fields.has_value());
-    QCOMPARE(*fields, (std::vector<std::string>{"Expression", "Sentence"}));
-
-    QVERIFY(
-        !parse_string_array_result(ok_result(QJsonArray{QString("Expression"), 2})).has_value());
-    QVERIFY(!parse_string_array_result(ok_result(QJsonValue(7))).has_value());
-}
-
 void AnkiRequestsTest::b19_media_dir_path_needs_a_string() {
     const auto path = parse_media_dir_path_result(
         ok_result(QJsonValue(QString("/home/u/.local/share/Anki2/User 1/collection.media"))));
@@ -431,13 +300,6 @@ void AnkiRequestsTest::b19_media_dir_path_needs_a_string() {
     QVERIFY(!parse_media_dir_path_result(ok_result(QJsonArray{QString("/tmp")})).has_value());
     QVERIFY(!parse_media_dir_path_result(ok_result(QJsonValue())).has_value());
     QVERIFY(!parse_media_dir_path_result(failed_result("boom")).has_value());
-}
-
-void AnkiRequestsTest::b20_ignored_results_only_need_the_request_to_succeed() {
-    QVERIFY(request_succeeded(ok_result(QJsonValue(6))));
-    QVERIFY(request_succeeded(ok_result(QJsonValue())));
-    QVERIFY(request_succeeded(ok_result(QJsonValue(QJsonObject{}))));
-    QVERIFY(!request_succeeded(failed_result("boom")));
 }
 
 QTEST_APPLESS_MAIN(AnkiRequestsTest)

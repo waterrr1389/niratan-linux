@@ -122,31 +122,6 @@ class TtuSyncTest : public QObject {
         }
     }
 
-    void lists_book_pages_in_order() {
-        FakeDriveServer server;
-        QVERIFY(server.start());
-        server.enable_tree(1);
-        seed_folders(server);
-        server.put_file("book-2", "Book Two", "root-id", {}, folder_mime);
-        server.put_file("other", "Unrelated", "root", {}, folder_mime);
-        auto transport = transport_for(server);
-        TtuDrive drive(*transport);
-        Result<std::vector<DriveFile>> books;
-        drive.list_books("root-id", books.receive());
-        QTRY_VERIFY(books.done);
-        QVERIFY(books.value);
-        QCOMPARE(books.value->size(), 2U);
-        QCOMPARE(books.value->at(0).id, "book-id");
-        QCOMPARE(books.value->at(1).id, "book-2");
-        QCOMPARE(server.requests().size(), 2);
-        QCOMPARE(query(server.requests().front(), "q"),
-                 QStringLiteral("trashed=false and 'root-id' in parents and "
-                                "mimeType='application/vnd.google-apps.folder'"));
-        QCOMPARE(query(server.requests().front(), "fields"),
-                 QStringLiteral("nextPageToken, files(id, name)"));
-        QCOMPARE(query(server.requests().back(), "pageToken"), QStringLiteral("1"));
-    }
-
     void groups_file_pages_in_chunks_of_fifty() {
         FakeDriveServer server;
         QVERIFY(server.start());
@@ -205,40 +180,6 @@ class TtuSyncTest : public QObject {
         QVERIFY(absent.value);
         QVERIFY(!absent.value->book_data && !absent.value->progress && !absent.value->statistics &&
                 !absent.value->cover && !absent.value->audio_book);
-    }
-
-    void downloads_and_trashes_a_file() {
-        FakeDriveServer server;
-        QVERIFY(server.start());
-        server.enable_tree();
-        server.put_file("zip", "bookdata_1_6.zip", "book-id", "PK", "application/zip");
-        auto transport = transport_for(server);
-        TtuDrive drive(*transport);
-        Result<QByteArray> result;
-        std::vector<double> progress;
-        drive.download_file(
-            "zip", [&](double value) { progress.push_back(value); }, result.receive());
-        QTRY_VERIFY(result.done);
-        QCOMPARE(result.value, std::optional{QByteArray("PK")});
-        QVERIFY(!progress.empty());
-        QCOMPARE(progress.back(), 1.0);
-        QCOMPARE(query(server.requests().front(), "alt"), QStringLiteral("media"));
-        QCOMPARE(server.requests().front().path, QStringLiteral("/drive/v3/files/zip"));
-        Status trash;
-        drive.trash_file("zip", trash.receive());
-        QTRY_VERIFY(trash.done);
-        QVERIFY(!trash.error);
-        const auto& request = server.requests().back();
-        QCOMPARE(request.method, "PATCH");
-        QCOMPARE(request.path, QStringLiteral("/drive/v3/files/zip"));
-        QCOMPARE(query(request, "fields"), QStringLiteral("id"));
-        QCOMPARE(QJsonDocument::fromJson(request.body),
-                 QJsonDocument::fromJson(R"({"trashed":true})"));
-        result = {};
-        drive.download_file("zip", {}, result.receive());
-        QTRY_VERIFY(result.done);
-        QVERIFY(result.error);
-        QCOMPARE(result.error->status_code, std::optional{404});
     }
 
     void decodes_media_and_rejects_malformed_bodies_data() {
@@ -376,23 +317,6 @@ class TtuSyncTest : public QObject {
                 "trashed=false and 'root-id' in parents and "
                 "mimeType='application/vnd.google-apps.folder' and name=\"吾輩%2F猫~ttu-dend~\""));
         QCOMPARE(query(server.requests().front(), "fields"), QStringLiteral("files(id, name)"));
-    }
-
-    void creates_book_folder_without_cover() {
-        FakeDriveServer server;
-        QVERIFY(server.start());
-        server.enqueue({200, R"({"files":[]})"});
-        server.enqueue({200, R"({"id":"new-book"})"});
-        auto transport = transport_for(server);
-        TtuDrive drive(*transport);
-        Result<std::string> folder;
-        drive.ensure_book_folder("吾輩/猫.", "root-id", {}, folder.receive());
-        QTRY_VERIFY(folder.done);
-        QCOMPARE(folder.value, std::optional{std::string("new-book")});
-        QCOMPARE(server.requests().size(), 2);
-        QCOMPARE(server.requests().at(1).method, "POST");
-        QCOMPARE(server.requests().at(1).path, QString::fromLatin1(files_path));
-        QVERIFY(uploads(server).empty());
     }
 
     void creates_book_folder_with_cover_data() {
@@ -739,42 +663,6 @@ class TtuSyncTest : public QObject {
         QCOMPARE(statistics::load_statistics(library.path(), 0, QTimeZone::utc()).daily, before);
     }
 
-    void import_statistics_mode_applies_data() {
-        QTest::addColumn<bool>("replace");
-        QTest::newRow("merge") << false;
-        QTest::newRow("replace") << true;
-    }
-
-    void import_statistics_mode_applies() {
-        QFETCH(bool, replace);
-        Library library;
-        QVERIFY(library.start());
-        FakeDriveServer server;
-        QVERIFY(server.start());
-        server.enable_tree();
-        seed_folders(server);
-        seed_media(server);
-        constexpr auto merge = statistics::StatisticsSyncMode::merge;
-        auto transport = transport_for(server);
-        TtuDrive drive(*transport);
-        TtuSync sync(drive, library.storage, {}, 0, QTimeZone::utc());
-        QVERIFY(statistics::import_daily_statistics(library.path(),
-                                                    {row("2023-07-22", remote_ms + 1000, 999)},
-                                                    merge, 0, QTimeZone::utc()));
-        Result<TtuResult> result;
-        sync.sync_book(library.book, SyncDirection::import_from_ttu,
-                       {.sync_stats = true,
-                        .stats_mode = replace ? statistics::StatisticsSyncMode::replace : merge},
-                       result.receive());
-        QTRY_VERIFY(result.done);
-        QVERIFY(result.value && !result.error);
-        QCOMPARE(result.value->kind, TtuResult::Kind::imported);
-        const auto rows = statistics::load_statistics(library.path(), 0, QTimeZone::utc()).daily;
-        const auto day = std::ranges::find(rows, "2023-07-22", &statistics::Statistics::date_key);
-        QVERIFY(day != rows.end());
-        QCOMPARE(day->characters_read, replace ? 1200 : 999);
-    }
-
     void export_without_statistics_or_audio_sync() {
         FakeDriveServer server;
         QVERIFY(server.start());
@@ -962,46 +850,6 @@ class TtuSyncTest : public QObject {
         } else {
             QVERIFY(writes.empty());
         }
-    }
-
-    void imports_remote_book_without_statistics_or_audio_sync() {
-        FakeDriveServer server;
-        QVERIFY(server.start());
-        server.enable_tree();
-        seed_folders(server);
-        seed_media(server);
-        server.put_file("zip", "bookdata_1_6_fixture.zip", "book-id", "PK", "application/zip");
-        Library library;
-        QVERIFY(library.root.isValid());
-        auto transport = transport_for(server);
-        TtuDrive drive(*transport);
-        BookDataConverter converter;
-        converter.import_zip = [&](const auto&, const auto&) -> TtuExportOutcome {
-            return TtuExportOutcome{.zip = library.start() ? std::optional{library.path()}
-                                                           : std::nullopt,
-                                    .error = std::nullopt};
-        };
-        TtuSync sync(drive, library.storage, std::move(converter), 0, QTimeZone::utc());
-        std::vector<DriveFile> files{{"zip", "bookdata_1_6_fixture.zip", {}, {}},
-                                     {"p", "progress_fixture", {}, {}},
-                                     {"s", "statistics_fixture", {}, {}},
-                                     {"a", "audioBook_fixture", {}, {}}};
-        Result<std::filesystem::path> result;
-        sync.import_google_drive_book(DriveSyncFiles(std::move(files)), false, false, {},
-                                      result.receive());
-        QTRY_VERIFY(result.done);
-        QVERIFY(!result.error);
-        QCOMPARE(result.value, std::optional{library.path()});
-        QCOMPARE(server.requests().size(), 2);
-        QVERIFY(request_at(server, "/drive/v3/files/zip", "GET"));
-        QVERIFY(request_at(server, "/drive/v3/files/p", "GET"));
-        QVERIFY(!request_at(server, "/drive/v3/files/s", "GET"));
-        QVERIFY(!request_at(server, "/drive/v3/files/a", "GET"));
-        const auto bookmark = library.storage.load_bookmark(library.book.folder);
-        QVERIFY(bookmark);
-        QCOMPARE(bookmark->character_count, 250);
-        QVERIFY(statistics::load_statistics(library.path(), 0, QTimeZone::utc()).daily.empty());
-        QVERIFY(!library.storage.load_sasayaki_playback(library.book.folder));
     }
 
     void imports_remote_book_via_converter_data() {

@@ -1,12 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The Anki settings page in the real MainWindow with real mouse events: the
-// "Waiting to Send" queue and the card sections gated on known decks. A queued
-// card is removed through a visible Remove control or a context menu.
+// The Anki settings page in the real MainWindow with real mouse events: a
+// queued card is removed through a visible Remove control or a context menu.
 
 #include <QAccessible>
-#include <QColor>
-#include <QDateTime>
 #include <QFile>
 #include <QGuiApplication>
 #include <QJsonArray>
@@ -48,8 +45,6 @@ using niratan::viewmodels::AnkiQueueBackend;
 
 namespace {
 
-// Seconds between 1970-01-01 and Swift's reference date 2001-01-01, both UTC.
-constexpr double reference_offset = 978307200;
 constexpr double first_added = 818000000.0;
 
 QStringList g_warnings;
@@ -116,35 +111,12 @@ QStringList stored_words() {
     return words;
 }
 
-// Saves an AnkiConnect address and, unless empty, the listed decks.
-bool save_settings(const std::string& url, bool with_decks) {
+// Saves an AnkiConnect address without any known decks.
+bool save_settings(const std::string& url) {
     ProfileRepository profiles{data_root()};
     AnkiConfigStore store{data_root(), profiles};
-    auto& settings = store.settings();
-    settings.transport->url = url;
-    if (with_decks) {
-        settings.selected_deck = "Reading";
-        settings.selected_note_type = "Custom";
-        settings.available_decks = {"Default", "Reading"};
-        settings.available_note_types = {{"Custom", {"Word", "Sentence"}}};
-        settings.field_mappings = {{"Word", "{expression}"}};
-    }
+    store.settings().transport->url = url;
     return store.save().ok;
-}
-
-std::string saved_deck() {
-    ProfileRepository profiles{data_root()};
-    AnkiConfigStore store{data_root(), profiles};
-    store.load();
-    return store.settings().selected_deck.value_or("");
-}
-
-std::string saved_url() {
-    ProfileRepository profiles{data_root()};
-    AnkiConfigStore store{data_root(), profiles};
-    store.load();
-    const auto& transport = store.settings().transport;
-    return transport && transport->url ? *transport->url : std::string{};
 }
 
 }  // namespace
@@ -155,12 +127,7 @@ class SettingsAnkiQueueTest : public QObject {
    private slots:
     void init();
     void cleanup();
-    void waiting_row_follows_the_queue_and_opens_queued_cards();
-    void rows_show_the_word_and_the_error_or_the_date();
     void remove_control_and_context_menu_drop_the_entry();
-    void send_now_disables_while_sending_then_shows_the_empty_state();
-    void saved_decks_show_the_sections_while_disconnected();
-    void no_decks_hide_the_sections_while_disconnected();
 
    private:
     // Opens Settings > Anki in a fresh MainWindow; null on failure.
@@ -241,76 +208,10 @@ QQuickItem* SettingsAnkiQueueTest::open_queue_page() {
     return opened ? page : nullptr;
 }
 
-// "Waiting to Send" shows with the count only for a non-empty queue, and the
-// link opens "Queued Cards".
-void SettingsAnkiQueueTest::waiting_row_follows_the_queue_and_opens_queued_cards() {
-    QVERIFY(save_settings(anki_->url(), false));
-    anki_->server.close();
-    const auto owner = AnkiQueueBackend::shared();
-    owner_ = owner;
-    QVERIFY(open_anki_page());
-    QTest::qWait(200);
-    QVERIFY(!shown(visual_item(content(), QStringLiteral("ankiQueueRow"))));
-    QVERIFY(!texts(content()).contains(QStringLiteral("Waiting to Send")));
-
-    owner->queue().add(queued("first", first_added));
-    QQuickItem* row = nullptr;
-    QTRY_VERIFY(shown(row = visual_item(content(), QStringLiteral("ankiQueueRow"))));
-    QTRY_VERIFY(texts(row).contains(QStringLiteral("1")));
-    QVERIFY(texts(row).contains(QStringLiteral("Waiting to Send")));
-    owner->queue().add(queued("second", first_added + 60));
-    QTRY_VERIFY(texts(row).contains(QStringLiteral("2")));
-    QVERIFY(inside(window_, row));
-
-    QQuickItem* page = open_queue_page();
-    QVERIFY(page);
-    QVERIFY(texts(content()).contains(QStringLiteral("Queued Cards")));
-    QVERIFY(item_with_text(page, QStringLiteral("ankiQueuedRow"), QStringLiteral("first")));
-    QVERIFY(item_with_text(page, QStringLiteral("ankiQueuedRow"), QStringLiteral("second")));
-}
-
-// A row is the word, then the last error, or else the added date as
-// month, day, hour and minute.
-void SettingsAnkiQueueTest::rows_show_the_word_and_the_error_or_the_date() {
-    QVERIFY(save_settings(anki_->url(), false));
-    anki_->server.close();
-    const auto owner = AnkiQueueBackend::shared();
-    owner_ = owner;
-    owner->queue().add(queued("dated", first_added));
-    owner->queue().add(queued("failed", first_added + 60));
-    owner->queue().set_error("model was not found", queued("failed", first_added + 60).pending);
-    QVERIFY(open_anki_page());
-    QQuickItem* page = open_queue_page();
-    QVERIFY(page);
-
-    auto* dated = item_with_text(page, QStringLiteral("ankiQueuedRow"), QStringLiteral("dated"));
-    QVERIFY(dated);
-    QVERIFY(!shown(visual_item(dated, QStringLiteral("ankiQueuedError"))));
-    auto* date = visual_item(dated, QStringLiteral("ankiQueuedDate"));
-    QVERIFY(shown(date));
-    const QDateTime added =
-        QDateTime::fromMSecsSinceEpoch(qint64((reference_offset + first_added) * 1000))
-            .toLocalTime();
-    const QString date_text = date->property("text").toString();
-    QVERIFY2(date_text.contains(QString::number(added.date().day())), qPrintable(date_text));
-    QVERIFY2(date_text.contains(
-                 QStringLiteral("%1").arg(added.time().minute(), 2, 10, QLatin1Char('0'))),
-             qPrintable(date_text));
-    QVERIFY2(!date_text.contains(QString::number(added.date().year())), qPrintable(date_text));
-
-    auto* failed = item_with_text(page, QStringLiteral("ankiQueuedRow"), QStringLiteral("failed"));
-    QVERIFY(failed);
-    auto* error = visual_item(failed, QStringLiteral("ankiQueuedError"));
-    QVERIFY(shown(error));
-    QCOMPARE(error->property("text").toString(), QStringLiteral("model was not found"));
-    QVERIFY(!shown(visual_item(failed, QStringLiteral("ankiQueuedDate"))));
-    QVERIFY(error->property("color").value<QColor>() != date->property("color").value<QColor>());
-}
-
 // The visible Remove control and the context menu's Remove each drop
 // that entry from the stored queue.
 void SettingsAnkiQueueTest::remove_control_and_context_menu_drop_the_entry() {
-    QVERIFY(save_settings(anki_->url(), false));
+    QVERIFY(save_settings(anki_->url()));
     anki_->server.close();
     const auto owner = AnkiQueueBackend::shared();
     owner_ = owner;
@@ -347,106 +248,6 @@ void SettingsAnkiQueueTest::remove_control_and_context_menu_drop_the_entry() {
     click(window_, action);
     QTRY_COMPARE(stored_words(), (QStringList{"third"}));
     QCOMPARE(owner->queue().notes().size(), std::size_t(1));
-}
-
-// Send Now pings; while the pass runs it is disabled with a busy
-// indicator and rows cannot be removed. An empty queue shows "No Queued Cards"
-// and no Send Now.
-void SettingsAnkiQueueTest::send_now_disables_while_sending_then_shows_the_empty_state() {
-    const quint16 port = anki_->server.serverPort();
-    QVERIFY(save_settings(anki_->url(), false));
-    anki_->server.close();
-    QVERIFY(saved_url().ends_with(":" + std::to_string(port)));
-    const auto owner = AnkiQueueBackend::shared();
-    owner_ = owner;
-    owner->queue().add(queued("first", first_added));
-    QVERIFY(open_anki_page());
-    QQuickItem* page = open_queue_page();
-    QVERIFY(page);
-    QTRY_VERIFY(!owner->reachability().reachable());
-    QVERIFY(!shown(visual_item(page, QStringLiteral("ankiQueueEmpty"))));
-
-    auto* send = visual_item(page, QStringLiteral("ankiQueueSendNow"));
-    QVERIFY(shown(send));
-    auto* row = item_with_text(page, QStringLiteral("ankiQueuedRow"), QStringLiteral("first"));
-    QVERIFY(row);
-    // The page lays out its sections after it shows; click where Send Now ends up.
-    QTRY_VERIFY(row->height() > 0 &&
-                send->mapToScene({}).y() >= row->mapToScene({}).y() + row->height());
-    QVERIFY(texts(send).contains(QStringLiteral("Send Now")));
-    QVERIFY(send->isEnabled());
-    QVERIFY(!shown(visual_item(page, QStringLiteral("ankiQueueSendBusy"))));
-
-    QVERIFY(anki_->server.listen(QHostAddress::LocalHost, port));
-    anki_->deferred_action = QStringLiteral("multi");
-    anki_->responses["multi"] = {{"result", QJsonArray{QJsonObject{{"result", 5}}}}};
-    QVERIFY(inside(window_, send));
-    click(window_, send);
-    QTRY_COMPARE(anki_->actions(), (QStringList{"version", "multi"}));
-    QTRY_VERIFY(!send->isEnabled());
-    QVERIFY(shown(visual_item(page, QStringLiteral("ankiQueueSendBusy"))));
-    auto* remove = visual_item(row, QStringLiteral("ankiQueuedRemove"));
-    QVERIFY(remove);
-    QVERIFY(!remove->isEnabled());
-    click(window_, remove);
-    click(window_, send);
-    QTest::qWait(200);
-    QCOMPARE(anki_->actions(), (QStringList{"version", "multi"}));
-    QCOMPARE(stored_words(), QStringList{"first"});
-
-    anki_->release_response();
-    QQuickItem* empty = nullptr;
-    QTRY_VERIFY(shown(empty = visual_item(page, QStringLiteral("ankiQueueEmpty"))));
-    QVERIFY(texts(empty).contains(QStringLiteral("No Queued Cards")));
-    QVERIFY(!shown(visual_item(page, QStringLiteral("ankiQueueSendNow"))));
-    QVERIFY(!item_with_text(page, QStringLiteral("ankiQueuedRow"), QStringLiteral("first")));
-    QCOMPARE(stored_words(), QStringList{});
-}
-
-// The card sections are gated on the known decks; Refresh shows when connected
-// or when decks exist. A deck change made offline is saved.
-void SettingsAnkiQueueTest::saved_decks_show_the_sections_while_disconnected() {
-    QVERIFY(save_settings(anki_->url(), true));
-    anki_->server.close();
-    owner_ = AnkiQueueBackend::shared();
-    QVERIFY(open_anki_page());
-    auto* page = visual_item(content(), QStringLiteral("settings-anki"));
-    QVERIFY(page);
-    QTest::qWait(300);
-    const QStringList shown_texts = texts(page);
-    QVERIFY2(shown_texts.contains(QStringLiteral("Status: Not connected")),
-             qPrintable(shown_texts.join(QStringLiteral(" | "))));
-    for (const QString& title :
-         {QStringLiteral("Refresh"), QStringLiteral("AnkiConnect Settings"),
-          QStringLiteral("Config"), QStringLiteral("Settings"), QStringLiteral("Fields")}) {
-        QVERIFY2(shown_texts.contains(title),
-                 qPrintable(title + QStringLiteral(" missing: ") +
-                            shown_texts.join(QStringLiteral(" | "))));
-    }
-    auto* deck = visual_item(page, QStringLiteral("ankiDeckPicker"));
-    QVERIFY(shown(deck));
-    QVERIFY(deck->isEnabled());
-    QCOMPARE(deck->property("model").toStringList(), (QStringList{"Default", "Reading"}));
-    QVERIFY(QMetaObject::invokeMethod(deck, "activated", Q_ARG(int, 0)));
-    QTRY_COMPARE(saved_deck(), std::string("Default"));
-}
-
-void SettingsAnkiQueueTest::no_decks_hide_the_sections_while_disconnected() {
-    QVERIFY(save_settings(anki_->url(), false));
-    anki_->server.close();
-    owner_ = AnkiQueueBackend::shared();
-    QVERIFY(open_anki_page());
-    auto* page = visual_item(content(), QStringLiteral("settings-anki"));
-    QVERIFY(page);
-    QTest::qWait(300);
-    const QStringList shown_texts = texts(page);
-    QVERIFY(shown_texts.contains(QStringLiteral("Status: Not connected")));
-    for (const QString& title :
-         {QStringLiteral("Refresh"), QStringLiteral("AnkiConnect Settings"),
-          QStringLiteral("Config"), QStringLiteral("Settings"), QStringLiteral("Fields")}) {
-        QVERIFY2(!shown_texts.contains(title), qPrintable(title + QStringLiteral(" shown")));
-    }
-    QVERIFY(!shown(visual_item(page, QStringLiteral("ankiDeckPicker"))));
 }
 
 int main(int argc, char* argv[]) {

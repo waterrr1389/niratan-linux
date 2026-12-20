@@ -186,7 +186,6 @@ void FlowStatisticsTest::reports_the_reading_session() {
     wait_for_clock_tick();
     reader_->handlePageTurnResult(false, QVariant(0.5));
 
-    QTest::qWait(1100);
     QCOMPARE(reader_->statistics_today_characters(), 14);
     QCOMPARE(inspector_count(*reader_, "session"), QStringLiteral("14"));
     QCOMPARE(inspector_count(*reader_, "today"), QStringLiteral("14"));
@@ -300,7 +299,7 @@ void FlowStatisticsTest::reports_the_reading_session() {
     QCOMPARE(detail_session.value("duration").toDouble(), reading_time);
     QCOMPARE(detail_session.value("speed").toInt(), speed);
 
-    QTest::qWait(2);
+    QTRY_VERIFY(now_ms() > modified);
     QVERIFY(dashboard->deleteBookSessions(QString(), day_key));
     QVERIFY(refresh_and_wait(*dashboard));
 

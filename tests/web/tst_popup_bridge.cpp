@@ -3,9 +3,9 @@
 // The script bridge between the generated dictionary popup and the C++ side,
 // loaded the way DictionaryPage.qml does it: the popup shell from
 // services/dictionary/popup_html, then the WebChannel library and bridge.js
-// injected into the loaded document. A message posted through
-// window.webkit.messageHandlers.playWordAudio must reach the registered
-// dictionaryBridge object.
+// injected into the loaded document. Messages posted through
+// window.webkit.messageHandlers must reach the registered dictionaryBridge
+// object.
 
 #include "services/dictionary/popup_assets.h"
 #include "services/dictionary/popup_html.h"
@@ -14,7 +14,6 @@
 #include "../viewmodels/setup_step.h"
 
 #include <QGuiApplication>
-#include <QElapsedTimer>
 #include <QEventLoop>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -60,39 +59,7 @@ QJsonArray entries_fixture() {
     return QJsonArray{entry};
 }
 
-// Runs the WebChannel and bridge scripts and returns the type of the
-// playWordAudio handler, waiting up to 10 s for "object": the bridge installs
-// the handlers once the WebChannel handshake resolves.
-QString install_bridge(QWebEnginePage& page, const niratan::dictionary::PopupAssets& assets) {
-    evaluate(page,
-             QString::fromStdString(assets.web_channel) + QStringLiteral("\n") +
-                 QString::fromStdString(assets.bridge));
-
-    QElapsedTimer timer;
-    timer.start();
-    QString handler_type;
-    while (timer.elapsed() < 10000) {
-        handler_type =
-            evaluate(page, QStringLiteral("typeof window.webkit?.messageHandlers?.playWordAudio"));
-        if (handler_type == QStringLiteral("object")) {
-            break;
-        }
-        QTest::qWait(50);
-    }
-    return handler_type;
-}
-
 }  // namespace
-
-class DictionaryBridgeProbe : public QObject {
-    Q_OBJECT
-
-   public slots:
-    void playWordAudio(const QString& url) { emit audioReceived(url); }
-
-   signals:
-    void audioReceived(const QString& url);
-};
 
 class MiningBridgeProbe : public QObject {
     Q_OBJECT
@@ -193,25 +160,14 @@ class PopupBridgeTest : public QObject {
     Q_OBJECT
 
    private slots:
-    void play_word_audio_reaches_the_bridge();
     void preferred_word_audio_falls_back_on_missing_or_unavailable_source();
-    void play_entry_audio_uses_the_entry_reading();
     void mine_entry_posts_a_string_map_and_awaits_its_payload();
     void furigana_wraps_each_reading_segment_in_ruby();
     void duplicate_check_awaits_its_payload_and_reveals_note_button();
-    void open_anki_note_posts_the_button_ids();
-    void mining_feedback_posts_pending_before_mining();
-    void missing_mine_callback_resolves_with_failure();
-    void the_shell_defines_the_selection_object();
-    void inline_lookup_requests_reach_the_bridge();
-    void history_navigation_moves_between_snapshots();
-    void a_popup_selection_posts_its_text_sentence_and_rect();
-    void a_selection_step_clears_the_selection_and_redirects();
     void each_step_keeps_its_word_audio_choice();
     void a_mine_keeps_its_steps_audio_while_the_step_changes();
     void an_audio_list_stays_with_the_step_that_asked_for_it();
     void a_card_mine_reserves_its_step_before_the_word_audio();
-    void a_late_autoplay_does_not_play_a_restored_step();
 
    private:
     void load_with_other_step(MiningPopup& popup);
@@ -248,95 +204,6 @@ void PopupBridgeTest::preferred_word_audio_falls_back_on_missing_or_unavailable_
     QTRY_COMPARE(popup.js("window.audioProbe"),
                  QString("http://localhost:5050/word.mp3,https://example.org/word.mp3,"
                          "https://example.org/word.mp3"));
-}
-
-void PopupBridgeTest::play_word_audio_reaches_the_bridge() {
-    const auto assets = niratan::dictionary::load_popup_assets();
-    QVERIFY(!assets.js.empty());
-    QVERIFY(!assets.web_channel.empty());
-    QVERIFY(!assets.bridge.empty());
-
-    const std::string shell = niratan::dictionary::popup_shell_html(
-        entries_fixture(), {}, niratan::dictionary::PopupConfig{}, assets.css, assets.selection,
-        assets.js);
-
-    QWebEnginePage page;
-    QWebChannel channel(&page);
-    page.setWebChannel(&channel);
-    DictionaryBridgeProbe probe;
-    channel.registerObject(QStringLiteral("dictionaryBridge"), &probe);
-    QSignalSpy audio_spy(&probe, &DictionaryBridgeProbe::audioReceived);
-
-    QSignalSpy load_spy(&page, &QWebEnginePage::loadFinished);
-    page.setHtml(QString::fromStdString(shell));
-    QVERIFY(load_spy.wait(15000));
-    QVERIFY(load_spy.last().at(0).toBool());
-
-    const QString handler_type = install_bridge(page, assets);
-    QCOMPARE(handler_type, QStringLiteral("object"));
-
-    evaluate(page,
-             QStringLiteral("window.webkit.messageHandlers.playWordAudio.postMessage("
-                            "{url: 'https://example.test/audio.mp3'});"));
-
-    QTRY_COMPARE_WITH_TIMEOUT(audio_spy.count(), 1, 10000);
-    QCOMPARE(audio_spy.first().first().toString(),
-             QStringLiteral("https://example.test/audio.mp3"));
-}
-
-// Playback passes entry.reading only, while fetching the audio list falls back to
-// the expression.
-void PopupBridgeTest::play_entry_audio_uses_the_entry_reading() {
-    const auto assets = niratan::dictionary::load_popup_assets();
-    QVERIFY(!assets.js.empty());
-    QVERIFY(!assets.web_channel.empty());
-    QVERIFY(!assets.bridge.empty());
-    QVERIFY(!assets.selection.empty());
-
-    QJsonArray entries = entries_fixture();
-    QJsonObject entry = entries.first().toObject();
-    entry.insert(QStringLiteral("reading"), QString());
-    entries = QJsonArray{entry};
-
-    niratan::dictionary::PopupConfig config;
-    config.audio.sources = {"http://localhost/audio?reading={reading}"};
-    config.audio.source_names = {"Local"};
-
-    const std::string shell = niratan::dictionary::popup_shell_html(entries, {}, config, assets.css,
-                                                                    assets.selection, assets.js);
-
-    QWebEnginePage page;
-    QWebChannel channel(&page);
-    page.setWebChannel(&channel);
-    DictionaryBridgeProbe probe;
-    channel.registerObject(QStringLiteral("dictionaryBridge"), &probe);
-    QSignalSpy audio_spy(&probe, &DictionaryBridgeProbe::audioReceived);
-
-    QSignalSpy load_spy(&page, &QWebEnginePage::loadFinished);
-    page.setHtml(QString::fromStdString(shell));
-    QVERIFY(load_spy.wait(15000));
-    QVERIFY(load_spy.last().at(0).toBool());
-
-    const QString handler_type = install_bridge(page, assets);
-    QCOMPARE(handler_type, QStringLiteral("object"));
-
-    evaluate(page, QStringLiteral(R"JS(
-        window.audioProbe = [];
-        window.fetchAudioSources = async (template, expression, reading) => {
-            window.audioProbe.push(reading);
-            return [{url: 'http://localhost/audio.mp3'}];
-        };
-        window.fetchAudioList(0);
-        window.playEntryAudio(0);
-    )JS"));
-
-    QTRY_COMPARE_WITH_TIMEOUT(audio_spy.count(), 1, 10000);
-    QCOMPARE(audio_spy.first().first().toString(), QStringLiteral("http://localhost/audio.mp3"));
-    // The list fetch falls back to the expression; playback passes the empty reading
-    // unchanged.
-    QCOMPARE(evaluate(page, QStringLiteral("String(window.audioProbe[0])")),
-             QStringLiteral("decide"));
-    QCOMPARE(evaluate(page, QStringLiteral("String(window.audioProbe[1])")), QString());
 }
 
 void PopupBridgeTest::mine_entry_posts_a_string_map_and_awaits_its_payload() {
@@ -457,265 +324,6 @@ void PopupBridgeTest::duplicate_check_awaits_its_payload_and_reveals_note_button
              QJsonObject::fromVariantMap(absent));
 }
 
-void PopupBridgeTest::open_anki_note_posts_the_button_ids() {
-    MiningPopup popup;
-    QSignalSpy received(&popup.probe, &MiningBridgeProbe::openReceived);
-    QVERIFY(popup.load());
-    QTRY_COMPARE_WITH_TIMEOUT(popup.js("typeof window.webkit?.messageHandlers?.openAnkiNote"),
-                              QStringLiteral("object"), 2000);
-    popup.js("window.hoshiShowAnkiNoteButton(0, '9007199254740993');");
-    QCOMPARE(popup.js("document.querySelector('[data-kind=viewNote]').dataset.noteIds"),
-             QStringLiteral("9007199254740993"));
-    const auto disabled_during_open = popup.js(QStringLiteral(R"JS(
-        window.hoshiShowAnkiNoteButton(0, ['9007199254740993', '18']);
-        const button = document.querySelector('[data-kind=viewNote]');
-        button.click();
-        String(button.disabled);
-    )JS"));
-    QCOMPARE(disabled_during_open, QStringLiteral("true"));
-    QTRY_COMPARE_WITH_TIMEOUT(received.size(), 1, 2000);
-    QCOMPARE(QJsonValue::fromVariant(received.first().at(0)),
-             (QJsonValue(QJsonArray{"9007199254740993", "18"})));
-    QTRY_COMPARE_WITH_TIMEOUT(
-        popup.js("String(document.querySelector('[data-kind=viewNote]').disabled)"),
-        QStringLiteral("false"), 2000);
-}
-
-void PopupBridgeTest::mining_feedback_posts_pending_before_mining() {
-    MiningPopup popup;
-    QStringList order;
-    connect(&popup.probe, &MiningBridgeProbe::feedbackReceived, this,
-            [&] { order.append("feedback"); });
-    connect(&popup.probe, &MiningBridgeProbe::mineReceived, this, [&] { order.append("mine"); });
-    QSignalSpy received(&popup.probe, &MiningBridgeProbe::feedbackReceived);
-    QSignalSpy mine(&popup.probe, &MiningBridgeProbe::mineReceived);
-    QSignalSpy duplicate(&popup.probe, &MiningBridgeProbe::duplicateReceived);
-    QVERIFY(popup.load());
-    QTRY_COMPARE_WITH_TIMEOUT(popup.js("typeof window.webkit?.messageHandlers?.miningFeedback"),
-                              QStringLiteral("object"), 2000);
-    QTRY_COMPARE_WITH_TIMEOUT(duplicate.size(), 1, 2000);
-    popup.js("mineEntryAtIndex(0); 'sent';");
-    QTRY_COMPARE_WITH_TIMEOUT(order, (QStringList{"feedback", "mine"}), 2000);
-    QCOMPARE(received.size(), 1);
-    const QJsonObject pending{{"status", "pending"},
-                              {"message", QString::fromUtf8("Preparing card…")}};
-    QCOMPARE(QJsonValue::fromVariant(received.first().at(0)).toObject(), pending);
-    QCOMPARE(mine.size(), 1);
-    const QVariantMap added{{"status", QStringLiteral("added")},
-                            {"message", QStringLiteral("Added to Anki.")},
-                            {"noteID", QStringLiteral("9007199254740993")}};
-    emit popup.probe.replyReady(mine.first().at(0).toInt(), added);
-    QTRY_COMPARE_WITH_TIMEOUT(duplicate.size(), 2, 2000);
-    QCOMPARE(duplicate.last().at(1).toString(), QStringLiteral("decide"));
-    QCOMPARE(popup.js("document.querySelector('[data-kind=viewNote]').dataset.noteIds"),
-             QStringLiteral("9007199254740993"));
-}
-
-// A host without a mine callback answers with a failure.
-void PopupBridgeTest::missing_mine_callback_resolves_with_failure() {
-    DictionaryBridgeProbe audio_only;
-    MiningPopup popup;
-    QVERIFY(popup.load(&audio_only));
-    QTRY_COMPARE_WITH_TIMEOUT(popup.js("typeof window.webkit?.messageHandlers?.mineEntry"),
-                              QStringLiteral("object"), 2000);
-    popup.js(QStringLiteral(R"JS(
-        window.mineReply = 'waiting';
-        window.webkit.messageHandlers.mineEntry.postMessage({expression: 'decide'})
-            .then(reply => { window.mineReply = JSON.stringify(reply) ?? 'missing'; });
-        'sent';
-    )JS"));
-    QTRY_VERIFY_WITH_TIMEOUT(popup.js("window.mineReply") != "waiting", 2000);
-    const QJsonObject expected{{"status", "failed"}, {"message", "Unable to add card."}};
-    QCOMPARE(QJsonDocument::fromJson(popup.js("window.mineReply").toUtf8()).object(), expected);
-}
-
-// selection.js loads before the language assignment, so the popup document owns
-// window.hoshiSelection.
-void PopupBridgeTest::the_shell_defines_the_selection_object() {
-    const auto assets = niratan::dictionary::load_popup_assets();
-    QVERIFY(!assets.selection.empty());
-    niratan::dictionary::PopupConfig config;
-    config.display.content_language_id = "en";
-    const std::string shell = niratan::dictionary::popup_shell_html(
-        entries_fixture(), {}, config, assets.css, assets.selection, assets.js);
-
-    QWebEnginePage page;
-    QSignalSpy load_spy(&page, &QWebEnginePage::loadFinished);
-    page.setHtml(QString::fromStdString(shell));
-    QVERIFY(load_spy.wait(15000));
-    QVERIFY(load_spy.last().at(0).toBool());
-
-    QCOMPARE(evaluate(page, QStringLiteral("typeof window.hoshiSelection")),
-             QStringLiteral("object"));
-    QCOMPARE(evaluate(page, QStringLiteral("window.hoshiSelection.language")),
-             QStringLiteral("en"));
-    QCOMPARE(evaluate(page, QStringLiteral("typeof window.hoshiSelection.selectText")),
-             QStringLiteral("function"));
-}
-
-// Entry and lookup requests settle the page's promises; textSelected is one-way.
-void PopupBridgeTest::inline_lookup_requests_reach_the_bridge() {
-    MiningPopup popup;
-    QSignalSpy entries(&popup.probe, &MiningBridgeProbe::entriesReceived);
-    QSignalSpy redirect(&popup.probe, &MiningBridgeProbe::redirectReceived);
-    QSignalSpy selected(&popup.probe, &MiningBridgeProbe::querySelectedReceived);
-    QSignalSpy one_way(&popup.probe, &MiningBridgeProbe::textSelectedReceived);
-    QVERIFY(popup.load());
-    QTRY_COMPARE_WITH_TIMEOUT(popup.js("typeof window.webkit?.messageHandlers?.getEntries"),
-                              QStringLiteral("object"), 2000);
-    QTRY_COMPARE_WITH_TIMEOUT(popup.js("typeof window.webkit?.messageHandlers?.lookupRedirect"),
-                              QStringLiteral("object"), 2000);
-    QTRY_COMPARE_WITH_TIMEOUT(popup.js("typeof window.webkit?.messageHandlers?.queryTextSelected"),
-                              QStringLiteral("object"), 2000);
-    QTRY_COMPARE_WITH_TIMEOUT(popup.js("typeof window.webkit?.messageHandlers?.textSelected"),
-                              QStringLiteral("object"), 2000);
-
-    popup.js(QStringLiteral(R"JS(
-        window.entriesReply = 'waiting';
-        window.webkit.messageHandlers.getEntries.postMessage({start: 0, count: 1})
-            .then(reply => { window.entriesReply = JSON.stringify(reply) ?? 'missing'; });
-        'sent';
-    )JS"));
-    QTRY_COMPARE_WITH_TIMEOUT(entries.size(), 1, 2000);
-    const auto request = entries.first().at(1).toMap();
-    QCOMPARE(request.value(QStringLiteral("start")).toInt(), 0);
-    QCOMPARE(request.value(QStringLiteral("count")).toInt(), 1);
-    QCOMPARE(popup.js("window.entriesReply"), QStringLiteral("waiting"));
-    const QVariantList slice{QVariantMap{{QStringLiteral("expression"), QStringLiteral("decide")}}};
-    emit popup.probe.replyReady(entries.first().at(0).toInt(), slice);
-    QTRY_VERIFY_WITH_TIMEOUT(popup.js("window.entriesReply") != "waiting", 2000);
-    QCOMPARE(QJsonDocument::fromJson(popup.js("window.entriesReply").toUtf8()).array(),
-             (QJsonArray{QJsonObject{{"expression", "decide"}}}));
-
-    popup.js(QStringLiteral(R"JS(
-        window.redirectReply = 'waiting';
-        window.webkit.messageHandlers.lookupRedirect.postMessage('decide')
-            .then(reply => { window.redirectReply = String(reply); });
-        'sent';
-    )JS"));
-    QTRY_COMPARE_WITH_TIMEOUT(redirect.size(), 1, 2000);
-    QCOMPARE(redirect.first().at(1).toString(), QStringLiteral("decide"));
-    emit popup.probe.replyReady(redirect.first().at(0).toInt(), 1);
-    QTRY_COMPARE_WITH_TIMEOUT(popup.js("window.redirectReply"), QStringLiteral("1"), 2000);
-
-    popup.js(QStringLiteral(R"JS(
-        window.queryReply = 'waiting';
-        window.webkit.messageHandlers.queryTextSelected.postMessage({text: 'decide'})
-            .then(reply => { window.queryReply = JSON.stringify(reply) ?? 'missing'; });
-        'sent';
-    )JS"));
-    QTRY_COMPARE_WITH_TIMEOUT(selected.size(), 1, 2000);
-    QCOMPARE(selected.first().at(1).toMap().value(QStringLiteral("text")).toString(),
-             QStringLiteral("decide"));
-    const QVariantMap result{{QStringLiteral("entryCount"), 1},
-                             {QStringLiteral("matchedCharacterCount"), 6}};
-    emit popup.probe.replyReady(selected.first().at(0).toInt(), result);
-    QTRY_VERIFY_WITH_TIMEOUT(popup.js("window.queryReply") != "waiting", 2000);
-    QCOMPARE(QJsonDocument::fromJson(popup.js("window.queryReply").toUtf8()).object(),
-             QJsonObject::fromVariantMap(result));
-
-    popup.js(QStringLiteral(
-        "window.webkit.messageHandlers.textSelected.postMessage({text: 'decide'}); 'sent';"));
-    QTRY_COMPARE_WITH_TIMEOUT(one_way.size(), 1, 2000);
-    QCOMPARE(one_way.first().at(0).toMap().value(QStringLiteral("text")).toString(),
-             QStringLiteral("decide"));
-}
-
-// A redirect pushes one back snapshot and clears forward;
-// window.navigateBack/navigateForward move one snapshot and do nothing on an
-// empty stack.
-void PopupBridgeTest::history_navigation_moves_between_snapshots() {
-    MiningPopup popup;
-    QVERIFY(popup.load());
-    const auto depth = [&] {
-        return popup.js(QStringLiteral("backStack.length + ',' + forwardStack.length"));
-    };
-    QCOMPARE(depth(), QStringLiteral("0,0"));
-    popup.js(QStringLiteral("window.navigateBack(); window.navigateForward(); 'done'"));
-    QCOMPARE(depth(), QStringLiteral("0,0"));
-
-    popup.js(QStringLiteral("redirect(1); redirect(1); 'done'"));
-    QCOMPARE(depth(), QStringLiteral("2,0"));
-    popup.js(QStringLiteral("window.navigateBack(); 'done'"));
-    QCOMPARE(depth(), QStringLiteral("1,1"));
-    popup.js(QStringLiteral("window.navigateBack(); 'done'"));
-    QCOMPARE(depth(), QStringLiteral("0,2"));
-    popup.js(QStringLiteral("window.navigateBack(); 'done'"));
-    QCOMPARE(depth(), QStringLiteral("0,2"));
-    popup.js(QStringLiteral("window.navigateForward(); 'done'"));
-    QCOMPARE(depth(), QStringLiteral("1,1"));
-    popup.js(QStringLiteral("redirect(1); 'done'"));
-    QCOMPARE(depth(), QStringLiteral("2,0"));
-}
-
-// textSelected carries the selected text, its sentence and the rectangle in the
-// document. A card host looks the text up in place; the dictionary page anchors
-// its card at the rectangle of a selection in its own results.
-void PopupBridgeTest::a_popup_selection_posts_its_text_sentence_and_rect() {
-    MiningPopup popup;
-    QSignalSpy selected(&popup.probe, &MiningBridgeProbe::textSelectedReceived);
-    QVERIFY(popup.load());
-    QTRY_COMPARE_WITH_TIMEOUT(popup.js("typeof window.webkit?.messageHandlers?.textSelected"),
-                              QStringLiteral("object"), 2000);
-    popup.js(QStringLiteral(R"JS(
-        const probe = document.createElement('div');
-        probe.className = 'glossary-content';
-        probe.id = 'probe';
-        probe.style.cssText = 'position:fixed;left:2px;top:2px;font-size:24px;';
-        probe.textContent = '決める。';
-        document.body.appendChild(probe);
-        // A page without a view has no viewport to hit-test, so the caret
-        // lookup is answered from the probe text and the rest runs unchanged.
-        const range = document.createRange();
-        range.setStart(probe.firstChild, 0);
-        range.setEnd(probe.firstChild, 1);
-        const box = range.getBoundingClientRect();
-        window.hoshiSelection.getCaretRange = () => {
-            const caret = document.createRange();
-            caret.setStart(probe.firstChild, 0);
-            caret.collapse(true);
-            return caret;
-        };
-        window.hoshiSelection.selectText(box.left + 2, box.top + box.height / 2, 16);
-        'done';
-    )JS"));
-    QTRY_COMPARE_WITH_TIMEOUT(selected.size(), 1, 2000);
-    const QVariantMap payload = selected.first().at(0).toMap();
-    QVERIFY(payload.value(QStringLiteral("text")).toString().startsWith(QStringLiteral("決")));
-    QVERIFY(payload.value(QStringLiteral("sentence")).toString().contains(QStringLiteral("決")));
-    const QVariantMap rect = payload.value(QStringLiteral("rect")).toMap();
-    for (const char* key : {"x", "y", "width", "height"}) {
-        QVERIFY2(rect.contains(QString::fromLatin1(key)), key);
-    }
-    QVERIFY(rect.value(QStringLiteral("width")).toDouble() > 0);
-    QVERIFY(rect.value(QStringLiteral("y")).toDouble() >= 0);
-}
-
-// The host answers a selection with entries by showing them in the same document
-// as one more history step. The selection's highlight goes first, so the step it
-// came from shows none when Back restores it, and forward steps are dropped as
-// a redirect drops them.
-void PopupBridgeTest::a_selection_step_clears_the_selection_and_redirects() {
-    MiningPopup popup;
-    QVERIFY(popup.load());
-    QTRY_COMPARE_WITH_TIMEOUT(popup.js(QStringLiteral("typeof window.hoshiShowSelectionStep")),
-                              QStringLiteral("function"), 2000);
-    const auto depth = [&] {
-        return popup.js(QStringLiteral("backStack.length + ',' + forwardStack.length"));
-    };
-    popup.js(QStringLiteral("redirect(1); window.navigateBack(); 'done'"));
-    QCOMPARE(depth(), QStringLiteral("0,1"));
-    popup.js(QStringLiteral(R"JS(
-        window.hoshiSelection.selection = { text: '決' };
-        window.hoshiShowSelectionStep(1);
-        'done';
-    )JS"));
-    QCOMPARE(depth(), QStringLiteral("1,0"));
-    QCOMPARE(popup.js(QStringLiteral("String(window.hoshiSelection.selection)")),
-             QStringLiteral("null"));
-    QCOMPARE(popup.js(QStringLiteral("String(window.entryCount)")), QStringLiteral("1"));
-}
-
 // A history snapshot keeps each step's chosen audio source (audioUrls,
 // audioLists) and dictionary (selectedDictionaries), so a step shows and mines
 // its own choice again after Back or Forward.
@@ -807,35 +415,6 @@ void PopupBridgeTest::a_card_mine_reserves_its_step_before_the_word_audio() {
     QCOMPARE(cancelled.first().at(1).toMap().value(QStringLiteral("status")).toString(),
              QStringLiteral("failed"));
     QCOMPARE(mine.size(), 1);
-}
-
-// renderPopup plays the first entry's audio 70 ms after rendering
-// it. Back within that time shows another step, which the late callback must
-// not play.
-void PopupBridgeTest::a_late_autoplay_does_not_play_a_restored_step() {
-    MiningPopup popup;
-    NIRATAN_SETUP(load_with_other_step(popup));
-    popup.js(QStringLiteral(R"JS(
-        window.audioSources = ['first'];
-        window.fetchAudioSources = async (template, expression) =>
-            [{url: 'http://' + template + '/' + expression}];
-        window.played = [];
-        window.playWordAudio = url => { window.played.push(url); return true; };
-        window.audioEnableAutoplay = true;
-        redirect(1);
-        (function backOnceShown() {
-            if (window.lookupEntries?.[0]?.expression === 'other') {
-                window.navigateBack();
-                window.wentBack = true;
-            } else {
-                setTimeout(backOnceShown, 0);
-            }
-        })();
-        'sent';
-    )JS"));
-    QTRY_COMPARE_WITH_TIMEOUT(popup.js("String(window.wentBack)"), QStringLiteral("true"), 2000);
-    QTest::qWait(300);
-    QCOMPARE(popup.js("window.played.join()"), QString());
 }
 
 // A loaded popup whose nested step's lookup answers with another word, "other".

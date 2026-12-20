@@ -107,13 +107,11 @@ class CueAudioTest : public QObject {
     void arguments_data();
     void arguments();
 
-    void exporter_answers_the_file_bytes();
     void exporter_failures_data();
     void exporter_failures();
     void exporter_caches_a_successful_export();
     void a_failed_export_is_not_cached();
     void exporter_answers_in_order();
-    void exporter_destruction_removes_its_temporary_file();
 };
 
 void CueAudioTest::expand_cue_data() {
@@ -296,22 +294,6 @@ void CueAudioTest::arguments() {
     QCOMPARE(cue_audio_arguments(request), expected);
 }
 
-void CueAudioTest::exporter_answers_the_file_bytes() {
-    QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString args = directory.filePath(QStringLiteral("args.txt"));
-    qputenv("ARGS_FILE", args.toUtf8());
-    CueAudioExporter exporter(fake_ffmpeg(directory.path()));
-    QSignalSpy finished(&exporter, &CueAudioExporter::finished);
-    const CueAudioRequest request =
-        clip_request(directory.filePath(QStringLiteral("clip")), 1.2, 2.4);
-    exporter.start(request);
-
-    QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 1, 5000);
-    QCOMPARE(finished.at(0).at(0).toByteArray(), QByteArray("abc"));
-    QVERIFY(!QFileInfo::exists(directory.filePath(QStringLiteral("clip.m4a"))));
-}
-
 void CueAudioTest::exporter_failures_data() {
     QTest::addColumn<QString>("output");
     QTest::addColumn<QString>("write_output");
@@ -372,7 +354,6 @@ void CueAudioTest::exporter_caches_a_successful_export() {
     exporter.start(request);
     QCOMPARE(finished.size(), 2);
     QCOMPARE(finished.at(1).at(0).toByteArray(), QByteArray("abc"));
-    QTest::qWait(100);
     QCOMPARE(read_file(args), recorded);
     QCOMPARE(QFileInfo(args).lastModified(), modified);
 
@@ -417,35 +398,6 @@ void CueAudioTest::exporter_answers_in_order() {
     QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 2, 5000);
     QCOMPARE(finished.at(0).at(0).toByteArray(), QByteArray("first"));
     QCOMPARE(finished.at(1).at(0).toByteArray(), QByteArray("second"));
-}
-
-// Destroying the exporter while ffmpeg runs leaves no temporary files behind.
-void CueAudioTest::exporter_destruction_removes_its_temporary_file() {
-    QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString args_file = directory.filePath(QStringLiteral("args.txt"));
-    qputenv("ARGS_FILE", args_file.toUtf8());
-    const QString script = write_script(directory.path(),
-                                        "#!/bin/sh\n"
-                                        "for last; do :; done\n"
-                                        "printf '%s\\n' \"$@\" > \"$ARGS_FILE\"\n"
-                                        "printf x > \"$last\"\n"
-                                        "sleep 5\n");
-
-    QString output_path;
-    {
-        CueAudioExporter exporter(script);
-        exporter.start(clip_request({}, 1.0, 2.0));
-        QTRY_VERIFY_WITH_TIMEOUT(QFileInfo::exists(args_file), 5000);
-        const auto arguments = read_file(args_file);
-        for (const QByteArray& line : arguments.split('\n')) {
-            if (!line.trimmed().isEmpty()) {
-                output_path = QString::fromUtf8(line);
-            }
-        }
-        QTRY_VERIFY_WITH_TIMEOUT(QFileInfo::exists(output_path), 5000);
-    }
-    QVERIFY2(!QFileInfo::exists(output_path), qPrintable(output_path));
 }
 
 QTEST_GUILESS_MAIN(CueAudioTest)

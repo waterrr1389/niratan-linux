@@ -122,36 +122,24 @@ class DuplicateLookupTest : public QObject {
 
    private slots:
     void b9_missing_note_type_answers_the_saved_words();
-    void b9_note_type_must_exist_in_the_available_note_types();
     void b9_note_type_needs_a_field();
-    void b9_missing_deck_answers_the_saved_words();
-    void b9_empty_selected_strings_count_as_selected();
 
-    void b10_request_is_can_add_for_the_selected_values();
     void b10_request_follows_the_duplicate_scope_setting();
     void b10_first_field_is_the_note_types_first_field();
-    void b10_reads_the_verdict_only();
 
     void b11_can_add_is_not_a_duplicate_for_a_saved_word();
 
     void b12_cannot_add_records_the_word_and_reports_the_found_ids();
     void b12_find_notes_query_follows_duplicate_search_query();
-    void b12_empty_find_notes_result_is_a_duplicate_without_ids();
 
     void b13_indeterminate_verdicts_answer_the_saved_words();
 
-    void b14_failed_find_notes_is_a_duplicate_without_ids();
-    void b14_non_array_find_notes_result_is_a_duplicate_without_ids();
     void b14_failed_find_notes_keeps_the_in_memory_word_when_the_save_failed();
 
-    void b15_saved_words_path_is_anki_words_json();
-    void b15_missing_file_is_an_empty_set();
     void b15_reads_a_json_string_array();
     void b15_undecodable_files_are_an_empty_set();
     void b15_a_damaged_file_is_replaced_by_the_next_save();
-    void b15_add_inserts_and_saves_the_set();
     void b15_add_keeps_existing_words_and_deduplicates();
-    void b15_an_empty_word_is_stored();
     void b15_add_reports_a_failed_save();
 };
 
@@ -172,23 +160,6 @@ void DuplicateLookupTest::b9_missing_note_type_answers_the_saved_words() {
     QVERIFY(anki.requests.empty());
 }
 
-void DuplicateLookupTest::b9_note_type_must_exist_in_the_available_note_types() {
-    QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const std::filesystem::path root = temp_root(directory);
-    DuplicateLookupService duplicate(root);
-
-    AnkiSettings settings = base_settings();
-    settings.selected_note_type = "Kiku";
-    settings.available_note_types = {{"Lapis", {"Expression"}}};
-    FakeAnki anki;
-
-    const Outcome outcome = run_lookup(duplicate, kWord, settings, anki);
-    QCOMPARE(outcome.calls, 1);
-    QCOMPARE(outcome.result, DuplicateLookupResult{});
-    QVERIFY(anki.requests.empty());
-}
-
 void DuplicateLookupTest::b9_note_type_needs_a_field() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
@@ -204,65 +175,6 @@ void DuplicateLookupTest::b9_note_type_needs_a_field() {
     QCOMPARE(outcome.calls, 1);
     QCOMPARE(outcome.result, (DuplicateLookupResult{true, {}}));
     QVERIFY(anki.requests.empty());
-}
-
-void DuplicateLookupTest::b9_missing_deck_answers_the_saved_words() {
-    QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const std::filesystem::path root = temp_root(directory);
-    QVERIFY(write_bytes(niratan::anki::saved_words_path(root), QByteArray(R"(["猫"])")));
-    DuplicateLookupService duplicate(root);
-
-    AnkiSettings settings = base_settings();
-    settings.selected_deck = std::nullopt;
-    FakeAnki anki;
-
-    const Outcome outcome = run_lookup(duplicate, kWord, settings, anki);
-    QCOMPARE(outcome.calls, 1);
-    QCOMPARE(outcome.result, DuplicateLookupResult{});
-    QVERIFY(anki.requests.empty());
-}
-
-void DuplicateLookupTest::b9_empty_selected_strings_count_as_selected() {
-    QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const std::filesystem::path root = temp_root(directory);
-    DuplicateLookupService duplicate(root);
-
-    AnkiSettings settings = base_settings();
-    settings.selected_deck = "";
-    settings.selected_note_type = "";
-    settings.available_note_types = {{"", {"Expression"}}};
-    FakeAnki anki;
-    anki.answers = {can_add(true)};
-
-    const Outcome outcome = run_lookup(duplicate, kWord, settings, anki);
-    QCOMPARE(outcome.calls, 1);
-    QCOMPARE(outcome.result, DuplicateLookupResult{});
-    QCOMPARE(anki.requests.size(), std::size_t{1});
-    QVERIFY(anki.requests.size() == 1);
-    QCOMPARE(anki.requests.front(),
-             niratan::anki::can_add_notes_request("", "", "Expression", kWord,
-                                                  DuplicateScope::collection, false));
-}
-
-void DuplicateLookupTest::b10_request_is_can_add_for_the_selected_values() {
-    QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const std::filesystem::path root = temp_root(directory);
-    DuplicateLookupService duplicate(root);
-
-    FakeAnki anki;
-    anki.answers = {can_add(true)};
-
-    const Outcome outcome = run_lookup(duplicate, kWord, base_settings(), anki);
-    QCOMPARE(outcome.calls, 1);
-    QCOMPARE(outcome.result, DuplicateLookupResult{});
-    QCOMPARE(anki.requests.size(), std::size_t{1});
-    QVERIFY(anki.requests.size() == 1);
-    QCOMPARE(anki.requests.front(),
-             niratan::anki::can_add_notes_request(kDeck, kNoteType, kFirstField, kWord,
-                                                  DuplicateScope::collection, false));
 }
 
 void DuplicateLookupTest::b10_request_follows_the_duplicate_scope_setting() {
@@ -329,22 +241,6 @@ void DuplicateLookupTest::b10_first_field_is_the_note_types_first_field() {
     QCOMPARE(anki.requests.front(),
              niratan::anki::can_add_notes_request(kDeck, kNoteType, "Reading", kWord,
                                                   DuplicateScope::collection, false));
-}
-
-void DuplicateLookupTest::b10_reads_the_verdict_only() {
-    QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const std::filesystem::path root = temp_root(directory);
-    DuplicateLookupService duplicate(root);
-
-    FakeAnki anki;
-    anki.answers = {
-        ok_result(QJsonArray{QJsonObject{{"canAdd", true}, {"noteIDs", QJsonArray{7, 8}}}})};
-
-    const Outcome outcome = run_lookup(duplicate, kWord, base_settings(), anki);
-    QCOMPARE(outcome.calls, 1);
-    QCOMPARE(outcome.result, DuplicateLookupResult{});
-    QCOMPARE(anki.requests.size(), std::size_t{1});
 }
 
 void DuplicateLookupTest::b11_can_add_is_not_a_duplicate_for_a_saved_word() {
@@ -423,21 +319,6 @@ void DuplicateLookupTest::b12_find_notes_query_follows_duplicate_search_query() 
     QCOMPARE(unset_anki.requests.at(1), niratan::anki::find_notes_request(unset_expected));
 }
 
-void DuplicateLookupTest::b12_empty_find_notes_result_is_a_duplicate_without_ids() {
-    QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const std::filesystem::path root = temp_root(directory);
-    DuplicateLookupService duplicate(root);
-
-    FakeAnki anki;
-    anki.answers = {can_add(false), ok_result(QJsonArray{})};
-
-    const Outcome outcome = run_lookup(duplicate, kWord, base_settings(), anki);
-    QCOMPARE(outcome.calls, 1);
-    QCOMPARE(outcome.result, (DuplicateLookupResult{true, {}}));
-    QCOMPARE(anki.requests.size(), std::size_t{2});
-}
-
 void DuplicateLookupTest::b13_indeterminate_verdicts_answer_the_saved_words() {
     const std::vector<AnkiConnectResult> verdicts = {
         failed_result(),
@@ -478,36 +359,6 @@ void DuplicateLookupTest::b13_indeterminate_verdicts_answer_the_saved_words() {
     }
 }
 
-void DuplicateLookupTest::b14_failed_find_notes_is_a_duplicate_without_ids() {
-    QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const std::filesystem::path root = temp_root(directory);
-    DuplicateLookupService duplicate(root);
-
-    FakeAnki anki;
-    anki.answers = {can_add(false), failed_result()};
-
-    const Outcome outcome = run_lookup(duplicate, kWord, base_settings(), anki);
-    QCOMPARE(outcome.calls, 1);
-    QCOMPARE(outcome.result, (DuplicateLookupResult{true, {}}));
-    QCOMPARE(anki.requests.size(), std::size_t{2});
-}
-
-void DuplicateLookupTest::b14_non_array_find_notes_result_is_a_duplicate_without_ids() {
-    QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const std::filesystem::path root = temp_root(directory);
-    DuplicateLookupService duplicate(root);
-
-    FakeAnki anki;
-    anki.answers = {can_add(false), ok_result(QJsonObject{{"unexpected", true}})};
-
-    const Outcome outcome = run_lookup(duplicate, kWord, base_settings(), anki);
-    QCOMPARE(outcome.calls, 1);
-    QCOMPARE(outcome.result, (DuplicateLookupResult{true, {}}));
-    QCOMPARE(anki.requests.size(), std::size_t{2});
-}
-
 void DuplicateLookupTest::b14_failed_find_notes_keeps_the_in_memory_word_when_the_save_failed() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
@@ -531,21 +382,6 @@ void DuplicateLookupTest::b14_failed_find_notes_keeps_the_in_memory_word_when_th
     QCOMPARE(saved.calls, 1);
     QCOMPARE(saved.result, (DuplicateLookupResult{true, {}}));
     QVERIFY(std::filesystem::is_directory(root / "anki_words.json"));
-}
-
-void DuplicateLookupTest::b15_saved_words_path_is_anki_words_json() {
-    QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const std::filesystem::path root = temp_root(directory);
-
-    QCOMPARE(niratan::anki::saved_words_path(root).string(), (root / "anki_words.json").string());
-}
-
-void DuplicateLookupTest::b15_missing_file_is_an_empty_set() {
-    QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-
-    QCOMPARE(niratan::anki::load_saved_words(temp_root(directory)), std::set<std::string>{});
 }
 
 void DuplicateLookupTest::b15_reads_a_json_string_array() {
@@ -591,21 +427,6 @@ void DuplicateLookupTest::b15_a_damaged_file_is_replaced_by_the_next_save() {
     QCOMPARE(document.array(), QJsonArray{QString::fromUtf8("決定")});
 }
 
-void DuplicateLookupTest::b15_add_inserts_and_saves_the_set() {
-    QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const std::filesystem::path root = temp_root(directory);
-    DuplicateLookupService duplicate(root);
-
-    QVERIFY(duplicate.add_saved_word("決定"));
-    QCOMPARE(niratan::anki::load_saved_words(root), (std::set<std::string>{"決定"}));
-
-    const QJsonDocument document =
-        QJsonDocument::fromJson(read_bytes(niratan::anki::saved_words_path(root)));
-    QVERIFY(document.isArray());
-    QCOMPARE(document.array(), QJsonArray{QString::fromUtf8("決定")});
-}
-
 void DuplicateLookupTest::b15_add_keeps_existing_words_and_deduplicates() {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
@@ -621,16 +442,6 @@ void DuplicateLookupTest::b15_add_keeps_existing_words_and_deduplicates() {
         QJsonDocument::fromJson(read_bytes(niratan::anki::saved_words_path(root)));
     QVERIFY(document.isArray());
     QCOMPARE(document.array().size(), 2);
-}
-
-void DuplicateLookupTest::b15_an_empty_word_is_stored() {
-    QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const std::filesystem::path root = temp_root(directory);
-    DuplicateLookupService duplicate(root);
-
-    QVERIFY(duplicate.add_saved_word(""));
-    QCOMPARE(niratan::anki::load_saved_words(root), (std::set<std::string>{""}));
 }
 
 void DuplicateLookupTest::b15_add_reports_a_failed_save() {

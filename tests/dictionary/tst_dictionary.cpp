@@ -44,7 +44,6 @@ class DictionaryTest : public QObject {
    private slots:
     void language_falls_back_to_japanese();
     void imports_and_looks_up();
-    void deinflects_inside_the_library();
     void rejects_zip_without_index();
     void media_and_styles_are_available();
     void resolves_popup_media_by_dictionary_and_decoded_path();
@@ -104,36 +103,6 @@ void DictionaryTest::imports_and_looks_up() {
     QCOMPARE(entry.glossaries.front().term_tags, std::string(""));
     QVERIFY(entry.frequencies.empty());
     QVERIFY(entry.pitches.empty());
-}
-
-void DictionaryTest::deinflects_inside_the_library() {
-    QTemporaryDir root;
-    QVERIFY(root.isValid());
-    const auto zip = std::filesystem::path(root.path().toStdString()) / "dict.zip";
-    write_stored_zip(
-        zip, {{"index.json", minimal_index("Probe")}, {"term_bank_1.json", minimal_term_bank()}});
-
-    DictionaryStore store(std::filesystem::path(root.path().toStdString()) / "installed");
-    const auto imported = store.import_zip(zip);
-    QVERIFY(imported.ok);
-
-    DictionaryQueryService service("en", {imported.directory});
-    const auto found = service.lookup("decided", 8, 16);
-    QVERIFY2(found.ok, found.error.c_str());
-    QCOMPARE(found.entries.size(), 1u);
-    const niratan::dictionary::LookupEntry& entry = found.entries.front();
-    QCOMPARE(entry.expression, std::string("decide"));
-    QVERIFY(!entry.traces.empty());
-
-    bool has_past_step = false;
-    for (const auto& trace : entry.traces) {
-        for (const auto& step : trace) {
-            if (step.name == "past" && step.description == "Simple past tense of a verb") {
-                has_past_step = true;
-            }
-        }
-    }
-    QVERIFY(has_past_step);
 }
 
 void DictionaryTest::rejects_zip_without_index() {

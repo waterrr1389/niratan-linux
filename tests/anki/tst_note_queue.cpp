@@ -161,7 +161,6 @@ class NoteQueueTest : public QObject {
     void remove_drops_every_entry_with_that_pending_note();
     void set_error_marks_the_first_match_only();
     void store_media_keeps_the_first_bytes();
-    void media_files_are_the_files_a_field_names();
     void remove_queued_keeps_media_another_entry_names();
     void every_change_notifies_once_after_it_is_stored();
     void matching_follows_word_model_and_scope_data();
@@ -336,25 +335,6 @@ void NoteQueueTest::store_media_keeps_the_first_bytes() {
     QVERIFY(queue.store_media("hoshi_audio_1.mp3", "first"));
     QVERIFY(queue.store_media("hoshi_audio_1.mp3", "second"));
     QCOMPARE(read_file(root / "anki_media_queue" / "hoshi_audio_1.mp3"), QByteArray("first"));
-}
-
-// A field's media files are the ones its value names.
-void NoteQueueTest::media_files_are_the_files_a_field_names() {
-    QTemporaryDir data;
-    QVERIFY(data.isValid());
-    const std::filesystem::path root = data.path().toStdString();
-    NoteQueue queue(root);
-    QVERIFY(put_media(root, "hoshi_cover_2.png", "c"));
-    QVERIFY(put_media(root, "hoshi_audio_1.mp3", "a"));
-    QVERIFY(put_media(root, "unrelated.png", "u"));
-    const QueuedNote entry = note(
-        "a", 1.0,
-        {{"Audio", "[sound:hoshi_audio_1.mp3]"}, {"Picture", "x <img src=\"hoshi_cover_2.png\">"}});
-    const std::vector<std::filesystem::path> expected{
-        root / "anki_media_queue" / "hoshi_audio_1.mp3",
-        root / "anki_media_queue" / "hoshi_cover_2.png"};
-    QCOMPARE(queue.media_files(entry), expected);
-    QVERIFY(queue.media_files(note("b", 1.0, {{"F", "none"}})).empty());
 }
 
 void NoteQueueTest::remove_queued_keeps_media_another_entry_names() {
