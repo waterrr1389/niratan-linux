@@ -1,6 +1,0 @@
-# Layer violations accepted today; the list may only shrink.
-# Format: <rule> <file>
-
-# src/services including a GUI header:
-
-# src/viewmodels touching the filesystem or processes:

@@ -2,7 +2,7 @@
 # Source conventions from AGENTS.md, checked mechanically.
 #
 #   spdx       every source and test file names its licence on the first lines
-#   markers    no TODO/FIXME left in the tree; the backlog lives in notes/
+#   markers    no TODO/FIXME left in the tree
 #   debug      no console.log or qDebug left behind
 #   words      no tool names or progress words in code or scripts
 #   colour     QML takes colours from the theme module, not from literals

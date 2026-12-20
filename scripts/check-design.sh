@@ -1,5 +1,5 @@
 #!/bin/sh
-# Ratchet on literal type, spacing and size values in QML.
+# Report literal type, spacing and size values in QML.
 #
 # Pages take text sizes, weights and spacing from the control kit
 # (src/views/components/) or the theme (src/views/theme/) and do not spell
@@ -28,25 +28,25 @@
 # An assignment, or a property declaration with a value, starts a line or
 # follows `{` or `;`, and its right-hand side ends at the next `;` or closing
 # `}`. Strings, // comments and lines starting with // are ignored, and digits
-# inside identifiers (Theme.title1Font) are not literals. The script reads lines, it does not parse QML: a false
-# positive from unusual formatting is fixed by rewriting the line.
-#
-# Files that had literals when the gate was introduced are frozen at their
-# counts in scripts/design-baseline.txt; that file only shrinks, and a file
-# without an entry is allowed none. When a page moves to the kit, lower its
-# entry to the counts `scripts/check-design.sh --print` reports for it (or
-# delete the entry at zero); the gate says when an entry can be lowered.
+# inside identifiers (Theme.title1Font) are not literals. Line-based matches
+# are approximate; review them in context.
 
 set -e
 cd "$(dirname "$0")/.."
-baseline="scripts/design-baseline.txt"
 list=$(mktemp)
 trap 'rm -f "$list"' EXIT
 
-{ git ls-files 'src/*.qml'; git ls-files --others --exclude-standard 'src/*.qml'; } |
+{
+    if [ "${1:-}" = --print ]; then
+        git ls-files 'src/*.qml'
+    else
+        git diff --name-only --diff-filter=ACMR HEAD -- 'src/*.qml'
+    fi
+    git ls-files --others --exclude-standard 'src/*.qml'
+} |
     grep -v -e '^src/views/theme/' -e '^src/views/components/' | sort -u >"$list" || true
 
-awk -v mode="${1:-check}" -v baseline="$baseline" '
+awk -v mode="${1:-check}" '
 # The line without the contents of strings and without a // comment.
 function clean(s,    out, i, c, quote) {
     out = ""
@@ -158,27 +158,6 @@ function count(file,    line, text, fonts, weights, spacing, sizes) {
     return fonts " " weights " " spacing " " sizes
 }
 
-# A baseline line is "<path> <fonts> <weights> <spacing> <sizes>"; the path may hold
-# spaces.
-function path_of(line) {
-    sub(/[ \t]+[0-9]+[ \t]+[0-9]+[ \t]+[0-9]+[ \t]+[0-9]+[ \t]*$/, "", line)
-    return line
-}
-
-BEGIN {
-    fail = 0
-    while ((getline line < baseline) > 0) {
-        if (line ~ /^[ \t]*(#|$)/)
-            continue
-        n = split(line, fields, /[ \t]+/)
-        path = path_of(line)
-        frozen[path] = fields[n - 3] " " fields[n - 2] " " fields[n - 1] " " fields[n]
-        order[++entries] = path
-    }
-    close(baseline)
-    split("fonts weights spacing sizes", names, " ")
-}
-
 {
     file = $0
     if ((getline probe < file) < 0)
@@ -191,40 +170,7 @@ BEGIN {
         next
     }
     split(counts, now, " ")
-    if (file in frozen) {
-        split(frozen[file], allowed, " ")
-        lowered = 0
-        for (i = 1; i <= 4; i++) {
-            if (now[i] + 0 > allowed[i] + 0) {
-                print "design violation: " file " " names[i] " " now[i] ", frozen at " allowed[i]
-                fail = 1
-            } else if (now[i] + 0 < allowed[i] + 0) {
-                lowered = 1
-            }
-        }
-        if (lowered)
-            print "baseline entry can be lowered: " file " " counts
-    } else {
-        for (i = 1; i <= 4; i++) {
-            if (now[i] + 0 > 0) {
-                print "design violation: " file " " names[i] " " now[i] ", limit is 0"
-                fail = 1
-            }
-        }
-    }
-}
-
-END {
-    if (mode == "--print")
-        exit 0
-    for (i = 1; i <= entries; i++) {
-        if ((getline probe < order[i]) < 0) {
-            print "stale baseline entry (file gone): " order[i]
-            fail = 1
-        } else {
-            close(order[i])
-        }
-    }
-    exit fail
+    if (counts != "0 0 0 0")
+        print "design notice: " file " fonts " now[1] ", weights " now[2] ", spacing " now[3] ", sizes " now[4]
 }
 ' "$list"

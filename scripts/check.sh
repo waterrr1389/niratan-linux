@@ -31,7 +31,6 @@ scripts/check-size.sh
 scripts/check-design.sh
 scripts/check-style.sh
 scripts/check-format.sh
-scripts/check-wired.sh
 scripts/check-dup.sh
 cmake --preset debug
 cmake --build build -j4

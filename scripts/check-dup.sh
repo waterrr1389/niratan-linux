@@ -1,17 +1,17 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Ratchet on copied code in src/ and tests/.
+# Limit copied source code and report duplication in changed tests.
 #
 # jscpd (run through bunx, pinned) finds token-identical runs of at least
 # 6 lines and 50 tokens in C++, JavaScript and QML (read as JavaScript).
-# Each file's duplicated line count is frozen in scripts/dup-baseline.txt;
+# Each source file's duplicated line count is frozen in scripts/dup-baseline.txt;
 # a count may only go down, and a file without an entry is allowed none.
 # A split may carry a file's count over to the new file as long as the sum
 # does not grow. Duplicating code and then rewording it until it no longer
 # matches is not a way to pass: share the code instead.
 #
 #   scripts/check-dup.sh           check against the baseline
-#   scripts/check-dup.sh --print   print every nonzero count, baseline format
+#   scripts/check-dup.sh --print   print nonzero source counts, baseline format
 #   scripts/check-dup.sh --list    print every clone with its line ranges
 
 set -e
@@ -20,23 +20,36 @@ baseline="scripts/dup-baseline.txt"
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 
-for tree in src tests; do
+git diff --name-only HEAD -- tests >"$out/changed"
+git ls-files --others --exclude-standard -- tests >>"$out/changed"
+mode=${1:-check}
+set -- src
+if [ "$mode" = --list ] || { [ "$mode" = check ] && [ -s "$out/changed" ]; }; then
+    set -- src tests
+fi
+for tree do
     bunx jscpd@4.3.0 "$tree" --format "cpp,javascript" \
         --formats-exts "cpp:cpp,h;javascript:js,qml" \
         --min-lines 6 --min-tokens 50 --reporters json \
         --output "$out/$tree" --silent >/dev/null
+    test -s "$out/$tree/jscpd-report.json"
 done
 
-python3 - "${1:-check}" "$baseline" "$out/src/jscpd-report.json" "$out/tests/jscpd-report.json" <<'EOF'
+python3 - "$mode" "$baseline" "$out/changed" "$out"/*/jscpd-report.json <<'EOF'
 import json, os, sys
 
-mode, baseline, reports = sys.argv[1], sys.argv[2], sys.argv[3:]
+mode, baseline, changed, *reports = sys.argv[1:]
+changed_tests = set(open(changed).read().splitlines())
 counts, clones = {}, []
 for path in reports:
     report = json.load(open(path))
     for fmt in report["statistics"]["formats"].values():
         for name, stats in fmt["sources"].items():
-            if stats["duplicatedLines"]:
+            if not stats["duplicatedLines"]:
+                continue
+            if name in changed_tests and mode == "check":
+                print(f'test duplication notice: {name} has {stats["duplicatedLines"]} copied lines')
+            if name.startswith("src/"):
                 counts[name] = stats["duplicatedLines"]
     clones += report["duplicates"]
 

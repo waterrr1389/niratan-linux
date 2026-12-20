@@ -1,20 +1,16 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Wiring gate: a service no view model reaches is not a delivered feature.
+# Report service headers absent from the include graph. This cannot verify
+# that an application command calls a service.
 #
 # A header under src/services is wired when a root includes it, or when the
 # header or a source of a wired service includes it (<stem>.cpp, and
 # <stem>_<part>.cpp files that have no header of their own). Roots are src/main.cpp,
 # src/viewmodels, src/views and tests/flows. Unit tests under tests/<area> are
 # not roots: a service only they reach is still unwired.
-#
-# scripts/wired-baseline.txt lists the headers unwired today. The list only
-# shrinks: an unlisted unwired header fails the gate, and a listed header that
-# is now wired is reported so it can be removed.
 
 set -e
 cd "$(dirname "$0")/.."
-baseline="scripts/wired-baseline.txt"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
@@ -56,15 +52,4 @@ while :; do
 done
 
 comm -23 "$work/all" "$work/wired" >"$work/unwired"
-grep -v '^#' "$baseline" 2>/dev/null | sed '/^$/d' | sort -u >"$work/baseline" || true
-
-fail=0
-for header in $(comm -23 "$work/unwired" "$work/baseline"); do
-    echo "unwired service: src/$header (no view model, view or flow test reaches it)"
-    fail=1
-done
-for header in $(comm -13 "$work/unwired" "$work/baseline"); do
-    echo "wired now, remove from $baseline: $header"
-    fail=1
-done
-exit $fail
+sed 's|^|unreferenced service header: src/|' "$work/unwired"

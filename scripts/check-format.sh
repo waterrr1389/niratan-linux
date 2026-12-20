@@ -3,9 +3,7 @@
 # Format gate: C++ lines changed since HEAD must match .clang-format.
 #
 # Only changed lines are checked, so the existing tree need not be reformatted
-# at once; a new edit is. Compressing code onto one line to fit the 800-line
-# limit changes lines and is therefore rejected. Staged, unstaged and untracked
-# files under src/ and tests/ are all covered; third_party/ is left alone.
+# at once. Include staged, unstaged and untracked files under src/ and tests/.
 
 set -e
 cd "$(dirname "$0")/.."
@@ -14,10 +12,13 @@ fail=0
 # Tracked files with staged or unstaged changes. git clang-format compares
 # them with HEAD and prints the hunks it would rewrite; --quiet keeps the
 # "did not modify any files" message out of the output when nothing changes.
-changed=$(git diff --name-only --diff-filter=ACMR HEAD -- src tests |
-    grep -E '\.(cpp|h)$' || true)
+set -- 'src/*.cpp' 'src/*.h' 'tests/*.cpp' 'tests/*.h'
+changed=$(git diff --name-only --diff-filter=ACMR HEAD -- "$@")
 if [ -n "$changed" ]; then
-    diff=$(git clang-format --quiet --diff HEAD -- $changed || true)
+    IFS='
+'
+    set -f
+    diff=$(git clang-format --quiet --diff HEAD -- $changed) || fail=1
     if [ -n "$diff" ]; then
         echo "$diff" >&2
         fail=1
@@ -26,13 +27,11 @@ fi
 
 # git clang-format only sees tracked files, so an untracked file is checked
 # whole; every line of it is new.
-untracked=$(git ls-files --others --exclude-standard -- src tests |
-    grep -E '\.(cpp|h)$' || true)
-for file in $untracked; do
-    if ! clang-format --style=file "$file" | diff -u "$file" - >/dev/null; then
-        clang-format --style=file "$file" | diff -u "$file" - >&2
-        fail=1
-    fi
-done
+untracked=$(git ls-files --others --exclude-standard -- "$@")
+if [ -n "$untracked" ]; then
+    printf '%s\n' "$untracked" | while IFS= read -r file; do
+        clang-format --style=file --dry-run --Werror "$file" || exit 1
+    done
+fi
 
 exit "$fail"

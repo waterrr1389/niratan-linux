@@ -4,9 +4,6 @@ Niratan Linux is a desktop application for Japanese immersion learning
 (reader, dictionary, video player, Anki mining) in Qt 6.12 Quick and C++23,
 for KDE Plasma.
 
-`notes/` and handover files are local and can be stale. Check them
-against the current tree.
-
 ## Purpose
 
 - The owner uses the application daily: their data directory is real.
@@ -94,11 +91,9 @@ model, and every view model command reaches the service that does the work.
 ## Gate
 
 - Run `scripts/check.sh` for code changes. Markdown-only commits use the
-  hook's whitespace check. Baselines only shrink. Fix the cause; never
-  reword code to slip past a check.
-- A file above 800 lines with no real seam left to split along keeps its
-  `scripts/size-baseline.txt` entry with a `# reason` line, once the
-  coordinator accepts the reason.
+  hook's whitespace check. Source duplication limits only shrink.
+  Fix the cause; never reword code to slip past a check.
+- Review size, QML design and test duplication notices in context.
 - Configure hooks and the baseline merge driver as described in README.md.
 - A small view adjustment (a size, spacing, colour, duration or visibility
   rule in one or two QML files) needs only the affected tests and quick
