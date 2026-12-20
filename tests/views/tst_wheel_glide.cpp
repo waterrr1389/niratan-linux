@@ -54,6 +54,19 @@ class WheelGlideTest : public QObject {
     void outside_move_ends_the_glide();
     void touchpad_mid_glide_ends_it();
     void deleting_the_view_mid_glide_is_safe();
+
+    void touchpad_drags_twice_qt_distance();
+    void propagated_touchpad_event_keeps_its_delta();
+    void inner_list_at_end_drags_the_outer_twice();
+    void flick_continues_after_lift();
+    void stopped_or_slow_lift_does_not_continue_data();
+    void stopped_or_slow_lift_does_not_continue();
+    void momentum_stops_at_the_bound();
+    void momentum_interrupted_data();
+    void momentum_interrupted();
+    void deleting_the_view_mid_momentum_is_safe();
+    void flick_mid_momentum_carries_on_data();
+    void flick_mid_momentum_carries_on();
 };
 
 namespace {
@@ -68,6 +81,28 @@ QByteArray list_qml(const QByteArray& extra = {}, int count = 100,
 
 // 100 delegates 40 px high in a 400 px viewport: content 4000, end 3600.
 const QByteArray kList = list_qml();
+
+// A list like kList, 400 px high, inside a Flickable named "outer" 2000 px
+// high, with `extra` among the properties of both.
+QByteArray nested_list(const QByteArray& extra = {}) {
+    return R"(
+        Flickable {
+            objectName: "outer"
+            anchors.fill: parent
+            contentHeight: 2000
+            )" +
+        extra + R"(
+            ListView {
+                objectName: "list"
+                width: 400
+                height: 400
+                model: 100
+                delegate: Item { width: 400; height: 40 }
+                )" +
+        extra + R"(
+            }
+        })";
+}
 
 constexpr int kTimeout = 5000;
 
@@ -128,9 +163,10 @@ bool wait_rest(const QObject* flickable) {
     return !moving(flickable);
 }
 
-ulong next_stamp() {
+// Event timestamps in ms, `step` after the previous one.
+ulong next_stamp(ulong step = 120) {
     static ulong stamp = 100000;
-    return stamp += 120;
+    return stamp += step;
 }
 
 QPointF centre_of(const QQuickItem* item) {
@@ -163,13 +199,53 @@ const QPointingDevice* touchpad() {
     return &device;
 }
 
-void touchpad_event(QQuickWindow* window, const QQuickItem* item, Qt::ScrollPhase phase,
-                    QPoint pixel) {
+// Sends one touchpad frame to the window over `item`; returns the pixel
+// delta the event holds once delivered. On Wayland the begin and end of a
+// swipe, which nothing accepts, reach the item twice; so do they here.
+QPoint touchpad_event(QQuickWindow* window, const QQuickItem* item, Qt::ScrollPhase phase,
+                      QPoint pixel, ulong stamp = next_stamp()) {
     const QPointF at = centre_of(item);
     QWheelEvent event(at, window->mapToGlobal(at), pixel, pixel, Qt::NoButton, Qt::NoModifier,
                       phase, false, Qt::MouseEventSynthesizedBySystem, touchpad());
-    event.setTimestamp(next_stamp());
+    event.setTimestamp(stamp);
     QCoreApplication::sendEvent(window, &event);
+    if (!event.isAccepted() && (phase == Qt::ScrollBegin || phase == Qt::ScrollEnd))
+        QCoreApplication::sendEvent(window, &event);
+    return event.pixelDelta();
+}
+
+// A touchpad gesture: `updates` frames of `pixel`, `spacing` ms apart, the
+// fingers lifting `lift` ms after the last one.
+struct Swipe {
+    QPoint pixel{0, -20};
+    int updates = 6;
+    ulong spacing = 10;
+    ulong lift = 10;
+};
+
+// The content speed the default swipe reports, twice its pixel delta per
+// spacing: 2 * 20 px / 10 ms.
+constexpr double kSwipeSpeed = 4000;
+// The distance momentum adds after a lift at `speed` px/s: speed * 0.2 s.
+// It ends once slower than 10 px/s, short of that by up to 10 * 0.2 px,
+// and Qt's fixup may then round to a whole pixel.
+double momentum_distance(double speed) {
+    return speed * 0.2;
+}
+constexpr double kMomentumTolerance = 10 * 0.2 + 1;
+
+// Sends `swipe` over `item` up to its last update; returns `property` of
+// `measured` (the item itself by default) then.
+double swipe_updates(QQuickWindow* window, QQuickItem* item, const Swipe& swipe,
+                     const char* property = "contentY", const QQuickItem* measured = nullptr) {
+    touchpad_event(window, item, Qt::ScrollBegin, QPoint(), next_stamp(1000));
+    for (int update = 0; update < swipe.updates; ++update)
+        touchpad_event(window, item, Qt::ScrollUpdate, swipe.pixel, next_stamp(swipe.spacing));
+    return number(measured ? measured : item, property);
+}
+
+void lift(QQuickWindow* window, QQuickItem* item, const Swipe& swipe) {
+    touchpad_event(window, item, Qt::ScrollEnd, QPoint(), next_stamp(swipe.lift));
 }
 
 // The contentY of the list when a touchpad gesture over it begins, right
@@ -272,6 +348,12 @@ bool qt_leaves_the_notch(const QByteArray& body) {
 std::unique_ptr<Scene> list_scene(const QByteArray& body = kList) {
     auto scene = make_scene(body);
     return scene && scene->list() ? std::move(scene) : nullptr;
+}
+
+// A scene of `body` that holds the list and the outer flickable, or null.
+std::unique_ptr<Scene> nested_scene(const QByteArray& body) {
+    auto scene = make_scene(body);
+    return scene && scene->list() && scene->item("outer") ? std::move(scene) : nullptr;
 }
 
 }  // namespace
@@ -486,19 +568,7 @@ void WheelGlideTest::non_interactive_list_passes_the_notch_on() {
 }
 
 void WheelGlideTest::inner_list_at_end_glides_the_outer() {
-    const QByteArray body = R"(
-        Flickable {
-            objectName: "outer"
-            anchors.fill: parent
-            contentHeight: 2000
-            ListView {
-                objectName: "list"
-                width: 400
-                height: 400
-                model: 100
-                delegate: Item { width: 400; height: 40 }
-            }
-        })";
+    const QByteArray body = nested_list();
     const auto at_end_notch = [](Scene& s) {
         s.list()->setProperty("contentY", 3600);
         notch_down(s, s.list());
@@ -508,8 +578,8 @@ void WheelGlideTest::inner_list_at_end_glides_the_outer() {
     QVERIFY(*expected > 0);
 
     Installed installed;
-    auto scene = make_scene(body);
-    QVERIFY(scene && scene->list() && scene->item("outer"));
+    auto scene = nested_scene(body);
+    QVERIFY(scene);
     QQuickItem* outer = scene->item("outer");
     Recorder frames(outer, "contentY");
     at_end_notch(*scene);
@@ -601,6 +671,271 @@ void WheelGlideTest::deleting_the_view_mid_glide_is_safe() {
     scene->window.reset();
     QTest::qWait(400);
     QVERIFY(list.isNull());
+}
+
+// A slow swipe (no momentum) of 20 px frames moves the list as Qt moves it
+// with 40 px frames, during the updates and once it rests.
+void WheelGlideTest::touchpad_drags_twice_qt_distance() {
+    const Swipe doubled{QPoint(0, -40), 4, 120, 120};
+    const Swipe reported{QPoint(0, -20), 4, 120, 120};
+    double qt_after_update = -1;
+    const auto expected = qt_result(kList, [&](Scene& s) {
+        qt_after_update = swipe_updates(s.window.get(), s.list(), doubled);
+        lift(s.window.get(), s.list(), doubled);
+    });
+    QVERIFY(expected);
+    QVERIFY(qt_after_update > 0);
+
+    Installed installed;
+    auto scene = list_scene();
+    QVERIFY(scene);
+    QQuickItem* list = scene->list();
+    QCOMPARE(swipe_updates(scene->window.get(), list, reported), qt_after_update);
+    lift(scene->window.get(), list, reported);
+    QVERIFY(wait_rest(list));
+    QCOMPARE(number(list, "contentY"), *expected);
+}
+
+// A list at its top passes an upward swipe to the item beneath, which sees
+// the delta the touchpad reported; the sender's event is left as it was.
+void WheelGlideTest::propagated_touchpad_event_keeps_its_delta() {
+    const QByteArray body = R"(
+        property real seen: 0
+        MouseArea {
+            anchors.fill: parent
+            onWheel: (event) => { root.seen = event.pixelDelta.y; event.accepted = true }
+        })" +
+        list_qml("boundsBehavior: Flickable.StopAtBounds");
+    Installed installed;
+    auto scene = list_scene(body);
+    QVERIFY(scene);
+    QQuickWindow* window = scene->window.get();
+    QQuickItem* list = scene->list();
+
+    touchpad_event(window, list, Qt::ScrollBegin, QPoint());
+    QCOMPARE(touchpad_event(window, list, Qt::ScrollUpdate, QPoint(0, 20)), QPoint(0, 20));
+    QCOMPARE(window->property("seen").toDouble(), 20.0);
+    QCOMPARE(number(list, "contentY"), 0.0);
+    QCOMPARE(touchpad_event(window, list, Qt::ScrollUpdate, QPoint(0, -20)), QPoint(0, -20));
+    touchpad_event(window, list, Qt::ScrollEnd, QPoint());
+}
+
+// An inner list at its end passes a slow swipe on to the outer flickable,
+// which moves as Qt moves it with twice the delta, not four times.
+void WheelGlideTest::inner_list_at_end_drags_the_outer_twice() {
+    const QByteArray body = nested_list("boundsBehavior: Flickable.StopAtBounds");
+    const auto at_end_swipe = [](const Swipe& swipe) {
+        return [swipe](Scene& s) {
+            s.list()->setProperty("contentY", 3600);
+            swipe_updates(s.window.get(), s.list(), swipe);
+            lift(s.window.get(), s.list(), swipe);
+        };
+    };
+    const auto expected =
+        qt_result(body, at_end_swipe({QPoint(0, -40), 4, 120, 120}), "contentY", "outer");
+    QVERIFY(expected);
+    QVERIFY(*expected > 0);
+
+    Installed installed;
+    auto scene = nested_scene(body);
+    QVERIFY(scene);
+    at_end_swipe({QPoint(0, -20), 4, 120, 120})(*scene);
+    QVERIFY(wait_rest(scene->item("outer")));
+    QCOMPARE(number(scene->item("outer"), "contentY"), *expected);
+    QCOMPARE(number(scene->list(), "contentY"), 3600.0);
+}
+
+// Fingers lifting mid-swipe leave the list moving on, as one movement, to
+// the momentum distance of the swipe's speed.
+void WheelGlideTest::flick_continues_after_lift() {
+    Installed installed;
+    auto scene = list_scene();
+    QVERIFY(scene);
+    QQuickWindow* window = scene->window.get();
+    QQuickItem* list = scene->list();
+    Movement movement(list);
+    Recorder frames(list, "contentY");
+
+    const Swipe swipe;
+    const double lifted = swipe_updates(window, list, swipe);
+    QVERIFY(lifted > 0);
+    lift(window, list, swipe);
+    QVERIFY2(moving(list), "the list stopped when the fingers lifted");
+    QVERIFY(wait_until([&] { return number(list, "contentY") > lifted + 100; }));
+    QVERIFY(moving(list));
+    QVERIFY(wait_rest(list));
+
+    const double travelled = number(list, "contentY") - lifted;
+    QVERIFY2(std::abs(travelled - momentum_distance(kSwipeSpeed)) < kMomentumTolerance,
+             qPrintable(QStringLiteral("momentum travelled %1").arg(travelled)));
+    QVERIFY2(frames.never_decreasing(), "a frame went backwards");
+    QCOMPARE(movement.started.count(), 1);
+    QCOMPARE(movement.ended.count(), 1);
+    QVERIFY(!list->property("flicking").toBool());
+}
+
+void WheelGlideTest::stopped_or_slow_lift_does_not_continue_data() {
+    QTest::addColumn<int>("pixel");
+    QTest::addColumn<int>("spacing");
+    QTest::addColumn<int>("lift");
+    // The last update 90 ms before the lift: one sample in the window.
+    QTest::newRow("stopped") << -20 << 10 << 90;
+    // 2 px of content per 30 ms: about 67 px/s.
+    QTest::newRow("slow") << -1 << 30 << 30;
+}
+
+void WheelGlideTest::stopped_or_slow_lift_does_not_continue() {
+    QFETCH(int, pixel);
+    QFETCH(int, spacing);
+    QFETCH(int, lift);
+    const Swipe swipe{QPoint(0, pixel), 6, ulong(spacing), ulong(lift)};
+    Installed installed;
+    auto scene = list_scene();
+    QVERIFY(scene);
+    QQuickItem* list = scene->list();
+    const double lifted = swipe_updates(scene->window.get(), list, swipe);
+    ::lift(scene->window.get(), list, swipe);
+    QVERIFY(wait_rest(list));
+    // Qt's fixup at ScrollEnd moves a fractional position to a whole pixel.
+    QVERIFY(std::abs(number(list, "contentY") - lifted) < 1);
+}
+
+// Momentum toward the end of an inner list stops exactly there and leaves
+// the outer flickable where it is.
+void WheelGlideTest::momentum_stops_at_the_bound() {
+    const QByteArray body = nested_list("boundsBehavior: Flickable.StopAtBounds");
+    Installed installed;
+    auto scene = nested_scene(body);
+    QVERIFY(scene);
+    QQuickItem* list = scene->list();
+    QQuickItem* outer = scene->item("outer");
+    list->setProperty("contentY", 3000);
+    QVERIFY(wait_rest(list));
+    Recorder frames(list, "contentY");
+
+    const Swipe swipe;
+    const double lifted = swipe_updates(scene->window.get(), list, swipe);
+    QVERIFY(lifted + momentum_distance(kSwipeSpeed) > 3600 + kMomentumTolerance);
+    lift(scene->window.get(), list, swipe);
+    QVERIFY(wait_rest(list));
+    QVERIFY(wait_rest(outer));
+    QCOMPARE(number(list, "contentY"), 3600.0);
+    QCOMPARE(number(outer, "contentY"), 0.0);
+    for (double value : frames.values)
+        QVERIFY2(value <= 3600, "a frame went past the end");
+}
+
+void WheelGlideTest::momentum_interrupted_data() {
+    QTest::addColumn<QString>("by");
+    for (const char* by :
+         {"gesture", "update", "notch", "press", "outside", "noninteractive", "hidden"})
+        QTest::newRow(by) << QString::fromLatin1(by);
+}
+
+// Whatever interrupts momentum leaves the content where it is then; a notch
+// glides one notch on from there.
+void WheelGlideTest::momentum_interrupted() {
+    QFETCH(QString, by);
+    const auto single = one_notch_distance();
+    QVERIFY(single);
+
+    Installed installed;
+    auto scene = list_scene();
+    QVERIFY(scene);
+    QQuickWindow* window = scene->window.get();
+    QQuickItem* list = scene->list();
+    const Swipe swipe;
+    const double lifted = swipe_updates(window, list, swipe);
+    lift(window, list, swipe);
+    QVERIFY(wait_until([&] { return number(list, "contentY") > lifted + 200; }));
+    QVERIFY(moving(list));
+
+    double expected = 0;
+    if (by == "gesture") {
+        touchpad_event(window, list, Qt::ScrollBegin, QPoint(), next_stamp(1000));
+        expected = number(list, "contentY");
+    } else if (by == "update") {
+        expected = number(list, "contentY");
+        touchpad_event(window, list, Qt::ScrollUpdate, QPoint(), next_stamp(1000));
+    } else if (by == "notch") {
+        expected = number(list, "contentY");
+        notch_down(*scene, list);
+        expected += *single;
+    } else if (by == "press") {
+        expected = number(list, "contentY");
+        QTest::mousePress(window, Qt::LeftButton, {}, centre_of(list).toPoint());
+        QTest::mouseRelease(window, Qt::LeftButton, {}, centre_of(list).toPoint());
+    } else if (by == "outside") {
+        expected = number(list, "contentY") - 50;
+        list->setProperty("contentY", expected);
+    } else if (by == "noninteractive") {
+        expected = number(list, "contentY");
+        list->setProperty("interactive", false);
+    } else if (by == "hidden") {
+        expected = number(list, "contentY");
+        list->setVisible(false);
+    }
+    QTest::qWait(by == "notch" ? 0 : 100);
+    QVERIFY(wait_rest(list));
+    QTest::qWait(200);
+    // Qt's fixup after a press may move a fractional position to a whole pixel.
+    QVERIFY2(std::abs(number(list, "contentY") - expected) < 1,
+             qPrintable(
+                 QStringLiteral("at %1, expected %2").arg(number(list, "contentY")).arg(expected)));
+    if (by == "gesture" || by == "update")
+        touchpad_event(window, list, Qt::ScrollEnd, QPoint(), next_stamp(1000));
+}
+
+void WheelGlideTest::deleting_the_view_mid_momentum_is_safe() {
+    Installed installed;
+    auto scene = list_scene();
+    QVERIFY(scene);
+    QPointer<QQuickItem> list = scene->list();
+    const Swipe swipe;
+    const double lifted = swipe_updates(scene->window.get(), list, swipe);
+    lift(scene->window.get(), list, swipe);
+    QVERIFY(wait_until([&] { return number(list, "contentY") > lifted + 50; }));
+    scene->window.reset();
+    QTest::qWait(400);
+    QVERIFY(list.isNull());
+}
+
+void WheelGlideTest::flick_mid_momentum_carries_on_data() {
+    QTest::addColumn<int>("direction");
+    QTest::newRow("same direction") << 1;
+    QTest::newRow("opposite direction") << -1;
+}
+
+// A second flick while the first one's momentum runs adds what is left of
+// it when both go the same way, and nothing when they do not.
+void WheelGlideTest::flick_mid_momentum_carries_on() {
+    QFETCH(int, direction);
+    Installed installed;
+    auto scene = list_scene(list_qml({}, 1000));
+    QVERIFY(scene);
+    QQuickWindow* window = scene->window.get();
+    QQuickItem* list = scene->list();
+    list->setProperty("contentY", 15000);
+    QVERIFY(wait_rest(list));
+
+    const Swipe first;
+    const double first_lift = swipe_updates(window, list, first);
+    lift(window, list, first);
+    QVERIFY(wait_until([&] { return number(list, "contentY") > first_lift + 200; }));
+    QVERIFY(moving(list));
+
+    const Swipe second{QPoint(0, -20 * direction)};
+    const double second_lift = swipe_updates(window, list, second);
+    lift(window, list, second);
+    QVERIFY(wait_rest(list));
+    const double travelled = (number(list, "contentY") - second_lift) * direction;
+    const double alone = momentum_distance(kSwipeSpeed);
+    if (direction > 0)
+        QVERIFY2(travelled > alone + 100,
+                 qPrintable(QStringLiteral("momentum travelled %1").arg(travelled)));
+    else
+        QVERIFY2(std::abs(travelled - alone) < kMomentumTolerance,
+                 qPrintable(QStringLiteral("momentum travelled %1").arg(travelled)));
 }
 
 int main(int argc, char* argv[]) {

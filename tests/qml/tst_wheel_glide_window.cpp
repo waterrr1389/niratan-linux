@@ -6,7 +6,9 @@
 // wheelScrollLines() * 24 px, notches mid-glide add up, a notch at the end
 // moves nothing in the window, and the library grid glides without any card
 // running an entrance (the design file's Smooth wheel scrolling section and
-// its rule that delegates created by scrolling never run an entrance).
+// its rule that delegates created by scrolling never run an entrance). A
+// touchpad swipe over the library grid keeps moving after the fingers lift
+// and a click in the window stops it where it is.
 
 #include "models/books/book.h"
 #include "services/books/book_storage.h"
@@ -14,6 +16,7 @@
 
 #include <QGuiApplication>
 #include <QList>
+#include <QPointingDevice>
 #include <QPointF>
 #include <QQmlApplicationEngine>
 #include <QQuickItem>
@@ -25,6 +28,7 @@
 #include <QtWebEngineQuick/QtWebEngineQuick>
 
 #include <algorithm>
+#include <cmath>
 #include <memory>
 #include <string>
 
@@ -75,6 +79,30 @@ bool notch_over(QQuickWindow* window, const QQuickItem* item) {
     event.setTimestamp(stamp += 120);
     QCoreApplication::sendEvent(window, &event);
     return event.isAccepted();
+}
+
+const QPointingDevice* touchpad() {
+    static const QPointingDevice device(
+        QStringLiteral("test touchpad"), 9004, QInputDevice::DeviceType::TouchPad,
+        QPointingDevice::PointerType::Finger,
+        QInputDevice::Capability::Position | QInputDevice::Capability::Scroll |
+            QInputDevice::Capability::PixelScroll,
+        2, 0);
+    return &device;
+}
+
+// Sends one touchpad frame of `pixel` over `at`, `step` ms after the last.
+void touchpad_frame(QQuickWindow* window, QPointF at, Qt::ScrollPhase phase, QPoint pixel,
+                    ulong step) {
+    static ulong stamp = 400000;
+    QWheelEvent event(at, window->mapToGlobal(at), pixel, pixel, Qt::NoButton, Qt::NoModifier,
+                      phase, false, Qt::MouseEventSynthesizedBySystem, touchpad());
+    event.setTimestamp(stamp += step);
+    QCoreApplication::sendEvent(window, &event);
+    // On Wayland the begin and end of a swipe, which nothing accepts, reach
+    // the item twice.
+    if (!event.isAccepted() && (phase == Qt::ScrollBegin || phase == Qt::ScrollEnd))
+        QCoreApplication::sendEvent(window, &event);
 }
 
 // Every Flickable in the window.
@@ -131,6 +159,7 @@ class WheelGlideWindowTest : public QObject {
     void notches_mid_glide_add_up();
     void notch_at_the_end_moves_nothing();
     void library_grid_glides_without_entrances();
+    void touchpad_swipe_coasts_until_a_click();
 
    private:
     // Opens MainWindow on `section`; false when a step failed.
@@ -138,6 +167,9 @@ class WheelGlideWindowTest : public QObject {
     // Opens MainWindow on Settings and returns the form's Flickable once it
     // overflows by more than one notch and rests; null otherwise.
     QQuickItem* open_settings_form();
+    // Opens MainWindow on the library with kBooks books and returns its
+    // grid once it holds them all; null otherwise.
+    QQuickItem* open_library_grid();
 
     std::unique_ptr<niratan::test::TempDataRoot> data_;
     std::unique_ptr<QQmlApplicationEngine> engine_;
@@ -174,6 +206,17 @@ QQuickItem* WheelGlideWindowTest::open_settings_form() {
                                !moving(flickable);
                        });
     return ready ? flickable : nullptr;
+}
+
+QQuickItem* WheelGlideWindowTest::open_library_grid() {
+    if (!add_books(kBooks) || !open(kLibrarySection))
+        return nullptr;
+    QQuickItem* grid = nullptr;
+    const bool ready = QTest::qWaitFor([this, &grid] {
+        grid = niratan::test::named(window_, QStringLiteral("libraryBookGrid"));
+        return grid && grid->property("count").toInt() == kBooks;
+    });
+    return ready ? grid : nullptr;
 }
 
 // One notch moves at once, passes through intermediate positions and
@@ -231,11 +274,8 @@ void WheelGlideWindowTest::notch_at_the_end_moves_nothing() {
 
 // The library grid glides one notch; no card fades in while it moves.
 void WheelGlideWindowTest::library_grid_glides_without_entrances() {
-    QVERIFY(add_books(kBooks));
-    QVERIFY(open(kLibrarySection));
-    QQuickItem* grid = nullptr;
-    QTRY_VERIFY((grid = niratan::test::named(window_, QStringLiteral("libraryBookGrid"))) &&
-                grid->property("count").toInt() == kBooks);
+    QQuickItem* grid = open_library_grid();
+    QVERIFY2(grid, "the library grid did not open with every book");
     QTRY_VERIFY(end_of(grid) > content_y(grid) + notch_distance());
     const auto cards_at_rest = [this] {
         const auto cards =
@@ -266,6 +306,32 @@ void WheelGlideWindowTest::library_grid_glides_without_entrances() {
     QCOMPARE(content_y(grid), expected);
     QVERIFY2(frames.between(start, expected) >= 2, "the grid jumped instead of gliding");
     QVERIFY2(!faded, "a card ran an entrance while the grid scrolled");
+}
+
+// A swipe of 10 px frames 10 ms apart lifts at 2000 px/s of content: the
+// grid moves on after the lift, and a click stops it where it is.
+void WheelGlideWindowTest::touchpad_swipe_coasts_until_a_click() {
+    QQuickItem* grid = open_library_grid();
+    QVERIFY2(grid, "the library grid did not open with every book");
+    QTRY_VERIFY(end_of(grid) > content_y(grid) + 600 && !moving(grid));
+
+    const QPointF over = grid->mapToScene(QPointF(grid->width() / 2, grid->height() / 2));
+    touchpad_frame(window_, over, Qt::ScrollBegin, QPoint(), 1000);
+    for (int update = 0; update < 6; ++update)
+        touchpad_frame(window_, over, Qt::ScrollUpdate, QPoint(0, -10), 10);
+    const double lifted = content_y(grid);
+    touchpad_frame(window_, over, Qt::ScrollEnd, QPoint(), 10);
+    QVERIFY2(moving(grid), "the grid stopped when the fingers lifted");
+    QTRY_VERIFY(content_y(grid) > lifted + 100);
+
+    // The middle button, which opens nothing on a card.
+    QTest::mousePress(window_, Qt::MiddleButton, {}, over.toPoint());
+    const double stopped = content_y(grid);
+    QTest::mouseRelease(window_, Qt::MiddleButton, {}, over.toPoint());
+    QTRY_VERIFY(!moving(grid));
+    QTest::qWait(200);
+    QVERIFY(std::abs(content_y(grid) - stopped) < 1);
+    QVERIFY(content_y(grid) < lifted + 2000 * 0.2 - 50);
 }
 
 int main(int argc, char* argv[]) {
