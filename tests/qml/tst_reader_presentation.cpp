@@ -685,21 +685,19 @@ bool ReaderPresentationTest::open_tool(const char* button, const char* tool) {
         return false;
     }
     click_at(control->mapToScene(QPointF(control->width() / 2, control->height() / 2)));
-    const bool opened = QTest::qWaitFor(
-        [&] { return page_->property("activeTool").toString() == QString::fromLatin1(tool); });
-    // The panel animates for about 0.22 s.
-    QTest::qWait(300);
-    // The panels' spring ends exactly open or closed.
-    [[maybe_unused]] const bool settled = QTest::qWaitFor([&] {
+    return QTest::qWaitFor([&] {
+        if (page_->property("activeTool").toString() != QString::fromLatin1(tool)) {
+            return false;
+        }
         for (const char* name : {"readerLeadingPanel", "readerTrailingPanel"}) {
             const QQuickItem* panel = find(name);
-            if (panel != nullptr && panel->opacity() != 0 && panel->opacity() != 1) {
+            if (panel == nullptr ||
+                panel->opacity() != (panel->property("requested").toBool() ? 1 : 0)) {
                 return false;
             }
         }
         return true;
     });
-    return opened;
 }
 
 QQuickItem* ReaderPresentationTest::open_panel(const char* name) const {

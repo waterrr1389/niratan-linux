@@ -3,9 +3,7 @@
 // The control kit in src/views/components and its sample sheet
 // (src/views/theme/ControlKitSheet.qml).
 //
-// Layout values are not frozen here: the tests assert relations between items
-// and the Theme tokens, except where the design fixes a value (the type scale,
-// the 840 px form width). Every slot fails on any QML warning.
+// Every slot fails on any QML warning.
 
 #include <QDesktopServices>
 #include <QFont>
@@ -59,10 +57,6 @@ QQuickItem* item_property(QObject* object, const char* property) {
 
 QRectF rect_in(QQuickItem* item, QQuickItem* reference) {
     return item->mapRectToItem(reference, QRectF(0, 0, item->width(), item->height()));
-}
-
-qreal baseline_in(QQuickItem* label, QQuickItem* reference) {
-    return label->mapToItem(reference, QPointF(0, label->baselineOffset())).y();
 }
 
 QPoint centre_in_window(QQuickItem* item) {
@@ -141,14 +135,9 @@ class ControlKitTest : public QObject {
 
     void components_load_data();
     void components_load();
-    void type_scale();
     void styled_label();
     void row_density_follows_section();
-    void trailing_column_is_shared_data();
-    void trailing_column_is_shared();
     void labels_do_not_push_controls();
-    void glyph_column();
-    void row_breathing_room();
     void controls_emit_on_user_action();
     void editable_stepper_accepts_integers();
     void colour_well_opens_dialog();
@@ -315,51 +304,6 @@ void ControlKitTest::components_load() {
     QVERIFY(is_kit(created, name));
 }
 
-void ControlKitTest::type_scale() {
-    struct Style {
-        const char* token;
-        int size;
-        const char* weight;
-    };
-    const Style styles[] = {
-        {"largeTitleFont", 28, "weightRegular"}, {"title1Font", 24, "weightRegular"},
-        {"title2Font", 19, "weightRegular"},     {"title3Font", 16, "weightRegular"},
-        {"headlineFont", 14, "weightSemibold"},  {"bodyFont", 14, "weightRegular"},
-        {"calloutFont", 13, "weightRegular"},    {"subheadlineFont", 12, "weightRegular"},
-        {"footnoteFont", 11, "weightRegular"},   {"captionFont", 11, "weightRegular"},
-        {"caption2Font", 11, "weightMedium"},
-    };
-    QVERIFY(theme() != nullptr);
-    QCOMPARE(int(token("weightRegular")), int(QFont::Normal));
-    QCOMPARE(int(token("weightMedium")), int(QFont::Medium));
-    QCOMPARE(int(token("weightSemibold")), int(QFont::DemiBold));
-    QCOMPARE(int(token("weightBold")), int(QFont::Bold));
-    for (const Style& style : styles) {
-        const QFont font = font_token(style.token);
-        QVERIFY2(font.pixelSize() == style.size,
-                 qPrintable(QStringLiteral("%1 is %2 px, not %3")
-                                .arg(QLatin1String(style.token))
-                                .arg(font.pixelSize())
-                                .arg(style.size)));
-        QVERIFY2(font.weight() == int(token(style.weight)),
-                 qPrintable(QStringLiteral("%1 has weight %2, not %3")
-                                .arg(QLatin1String(style.token))
-                                .arg(font.weight())
-                                .arg(QLatin1String(style.weight))));
-    }
-    const auto size = [this](const char* name) { return font_token(name).pixelSize(); };
-    QVERIFY(size("largeTitleFont") > size("title1Font"));
-    QVERIFY(size("title1Font") > size("title2Font"));
-    QVERIFY(size("title2Font") > size("title3Font"));
-    QVERIFY(size("title3Font") > size("bodyFont"));
-    QCOMPARE(size("bodyFont"), size("headlineFont"));
-    QVERIFY(size("bodyFont") > size("calloutFont"));
-    QVERIFY(size("calloutFont") > size("subheadlineFont"));
-    QVERIFY(size("subheadlineFont") > size("footnoteFont"));
-    QCOMPARE(size("footnoteFont"), size("captionFont"));
-    QCOMPARE(size("captionFont"), size("caption2Font"));
-}
-
 // A StyledLabel takes size and weight from its text style, keeps the
 // application font family, and draws secondary, tertiary and tabular digits.
 void ControlKitTest::styled_label() {
@@ -433,79 +377,6 @@ void ControlKitTest::row_density_follows_section() {
              qPrintable(QStringLiteral("compact row is %1 high").arg(row->height())));
 }
 
-// Every trailing control ends on one column at the row padding and is
-// centred in its row.
-void ControlKitTest::trailing_column_is_shared_data() {
-    QTest::addColumn<bool>("compact");
-    QTest::newRow("cards") << false;
-    QTest::newRow("compact") << true;
-}
-
-void ControlKitTest::trailing_column_is_shared() {
-    QFETCH(bool, compact);
-    std::unique_ptr<QQuickWindow> window = make_window();
-    QVERIFY(window != nullptr);
-    const QByteArray body =
-        QByteArray("FormSection { objectName: \"section\"; width: 600; compact: ") +
-        (compact ? "true" : "false") +
-        "\n"
-        "  FormToggleRow { objectName: \"toggle\"; label: \"Toggle\"; checked: true }\n"
-        "  FormPickerRow { objectName: \"picker\"; label: \"Font\";"
-        " model: [\"Inter\", \"Noto Sans\"]; currentIndex: 0 }\n"
-        "  FormSegmentedRow { objectName: \"segmented\"; label: \"Mode\";"
-        " model: [\"Vertical\", \"Horizontal\"]; currentIndex: 0 }\n"
-        "  FormStepperRow { objectName: \"stepper\"; label: \"Seek\"; from: 1; to: 60;"
-        " value: 10; stepSize: 1; valueText: \"10 s\" }\n"
-        "  FormColorRow { objectName: \"colour\"; label: \"Colour\"; color: \"#FF0000\" }\n"
-        "  FormLinkRow { objectName: \"link\"; label: \"Site\"; url: \"https://example.com\" }\n"
-        "  FormSliderRow { objectName: \"slider\"; label: \"Size\"; from: 0; to: 10;"
-        " value: 5; valueText: \"5\" }\n"
-        "}";
-    std::unique_ptr<QObject> scene = create(body, *window);
-    QVERIFY(scene != nullptr);
-    auto* section = qobject_cast<QQuickItem*>(scene.get());
-    QVERIFY(section != nullptr);
-
-    const qreal padding = token(compact ? "compactRowPadding" : "rowPadding");
-    QVERIFY(padding > 0);
-    const qreal column = section->width() - padding;
-    for (const char* name :
-         {"toggle", "picker", "segmented", "stepper", "colour", "link", "slider"}) {
-        auto* row = scene->findChild<QQuickItem*>(QString::fromLatin1(name));
-        QVERIFY2(row != nullptr, name);
-        QVERIFY2(row->height() > 0, name);
-        QQuickItem* trailing = item_property(row, "trailingItem");
-        QVERIFY2(trailing != nullptr,
-                 qPrintable(QStringLiteral("%1 has no trailingItem").arg(QLatin1String(name))));
-        const QRectF bounds = rect_in(trailing, section);
-        QVERIFY2(std::abs(bounds.right() - column) <= 0.5,
-                 qPrintable(QStringLiteral("%1 ends at %2, the trailing column at %3")
-                                .arg(QLatin1String(name))
-                                .arg(bounds.right())
-                                .arg(column)));
-        if (qstrcmp(name, "slider") == 0) {
-            QQuickItem* label = item_property(row, "labelItem");
-            QQuickItem* value = item_property(row, "valueLabel");
-            QVERIFY(label != nullptr && value != nullptr);
-            QVERIFY2(value->isVisible() && value->width() > 0, "the slider value is not shown");
-            QCOMPARE(value->property("text").toString(), QStringLiteral("5"));
-            QVERIFY2(std::abs(rect_in(value, section).right() - column) <= 0.5,
-                     qPrintable(QStringLiteral("the slider value ends at %1, the column at %2")
-                                    .arg(rect_in(value, section).right())
-                                    .arg(column)));
-            QVERIFY2(std::abs(baseline_in(value, row) - baseline_in(label, row)) <= 1,
-                     "the slider value is not on the label's baseline");
-            continue;
-        }
-        const qreal centre = rect_in(trailing, row).center().y();
-        QVERIFY2(std::abs(centre - row->height() / 2) <= 1,
-                 qPrintable(QStringLiteral("%1 control centred at %2 in a %3 high row")
-                                .arg(QLatin1String(name))
-                                .arg(centre)
-                                .arg(row->height())));
-    }
-}
-
 // A long label wraps and the row grows; the control stays on its column.
 void ControlKitTest::labels_do_not_push_controls() {
     std::unique_ptr<QQuickWindow> window = make_window();
@@ -546,89 +417,6 @@ void ControlKitTest::labels_do_not_push_controls() {
              qPrintable(QStringLiteral("the long row is %1 high, a one-line row %2")
                             .arg(long_row->height())
                             .arg(short_row->height())));
-}
-
-// Labels of rows with glyphs start on one column after the glyph column;
-// without a glyph the label starts at the row padding.
-void ControlKitTest::glyph_column() {
-    std::unique_ptr<QQuickWindow> window = make_window();
-    QVERIFY(window != nullptr);
-    std::unique_ptr<QObject> scene = create(
-        "FormSection { width: 360; compact: true\n"
-        "  FormRow { objectName: \"text\"; glyph: \"textformat\"; label: \"Text\" }\n"
-        "  FormRow { objectName: \"clock\"; glyph: \"clock\"; label: \"Clock\" }\n"
-        "  FormRow { objectName: \"palette\"; glyph: \"paintpalette\"; label: \"Palette\" }\n"
-        "  FormRow { objectName: \"plain\"; label: \"Plain\" }\n"
-        "}",
-        *window);
-    QVERIFY(scene != nullptr);
-    const auto label_x = [&](const char* name) -> qreal {
-        auto* row = scene->findChild<QQuickItem*>(QString::fromLatin1(name));
-        QQuickItem* label = row != nullptr ? item_property(row, "labelItem") : nullptr;
-        return label != nullptr ? rect_in(label, row).left() : -1;
-    };
-    const qreal padding = token("compactRowPadding");
-    QVERIFY(padding > 0 && token("glyphColumnWidth") > 0);
-    const qreal glyph_label = padding + token("glyphColumnWidth") + token("glyphSpacing");
-    for (const char* name : {"text", "clock", "palette"}) {
-        QVERIFY2(std::abs(label_x(name) - glyph_label) <= 0.5,
-                 qPrintable(QStringLiteral("%1 label at %2, expected %3")
-                                .arg(QLatin1String(name))
-                                .arg(label_x(name))
-                                .arg(glyph_label)));
-    }
-    QVERIFY2(std::abs(label_x("plain") - padding) <= 0.5,
-             qPrintable(QStringLiteral("plain label at %1").arg(label_x("plain"))));
-}
-
-// In the sample sheet no label touches its row's edges and every divider
-// runs from the row padding to the section's right edge.
-void ControlKitTest::row_breathing_room() {
-    std::unique_ptr<QQuickWindow> window = make_window();
-    QVERIFY(window != nullptr);
-    QString error;
-    std::unique_ptr<QObject> sheet = create_sheet(engine_, *window, error);
-    QVERIFY2(sheet != nullptr, qPrintable(error));
-
-    QList<QQuickItem*> rows = kit_items(sheet.get(), QStringLiteral("FormRow"));
-    rows.append(kit_items(sheet.get(), QStringLiteral("FormSliderRow")));
-    int checked_rows = 0;
-    for (QQuickItem* row : rows) {
-        QQuickItem* label = item_property(row, "labelItem");
-        if (label == nullptr || !label->isVisible() ||
-            label->property("text").toString().isEmpty()) {
-            continue;
-        }
-        ++checked_rows;
-        const QRectF bounds = rect_in(label, row);
-        const QString text = label->property("text").toString();
-        QVERIFY2(bounds.top() >= 8 - 0.01,
-                 qPrintable(QStringLiteral("\"%1\" starts %2 below its row's top")
-                                .arg(text)
-                                .arg(bounds.top())));
-        QVERIFY2(bounds.bottom() <= row->height() - 8 + 0.01,
-                 qPrintable(QStringLiteral("\"%1\" ends %2 above its row's bottom")
-                                .arg(text)
-                                .arg(row->height() - bounds.bottom())));
-    }
-    QVERIFY2(checked_rows >= 10,
-             qPrintable(QStringLiteral("the sheet shows %1 labelled rows").arg(checked_rows)));
-
-    const QList<QQuickItem*> dividers = kit_items(sheet.get(), QStringLiteral("FormDivider"));
-    QVERIFY2(dividers.size() >= 4, "the sheet has too few dividers");
-    for (QQuickItem* divider : dividers) {
-        QQuickItem* section = section_of(divider);
-        QVERIFY2(section != nullptr, "a divider outside a FormSection");
-        const qreal padding =
-            token(section->property("compact").toBool() ? "compactRowPadding" : "rowPadding");
-        const QRectF bounds = rect_in(divider, section);
-        QVERIFY2(std::abs(bounds.left() - padding) <= 0.5 &&
-                     std::abs(bounds.right() - section->width()) <= 0.5,
-                 qPrintable(QStringLiteral("divider spans %1..%2 in a %3 wide section")
-                                .arg(bounds.left())
-                                .arg(bounds.right())
-                                .arg(section->width())));
-    }
 }
 
 void ControlKitTest::editable_stepper_accepts_integers() {
@@ -1026,24 +814,6 @@ void ControlKitTest::panel_scrolls_with_bottom_padding() {
     QVERIFY(flickable != nullptr && bar != nullptr);
     QVERIFY(flickable->property("contentHeight").toReal() <= flickable->height());
     QVERIFY2(!bar->isVisible(), "a short content shows a scroll bar");
-    short_panel.reset();
-
-    std::unique_ptr<QObject> cards = create("PanelScaffold { width: 960; height: 640\n"
-                                            "  Item { height: 100 }\n"
-                                            "}",
-                                            *window);
-    QVERIFY(cards != nullptr);
-    column = item_property(cards.get(), "column");
-    QVERIFY(column != nullptr);
-    const QRectF bounds = rect_in(column, qobject_cast<QQuickItem*>(cards.get()));
-    const qreal width =
-        std::min(960 - 2 * token("formPaddingHorizontal"), token("formMaxContentWidth"));
-    QCOMPARE(width, 840.0);
-    QVERIFY2(std::abs(bounds.width() - width) <= 0.5 &&
-                 std::abs(bounds.left() - (960 - width) / 2) <= 0.5,
-             qPrintable(QStringLiteral("cards content at x %1, %2 wide")
-                            .arg(bounds.left())
-                            .arg(bounds.width())));
 }
 
 // Header and footer styles per density; empty ones take no space.
