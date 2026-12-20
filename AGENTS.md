@@ -59,16 +59,15 @@ model, and every view model command reaches the service that does the work.
 
 ## Tests
 
-- A test earns its place by guarding behaviour that can plausibly break
-  again: a rule, a calculation, what is saved, an interaction. A slip (a
-  wrong cast, a missed file, a value off by one) is fixed without a test of
-  its own, and no test is written only to have one or to pass either way.
-- A new rule gets its tests before its implementation, and they fail
-  against a stub on the assertion they are about.
-- An interaction worth a test (click, drag, key, wheel, selection) is
-  tested end to end on the real window with real input events, checked
-  down to what is shown or saved. What only shows on the device (real
-  media, the GPU, Wayland input) gets no test.
+- Add a test when the risk and impact of a regression justify the cost
+  of writing, running and maintaining it. Prefer extending existing tests.
+  For high-risk rules, especially those affecting saved data, write the
+  test first and verify it fails for the intended reason.
+- Skip tests for simple interactions, animation timing, scrolling feel,
+  visual details and Qt's own behaviour by default. For interactions with
+  a concrete risk of crashes, data loss or recurring defects, use real
+  input events on the window and check the user-visible outcome or saved
+  data. Leave device-specific behaviour to on-device verification.
 - View tests cover loading, fitting the default window and wiring, not
   layout values.
 
@@ -103,6 +102,11 @@ model, and every view model command reaches the service that does the work.
 
 - Only the coordinator commits. Delegated agents never run `git add`,
   `git commit` or `git stash`.
+- Prefer reusing the current checkout, dependencies and builds. Use a
+  separate worktree when isolation is needed, such as for concurrent work.
+  Never stash or switch branches in a checkout another session is editing.
+  Otherwise the coordinator may stash unrelated changes temporarily and
+  must restore and verify them on the original branch.
 - A new feature or a change the owner will notice is built on
   `feat/<name>`; the owner tries that branch's release, and once they
   confirm it, it is rebased onto `main`, squashed into finished commits and
