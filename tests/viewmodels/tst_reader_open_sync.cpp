@@ -374,6 +374,9 @@ void ReaderOpenSyncTest::close_flushes_an_edited_bookmark() {
     sync->syncReaderClose(kFolder, edited);
     QTRY_VERIFY(!uploads(server).empty());
     QTRY_VERIFY(request_at(server, "/upload/drive/v3/files/s", "PATCH") != nullptr);
+    // The progress, statistics and audiobook uploads run together; count
+    // them only once the whole close sync has finished.
+    QTRY_VERIFY(!sync->syncing());
     const auto* progress = request_at(server, "/upload/drive/v3/files/p", "PATCH");
     QVERIFY(progress);
     QCOMPARE(QJsonDocument::fromJson(progress->media).object().value("exploredCharCount").toInt(),
