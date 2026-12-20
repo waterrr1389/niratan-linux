@@ -53,7 +53,10 @@ void VideoNestedLookupTest::a_word_in_a_video_popup_looks_it_up_in_place() {
     QQuickItem* card = stack().first();
     QObject* model = popup_model_of(card);
     QTRY_COMPARE_WITH_TIMEOUT(shown_expression(card), QStringLiteral("星"), 10000);
-    // The card settles from its entrance before its frame is read.
+    // Scene coordinates include the window's own entrance translation.
+    auto* content = window_->findChild<QQuickItem*>(QStringLiteral("windowContent"));
+    QVERIFY(content != nullptr);
+    QTRY_COMPARE(content->property("openProgress").toReal(), 1.0);
     QTRY_VERIFY(!card->property("animating").toBool());
     const QRectF frame = scene_rect_of(card);
     const QRectF anchor = card->property("selectionAnchor").toRectF();

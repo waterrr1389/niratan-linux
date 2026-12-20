@@ -9,12 +9,10 @@
 // audio loads, so a selection or Back meanwhile does not move it; the reservation
 // outlives the step.
 //
-// Motion: the host says `shown`, not `visible`. The card pops in from the
-// looked-up word, growing from Theme.lookupEnterScale at the point of the card
-// nearest the selection anchor while it fades in (Spring.Bouncy), and closes with
-// a quicker fade and shrink to Theme.lookupExitScale (Spring.Snappy). Input,
-// reservations and the document token end the moment it starts closing; only the
-// old document stays on screen until the exit ends. A lookup during the close
+// The host controls `shown`. Video fades at full size to keep text still.
+// Other cards spring in and out. Input, reservations and the document token
+// end at close. The old document stays visible through the fade.
+// A lookup during the close
 // enters afresh with its own content; one while the card is open and settled
 // swaps the document in place. A nested step (Back, Forward, a selection in the
 // card) swaps the results without motion: the document paints the new entries
@@ -77,34 +75,42 @@ ContinuousRectangle {
     readonly property int gap: 4
     readonly property int borderInset: Theme.lookupBorderInset
 
-    // The entrance and exit: reveal fades the card, pop scales it. Both are
-    // owned by their springs and carry no binding, not even an initial value.
-    property real reveal
+    property bool videoMotion: false
+    property real springReveal
+    property real fadeReveal
+    readonly property real reveal: videoMotion ? fadeReveal : springReveal
     property real pop
-    readonly property bool animating: revealSpring.running || popSpring.running
+    readonly property bool animating: revealSpring.running || popSpring.running || fade.running
     // The closed card's document waits for the exit to end.
     property bool clearPending: false
     property bool created: false
 
-    Spring on reveal {
+    Spring on springReveal {
         id: revealSpring
-        to: surface.shown ? 1 : 0
+        to: surface.shown && !surface.videoMotion ? 1 : 0
         preset: surface.shown ? Spring.Bouncy : Spring.Snappy
+    }
+
+    NumberAnimation {
+        id: fade
+        target: surface
+        property: "fadeReveal"
+        duration: surface.shown ? Theme.videoLookupFadeIn : Theme.videoLookupFadeOut
+        easing.type: Theme.easingStandard
     }
 
     Spring on pop {
         id: popSpring
-        to: surface.shown ? 1 : Theme.lookupExitScale
+        to: surface.shown || surface.videoMotion ? 1 : Theme.lookupExitScale
         preset: surface.shown ? Spring.Bouncy : Spring.Snappy
     }
 
     visible: shown || animating
     enabled: shown
-    // The card is opaque in both popupDisableTransparency states; only the
-    // entrance and exit fade it. The results web view fades with the frame through
-    // the layer, which exists only while the card moves.
+    // Keep the web view and border on the same layer through the last video
+    // fade frame and subsequent reading, until the card is hidden.
     opacity: Math.max(Theme.webViewLeastOpacity, Math.min(1, reveal))
-    layer.enabled: animating
+    layer.enabled: videoMotion ? visible : animating
 
     // The card grows from, and shrinks toward, its point nearest the
     // selection anchor (in the parent's coordinates).
@@ -117,9 +123,15 @@ ContinuousRectangle {
         yScale: surface.pop
     }
 
-    // Every opening enters from the word, so a lookup during the close never
-    // shows the old content growing back.
+    // A lookup during the exit starts with the new document hidden.
     function enter(): void {
+        if (surface.videoMotion) {
+            fade.stop()
+            surface.fadeReveal = 0
+            fade.to = 1
+            fade.start()
+            return
+        }
         revealSpring.reset(0)
         popSpring.reset(Theme.lookupEnterScale)
     }
@@ -129,10 +141,16 @@ ContinuousRectangle {
         // opening or closing.
         if (!surface.created)
             return
-        if (shown)
+        if (shown) {
             surface.enter()
-        else
+        } else {
+            if (surface.videoMotion) {
+                fade.stop()
+                fade.to = 0
+                fade.start()
+            }
             surface.clearResults()
+        }
     }
 
     onAnimatingChanged: {
