@@ -36,6 +36,7 @@ constexpr motion::SpringParameters kGlide = motion::kSnappy;
 constexpr double kRestTolerance = 0.25;
 // A position read back within this of the one written is still the glide's.
 constexpr double kOwnPosition = 0.01;
+constexpr int kTouchpadScale = 2;
 
 // Reaches the protected members of QQuickFlickable the wheel path uses. It
 // is never instantiated; only its member pointers are taken.
@@ -48,6 +49,11 @@ struct FlickableAccess : QQuickFlickable {
     using QQuickFlickable::movementStarting;
     using QQuickFlickable::xflick;
     using QQuickFlickable::yflick;
+};
+
+// Reaches QWheelEvent's protected pixel delta, which has no setter.
+struct WheelAccess : QWheelEvent {
+    using QWheelEvent::m_pixelDelta;
 };
 
 void start_movement(QQuickFlickable* flickable) {
@@ -318,7 +324,16 @@ bool WheelGlide::eventFilter(QObject* watched, QEvent* event) {
     auto* flickable = qobject_cast<QQuickFlickable*>(watched);
     if (!flickable)
         return false;
-    return glides_->handle(flickable, static_cast<QWheelEvent*>(event));
+    auto* wheel = static_cast<QWheelEvent*>(event);
+    if (wheel->deviceType() == QInputDevice::DeviceType::TouchPad &&
+        wheel->phase() == Qt::ScrollUpdate && flickable->isInteractive() &&
+        !(wheel->modifiers() & Qt::ControlModifier) &&
+        (wheel != last_update_ || wheel->timestamp() != last_stamp_)) {
+        last_update_ = wheel;
+        last_stamp_ = wheel->timestamp();
+        (wheel->*&WheelAccess::m_pixelDelta) *= kTouchpadScale;
+    }
+    return glides_->handle(flickable, wheel);
 }
 
 void install_wheel_glide(QCoreApplication& app) {

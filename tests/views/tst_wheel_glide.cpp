@@ -4,9 +4,10 @@
 // states: a mouse wheel notch on a Flickable glides on a spring to exactly
 // the position Qt's own wheel move (QQuickFlickable::wheelEvent, the
 // wheelScrollLines * 24 px "moveBy" path) reaches, notches mid-glide add up,
-// the target is clamped to the content bounds, and every event the glide
-// does not own (touchpad pixelDelta, Ctrl, items that take the wheel, a
-// list that does not move) reaches Qt and the items beneath as without it.
+// the target is clamped to the content bounds, every event the glide does
+// not own (Ctrl, items that take the wheel, a list that does not move)
+// reaches Qt and the items beneath as without it, and a touchpad gesture
+// ends a glide.
 // "Qt's own result" is the same event on an identical fresh scene with no
 // glide installed, measured in the same test once `moving` is false.
 
@@ -44,7 +45,6 @@ class WheelGlideTest : public QObject {
     void notch_mid_glide_adds_a_distance();
     void notches_clamp_at_the_end_and_pass_on();
     void bounds_include_margins_and_header();
-    void touchpad_scrolls_one_to_one();
     void wheel_consumer_above_keeps_the_notch_data();
     void wheel_consumer_above_keeps_the_notch();
     void ctrl_notch_is_left_to_qt();
@@ -420,21 +420,6 @@ void WheelGlideTest::bounds_include_margins_and_header() {
     QCOMPARE(*reached, *expected);
 }
 
-void WheelGlideTest::touchpad_scrolls_one_to_one() {
-    std::optional<Gesture> expected;
-    QVERIFY(qt_result(kList, [&expected](Scene& s) { expected = touchpad_gesture(s); }));
-    QVERIFY(expected);
-    QVERIFY(expected->after_update > 0);
-
-    Installed installed;
-    auto scene = list_scene();
-    QVERIFY(scene);
-    const auto gesture = touchpad_gesture(*scene);
-    QVERIFY(gesture);
-    QCOMPARE(gesture->after_update, expected->after_update);
-    QCOMPARE(gesture->settled, expected->settled);
-}
-
 void WheelGlideTest::wheel_consumer_above_keeps_the_notch_data() {
     QTest::addColumn<QByteArray>("consumer");
     QTest::newRow("mouse area") << QByteArray(R"(
@@ -578,13 +563,18 @@ void WheelGlideTest::outside_move_ends_the_glide() {
 }
 
 void WheelGlideTest::touchpad_mid_glide_ends_it() {
+    Installed installed;
+    // The same gesture on a list at rest.
     std::optional<Gesture> reference;
-    QVERIFY(qt_result(kList, [&reference](Scene& s) { reference = touchpad_gesture(s); }));
+    {
+        auto fresh = list_scene();
+        QVERIFY(fresh);
+        reference = touchpad_gesture(*fresh);
+    }
     QVERIFY(reference);
     const double step = reference->after_update - reference->before;
     QVERIFY(step > 0);
 
-    Installed installed;
     auto scene = list_scene();
     QVERIFY(scene);
     QQuickItem* list = scene->list();
@@ -595,8 +585,8 @@ void WheelGlideTest::touchpad_mid_glide_ends_it() {
     QVERIFY(gesture->before > 0);
     QCOMPARE(gesture->after_update - gesture->before, step);
     // Qt's fixup at ScrollEnd moves a fractional position to a whole pixel.
-    const double one_to_one = gesture->before + (reference->settled - reference->before);
-    QVERIFY(std::abs(gesture->settled - one_to_one) < 1);
+    const double from_rest = gesture->before + (reference->settled - reference->before);
+    QVERIFY(std::abs(gesture->settled - from_rest) < 1);
     QCOMPARE(gesture->settled, std::round(gesture->settled));
     QTest::qWait(300);
     QCOMPARE(number(list, "contentY"), gesture->settled);

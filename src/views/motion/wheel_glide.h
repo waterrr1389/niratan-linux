@@ -8,13 +8,14 @@
 //     install_wheel_glide(app);  // once, in main()
 //
 // Rules a caller relies on:
-// - It acts only on a wheel event sent to an item that inherits
+// - The spring acts only on a wheel event sent to an item that inherits
 //   QQuickFlickable, when the flickable is interactive, Ctrl is not held and
 //   the event is a notch by Qt's own test in QQuickFlickable::wheelEvent (not
 //   synthesized, or NoScrollPhase, or no pixelDelta outside a touchpad
 //   frame), in phase NoScrollPhase or ScrollUpdate, while Qt's wheel
-//   deceleration selects its moveBy path (the default). Every other event,
-//   a touchpad's pixelDelta scrolling included, is left to Qt unchanged.
+//   deceleration selects its moveBy path (the default).
+// - Interactive flickables receive twice the touchpad pixel delta during
+//   ScrollUpdate unless Ctrl is held. Qt handles the gesture.
 //   Items above the flickable that take the wheel (a MouseArea, a
 //   WheelHandler, a slider) still get it first.
 // - The distance per notch is Qt's: wheelScrollLines * 24 px per 120 units
@@ -65,6 +66,9 @@ class WheelGlide : public QObject {
     // defined in wheel_glide.cpp.
     class Glides;
     std::unique_ptr<Glides> glides_;
+    // A nested flickable may pass the same update to its parent.
+    const QEvent* last_update_ = nullptr;
+    quint64 last_stamp_ = 0;
 };
 
 // Creates one WheelGlide parented to `app` and installs it as an event filter
