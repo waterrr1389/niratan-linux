@@ -32,17 +32,49 @@ async function fetchAudioSources(template, expression, reading) {
     }
 }
 
+// A recording's kind is its name up to the first ':', trimmed ("OALD10 US"
+// for "OALD10 US: /skwɪʃ/"); a name without ':' is the kind whole. A
+// recording without a name has no kind.
+function recordingKind(name) {
+    const kind = typeof name === 'string' ? name.split(':', 1)[0].trim() : '';
+    return kind || null;
+}
+
+// The default recording is the first one of the first source, in list order,
+// that has any. When the profile prefers a kind of recording
+// (window.preferredRecording, {source, kind}; an empty kind is the source's
+// first recording) and its source lists one, that one wins even over an
+// earlier source; no source after the preferred one is fetched once a
+// recording was found.
 async function fetchAudioUrl(expression, reading) {
     const templates = window.audioSources;
     if (!templates?.length) return null;
 
-    for (const template of templates) {
+    const preferred = window.preferredRecording;
+    const preferredIndex = preferred ? templates.indexOf(preferred.source) : -1;
+    let first = null;
+    for (const [index, template] of templates.entries()) {
+        if (first !== null && index > preferredIndex) break;
+        if (first !== null && index < preferredIndex) continue;
         const entries = await fetchAudioSources(template, expression, reading);
-        if (entries.length) {
-            return entries[0].url;
+        if (index === preferredIndex) {
+            const match = preferred.kind
+                ? entries.find(entry => recordingKind(entry.name) === preferred.kind)
+                : entries[0];
+            if (match) return match.url;
         }
+        first ??= entries[0]?.url ?? null;
     }
-    return null;
+    return first;
+}
+
+// A recording chosen in the audio menu becomes the profile's preferred kind,
+// for this document at once and for later ones through the host. A recording
+// without a kind is remembered as its source's first recording.
+function rememberRecording(recording) {
+    if (!recording?.source) return;
+    window.preferredRecording = { source: recording.source, kind: recording.kind || '' };
+    window.webkit?.messageHandlers?.rememberRecording?.postMessage(window.preferredRecording);
 }
 
 async function fetchAudioList(entryIndex) {
@@ -64,7 +96,9 @@ async function fetchAudioList(entryIndex) {
         const sourceName = window.audioSourceNames?.[index] || 'Audio';
         entries.forEach(item => list.push({
             name: item.name ? `${sourceName}: ${item.name}` : sourceName,
-            url: item.url
+            url: item.url,
+            source: template,
+            kind: recordingKind(item.name)
         }));
     }
     lists[entryIndex] = list;
@@ -250,9 +284,13 @@ async function playEntryAudio(entryIndex, sourceIndex = null) {
     // another step, whose word a late playback must not interrupt.
     const urls = audioUrls;
     if (sourceIndex !== null) {
-        urls[entryIndex] = (await fetchAudioList(entryIndex))[sourceIndex]?.url || null;
+        const choice = (await fetchAudioList(entryIndex))[sourceIndex];
+        urls[entryIndex] = choice?.url || null;
+        rememberRecording(choice);
     } else if (!urls[entryIndex]) {
-        urls[entryIndex] = await fetchAudioUrl(entry.expression, entry.reading);
+        // A recording chosen in the menu during the fetch is kept.
+        const url = await fetchAudioUrl(entry.expression, entry.reading);
+        urls[entryIndex] ||= url;
     }
     if (urls !== audioUrls) { return; }
     if (!urls[entryIndex] || !playWordAudio(urls[entryIndex])) {

@@ -140,7 +140,11 @@ LookupOutcome DictionaryQueryService::lookup(std::string_view text, int max_resu
                         mapped.positions.push_back(accent.position);
                     }
                 }
-                mapped.transcriptions = pitch.transcriptions;
+                mapped.transcriptions.reserve(pitch.transcriptions.size());
+                for (const auto& transcription : pitch.transcriptions) {
+                    mapped.transcriptions.push_back(
+                        Transcription{.ipa = transcription.ipa, .tags = transcription.tags});
+                }
                 if (!mapped.positions.empty() || !mapped.transcriptions.empty()) {
                     entry.pitches.push_back(std::move(mapped));
                 }

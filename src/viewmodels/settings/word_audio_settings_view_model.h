@@ -3,6 +3,10 @@
 // The source URL identifies a row. Adding trims both fields, refuses duplicate
 // URLs and otherwise accepts any text. Local and default entries can be
 // toggled or moved, but not deleted.
+//
+// preferredRecording names the active profile's remembered kind of recording,
+// read when the model is created: the kind, or "<source name> (First
+// Recording)" for a source's first recording; empty when there is none.
 
 #pragma once
 
@@ -11,6 +15,8 @@
 #include <QUrl>
 #include <QVariantList>
 #include <QtQmlIntegration/qqmlintegration.h>
+
+#include <optional>
 
 #include "services/settings/global_settings.h"
 
@@ -25,6 +31,7 @@ class WordAudioSettingsViewModel : public QObject {
     Q_PROPERTY(bool audioAutoplay READ audioAutoplay NOTIFY audioAutoplayChanged)
     Q_PROPERTY(QString audioPlaybackMode READ audioPlaybackMode NOTIFY audioPlaybackModeChanged)
     Q_PROPERTY(QString audioDatabaseSize READ audioDatabaseSize NOTIFY audioDatabaseSizeChanged)
+    Q_PROPERTY(QString preferredRecording READ preferredRecording NOTIFY preferredRecordingChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
 
    public:
@@ -35,6 +42,7 @@ class WordAudioSettingsViewModel : public QObject {
     bool audioAutoplay() const;
     QString audioPlaybackMode() const;
     QString audioDatabaseSize() const;
+    QString preferredRecording() const;
     QString error() const;
 
     Q_INVOKABLE bool addSource(const QString& name, const QString& url);
@@ -47,6 +55,7 @@ class WordAudioSettingsViewModel : public QObject {
     Q_INVOKABLE void importAudioDatabase(const QUrl& file);
     Q_INVOKABLE void deleteAudioDatabase();
     Q_INVOKABLE void refreshDatabaseSize();
+    Q_INVOKABLE void forgetPreferredRecording();
 
    signals:
     void audioSourcesChanged();
@@ -54,6 +63,7 @@ class WordAudioSettingsViewModel : public QObject {
     void audioAutoplayChanged();
     void audioPlaybackModeChanged();
     void audioDatabaseSizeChanged();
+    void preferredRecordingChanged();
     void errorChanged();
 
    private:
@@ -62,6 +72,7 @@ class WordAudioSettingsViewModel : public QObject {
 
     settings::AudioSettings settings_;
     QString database_size_;
+    std::optional<dictionary::PreferredRecording> preferred_recording_;
     QString error_;
 };
 

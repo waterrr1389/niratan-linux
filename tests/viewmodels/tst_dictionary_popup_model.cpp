@@ -140,6 +140,15 @@ void DictionaryPopupModelTest::popup_receives_ordered_enabled_audio_sources() {
         "window.audioSources = [\"https://second/{term}\",\"https://first/{term}\"];")));
     QVERIFY(
         model.html().contains(QStringLiteral("window.audioSourceNames = [\"Second\",\"First\"];")));
+
+    // A recording chosen in the page is the active profile's from the next
+    // render on.
+    QVERIFY(model.html().contains(QStringLiteral("window.preferredRecording = null;")));
+    model.rememberRecording({{QStringLiteral("source"), QStringLiteral("https://first/{term}")},
+                             {QStringLiteral("kind"), QStringLiteral("OALD10 US")}});
+    model.lookup(QStringLiteral("decide"));
+    QVERIFY(model.html().contains(QStringLiteral("window.preferredRecording = {\"kind\":\"OALD10 "
+                                                 "US\",\"source\":\"https://first/{term}\"};")));
 }
 
 // The popup query follows the active profile's configuration, so a

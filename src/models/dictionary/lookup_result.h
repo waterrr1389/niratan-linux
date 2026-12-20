@@ -46,10 +46,18 @@ struct FrequencyGroup {
     bool operator==(const FrequencyGroup&) const = default;
 };
 
+struct Transcription {
+    std::string ipa;
+    // Tag names in dictionary order, such as a dialect flag.
+    std::vector<std::string> tags;
+
+    bool operator==(const Transcription&) const = default;
+};
+
 struct PitchGroup {
     std::string dictionary;
     std::vector<int> positions;
-    std::vector<std::string> transcriptions;
+    std::vector<Transcription> transcriptions;
 
     bool operator==(const PitchGroup&) const = default;
 };

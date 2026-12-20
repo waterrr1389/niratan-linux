@@ -8,6 +8,7 @@
 
 #include "data_root.h"
 #include "models/dictionary/audio_source.h"
+#include "services/audio/recording_preference.h"
 #include "services/settings/global_settings.h"
 #include "services/storage/app_roots.h"
 
@@ -99,6 +100,28 @@ class WordAudioSettingsTest : public QObject {
         QVERIFY(model.audioDatabaseSize().isEmpty());
         model.deleteAudioDatabase();
         QVERIFY(model.audioDatabaseSize().isEmpty());
+    }
+
+    // A source's first recording is named by the source, which follows a
+    // rename of the list; a source no longer listed shows its URL.
+    void a_first_recording_preference_names_its_source() {
+        TempDataRoot root;
+        QVERIFY(root.isValid());
+        auto store = GlobalSettings::at_data_root();
+        QCOMPARE(store.save_audio_sources({default_audio_source(), {"Anki", "anki-template"}}),
+                 StoreError::none);
+        const auto recordings = niratan::audio::RecordingPreferenceStore::at_data_root();
+        QVERIFY(recordings);
+        QVERIFY(recordings->save({"anki-template", ""}));
+        WordAudioSettingsViewModel model;
+        QCOMPARE(model.preferredRecording(), QStringLiteral("Anki (First Recording)"));
+        QSignalSpy changes(&model, &WordAudioSettingsViewModel::preferredRecordingChanged);
+        model.removeSource(QStringLiteral("anki-template"));
+        QCOMPARE(changes.count(), 1);
+        QCOMPARE(model.preferredRecording(), QStringLiteral("anki-template (First Recording)"));
+        model.forgetPreferredRecording();
+        QVERIFY(model.preferredRecording().isEmpty());
+        QCOMPARE(recordings->load(), std::nullopt);
     }
 };
 

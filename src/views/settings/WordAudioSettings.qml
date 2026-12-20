@@ -279,6 +279,23 @@ PanelScaffold {
     }
 
     FormSection {
+        title: qsTr("Preferred Recording")
+        footer: qsTr("Choosing a recording from a word's audio menu makes that kind of recording the default for this profile whenever a word has one.")
+
+        FormRow {
+            objectName: "preferredRecordingRow"
+            label: page.settings.preferredRecording !== ""
+                   ? page.settings.preferredRecording : qsTr("None")
+            FormButton {
+                objectName: "forgetPreferredRecording"
+                visible: page.settings.preferredRecording !== ""
+                text: qsTr("Forget")
+                onClicked: page.settings.forgetPreferredRecording()
+            }
+        }
+    }
+
+    FormSection {
         title: qsTr("Local Audio")
         footer: qsTr("Import a local audio database for offline dictionary audio. The local audio source is automatically added when enabled.")
 

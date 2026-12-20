@@ -200,7 +200,7 @@ void PopupGlossaryTest::pitch_fields_are_empty_without_positions() {
     QWebEnginePage page;
     QVERIFY(load_popup(page));
     const auto fields = niratan::test::evaluate(page, QStringLiteral(R"JS(
-        const ipaOnly = [{ dictionary: 'IPA', pitchPositions: [], transcriptions: ['/dɪˈsaɪd/'] }];
+        const ipaOnly = [{ dictionary: 'IPA', pitchPositions: [], transcriptions: [{ ipa: '/dɪˈsaɪd/', tags: ['🇺🇸'] }] }];
         const accented = [{ dictionary: 'P', pitchPositions: [0], transcriptions: [] }];
         JSON.stringify([
             constructPitchPositionHtml(ipaOnly),

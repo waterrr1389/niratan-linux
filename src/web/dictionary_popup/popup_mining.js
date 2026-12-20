@@ -77,7 +77,9 @@ async function miningContent(expression, reading, frequencies, pitches, rules, m
     const urls = audioUrls;
     const selectedDictionary = selectedDictionaries[idx]?.name || '';
     if (!urls[idx] && window.audioSources?.length && window.needsAudio) {
-        urls[idx] = await fetchAudioUrl(expression, reading || expression);
+        // A recording chosen in the menu during the fetch is kept.
+        const url = await fetchAudioUrl(expression, reading || expression);
+        urls[idx] ||= url;
     }
 
     const audio = urls[idx] || '';

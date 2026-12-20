@@ -99,6 +99,7 @@ qt_add_library(niratan_core ${niratan_library_type}
     src/services/audio/local_audio.cpp
     src/services/audio/local_audio_database.cpp
     src/services/audio/local_file_server.cpp
+    src/services/audio/recording_preference.cpp
     src/services/audio/web_audio_download.cpp
     src/services/audiobook/audiobook_metadata.cpp
     src/services/dictionary/dictionary_store.cpp

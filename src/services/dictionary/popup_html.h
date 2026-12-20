@@ -39,6 +39,8 @@
 #include <string_view>
 #include <vector>
 
+#include "models/dictionary/audio_source.h"
+
 namespace niratan::dictionary {
 
 struct PopupDisplaySettings {
@@ -77,6 +79,9 @@ struct PopupAudioSettings {
     // Enabled source URLs and their names, in list order.
     std::vector<std::string> sources;
     std::vector<std::string> source_names;
+    // The profile's preferred recording, window.preferredRecording as
+    // {source, kind}, or null.
+    std::optional<PreferredRecording> preferred_recording;
     bool autoplay = false;
     // "interrupt", "duck" or "mix".
     std::string playback_mode = "interrupt";

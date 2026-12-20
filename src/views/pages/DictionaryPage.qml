@@ -115,6 +115,10 @@ Item {
             model.showAudioSourceMenu(data)
         }
 
+        function rememberRecording(data: var): void {
+            model.rememberRecording(data)
+        }
+
         function mineEntry(requestId: int, content: var): void {
             page.view.lastMiningRequest = Math.max(page.view.lastMiningRequest, requestId)
             mining.mineEntry(requestId, content)

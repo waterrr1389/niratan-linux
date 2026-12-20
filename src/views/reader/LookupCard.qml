@@ -259,6 +259,10 @@ ContinuousRectangle {
             surface.popupModel.showAudioSourceMenu(data)
         }
 
+        function rememberRecording(data: var): void {
+            surface.popupModel.rememberRecording(data)
+        }
+
         // The mine binds to the step shown now; its content follows under the
         // same request id once the word audio is in. The reservation ends
         // with this bridge, so a card that goes away releases its mines.

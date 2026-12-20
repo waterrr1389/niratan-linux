@@ -73,6 +73,7 @@ class MiningBridgeProbe : public QObject {
     void lookupRedirect(int id, const QVariant& query) { emit redirectReceived(id, query); }
     void queryTextSelected(int id, const QVariant& data) { emit querySelectedReceived(id, data); }
     void textSelected(const QVariant& data) { emit textSelectedReceived(data); }
+    void rememberRecording(const QVariant& data) { emit rememberReceived(data); }
 
    signals:
     void mineReceived(int id, const QVariant& data);
@@ -83,6 +84,7 @@ class MiningBridgeProbe : public QObject {
     void redirectReceived(int id, const QVariant& query);
     void querySelectedReceived(int id, const QVariant& data);
     void textSelectedReceived(const QVariant& data);
+    void rememberReceived(const QVariant& data);
     void replyReady(int id, const QVariant& payload);
 };
 
@@ -161,6 +163,9 @@ class PopupBridgeTest : public QObject {
 
    private slots:
     void preferred_word_audio_falls_back_on_missing_or_unavailable_source();
+    void the_preferred_recording_kind_is_the_default_when_listed();
+    void a_menu_choice_becomes_the_preferred_recording();
+    void phonetic_transcriptions_carry_their_tags();
     void mine_entry_posts_a_string_map_and_awaits_its_payload();
     void furigana_wraps_each_reading_segment_in_ruby();
     void duplicate_check_awaits_its_payload_and_reveals_note_button();
@@ -204,6 +209,149 @@ void PopupBridgeTest::preferred_word_audio_falls_back_on_missing_or_unavailable_
     QTRY_COMPARE(popup.js("window.audioProbe"),
                  QString("http://localhost:5050/word.mp3,https://example.org/word.mp3,"
                          "https://example.org/word.mp3"));
+}
+
+// The remembered kind wins over an earlier source's recording, and an empty
+// kind takes the remembered source's first recording; a word without it gets
+// the first recording as before, and no source after the remembered one is
+// asked once a recording was found.
+void PopupBridgeTest::the_preferred_recording_kind_is_the_default_when_listed() {
+    MiningPopup popup;
+    QVERIFY(popup.load());
+    popup.js(QStringLiteral(R"JS(
+        window.audioSources = ['first', 'pref', 'later'];
+        const recordings = {
+            both: {first: ['UK'], pref: ['OALD10 UK: /b/', 'OALD10 US: /b/'], later: ['L']},
+            other: {first: ['UK'], pref: ['OALD10 UK: /o/'], later: ['L']},
+            prefOnly: {first: [], pref: ['OALD10 UK: /p/'], later: ['L']},
+            laterOnly: {first: [], pref: [], later: ['L']}
+        };
+        window.fetchAudioSources = async (template, expression) => {
+            window.fetched.push(template);
+            return recordings[expression][template].map((name, index) =>
+                ({name, url: 'http://' + template + '/' + expression + '/' + index}));
+        };
+        (async () => {
+            const results = [];
+            const pick = async (expression) => {
+                window.fetched = [];
+                const url = await fetchAudioUrl(expression, expression);
+                results.push(expression + '=' + url + ' [' + window.fetched.join(' ') + ']');
+            };
+            window.preferredRecording = {source: 'pref', kind: 'OALD10 US'};
+            for (const expression of ['both', 'other', 'prefOnly', 'laterOnly']) {
+                await pick(expression);
+            }
+            window.preferredRecording = {source: 'pref', kind: ''};
+            await pick('other');
+            window.preferredRecording = {source: 'missing', kind: 'OALD10 US'};
+            await pick('both');
+            window.preferredRecording = null;
+            await pick('both');
+            window.audioProbe = results.join('\n');
+        })();
+        'sent';
+    )JS"));
+    QTRY_COMPARE(popup.js("window.audioProbe"),
+                 QStringLiteral("both=http://pref/both/1 [first pref]\n"
+                                "other=http://first/other/0 [first pref]\n"
+                                "prefOnly=http://pref/prefOnly/0 [first pref]\n"
+                                "laterOnly=http://later/laterOnly/0 [first pref later]\n"
+                                "other=http://pref/other/0 [first pref]\n"
+                                "both=http://first/both/0 [first]\n"
+                                "both=http://first/both/0 [first]"));
+}
+
+// Choosing a recording in the audio menu remembers its source and the name
+// before ':' through the host, and this document plays that kind at once; a
+// recording without a name is remembered as its source's first one. A choice
+// made while the default recording loads is kept when the default arrives.
+void PopupBridgeTest::a_menu_choice_becomes_the_preferred_recording() {
+    MiningPopup popup;
+    QSignalSpy remembered(&popup.probe, &MiningBridgeProbe::rememberReceived);
+    QVERIFY(popup.load());
+    QTRY_COMPARE_WITH_TIMEOUT(popup.js("typeof window.webkit?.messageHandlers?.rememberRecording"),
+                              QStringLiteral("object"), 2000);
+    popup.js(QStringLiteral(R"JS(
+        window.audioSources = ['local'];
+        window.audioSourceNames = ['Local'];
+        window.preferredRecording = null;
+        let calls = 0;
+        window.fetchAudioSources = async () => {
+            calls += 1;
+            if (calls === 1) {
+                await new Promise(resolve => { window.releaseDefault = resolve; });
+            }
+            return [
+                {name: 'OALD10 UK: /dɪˈsaɪd/', url: 'http://local/uk.mp3'},
+                {name: 'OALD10 US: /dɪˈsaɪd/', url: 'http://local/us.mp3'},
+                {url: 'http://local/unnamed.mp3'}
+            ];
+        };
+        (async () => {
+            const loading = playEntryAudio(0);
+            await playEntryAudio(0, 1);
+            window.releaseDefault();
+            await loading;
+            const kept = audioUrls[0];
+            const preferred = await fetchAudioUrl('decide', 'decide');
+            await playEntryAudio(0, 2);
+            const first = await fetchAudioUrl('decide', 'decide');
+            window.audioProbe = [kept, preferred, first].join(' ');
+        })();
+        'sent';
+    )JS"));
+    QTRY_COMPARE(popup.js("window.audioProbe"),
+                 QStringLiteral("http://local/us.mp3 http://local/us.mp3 http://local/uk.mp3"));
+    QTRY_COMPARE(remembered.size(), 2);
+    QCOMPARE(QJsonValue::fromVariant(remembered.at(0).at(0)).toObject(),
+             (QJsonObject{{"source", "local"}, {"kind", "OALD10 US"}}));
+    QCOMPARE(QJsonValue::fromVariant(remembered.at(1).at(0)).toObject(),
+             (QJsonObject{{"source", "local"}, {"kind", ""}}));
+}
+
+// The {phonetic-transcriptions} markup is Yomitan's: the tags in italic
+// parentheses before the IPA, joined by ", ", and no prefix without tags. One
+// IPA string for two dialects stays two items. Tag names are escaped as
+// Handlebars escapes them. The popup shows each tag before its transcription.
+void PopupBridgeTest::phonetic_transcriptions_carry_their_tags() {
+    MiningPopup popup;
+    QVERIFY(popup.load());
+    const QString html = popup.js(QStringLiteral(R"JS(
+        window.transcriptionGroups = [
+            {dictionary: 'IPA', pitchPositions: [], transcriptions: [
+                {ipa: '/skwɪʃ/', tags: ['🇺🇸']},
+                {ipa: '/skwɪʃ/', tags: ['🇬🇧']},
+                {ipa: '/skwɪʃ/', tags: ['🇺🇸']}
+            ]},
+            {dictionary: 'Other', pitchPositions: [], transcriptions: [
+                {ipa: '<x>', tags: []},
+                {ipa: '/y/', tags: ['a' + String.fromCharCode(34) + 'b', 'c' + String.fromCharCode(39, 96, 61, 38)]}
+            ]}
+        ];
+        constructPhoneticTranscriptionsHtml(window.transcriptionGroups);
+    )JS"));
+    const QString item = QStringLiteral(
+        "<li class=\"pronunciation\" data-pronunciation-type=\"phonetic-transcription\">");
+    QCOMPARE(
+        html,
+        QStringLiteral("<ul>") + item +
+            QString::fromUtf8("<i>(<span class=\"tag\" data-details=\"🇺🇸\">🇺🇸</span>)</i> "
+                              "/skwɪʃ/</li>") +
+            item +
+            QString::fromUtf8("<i>(<span class=\"tag\" data-details=\"🇬🇧\">🇬🇧</span>)</i> "
+                              "/skwɪʃ/</li>") +
+            item + QStringLiteral("&lt;x&gt;</li>") + item +
+            QStringLiteral("<i>(<span class=\"tag\" data-details=\"a&quot;b\">a&quot;b</span>, "
+                           "<span class=\"tag\" data-details=\"c&#x27;&#x60;&#x3D;&amp;\">"
+                           "c&#x27;&#x60;&#x3D;&amp;</span>)</i> /y/</li>") +
+            QStringLiteral("</ul>"));
+    QCOMPARE(popup.js(QStringLiteral(R"JS(
+        [...createPitchGroup(window.transcriptionGroups[0], '').querySelectorAll('li')]
+            .map(li => li.querySelector('.transcription-tag').textContent + '|' + li.textContent)
+            .join(' ');
+    )JS")),
+             QString::fromUtf8("🇺🇸|🇺🇸/skwɪʃ/ 🇬🇧|🇬🇧/skwɪʃ/ 🇺🇸|🇺🇸/skwɪʃ/"));
 }
 
 void PopupBridgeTest::mine_entry_posts_a_string_map_and_awaits_its_payload() {

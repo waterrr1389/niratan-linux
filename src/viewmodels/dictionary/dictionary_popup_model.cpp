@@ -25,6 +25,7 @@
 
 #include "models/anki/mining_context.h"
 #include "models/dictionary/dictionary_config.h"
+#include "services/audio/recording_preference.h"
 #include "services/anki/anki_config.h"
 #include "services/anki/popup_options.h"
 #include "services/dictionary/dictionary_config_store.h"
@@ -282,6 +283,13 @@ void DictionaryPopupModel::showAudioSourceMenu(const QVariantMap& data) {
 void DictionaryPopupModel::selectAudioSource(int entryIndex, int sourceIndex) {
     if (has_results() && entryIndex >= 0 && sourceIndex >= 0) {
         emit audioSourceSelected(entryIndex, sourceIndex);
+    }
+}
+
+void DictionaryPopupModel::rememberRecording(const QVariantMap& data) {
+    if (const auto store = audio::RecordingPreferenceStore::at_data_root()) {
+        store->save({.source = data.value(QStringLiteral("source")).toString().toStdString(),
+                     .kind = data.value(QStringLiteral("kind")).toString().toStdString()});
     }
 }
 
@@ -561,6 +569,9 @@ void DictionaryPopupModel::run_lookup() {
             config.audio.sources.push_back(source.url);
             config.audio.source_names.push_back(source.name);
         }
+    }
+    if (const auto store = audio::RecordingPreferenceStore::at_data_root()) {
+        config.audio.preferred_recording = store->load();
     }
     config.audio.autoplay = audio.autoplay;
     config.audio.playback_mode = audio.playback_mode;

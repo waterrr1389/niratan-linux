@@ -45,6 +45,9 @@
         if (bridge.showAudioSourceMenu) {
             messageHandlers.audioSourceMenu = { postMessage: data => bridge.showAudioSourceMenu(data) };
         }
+        if (bridge.rememberRecording) {
+            messageHandlers.rememberRecording = { postMessage: data => bridge.rememberRecording(data) };
+        }
         // A card host binds a mine to the step shown when it starts, before
         // its word audio loads; the mine then posts under the same id.
         if (bridge.reserveMine) {

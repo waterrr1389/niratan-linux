@@ -59,6 +59,14 @@ target_link_libraries(tst_local_file_server PRIVATE niratan_core Qt6::Test)
 target_compile_options(tst_local_file_server PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME local_file_server COMMAND tst_local_file_server)
 
+qt_add_executable(tst_recording_preference
+    audio/tst_recording_preference.cpp
+)
+target_include_directories(tst_recording_preference PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_recording_preference PRIVATE niratan_core Qt6::Test)
+target_compile_options(tst_recording_preference PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME recording_preference COMMAND tst_recording_preference)
+
 qt_add_executable(tst_dictionary
     dictionary/tst_dictionary.cpp
 )

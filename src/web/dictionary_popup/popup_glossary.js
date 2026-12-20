@@ -340,18 +340,37 @@ function constructPitchCategories(pitches, reading, rules) {
     return categories.join(',');
 }
 
+// The characters Handlebars escapes in {{value}}, so tag names match the
+// cards Yomitan made.
+const HANDLEBARS_ESCAPES = {
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#x27;', '`': '&#x60;', '=': '&#x3D;'
+};
+
+function escapeHandlebars(value) {
+    return String(value ?? '').replace(/[&<>"'`=]/g, character => HANDLEBARS_ESCAPES[character]);
+}
+
 function constructPhoneticTranscriptionsHtml(pitches) {
     if (!pitches?.length) {
         return '';
     }
 
+    // Yomitan's phonetic-transcriptions marker: the tags in parentheses and
+    // italics before the IPA, joined by ", ". A transcription repeats only
+    // with the same IPA and tags.
     const items = [];
     const seen = new Set();
     pitches.forEach(pitchGroup => {
-        pitchGroup.transcriptions?.forEach(transcription => {
-            if (!transcription || seen.has(transcription)) return;
-            seen.add(transcription);
-            items.push(`<li class="pronunciation" data-pronunciation-type="phonetic-transcription">${escapeHtml(transcription)}</li>`);
+        pitchGroup.transcriptions?.forEach(({ ipa, tags = [] }) => {
+            const key = JSON.stringify([ipa, tags]);
+            if (!ipa || seen.has(key)) return;
+            seen.add(key);
+            const tagHtml = tags.map(tag => {
+                const name = escapeHandlebars(tag);
+                return `<span class="tag" data-details="${name}">${name}</span>`;
+            }).join(', ');
+            const prefix = tags.length ? `<i>(${tagHtml})</i> ` : '';
+            items.push(`<li class="pronunciation" data-pronunciation-type="phonetic-transcription">${prefix}${escapeHtml(ipa)}</li>`);
         });
     });
 

@@ -12,8 +12,10 @@
 //     the raw glossary JSON text, not decoded.
 //   frequencies: {dictionary, frequencies: [{value, displayValue}]}, values in
 //     library order.
-//   pitches: {dictionary, pitchPositions, transcriptions}, with duplicate
-//     positions and transcriptions removed and the first occurrence kept.
+//   pitches: {dictionary, pitchPositions, transcriptions}; transcriptions
+//     are {ipa, tags}, tags the tag names in dictionary order. Duplicate
+//     positions and duplicate transcriptions (same ipa and tags) are removed
+//     and the first occurrence kept.
 //   rules: the space-separated rules split on single spaces with empty pieces
 //     dropped.
 // Strings are UTF-8. QJsonObject orders member names itself; the popup reads

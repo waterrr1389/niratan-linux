@@ -165,6 +165,14 @@ std::string popup_shell_html(const QJsonArray& entries, const QJsonObject& dicti
     html += escaped_json(QJsonDocument(json_string_array(config.audio.sources)));
     html += ";\nwindow.audioSourceNames = ";
     html += escaped_json(QJsonDocument(json_string_array(config.audio.source_names)));
+    html += ";\nwindow.preferredRecording = ";
+    if (const auto& preferred = config.audio.preferred_recording) {
+        html += escaped_json(QJsonDocument(
+            QJsonObject{{QStringLiteral("source"), QString::fromStdString(preferred->source)},
+                        {QStringLiteral("kind"), QString::fromStdString(preferred->kind)}}));
+    } else {
+        html += "null";
+    }
     html += ";\nwindow.audioEnableAutoplay = ";
     html += js_bool(config.audio.autoplay);
     html += ";\nwindow.audioPlaybackMode = ";

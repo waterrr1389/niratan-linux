@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "services/audio/local_audio_database.h"
+#include "services/audio/recording_preference.h"
 #include "viewmodels/reader/reader_view_model.h"
 
 namespace niratan::viewmodels {
@@ -24,6 +25,12 @@ bool is_local_source(const std::string& url) {
 WordAudioSettingsViewModel::WordAudioSettingsViewModel(QObject* parent)
     : QObject(parent), settings_(settings::GlobalSettings::at_data_root().audio_settings()) {
     refreshDatabaseSize();
+    if (const auto store = audio::RecordingPreferenceStore::at_data_root()) {
+        preferred_recording_ = store->load();
+    }
+    // The first-recording label names the source, which a row edit can change.
+    connect(this, &WordAudioSettingsViewModel::audioSourcesChanged, this,
+            &WordAudioSettingsViewModel::preferredRecordingChanged);
 }
 
 QVariantList WordAudioSettingsViewModel::audioSources() const {
@@ -49,8 +56,35 @@ QString WordAudioSettingsViewModel::audioPlaybackMode() const {
 QString WordAudioSettingsViewModel::audioDatabaseSize() const {
     return database_size_;
 }
+QString WordAudioSettingsViewModel::preferredRecording() const {
+    if (!preferred_recording_) {
+        return {};
+    }
+    if (!preferred_recording_->kind.empty()) {
+        return QString::fromStdString(preferred_recording_->kind);
+    }
+    const auto source = std::ranges::find(settings_.sources, preferred_recording_->source,
+                                          &dictionary::AudioSource::url);
+    const QString name = source == settings_.sources.end()
+        ? QString::fromStdString(preferred_recording_->source)
+        : source->name == "Default" ? tr("Default")
+                                    : QString::fromStdString(source->name);
+    return tr("%1 (First Recording)").arg(name);
+}
 QString WordAudioSettingsViewModel::error() const {
     return error_;
+}
+
+void WordAudioSettingsViewModel::forgetPreferredRecording() {
+    const auto store = audio::RecordingPreferenceStore::at_data_root();
+    if (!report(store && store->forget() ? settings::StoreError::none
+                                         : settings::StoreError::io_error)) {
+        return;
+    }
+    if (preferred_recording_) {
+        preferred_recording_.reset();
+        emit preferredRecordingChanged();
+    }
 }
 
 bool WordAudioSettingsViewModel::report(settings::StoreError result) {

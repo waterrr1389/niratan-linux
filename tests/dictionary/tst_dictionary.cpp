@@ -61,6 +61,7 @@ class DictionaryTest : public QObject {
     void yashinai_deinflects_to_the_verb();
     void katakana_word_is_not_split_by_kana_conversion();
     void pitch_pattern_strings_are_not_positions();
+    void ipa_transcriptions_keep_their_tags();
 };
 
 void DictionaryTest::language_falls_back_to_japanese() {
@@ -633,6 +634,69 @@ void DictionaryTest::pitch_pattern_strings_are_not_positions() {
     QVERIFY2(pattern_found.ok, pattern_found.error.c_str());
     QCOMPARE(pattern_found.entries.size(), std::size_t(1));
     QVERIFY(pattern_found.entries.front().pitches.empty());
+}
+
+// Each transcription keeps its tags, so one IPA string listed for two dialects
+// stays two transcriptions. A record written before tags were stored (blob
+// type 3, the transcriptions without tag lists) still reads, without tags.
+void DictionaryTest::ipa_transcriptions_keep_their_tags() {
+    QTemporaryDir root;
+    QVERIFY(root.isValid());
+    const auto base = path_in(root, "installed");
+    const auto zip = path_in(root, "ipa.zip");
+    write_stored_zip(
+        zip,
+        {{"index.json", minimal_index(QStringLiteral("IPA"))},
+         {"term_bank_1.json", minimal_term_bank()},
+         {"term_meta_bank_1.json",
+          QByteArrayLiteral(
+              R"([["decide","ipa",{"reading":"decide","transcriptions":[{"ipa":"/dɪˈsaɪd/","tags":["🇺🇸"]},{"ipa":"/dɪˈsaɪd/","tags":["🇬🇧","old"]},{"ipa":"/x/"}]}]])")},
+         {"tag_bank_1.json",
+          QByteArrayLiteral(
+              R"([["🇺🇸","dialect",0,"United States",0],["🇬🇧","dialect",0,"England",0]])")}});
+
+    DictionaryStore store(base);
+    const auto imported = store.import_zip(zip);
+    QVERIFY2(imported.ok, imported.error.c_str());
+
+    LookupConfiguration configuration;
+    configuration.term_dictionaries = {base / "Term" / "IPA"};
+    configuration.pitch_dictionaries = {base / "Pitch" / "IPA"};
+    configuration.language_id = "en";
+
+    using Transcriptions = std::vector<niratan::dictionary::Transcription>;
+    const auto transcriptions = [&]() -> Transcriptions {
+        const auto found = DictionaryQueryService(configuration).lookup("decide", 8, 16);
+        if (!found.ok || found.entries.size() != 1 || found.entries.front().pitches.size() != 1) {
+            return {};
+        }
+        return found.entries.front().pitches.front().transcriptions;
+    };
+    QCOMPARE(transcriptions(),
+             (Transcriptions{{"/dɪˈsaɪd/", {"🇺🇸"}}, {"/dɪˈsaɪd/", {"🇬🇧", "old"}}, {"/x/", {}}}));
+
+    // Rewrite the record as the earlier importer wrote it: the type byte
+    // before "decide" and "ipa" becomes 3, and the reader then stops after
+    // each IPA string, as the earlier layout had nothing after it.
+    const auto blobs_path = base / "Pitch" / "IPA" / "blobs.bin";
+    QFile blobs(QString::fromStdString(blobs_path.string()));
+    QVERIFY(blobs.open(QIODevice::ReadWrite));
+    QByteArray bytes = blobs.readAll();
+    const QByteArray record = QByteArray("\x04\x06\x00", 3) + "decide" + "\x03" + "ipa";
+    const qsizetype at = bytes.indexOf(record);
+    QVERIFY(at >= 0);
+    // A single transcription in the earlier layout ends the record after its
+    // IPA string; later transcriptions would be misread, so the rewritten
+    // record lists only the first.
+    const qsizetype count = at + record.size() + 2 + QByteArray("decide").size();
+    QCOMPARE(bytes.at(count), char(3));
+    bytes[at] = char(3);
+    bytes[count] = char(1);
+    QVERIFY(blobs.seek(0));
+    QCOMPARE(blobs.write(bytes), bytes.size());
+    blobs.close();
+
+    QCOMPARE(transcriptions(), (Transcriptions{{"/dɪˈsaɪd/", {}}}));
 }
 
 QTEST_APPLESS_MAIN(DictionaryTest)

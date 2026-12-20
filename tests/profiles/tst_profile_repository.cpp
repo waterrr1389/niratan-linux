@@ -196,9 +196,9 @@ void ProfileRepositoryTest::create_copies_the_profile_owned_files() {
     ProfileRepository repository(app_dir(directory));
 
     const std::filesystem::path source = app_dir(directory) / "Profiles" / "default-ja";
-    const std::vector<std::string> owned{"dictionary_config.json", "collapsed.json",
+    const std::vector<std::string> owned{"dictionary_config.json",   "collapsed.json",
                                          "dictionary_settings.json", "anki_config.json",
-                                         "reader_settings.json"};
+                                         "reader_settings.json",     "word_audio.json"};
     for (const std::string& name : owned) {
         write_text(source / name, "{}");
     }

@@ -169,6 +169,10 @@ class DictionaryPopupModel : public QObject {
     Q_INVOKABLE void stopWordAudio();
     Q_INVOKABLE void showAudioSourceMenu(const QVariantMap& data);
     Q_INVOKABLE void selectAudioSource(int entryIndex, int sourceIndex);
+    // A recording chosen in the audio menu, {source, kind}: the active profile
+    // plays that kind by default from then on; an empty kind is the source's
+    // first recording. Ignored without a source.
+    Q_INVOKABLE void rememberRecording(const QVariantMap& data);
     // The popup's inline lookups; see the header comment for how they differ.
     Q_INVOKABLE int lookupRedirect(const QString& query);
     // A selection inside the popup's document; returns the entry count.

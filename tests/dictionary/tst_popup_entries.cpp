@@ -48,7 +48,7 @@ void PopupEntriesTest::a_full_entry_has_every_popup_field() {
     entry.traces = {{step("past", "Simple past"), step("polite", "Polite")}};
     entry.glossaries = {{"Probe", "[\"to make up one's mind\"]", "n", "common"}};
     entry.frequencies = {{"freq", {{1200, "1200"}, {-1, ""}}}};
-    entry.pitches = {{"pitch", {0, 1}, {"a", "b"}}};
+    entry.pitches = {{"pitch", {0, 1}, {{"a", {"🇺🇸"}}, {"b", {}}}}};
 
     const QJsonArray actual = lookup_entries_json({entry});
     const QJsonArray want = expected(R"([
@@ -80,7 +80,7 @@ void PopupEntriesTest::a_full_entry_has_every_popup_field() {
                    "pitches": [{
                      "dictionary": "pitch",
                      "pitchPositions": [0, 1],
-                     "transcriptions": ["a", "b"]
+                     "transcriptions": [{"ipa": "a", "tags": ["🇺🇸"]}, {"ipa": "b", "tags": []}]
                    }],
                    "rules": ["v", "vt"]
                  }
@@ -90,7 +90,10 @@ void PopupEntriesTest::a_full_entry_has_every_popup_field() {
 
 void PopupEntriesTest::pitches_keep_the_first_of_each_duplicate() {
     LookupEntry entry;
-    entry.pitches = {{"p", {0, 1, 1, 2, 0}, {"x", "y", "x", "y"}}};
+    // The same IPA with other tags is another transcription.
+    entry.pitches = {{"p",
+                      {0, 1, 1, 2, 0},
+                      {{"x", {}}, {"y", {"🇺🇸"}}, {"x", {}}, {"y", {"🇬🇧"}}, {"y", {"🇺🇸"}}}}};
 
     const QJsonObject pitch = lookup_entries_json({entry})
                                   .first()
@@ -106,9 +109,9 @@ void PopupEntriesTest::pitches_keep_the_first_of_each_duplicate() {
     QCOMPARE(positions.at(0).toInt(), 0);
     QCOMPARE(positions.at(1).toInt(), 1);
     QCOMPARE(positions.at(2).toInt(), 2);
-    QCOMPARE(transcriptions.size(), 2);
-    QCOMPARE(transcriptions.at(0).toString(), QString("x"));
-    QCOMPARE(transcriptions.at(1).toString(), QString("y"));
+    QCOMPARE(transcriptions, expected(R"([{"ipa": "x", "tags": []},
+                                           {"ipa": "y", "tags": ["🇺🇸"]},
+                                           {"ipa": "y", "tags": ["🇬🇧"]}])"));
 }
 
 void PopupEntriesTest::rules_split_on_single_spaces() {

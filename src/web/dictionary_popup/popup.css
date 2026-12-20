@@ -477,12 +477,17 @@ a {
     margin: 0 0 var(--popup-space-2) 0;
 }
 
-.glossary-group > div[data-dictionary] .glossary-tag {
+.glossary-group > div[data-dictionary] .glossary-tag,
+.pitch-entries .transcription-tag {
     font-size: var(--popup-small-tag-font-size);
     padding: var(--popup-space-2) var(--popup-space-4);
     background-color: rgba(128, 128, 128, 0.2);
     border-radius: var(--popup-space-4);
     line-height: 1;
+}
+
+.pitch-entries .transcription-tag {
+    margin-right: var(--popup-space-2);
 }
 
 .gloss-sc-table-container {

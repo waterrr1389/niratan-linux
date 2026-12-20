@@ -131,9 +131,10 @@ function createPitchGroup(pitchData, reading) {
         li.appendChild(document.createTextNode(` [${pitch}]`));
         list.appendChild(li);
     });
-    pitchData.transcriptions?.forEach((transcription) => {
+    pitchData.transcriptions?.forEach(({ ipa, tags }) => {
         const li = el('li');
-        li.appendChild(document.createTextNode(transcription));
+        tags?.forEach(tag => li.appendChild(el('span', { className: 'transcription-tag', textContent: tag })));
+        li.appendChild(document.createTextNode(ipa));
         list.appendChild(li);
     });
     container.appendChild(list);

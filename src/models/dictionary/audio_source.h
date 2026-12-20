@@ -50,6 +50,17 @@ struct AudioSource {
     bool operator==(const AudioSource&) const = default;
 };
 
+// The kind of word recording a profile plays by default: the audio source,
+// identified by its URL template, and the recording name before its first ':'
+// ("OALD10 US" for "OALD10 US: /skwɪʃ/"); an empty kind is the source's first
+// recording, kept for a recording without a name.
+struct PreferredRecording {
+    std::string source;
+    std::string kind;
+
+    bool operator==(const PreferredRecording&) const = default;
+};
+
 std::string payload(std::string_view audio_source_id);
 
 std::optional<std::string> audio_source_id(std::string_view payload);

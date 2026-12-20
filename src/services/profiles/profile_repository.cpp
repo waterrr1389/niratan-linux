@@ -20,9 +20,9 @@ namespace niratan::profiles {
 namespace {
 
 // The files a new profile copies from its source; nothing else is profile-owned.
-constexpr std::string_view owned_file_names[] = {"dictionary_config.json", "collapsed.json",
+constexpr std::string_view owned_file_names[] = {"dictionary_config.json",   "collapsed.json",
                                                  "dictionary_settings.json", "anki_config.json",
-                                                 "reader_settings.json"};
+                                                 "reader_settings.json",     "word_audio.json"};
 
 std::string generate_profile_id() {
     const QString uuid = QUuid::createUuid().toString(QUuid::WithoutBraces);

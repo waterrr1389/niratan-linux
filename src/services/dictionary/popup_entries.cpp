@@ -73,7 +73,9 @@ QJsonArray lookup_entries_json(const std::vector<LookupEntry>& entries) {
         QJsonArray pitches;
         for (const PitchGroup& group : entry.pitches) {
             // Positions and transcriptions are deduplicated independently,
-            // each keeping the first occurrence.
+            // each keeping the first occurrence. A transcription is a duplicate
+            // only with the same tags, so one IPA string listed for two
+            // dialects stays two items.
             QJsonArray positions;
             for (const int position : group.positions) {
                 if (!positions.contains(position)) {
@@ -81,8 +83,14 @@ QJsonArray lookup_entries_json(const std::vector<LookupEntry>& entries) {
                 }
             }
             QJsonArray transcriptions;
-            for (const std::string& transcription : group.transcriptions) {
-                const QString value = text(transcription);
+            for (const Transcription& transcription : group.transcriptions) {
+                QJsonArray tags;
+                for (const std::string& tag : transcription.tags) {
+                    tags.append(text(tag));
+                }
+                QJsonObject value;
+                value.insert(QStringLiteral("ipa"), text(transcription.ipa));
+                value.insert(QStringLiteral("tags"), tags);
                 if (!transcriptions.contains(value)) {
                     transcriptions.append(value);
                 }
