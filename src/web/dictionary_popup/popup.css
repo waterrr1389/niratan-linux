@@ -69,6 +69,31 @@ body {
     padding: 0 var(--popup-space-18) 0 var(--popup-space-5);
 }
 
+/* Like the app's own scroll bars: no track, a rounded thumb tinted from the
+   text colour so it stays faint but visible on either background. */
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+    background-color: transparent;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+    background-color: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 5px;
+    background-clip: padding-box;
+    background-color: color-mix(in srgb, var(--text-color) 28%, transparent);
+}
+
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+    background-color: color-mix(in srgb, var(--text-color) 42%, transparent);
+}
+
 .dictionary-query-source {
     min-height: calc(var(--popup-expression-font-size) * 1.4);
     padding: var(--popup-space-8) 0;
