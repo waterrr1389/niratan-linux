@@ -10,6 +10,10 @@
 // and drops their unfinished text. Tests send key events straight to their
 // windows and never need an input method, so the variables are cleared.
 //
+// Motion runs ten times faster (NIRATAN_MOTION_SCALE 0.1) unless the caller
+// sets the scale: most tests only wait for springs and transitions to end. A
+// test that measures motion itself unsets the variable in its main().
+//
 // The six path variables are captured, so isolation_problem() can tell
 // whether a test still resolves its data root to the developer's own.
 
@@ -29,6 +33,11 @@ const bool input_method_cleared = [] {
     for (const char* name : {"QT_IM_MODULE", "QT_IM_MODULES", "XMODIFIERS"}) {
         ::unsetenv(name);
     }
+    return true;
+}();
+
+const bool motion_scaled = [] {
+    ::setenv("NIRATAN_MOTION_SCALE", "0.1", 0);
     return true;
 }();
 

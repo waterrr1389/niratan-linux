@@ -196,7 +196,8 @@ void SettingsVideoTest::playback_card_follows_swift() {
     QVERIFY(stored_settings().value(QStringLiteral("videoSubtitleGapFastForwardEnabled")).toBool());
     QTRY_VERIFY(speed->property("enabled").toBool());
     QVERIFY(QMetaObject::invokeMethod(speed, "stepped", Q_ARG(double, 3.34)));
-    QTRY_COMPARE(speed->property("value").toDouble(), 3.3);
+    // QTRY_COMPARE polls with exact ==, which a stepped double never meets.
+    QTRY_VERIFY(qFuzzyCompare(speed->property("value").toDouble(), 3.3));
     QCOMPARE(speed->property("valueText").toString(), QStringLiteral("3.3x"));
     QCOMPARE(stored_settings().value(QStringLiteral("videoSubtitleGapFastForwardSpeed")).toDouble(),
              3.3);
@@ -365,8 +366,8 @@ void SettingsVideoTest::mining_and_mask_follow_swift() {
     QCOMPARE(opacity->property("to").toDouble(), 1.0);
     QCOMPARE(opacity->property("stepSize").toDouble(), 0.05);
     QVERIFY(QMetaObject::invokeMethod(opacity, "moved", Q_ARG(double, 0.58)));
-    QTRY_COMPARE(
-        stored_settings().value(QStringLiteral("videoSubtitleMaskHiddenOpacity")).toDouble(), 0.6);
+    QTRY_VERIFY(qFuzzyCompare(
+        stored_settings().value(QStringLiteral("videoSubtitleMaskHiddenOpacity")).toDouble(), 0.6));
     QCOMPARE(opacity->property("valueText").toString(), QStringLiteral("60%"));
 
     QVERIFY(QMetaObject::invokeMethod(mode, "activated", Q_ARG(int, 0)));

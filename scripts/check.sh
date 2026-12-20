@@ -35,8 +35,10 @@ scripts/check-dup.sh
 cmake --preset debug
 cmake --build build -j4
 # Keep concurrent worktrees from oversubscribing the machine during testing.
+# The tests spend most of their time waiting on windows and timers, so they
+# run one per core.
 flock "${TMPDIR:-/tmp}/niratan-ctest.lock" \
-    ctest --test-dir build --output-on-failure -j4
+    ctest --test-dir build --output-on-failure -j"$(nproc)"
 cmake --build build --target all_qmllint -j4
 if [ "$proved" = "$(scripts/worktree-tree.sh)" ]; then
     echo "$proved" > build/.check-passed

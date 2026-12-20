@@ -14,6 +14,7 @@
 #include "video_window_fixture.h"
 
 #include "../support/quick_items.h"
+#include "../support/shell_windows.h"
 
 #include <QAccessible>
 #include <QByteArray>
@@ -396,7 +397,7 @@ inline QPoint below_strip(const QWindow* window, const ChromeMetrics& metrics) {
 }
 
 inline void wait_for_window(QQuickWindow* main, const QString& name, QQuickWindow*& window) {
-    QTRY_VERIFY_WITH_TIMEOUT((window = main->findChild<QQuickWindow*>(name)) != nullptr, 20000);
+    QVERIFY((window = shell_window(main, name)) != nullptr);
 }
 
 inline void show_window(QQuickWindow* window) {

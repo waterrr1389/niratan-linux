@@ -269,6 +269,8 @@ void WheelGlideWindowTest::library_grid_glides_without_entrances() {
 }
 
 int main(int argc, char* argv[]) {
+    // The glide is measured at the real motion speed.
+    qunsetenv("NIRATAN_MOTION_SCALE");
     QtWebEngineQuick::initialize();
     QGuiApplication app(argc, argv);
     niratan::test::configure_qml_test_app();

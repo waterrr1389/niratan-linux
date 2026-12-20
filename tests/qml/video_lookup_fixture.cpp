@@ -92,26 +92,7 @@ QQuickItem* VideoLookupFixture::find_named(QQuickItem* root, const QString& name
 
 // The page answers through its title: a callback-free read of a popup document.
 QString VideoLookupFixture::page_value(QQuickItem* surface, const QString& expression) {
-    QQuickItem* view = video_lookup::web_view_in(surface);
-    if (view == nullptr) {
-        return {};
-    }
-    const QString token = QStringLiteral("t%1|").arg(++token_);
-    QMetaObject::invokeMethod(
-        view, "runJavaScript",
-        Q_ARG(QString, QStringLiteral("document.title = '%1' + (%2)").arg(token, expression)));
-    QString value;
-    const bool answered = QTest::qWaitFor(
-        [&] {
-            const QString title = view->property("title").toString();
-            if (!title.startsWith(token)) {
-                return false;
-            }
-            value = title.mid(token.size());
-            return true;
-        },
-        3000);
-    return answered ? value : QString();
+    return niratan::test::page_value(video_lookup::web_view_in(surface), expression, token_);
 }
 
 void VideoLookupFixture::click_scene(QPointF point) {

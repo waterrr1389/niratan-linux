@@ -613,5 +613,11 @@ void WheelGlideTest::deleting_the_view_mid_glide_is_safe() {
     QVERIFY(list.isNull());
 }
 
-QTEST_MAIN(WheelGlideTest)
+int main(int argc, char* argv[]) {
+    // The glide is measured at the real motion speed.
+    qunsetenv("NIRATAN_MOTION_SCALE");
+    QGuiApplication app(argc, argv);
+    WheelGlideTest test;
+    return QTest::qExec(&test, argc, argv);
+}
 #include "tst_wheel_glide.moc"

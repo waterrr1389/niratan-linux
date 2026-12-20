@@ -22,6 +22,7 @@
 #include "viewmodels/player/player_inspector_view_model.h"
 #include "viewmodels/player/player_study_view_model.h"
 #include "../support/quick_items.h"
+#include "../support/shell_windows.h"
 #include "../support/qml_test_app.h"
 
 #include <QClipboard>
@@ -870,14 +871,8 @@ QQuickItem* open_video_in_window(QQmlApplicationEngine& engine, const QString& v
     if (!QTest::qWaitForWindowExposed(window)) {
         return nullptr;
     }
-    // The shell creates the Video window after its first frame.
-    const bool created = QTest::qWaitFor(
-        [&] {
-            *video_window = window->findChild<QQuickWindow*>(QStringLiteral("videoWindow"));
-            return *video_window != nullptr;
-        },
-        QDeadlineTimer(20000));
-    if (!created) {
+    *video_window = niratan::test::shell_window(window, QStringLiteral("videoWindow"));
+    if (*video_window == nullptr) {
         return nullptr;
     }
     // The window hands the open request to PlayerPage.

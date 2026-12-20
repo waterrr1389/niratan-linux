@@ -14,6 +14,7 @@
 #include "services/settings/settings_store.h"
 #include "services/storage/app_paths.h"
 #include "viewmodels/anki/mining_view_model.h"
+#include "../dictionary/lookup_card_probe.h"
 #include "../dictionary/yomitan_fixture.h"
 #include "anki_stub.h"
 #include "data_root.h"
@@ -72,14 +73,7 @@ inline QRectF scene_rect_of(QQuickItem* item) {
     return item->mapRectToScene(QRectF(0, 0, item->width(), item->height()));
 }
 
-inline bool shown(QQuickItem* item) {
-    for (QQuickItem* current = item; current != nullptr; current = current->parentItem()) {
-        if (!current->isVisible() || current->opacity() <= 0.0) {
-            return false;
-        }
-    }
-    return item != nullptr && item->width() > 0 && item->height() > 0;
-}
+using niratan::test::shown;
 
 // 星 shows a glossary naming 空, which has an entry of its own.
 inline bool import_dictionary(const QString& folder) {

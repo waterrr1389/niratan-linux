@@ -11,6 +11,7 @@
 
 #pragma once
 
+#include <QDeadlineTimer>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -23,6 +24,7 @@
 #include <QString>
 #include <QTest>
 
+#include <algorithm>
 #include <optional>
 
 #include "anki_stub.h"
@@ -72,21 +74,27 @@ inline QString page_value(QQuickItem* view, const QString& expression, int& toke
         return {};
     }
     const QString token = QStringLiteral("t%1|").arg(++token_counter);
-    QMetaObject::invokeMethod(
-        view, "runJavaScript",
-        Q_ARG(QString, QStringLiteral("document.title = '%1' + (%2)").arg(token, expression)));
+    const QString script = QStringLiteral("document.title = '%1' + (%2)").arg(token, expression);
     QString value;
-    const bool answered = QTest::qWaitFor(
-        [&] {
-            const QString title = view->property("title").toString();
-            if (!title.startsWith(token)) {
-                return false;
-            }
-            value = title.mid(token.size());
-            return true;
-        },
-        3000);
-    return answered ? value : QString();
+    const auto answered = [&] {
+        const QString title = view->property("title").toString();
+        if (!title.startsWith(token)) {
+            return false;
+        }
+        value = title.mid(token.size());
+        return true;
+    };
+    // A script sent while a fresh card's document still loads is dropped, so
+    // the read is sent again until one answers.
+    const QDeadlineTimer deadline(3000);
+    while (!deadline.hasExpired()) {
+        QMetaObject::invokeMethod(view, "runJavaScript", Q_ARG(QString, script));
+        if (QTest::qWaitFor(answered,
+                            QDeadlineTimer(std::min<qint64>(100, deadline.remainingTime())))) {
+            return value;
+        }
+    }
+    return {};
 }
 
 // The scene rect of the first character of `text` in a glossary of `view`,

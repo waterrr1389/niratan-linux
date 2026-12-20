@@ -18,6 +18,7 @@
 #include "services/video/thumbnail_store.h"
 
 #include "../support/quick_items.h"
+#include "../support/shell_windows.h"
 
 #include <QBuffer>
 #include <QColor>
@@ -130,16 +131,9 @@ inline QQuickWindow* load_main_window(QQmlApplicationEngine& engine) {
     return qobject_cast<QQuickWindow*>(engine.rootObjects().constFirst());
 }
 
-// The Video window, which the shell creates after its first frame.
+// The shell's Video window.
 inline QQuickWindow* warmed_video_window(QQuickWindow* main) {
-    QQuickWindow* video = nullptr;
-    const bool created = QTest::qWaitFor(
-        [&] {
-            video = main->findChild<QQuickWindow*>(QStringLiteral("videoWindow"));
-            return video != nullptr;
-        },
-        QDeadlineTimer(20000));
-    return created ? video : nullptr;
+    return shell_window(main, QStringLiteral("videoWindow"));
 }
 
 // Opens a clip from the Video library of a shown main window and returns the
