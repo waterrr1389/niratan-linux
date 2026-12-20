@@ -92,6 +92,20 @@ using Strings = std::map<std::string, std::string, std::less<>>;
 
 std::string video_timestamp(double seconds);
 
+// Yomitan's getKebabCase (anki-template-util.js), which names the
+// {single-glossary-...} marker of a dictionary title. Lowercasing follows
+// JavaScript's toLowerCase, including the final sigma.
+std::string yomitan_kebab_case(std::string_view text);
+
+// field_content with every {single-glossary-NAME} handlebar that names
+// old_title renamed to new_title, keeping its -brief or -no-dictionary
+// suffix: NAME equal to old_title becomes new_title, otherwise NAME equal to
+// the marker name of old_title becomes the marker name of new_title.
+// Handlebars are found and split as render_field does, in one pass, and all
+// other text is unchanged.
+std::string rename_single_glossary(std::string_view field_content, std::string_view old_title,
+                                   std::string_view new_title);
+
 // popup_selection_text_fallback is AnkiSettings::popup_selection_text_fallback,
 // passed through unvalidated.
 std::string render_field(std::string_view field_content, const MiningContext& context,

@@ -15,6 +15,7 @@
 #include <utility>
 
 #include "services/anki/anki_config.h"
+#include "services/anki/field_content.h"
 #include "services/dictionary/dictionary_config_store.h"
 #include "services/settings/global_settings.h"
 #include "services/settings/settings_store.h"
@@ -54,10 +55,8 @@ void rename_profile_values(const Context& context, DictionaryType type, const st
     }
     anki::AnkiConfigStore anki_config(storage::data_root(), context.repository);
     anki_config.load();
-    const QString before = QString::fromStdString("{single-glossary-" + old + "}");
-    const QString after = QString::fromStdString("{single-glossary-" + replacement + "}");
     for (auto& item : anki_config.settings().field_mappings) {
-        item.second = QString::fromStdString(item.second).replace(before, after).toStdString();
+        item.second = anki::rename_single_glossary(item.second, old, replacement);
     }
     anki_config.save();
 }

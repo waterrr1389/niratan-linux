@@ -6,6 +6,7 @@
 
 using niratan::anki::DictionaryCategory;
 using niratan::anki::MiningContext;
+using niratan::anki::rename_single_glossary;
 using niratan::anki::render_field;
 using niratan::anki::Strings;
 using niratan::anki::TermDictionary;
@@ -54,6 +55,7 @@ class FieldContentTest : public QObject {
     void glossary_variants_strip_the_header();
     void single_glossary_by_dictionary_name();
     void single_glossary_by_yomitan_marker_name();
+    void rename_keeps_the_form_of_each_single_glossary();
     void selected_glossary_and_its_fallback();
     void selected_glossary_variants_use_the_swift_names();
     void category_glossary_skips_empty_and_follows_order();
@@ -165,6 +167,28 @@ void FieldContentTest::single_glossary_by_yomitan_marker_name() {
     QCOMPARE(render("{single-glossary-oaldpe10-no-dictionary}", {}, {}, oald),
              std::string(R"q(<li data-dictionary="A"><i>(n)</i> x)q"));
     QCOMPARE(render("[{single-glossary-Oaldpe10}]", {}, {}, oald), std::string("[]"));
+}
+
+// A dictionary update renames the title: exact names take the new title,
+// marker names the new marker name, each with its suffix, in one pass.
+void FieldContentTest::rename_keeps_the_form_of_each_single_glossary() {
+    const std::string_view old_title = "Jitendex.org [2024-05-01]";
+    const std::string_view new_title = "Jitendex.org [2024-06-01]";
+    QCOMPARE(rename_single_glossary("{single-glossary-Jitendex.org [2024-05-01]-brief}<br>"
+                                    "{single-glossary-jitendexorg-2024-05-01}"
+                                    "{single-glossary-jitendexorg-2024-05-01-no-dictionary}"
+                                    "{single-glossary-Other}{glossary}{single-glossary-jitendex",
+                                    old_title, new_title),
+             std::string("{single-glossary-Jitendex.org [2024-06-01]-brief}<br>"
+                         "{single-glossary-jitendexorg-2024-06-01}"
+                         "{single-glossary-jitendexorg-2024-06-01-no-dictionary}"
+                         "{single-glossary-Other}{glossary}{single-glossary-jitendex"));
+    // The old title is also its marker name: the exact rule wins.
+    QCOMPARE(rename_single_glossary("{single-glossary-new-brief}", "new", "New"),
+             std::string("{single-glossary-New-brief}"));
+    // Equal marker names leave marker handlebars as they are.
+    QCOMPARE(rename_single_glossary("{single-glossary-Lex} {single-glossary-lex}", "Lex", "LEX"),
+             std::string("{single-glossary-LEX} {single-glossary-lex}"));
 }
 
 void FieldContentTest::selected_glossary_and_its_fallback() {

@@ -50,9 +50,8 @@ bool is_js_space(char32_t c) {
         c == U'\u2028' || c == U'\u2029' || QChar::category(c) == QChar::Separator_Space;
 }
 
-// Yomitan's getKebabCase: whitespace and '_' become '-', everything but
-// letters, numbers and '-' is dropped, runs of '-' collapse, one leading and
-// one trailing '-' go, and the result is lowercased.
+}  // namespace
+
 std::string yomitan_kebab_case(std::string_view text) {
     const QString source = QString::fromUtf8(text.data(), static_cast<qsizetype>(text.size()));
     std::u32string kept;
@@ -89,6 +88,64 @@ std::string yomitan_kebab_case(std::string_view text) {
     return QString::fromUcs4(kept.data(), static_cast<qsizetype>(kept.size()))
         .toLower()
         .toStdString();
+}
+
+namespace {
+
+// The title in a {single-glossary-...} handlebar, split from its strip suffix.
+// The prefix is tested with its opening brace, and the last character is
+// dropped as the closing brace without checking it.
+struct SingleGlossaryName {
+    std::string_view title;
+    std::string_view suffix;
+    Strip strip = Strip::none;
+};
+
+std::optional<SingleGlossaryName> single_glossary_name(std::string_view handlebar) {
+    if (!handlebar.starts_with(kOpen) || !handlebar.substr(1).starts_with(kSingleGlossaryPrefix)) {
+        return std::nullopt;
+    }
+    std::string_view title = handlebar.substr(1 + kSingleGlossaryPrefix.size());
+    if (!title.empty()) {
+        title.remove_suffix(1);
+    }
+    if (title.ends_with(kBriefSuffix)) {
+        title.remove_suffix(kBriefSuffix.size());
+        return SingleGlossaryName{title, kBriefSuffix, Strip::glossary_headers};
+    }
+    if (title.ends_with(kNoDictionarySuffix)) {
+        title.remove_suffix(kNoDictionarySuffix.size());
+        return SingleGlossaryName{title, kNoDictionarySuffix, Strip::dictionary_name};
+    }
+    return SingleGlossaryName{title, {}, Strip::none};
+}
+
+// Copies field_content with each handlebar, found as the contract describes,
+// replaced by value(handlebar).
+template <typename Value> std::string map_handlebars(std::string_view field_content, Value value) {
+    std::string mapped;
+    mapped.reserve(field_content.size());
+    std::size_t pos = 0;
+    while (pos < field_content.size()) {
+        if (field_content[pos] != kOpen) {
+            mapped.push_back(field_content[pos]);
+            ++pos;
+            continue;
+        }
+        std::size_t close = pos + 1;
+        while (close < field_content.size() && field_content[close] != kClose &&
+               field_content[close] != '\n' && field_content[close] != '\r') {
+            ++close;
+        }
+        if (close == field_content.size() || field_content[close] != kClose) {
+            mapped.push_back(field_content[pos]);
+            ++pos;
+            continue;
+        }
+        mapped.append(value(field_content.substr(pos, close - pos + 1)));
+        pos = close + 1;
+    }
+    return mapped;
 }
 
 // The exact title first, so mappings saved with the title keep working, then
@@ -225,22 +282,8 @@ std::string handlebar_value(std::string_view handlebar, const MiningContext& con
                             const Strings& content, const Strings& singles,
                             const std::vector<TermDictionary>& dictionaries,
                             std::string_view fallback) {
-    // The prefix is tested with its opening brace, and the last character is
-    // dropped as the closing brace without checking it.
-    if (handlebar.starts_with(kOpen) && handlebar.substr(1).starts_with(kSingleGlossaryPrefix)) {
-        std::string_view dict_name = handlebar.substr(1 + kSingleGlossaryPrefix.size());
-        if (!dict_name.empty()) {
-            dict_name.remove_suffix(1);
-        }
-        if (dict_name.ends_with(kBriefSuffix)) {
-            dict_name.remove_suffix(kBriefSuffix.size());
-            return strip_glossary_headers(single_glossary(singles, dict_name));
-        }
-        if (dict_name.ends_with(kNoDictionarySuffix)) {
-            dict_name.remove_suffix(kNoDictionarySuffix.size());
-            return strip_dictionary_name(single_glossary(singles, dict_name));
-        }
-        return single_glossary(singles, dict_name);
+    if (const auto single = single_glossary_name(handlebar)) {
+        return apply_strip(single_glossary(singles, single->title), single->strip);
     }
 
     if (handlebar.size() < 2 || handlebar.front() != kOpen || handlebar.back() != kClose) {
@@ -431,31 +474,33 @@ std::string render_field(std::string_view field_content, const MiningContext& co
                          const Strings& content, const Strings& single_glossaries,
                          const std::vector<TermDictionary>& dictionaries,
                          std::string_view popup_selection_text_fallback) {
-    std::string rendered;
-    rendered.reserve(field_content.size());
-    std::size_t pos = 0;
-    while (pos < field_content.size()) {
-        if (field_content[pos] != kOpen) {
-            rendered.push_back(field_content[pos]);
-            ++pos;
-            continue;
+    return map_handlebars(field_content, [&](std::string_view handlebar) {
+        return handlebar_value(handlebar, context, content, single_glossaries, dictionaries,
+                               popup_selection_text_fallback);
+    });
+}
+
+std::string rename_single_glossary(std::string_view field_content, std::string_view old_title,
+                                   std::string_view new_title) {
+    const std::string old_marker = yomitan_kebab_case(old_title);
+    const std::string new_marker = yomitan_kebab_case(new_title);
+    // One pass over the handlebars, so a renamed handlebar is never matched
+    // again, for instance when the old title is the new marker name.
+    return map_handlebars(field_content, [&](std::string_view handlebar) {
+        const auto single = single_glossary_name(handlebar);
+        std::string_view title;
+        if (single && single->title == old_title) {
+            title = new_title;
+        } else if (single && single->title == old_marker) {
+            title = new_marker;
+        } else {
+            return std::string(handlebar);
         }
-        std::size_t close = pos + 1;
-        while (close < field_content.size() && field_content[close] != kClose &&
-               field_content[close] != '\n' && field_content[close] != '\r') {
-            ++close;
-        }
-        if (close == field_content.size() || field_content[close] != kClose) {
-            rendered.push_back(field_content[pos]);
-            ++pos;
-            continue;
-        }
-        rendered.append(handlebar_value(field_content.substr(pos, close - pos + 1), context,
-                                        content, single_glossaries, dictionaries,
-                                        popup_selection_text_fallback));
-        pos = close + 1;
-    }
-    return rendered;
+        std::string renamed(1, kOpen);
+        renamed.append(kSingleGlossaryPrefix).append(title).append(single->suffix);
+        renamed.push_back(kClose);
+        return renamed;
+    });
 }
 
 }  // namespace niratan::anki

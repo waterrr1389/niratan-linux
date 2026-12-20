@@ -464,7 +464,10 @@ void DictionarySettingsViewModelTest::
         QVERIFY(save_collapsed_dictionaries(*directory / "collapsed.json", {"Probe"}));
     }
     niratan::anki::AnkiConfigStore anki(niratan::storage::data_root(), profiles);
-    anki.settings().field_mappings = {{"Back", "{single-glossary-Probe} {single-glossary-Other}"}};
+    anki.settings().field_mappings = {
+        {"Back", "{single-glossary-Probe} {single-glossary-Other}"},
+        {"Brief", "{single-glossary-Probe-brief}{single-glossary-probe-no-dictionary}"},
+        {"Marker", "{single-glossary-probe}"}};
     QVERIFY(anki.save().ok);
     niratan::viewmodels::SettingsViewModel preferences;
     preferences.setFrequencySortDictionary(QStringLiteral("Probe"));
@@ -496,6 +499,9 @@ void DictionarySettingsViewModelTest::
     anki.load();
     QCOMPARE(anki.settings().field_mappings.at("Back"),
              std::string("{single-glossary-New} {single-glossary-Other}"));
+    QCOMPARE(anki.settings().field_mappings.at("Brief"),
+             std::string("{single-glossary-New-brief}{single-glossary-new-no-dictionary}"));
+    QCOMPARE(anki.settings().field_mappings.at("Marker"), std::string("{single-glossary-new}"));
     niratan::viewmodels::SettingsViewModel renamed_preferences;
     QCOMPARE(renamed_preferences.frequencySortDictionary(), QStringLiteral("New"));
 }
