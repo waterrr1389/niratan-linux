@@ -97,6 +97,7 @@ class PopupGlossaryTest : public QObject {
     void structured_table_and_embedded_image_html();
     void glossary_html_numbers_groups_and_styles_each_dictionary();
     void pitch_fields_are_empty_without_positions();
+    void frequency_fields_without_values();
 };
 
 void PopupGlossaryTest::structured_table_and_embedded_image_html() {
@@ -216,6 +217,30 @@ void PopupGlossaryTest::pitch_fields_are_empty_without_positions() {
     QCOMPARE(values.at(3).toString(),
              QStringLiteral(R"(<ol><li><span style="display:inline;"><span>[</span>)"
                             R"(<span>0</span><span>]</span></span></li></ol>)"));
+}
+
+// Groups without values give an empty frequency list and the default
+// harmonic rank, as Yomitan's templates do.
+void PopupGlossaryTest::frequency_fields_without_values() {
+    QWebEnginePage page;
+    QVERIFY(load_popup(page));
+    const auto fields = niratan::test::evaluate(page, QStringLiteral(R"JS(
+        const empty = [{ dictionary: 'F', frequencies: [] }, { dictionary: 'G', frequencies: [] }];
+        const ranked = [{ dictionary: 'F', frequencies: [{ value: 120, displayValue: '120' }] }];
+        JSON.stringify([
+            constructFrequencyHtml(empty),
+            getFrequencyHarmonicRank(empty),
+            constructFrequencyHtml(ranked),
+        ])
+    )JS"))
+                            .toString();
+    const auto values = QJsonDocument::fromJson(fields.toUtf8()).array();
+    QCOMPARE(values.size(), 3);
+    QCOMPARE(values.at(0).toString(), QString());
+    QCOMPARE(values.at(1).toString(), QStringLiteral("9999999"));
+    QCOMPARE(values.at(2).toString(),
+             QStringLiteral(R"(<ul style="text-align: left;">)"
+                            R"(<li>F: 120</li></ul>)"));
 }
 
 int main(int argc, char* argv[]) {

@@ -291,18 +291,19 @@ function constructFrequencyHtml(frequencies) {
         return '';
     }
 
-    let result = '<ul style="text-align: left;">';
+    // Groups without values give no items; Yomitan's frequencies template is
+    // then empty, not an empty list.
+    const items = [];
     frequencies.forEach(freqGroup => {
         if (!freqGroup?.frequencies?.length) {
             return;
         }
         const dictName = freqGroup.dictionary || '';
         freqGroup.frequencies.forEach(freq => {
-            result += `<li>${dictName}: ${freq.displayValue || freq.value}</li>`;
+            items.push(`<li>${dictName}: ${freq.displayValue || freq.value}</li>`);
         });
     });
-    result += '</ul>';
-    return result;
+    return items.length ? `<ul style="text-align: left;">${items.join('')}</ul>` : '';
 }
 
 function constructPitchPositionHtml(pitches) {
