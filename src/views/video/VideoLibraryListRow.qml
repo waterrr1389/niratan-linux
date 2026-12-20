@@ -11,6 +11,10 @@ VideoLibraryItem {
     id: row
 
     readonly property string modifiedText: rowData ? rowData.modifiedText : ""
+    // Opaque, so the thumbnail's corner mask can match the highlight.
+    readonly property color selectionColor: Qt.tint(Theme.windowBackground,
+                                                    Qt.alpha(Theme.accent,
+                                                             Theme.videoRowSelectionOpacity))
 
     implicitHeight: Math.max(artwork.height, textColumn.implicitHeight) + Theme.videoRowInset
 
@@ -26,8 +30,8 @@ VideoLibraryItem {
         anchors.leftMargin: Theme.videoRowInset
         anchors.rightMargin: Theme.videoRowInset
         radius: Theme.videoRowSelectionRadius
-        color: Theme.accent
-        opacity: row.selected ? Theme.videoRowSelectionOpacity : 0
+        color: row.selectionColor
+        visible: row.selected
     }
 
     MediaThumbnail {
@@ -38,6 +42,7 @@ VideoLibraryItem {
         width: Theme.videoRowThumbnailWidth
         height: implicitHeight
         radius: Theme.videoRowThumbnailRadius
+        surroundColor: row.selected ? row.selectionColor : Theme.windowBackground
         source: row.thumbnailUrl
 
         ProgressTrack {
