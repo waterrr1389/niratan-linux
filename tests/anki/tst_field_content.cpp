@@ -53,11 +53,13 @@ class FieldContentTest : public QObject {
     void an_unclosed_or_broken_brace_is_plain_text();
     void glossary_variants_strip_the_header();
     void single_glossary_by_dictionary_name();
+    void single_glossary_by_yomitan_marker_name();
     void selected_glossary_and_its_fallback();
     void selected_glossary_variants_use_the_swift_names();
     void category_glossary_skips_empty_and_follows_order();
     void category_fallback_tries_the_other_category_once();
     void sentence_marks_every_matched_occurrence();
+    void cloze_splits_around_the_first_match();
     void document_title_and_cover_and_sasayaki();
     void video_values();
     void video_screenshot_falls_back_to_the_path();
@@ -140,6 +142,31 @@ void FieldContentTest::single_glossary_by_dictionary_name() {
     QCOMPARE(render("[{single-glossary-B-brief}]", {}, {}, singles), std::string("[b]"));
 }
 
+// Yomitan names the marker with getKebabCase of the title; the exact title
+// still wins, so mappings saved with it keep their dictionary.
+void FieldContentTest::single_glossary_by_yomitan_marker_name() {
+    const Strings singles = {{"OALDPE10", kHeader},
+                             {"Jitendex.org [2024-05-01]", "jitendex"},
+                             {"大辞林 第四版", "daijirin"},
+                             {"ΛΕΞΙΚΟΣ", "lexikos"},
+                             {"oaldpe10", "exact"}};
+    QCOMPARE(render("{single-glossary-OALDPE10}", {}, {}, singles), kHeader);
+    QCOMPARE(render("{single-glossary-oaldpe10}", {}, {}, singles), std::string("exact"));
+    QCOMPARE(render("{single-glossary-jitendexorg-2024-05-01}", {}, {}, singles),
+             std::string("jitendex"));
+    QCOMPARE(render("{single-glossary-大辞林-第四版}", {}, {}, singles), std::string("daijirin"));
+    // A final capital sigma lowercases to ς, as JavaScript's toLowerCase does.
+    QCOMPARE(render("{single-glossary-λεξικος}", {}, {}, singles), std::string("lexikos"));
+
+    const Strings oald = {{"OALDPE10", kHeader}};
+    QCOMPARE(render("{single-glossary-oaldpe10}", {}, {}, oald), kHeader);
+    QCOMPARE(render("{single-glossary-oaldpe10-brief}", {}, {}, oald),
+             std::string(R"q(<li data-dictionary="A">x)q"));
+    QCOMPARE(render("{single-glossary-oaldpe10-no-dictionary}", {}, {}, oald),
+             std::string(R"q(<li data-dictionary="A"><i>(n)</i> x)q"));
+    QCOMPARE(render("[{single-glossary-Oaldpe10}]", {}, {}, oald), std::string("[]"));
+}
+
 void FieldContentTest::selected_glossary_and_its_fallback() {
     const Strings singles = {{"A", "a"}, {"B", "b"}, {"Z", ""}};
     Strings content = {{"selectedDictionary", "B"}, {"glossaryFirst", "first"}};
@@ -219,6 +246,20 @@ void FieldContentTest::sentence_marks_every_matched_occurrence() {
              std::string("<b>決定</b>を<b>決定</b>する"));
     QCOMPARE(render("{sentence}", context, {{"matched", ""}}), std::string("決定を決定する"));
     QCOMPARE(render("{sentence}", context, {{"matched", "無"}}), std::string("決定を決定する"));
+}
+
+void FieldContentTest::cloze_splits_around_the_first_match() {
+    MiningContext context;
+    context.sentence = "決定を決定する";
+    const std::string_view cloze = "{cloze-prefix}<b>{cloze-body}</b>{cloze-suffix}";
+    QCOMPARE(render(cloze, context, {{"matched", "決定"}}), std::string("<b>決定</b>を決定する"));
+    QCOMPARE(render(cloze, context, {{"matched", "を決定"}}), std::string("決定<b>を決定</b>する"));
+    QCOMPARE(render("{cloze-suffix}", context, {{"matched", "する"}}), std::string());
+    // Nothing to split: the whole sentence stays in the prefix.
+    for (const Strings& content :
+         {Strings{}, Strings{{"matched", ""}}, Strings{{"matched", "無"}}}) {
+        QCOMPARE(render(cloze, context, content), std::string("決定を決定する<b></b>"));
+    }
 }
 
 void FieldContentTest::document_title_and_cover_and_sasayaki() {

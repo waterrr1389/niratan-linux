@@ -12,6 +12,9 @@
 #include <string_view>
 #include <vector>
 
+#include <QChar>
+#include <QString>
+
 #include "glossary_markup.h"
 #include "models/anki/mining_context.h"
 
@@ -39,6 +42,88 @@ enum class Strip { none, glossary_headers, dictionary_name };
 std::string lookup(const Strings& values, std::string_view key) {
     const auto it = values.find(key);
     return it == values.end() ? std::string{} : it->second;
+}
+
+// ECMAScript \s: the Zs category plus the listed format and line characters.
+bool is_js_space(char32_t c) {
+    return c == U'\t' || c == U'\n' || c == U'\v' || c == U'\f' || c == U'\r' || c == U'\uFEFF' ||
+        c == U'\u2028' || c == U'\u2029' || QChar::category(c) == QChar::Separator_Space;
+}
+
+// Yomitan's getKebabCase: whitespace and '_' become '-', everything but
+// letters, numbers and '-' is dropped, runs of '-' collapse, one leading and
+// one trailing '-' go, and the result is lowercased.
+std::string yomitan_kebab_case(std::string_view text) {
+    const QString source = QString::fromUtf8(text.data(), static_cast<qsizetype>(text.size()));
+    std::u32string kept;
+    for (char32_t c : source.toUcs4()) {
+        if (c == U'_' || is_js_space(c)) {
+            c = U'-';
+        }
+        if (c == U'-') {
+            if (kept.empty() || kept.back() != U'-') {
+                kept.push_back(c);
+            }
+        } else if (QChar::isLetter(c) || QChar::isNumber(c)) {
+            kept.push_back(c);
+        }
+    }
+    if (!kept.empty() && kept.front() == U'-') {
+        kept.erase(0, 1);
+    }
+    if (!kept.empty() && kept.back() == U'-') {
+        kept.pop_back();
+    }
+    // JavaScript's toLowerCase applies Final_Sigma; QString::toLower does not.
+    // The case-ignorable characters that rule skips are gone after the filter
+    // above, apart from modifier letters, so only direct neighbours are read.
+    const auto cased = [](char32_t c) {
+        return QChar::isUpper(c) || QChar::isLower(c) || QChar::isTitleCase(c);
+    };
+    for (std::size_t i = 1; i < kept.size(); ++i) {
+        if (kept[i] == U'\u03A3' && cased(kept[i - 1]) &&
+            (i + 1 == kept.size() || !cased(kept[i + 1]))) {
+            kept[i] = U'\u03C2';
+        }
+    }
+    return QString::fromUcs4(kept.data(), static_cast<qsizetype>(kept.size()))
+        .toLower()
+        .toStdString();
+}
+
+// The exact title first, so mappings saved with the title keep working, then
+// the first title in key order whose Yomitan marker name is `name`.
+std::string single_glossary(const Strings& singles, std::string_view name) {
+    if (const auto it = singles.find(name); it != singles.end()) {
+        return it->second;
+    }
+    for (const auto& [title, glossary] : singles) {
+        if (yomitan_kebab_case(title) == name) {
+            return glossary;
+        }
+    }
+    return {};
+}
+
+// Splits the sentence around the first occurrence of `matched`. Without a
+// match the whole sentence is the prefix.
+struct Cloze {
+    std::string_view prefix;
+    std::string_view body;
+    std::string_view suffix;
+};
+
+Cloze cloze(std::string_view sentence, const Strings& content) {
+    const auto matched = content.find("matched");
+    if (matched == content.end() || matched->second.empty()) {
+        return {sentence, {}, {}};
+    }
+    const std::size_t hit = sentence.find(matched->second);
+    if (hit == std::string_view::npos) {
+        return {sentence, {}, {}};
+    }
+    const std::size_t end = hit + matched->second.size();
+    return {sentence.substr(0, hit), sentence.substr(hit, end - hit), sentence.substr(end)};
 }
 
 std::string apply_strip(std::string_view html, Strip strip) {
@@ -149,13 +234,13 @@ std::string handlebar_value(std::string_view handlebar, const MiningContext& con
         }
         if (dict_name.ends_with(kBriefSuffix)) {
             dict_name.remove_suffix(kBriefSuffix.size());
-            return strip_glossary_headers(lookup(singles, dict_name));
+            return strip_glossary_headers(single_glossary(singles, dict_name));
         }
         if (dict_name.ends_with(kNoDictionarySuffix)) {
             dict_name.remove_suffix(kNoDictionarySuffix.size());
-            return strip_dictionary_name(lookup(singles, dict_name));
+            return strip_dictionary_name(single_glossary(singles, dict_name));
         }
-        return lookup(singles, dict_name);
+        return single_glossary(singles, dict_name);
     }
 
     if (handlebar.size() < 2 || handlebar.front() != kOpen || handlebar.back() != kClose) {
@@ -267,6 +352,15 @@ std::string handlebar_value(std::string_view handlebar, const MiningContext& con
             return context.sentence;
         }
         return wrap_matches(context.sentence, matched->second);
+    }
+    if (name == "cloze-prefix") {
+        return std::string(cloze(context.sentence, content).prefix);
+    }
+    if (name == "cloze-body") {
+        return std::string(cloze(context.sentence, content).body);
+    }
+    if (name == "cloze-suffix") {
+        return std::string(cloze(context.sentence, content).suffix);
     }
     if (name == "document-title") {
         return context.document_title.value_or(std::string{});

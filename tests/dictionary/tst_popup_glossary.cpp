@@ -96,6 +96,7 @@ class PopupGlossaryTest : public QObject {
    private slots:
     void structured_table_and_embedded_image_html();
     void glossary_html_numbers_groups_and_styles_each_dictionary();
+    void pitch_fields_are_empty_without_positions();
 };
 
 void PopupGlossaryTest::structured_table_and_embedded_image_html() {
@@ -189,6 +190,32 @@ void PopupGlossaryTest::glossary_html_numbers_groups_and_styles_each_dictionary(
              html_of({R"(<div style="text-align: left;" class="yomitan-glossary"><ol>)",
                       R"(<li data-dictionary="C"><i>(C)</i> <span>hidden</span></li></ol>)",
                       compact_style, "</div>"}));
+}
+
+// English entries carry transcriptions without accent positions; as in
+// Yomitan, the position list is then empty rather than an empty <ol>.
+void PopupGlossaryTest::pitch_fields_are_empty_without_positions() {
+    QWebEnginePage page;
+    QVERIFY(load_popup(page));
+    const auto fields = niratan::test::evaluate(page, QStringLiteral(R"JS(
+        const ipaOnly = [{ dictionary: 'IPA', pitchPositions: [], transcriptions: ['/dɪˈsaɪd/'] }];
+        const accented = [{ dictionary: 'P', pitchPositions: [0], transcriptions: [] }];
+        JSON.stringify([
+            constructPitchPositionHtml(ipaOnly),
+            constructPitchCategories(ipaOnly, 'decide', []),
+            constructPhoneticTranscriptionsHtml(accented),
+            constructPitchPositionHtml(accented),
+        ])
+    )JS"))
+                            .toString();
+    const auto values = QJsonDocument::fromJson(fields.toUtf8()).array();
+    QCOMPARE(values.size(), 4);
+    QCOMPARE(values.at(0).toString(), QString());
+    QCOMPARE(values.at(1).toString(), QString());
+    QCOMPARE(values.at(2).toString(), QString());
+    QCOMPARE(values.at(3).toString(),
+             QStringLiteral(R"(<ol><li><span style="display:inline;"><span>[</span>)"
+                            R"(<span>0</span><span>]</span></span></li></ol>)"));
 }
 
 int main(int argc, char* argv[]) {

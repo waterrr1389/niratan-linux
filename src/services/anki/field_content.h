@@ -31,10 +31,23 @@
 //   - {sentence} is the context sentence with every occurrence of content
 //     "matched" wrapped in <b></b>. Without "matched", or with an empty one,
 //     it is the sentence unchanged.
+//   - {cloze-prefix}, {cloze-body} and {cloze-suffix} split the context
+//     sentence around the first occurrence of content "matched": the text
+//     before it, the occurrence, and the text after it. Without "matched", with
+//     an empty one or when it does not occur, the prefix is the whole sentence
+//     and the body and suffix are empty. Yomitan splits at the lookup's offset
+//     in the sentence instead, which the context does not carry, and without a
+//     sentence its parts are all empty.
 //   - {document-title} is the title, or empty.
-//   - {single-glossary-NAME} is single_glossaries[NAME]. NAME ending in
-//     "-brief" or "-no-dictionary" looks up the name without that suffix and
-//     applies the matching strip; "-brief" is tested first. Missing is empty.
+//   - {single-glossary-NAME} is the single glossary whose dictionary title is
+//     NAME, else the first, in title order, whose Yomitan marker name is NAME.
+//     The marker name is Yomitan's getKebabCase of the title (anki-template-
+//     util.js): whitespace and '_' become '-', characters other than letters,
+//     numbers and '-' are dropped, runs of '-' collapse, a leading and a
+//     trailing '-' are removed and the rest is lowercased, so "OALDPE10" is
+//     also found as "oaldpe10". NAME ending in "-brief" or "-no-dictionary"
+//     looks up the name without that suffix and applies the matching strip;
+//     "-brief" is tested first. Missing is empty.
 //   - {selected-glossary} is single_glossaries[content selectedDictionary],
 //     with the key "" when selectedDictionary is missing. The -fallback
 //     variants use content glossaryFirst (or empty) only when the key is

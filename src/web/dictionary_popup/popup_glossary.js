@@ -310,14 +310,15 @@ function constructPitchPositionHtml(pitches) {
         return '';
     }
 
-    let result = '<ol>';
+    // Groups that carry only transcriptions give no items; Yomitan's
+    // pitch-accent-list is then empty, not an empty list.
+    const items = [];
     pitches.forEach(pitchGroup => {
         pitchGroup.pitchPositions.forEach(pos => {
-            result += `<li><span style="display:inline;"><span>[</span><span>${pos}</span><span>]</span></span></li>`;
+            items.push(`<li><span style="display:inline;"><span>[</span><span>${pos}</span><span>]</span></span></li>`);
         });
     });
-    result += '</ol>';
-    return result;
+    return items.length ? `<ol>${items.join('')}</ol>` : '';
 }
 
 function constructPitchCategories(pitches, reading, rules) {
