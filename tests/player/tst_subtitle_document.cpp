@@ -93,13 +93,13 @@ class SubtitleDocumentTest : public QObject {
     }
 
     void formatHint_winsOverExtension() {
-        const auto as_srt = parse(bytes("1\n00:00:01,000 --> 00:00:02,000\n<i>星</i>\n"),
+        const auto as_srt = parse(bytes("1\n00:00:01,000 --> 00:00:02,000\n<c>星</c>\n"),
                                   "sample.vtt", SubtitleFormat::srt);
         QVERIFY(as_srt.document);
         QCOMPARE(as_srt.document->format, SubtitleFormat::srt);
-        QCOMPARE(as_srt.document->cues.front().text, QStringLiteral("<i>星</i>"));
+        QCOMPARE(as_srt.document->cues.front().text, QStringLiteral("<c>星</c>"));
 
-        const auto as_vtt = parse(bytes("WEBVTT\n\n00:00.500 --> 00:02.000\n<i>星</i>\n"),
+        const auto as_vtt = parse(bytes("WEBVTT\n\n00:00.500 --> 00:02.000\n<c>星</c>\n"),
                                   "sample.srt", SubtitleFormat::web_vtt);
         QVERIFY(as_vtt.document);
         QCOMPARE(as_vtt.document->format, SubtitleFormat::web_vtt);
@@ -263,17 +263,29 @@ class SubtitleDocumentTest : public QObject {
         QCOMPARE(declared.document->cues.front().id, QStringLiteral("42"));
     }
 
-    void srtText_isTrimmedButKeepsMarkup() {
+    void srtText_isTrimmedAndDropsFormattingTags() {
         const auto padded = parse(bytes(QStringLiteral("1\n00:00:01,000 --> 00:00:02,000\n"
                                                        "\u3000星です\u3000\n")),
                                   "pad.srt");
         QVERIFY(padded.document);
         QCOMPARE(padded.document->cues.front().text, QStringLiteral("星です"));
 
-        const auto marked =
-            parse(bytes("1\n00:00:01,000 --> 00:00:02,000\n<i>星</i>\n"), "tag.srt");
+        const auto marked = parse(bytes("1\n00:00:01,000 --> 00:00:02,000\n"
+                                        "<i>I wonder if you'd mind\r\ntaking a survey.</i>\n\n"
+                                        "2\n00:00:03,000 --> 00:00:04,000\n"
+                                        "{\\an8}<font color=\"#ffff00\">星</font><B>が</B>"
+                                        "<u>見</u><s>え</s>{\\i1}る\n\n"
+                                        "3\n00:00:05,000 --> 00:00:06,000\n"
+                                        "<3 a < b > c <c>x</c> {note}\n\n"
+                                        "4\n00:00:07,000 --> 00:00:08,000\n"
+                                        "<i> </i>{\\an8}\n"),
+                                  "tag.srt");
         QVERIFY(marked.document);
-        QCOMPARE(marked.document->cues.front().text, QStringLiteral("<i>星</i>"));
+        QCOMPARE(marked.document->cues.size(), 3);
+        QCOMPARE(marked.document->cues.at(0).text,
+                 QStringLiteral("I wonder if you'd mind\ntaking a survey."));
+        QCOMPARE(marked.document->cues.at(1).text, QStringLiteral("星が見える"));
+        QCOMPARE(marked.document->cues.at(2).text, QStringLiteral("<3 a < b > c <c>x</c> {note}"));
 
         const auto blank = parse(bytes(QStringLiteral("1\n00:00:01,000 --> 00:00:02,000\n"
                                                       "\u3000 \n")),

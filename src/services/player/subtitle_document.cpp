@@ -64,6 +64,16 @@ QString clean_web_vtt_text(QString text) {
     return detail::trim_all(lines.join(QLatin1Char('\n')));
 }
 
+// Drops the markup mpv interprets in SRT: the b, i, u, s and font tags and
+// ASS override blocks such as {\an8}. Any other angle or curly bracket is text.
+QString clean_srt_text(QString text) {
+    static const QRegularExpression markup(
+        QStringLiteral(R"(</?(?:b|i|u|s|font)(?:\s[^>]*)?>|\{\\[^}]*\})"),
+        QRegularExpression::CaseInsensitiveOption);
+    text.remove(markup);
+    return detail::trim_all(text);
+}
+
 std::optional<SubtitleCue> parse_block(const QString& block, int index, SubtitleFormat format) {
     QStringList lines = block.split(QLatin1Char('\n'), Qt::KeepEmptyParts);
     while (!lines.isEmpty() && detail::trim_all(lines.first()).isEmpty()) {
@@ -107,7 +117,7 @@ std::optional<SubtitleCue> parse_block(const QString& block, int index, Subtitle
     }
     raw_text = detail::trim_all(raw_text);
     const QString text =
-        format == SubtitleFormat::web_vtt ? clean_web_vtt_text(raw_text) : raw_text;
+        format == SubtitleFormat::web_vtt ? clean_web_vtt_text(raw_text) : clean_srt_text(raw_text);
     if (text.isEmpty()) {
         return std::nullopt;
     }
