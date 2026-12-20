@@ -39,7 +39,7 @@ T.ItemDelegate {
         color: control.highlighted ? Theme.textOnAccent : Theme.textPrimary
     }
 
-    background: Rectangle {
+    background: ContinuousRectangle {
         implicitWidth: Theme.itemDelegateMinimumWidth
         implicitHeight: Theme.controlHeight
         radius: Theme.rowRadius

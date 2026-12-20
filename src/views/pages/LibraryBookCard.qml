@@ -86,7 +86,7 @@ Item {
         visible: opacity > 0
     }
 
-    Rectangle {
+    ContinuousRectangle {
         id: frame
 
         width: card.coverWidth
@@ -94,7 +94,7 @@ Item {
         radius: Theme.bookFrameRadius
         color: Theme.cardBackground
 
-        Rectangle {
+        ContinuousRectangle {
             x: Theme.bookFrameInset
             y: Theme.bookFrameInset
             width: card.coverImageWidth
@@ -112,8 +112,6 @@ Item {
             width: card.coverImageWidth
             height: card.coverImageHeight
             radius: Theme.bookCoverRadius
-            // The mask stops at the frame's edge.
-            maskWidth: Theme.bookFrameInset
             maskColor: frame.color
             source: card.cover
             fillMode: Image.PreserveAspectCrop
@@ -166,7 +164,7 @@ Item {
         }
 
         // The hairline, primary at 6%, drawn over the cover's corner mask.
-        Rectangle {
+        ContinuousRectangle {
             anchors.fill: parent
             radius: parent.radius
             color: "transparent"

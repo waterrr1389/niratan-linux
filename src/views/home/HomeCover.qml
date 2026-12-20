@@ -15,7 +15,7 @@ Item {
 
     implicitHeight: Math.round(width / Theme.bookCoverAspect)
 
-    Rectangle {
+    ContinuousRectangle {
         anchors.fill: parent
         radius: Theme.bookCoverRadius
         color: Theme.trackBackground

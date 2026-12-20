@@ -164,7 +164,7 @@ VideoLibraryItem {
             }
         }
 
-        Rectangle {
+        ContinuousRectangle {
             anchors.fill: parent
             anchors.margins: -Theme.videoPosterSelectionOutset
             radius: Theme.videoPosterRadius + Theme.videoPosterSelectionOutset

@@ -109,7 +109,7 @@ Item {
         exitPreset: Spring.Snappy
     }
 
-    Rectangle {
+    ContinuousRectangle {
         anchors.fill: parent
         radius: Theme.toastRadius
         color: Qt.tint(Theme.floatingBackground, Qt.alpha(toast.shownTint, 0.16))

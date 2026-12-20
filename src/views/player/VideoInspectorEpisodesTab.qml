@@ -79,7 +79,7 @@ Column {
                         onTapped: episodeRow.clicked()
                     }
 
-                    Rectangle {
+                    ContinuousRectangle {
                         id: badge
 
                         x: Theme.compactRowPadding

@@ -88,7 +88,7 @@ Item {
         }
     }
 
-    Rectangle {
+    ContinuousRectangle {
         anchors.fill: parent
         radius: Theme.colorWellRadius
         color: "transparent"

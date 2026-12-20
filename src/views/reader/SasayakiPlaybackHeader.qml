@@ -42,7 +42,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: Theme.spacingMd
 
-        Rectangle {
+        ContinuousRectangle {
             implicitWidth: Theme.audiobookCoverSize
             implicitHeight: Theme.audiobookCoverSize
             radius: Theme.audiobookCoverRadius

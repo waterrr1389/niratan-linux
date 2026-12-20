@@ -48,7 +48,7 @@ ColumnLayout {
         Layout.bottomMargin: Theme.summaryPaddingBottom
         spacing: Theme.spacingMd
 
-        Rectangle {
+        ContinuousRectangle {
             objectName: "goToCover"
             Layout.alignment: Qt.AlignTop
             implicitWidth: Theme.summaryCoverWidth

@@ -183,6 +183,15 @@ void ContinuousRectangle::setColor(const QColor& color) {
     update();
 }
 
+void ContinuousRectangle::setInverted(bool inverted) {
+    if (inverted_ == inverted) {
+        return;
+    }
+    inverted_ = inverted;
+    emit invertedChanged();
+    update();
+}
+
 void ContinuousRectangle::paint(QPainter* painter) {
     const QRectF bounds(0, 0, width(), height());
     if (bounds.isEmpty()) {
@@ -190,6 +199,17 @@ void ContinuousRectangle::paint(QPainter* painter) {
     }
     painter->setRenderHint(QPainter::Antialiasing);
     painter->setPen(Qt::NoPen);
+    if (inverted_) {
+        if (color_.alpha() > 0) {
+            QPainterPath mask;
+            mask.addRect(bounds);
+            mask.addPath(continuous_rounded_rect(bounds, radius_));
+            mask.setFillRule(Qt::OddEvenFill);
+            painter->setBrush(color_);
+            painter->drawPath(mask);
+        }
+        return;
+    }
     const qreal stroke = border_.color().alpha() > 0 ? std::max<qreal>(0, border_.width()) : 0;
     // The border lies inside the shape: a pen centred half its width in, on
     // the outline of the shape shrunk by as much. Under a border the fill

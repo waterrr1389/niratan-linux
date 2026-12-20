@@ -32,7 +32,7 @@ Popup {
         instant: true
     }
 
-    background: Rectangle {
+    background: ContinuousRectangle {
         radius: Theme.spacingMd
         color: Theme.cardBackground
         border.width: Theme.hairlineWidth

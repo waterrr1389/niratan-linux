@@ -95,7 +95,7 @@ Dialog {
             placeholderTextColor: Theme.textTertiary
             onAccepted: alert.accept()
 
-            background: Rectangle {
+            background: ContinuousRectangle {
                 radius: Theme.controlRadius
                 color: Theme.fieldBackground
                 border.width: field.activeFocus ? Theme.focusRingWidth : Theme.hairlineWidth

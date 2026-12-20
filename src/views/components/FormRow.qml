@@ -89,7 +89,7 @@ Item {
         }
     }
 
-    Rectangle {
+    ContinuousRectangle {
         anchors.fill: parent
         visible: row.clickable && row.activeFocus
         radius: Theme.controlRadius

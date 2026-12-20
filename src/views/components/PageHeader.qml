@@ -101,7 +101,7 @@ Item {
                 onTapped: header.backRequested()
             }
 
-            Rectangle {
+            ContinuousRectangle {
                 anchors.fill: parent
                 radius: Theme.controlRadius
                 color: back.pressed

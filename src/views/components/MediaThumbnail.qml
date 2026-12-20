@@ -27,7 +27,7 @@ Item {
 
         anchors.fill: parent
 
-        Rectangle {
+        ContinuousRectangle {
             anchors.fill: parent
             radius: thumbnail.radius
             color: Theme.inactiveSelection
@@ -49,11 +49,10 @@ Item {
         source: thumbnail.source
         fillMode: Image.PreserveAspectCrop
         radius: thumbnail.radius
-        maskWidth: thumbnail.radius
         maskColor: thumbnail.surroundColor
     }
 
-    Rectangle {
+    ContinuousRectangle {
         anchors.fill: parent
         radius: thumbnail.radius
         color: "transparent"

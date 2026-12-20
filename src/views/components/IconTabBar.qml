@@ -14,7 +14,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Niratan
 
-Rectangle {
+ContinuousRectangle {
     id: strip
 
     property var tabs: []

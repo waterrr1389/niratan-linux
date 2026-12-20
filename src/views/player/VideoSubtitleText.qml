@@ -174,7 +174,7 @@ Item {
             + row.escapeHtml(matched) + "</span>" + row.escapeHtml(after)
     }
 
-    Rectangle {
+    ContinuousRectangle {
         x: row.bandInsetX
         y: row.bandInsetY
         width: row.bandWidth

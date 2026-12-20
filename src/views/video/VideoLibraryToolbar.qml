@@ -153,7 +153,7 @@ Item {
     // LibraryCoverSizeButton's popover, the kit's CoverSizeSlider. It is an in-tree panel so
     // the page's test can reach the slider; the button toggles it and changing
     // the layout closes it.
-    Rectangle {
+    ContinuousRectangle {
         id: coverSizePanel
 
         objectName: "coverSizePanel"

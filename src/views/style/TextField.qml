@@ -43,7 +43,7 @@ T.TextField {
         renderType: control.renderType
     }
 
-    background: Rectangle {
+    background: ContinuousRectangle {
         implicitWidth: Theme.textFieldMinimumWidth
         implicitHeight: Theme.controlHeight
         radius: Theme.fieldRadius

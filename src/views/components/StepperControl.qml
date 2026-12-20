@@ -135,7 +135,7 @@ Item {
         Keys.onEscapePressed: stepper.finishEdit(false, true)
     }
 
-    Rectangle {
+    ContinuousRectangle {
         id: body
 
         x: stepper.width - width

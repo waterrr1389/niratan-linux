@@ -23,7 +23,7 @@ T.Slider {
     padding: Theme.sliderPadding
     opacity: enabled ? 1 : Theme.disabledOpacity
 
-    handle: Rectangle {
+    handle: ContinuousRectangle {
         x: control.leftPadding + (control.horizontal
                                   ? control.visualPosition * (control.availableWidth - width)
                                   : (control.availableWidth - width) / 2)

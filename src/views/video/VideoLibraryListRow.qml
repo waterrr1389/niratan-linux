@@ -36,7 +36,7 @@ VideoLibraryItem {
         return path.substring(0, path.lastIndexOf("/"))
     }
 
-    Rectangle {
+    ContinuousRectangle {
         anchors.fill: parent
         anchors.leftMargin: Theme.videoRowInset
         anchors.rightMargin: Theme.videoRowInset

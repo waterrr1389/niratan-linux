@@ -260,7 +260,7 @@ Item {
                 weight: Theme.weightSemibold
                 monospacedDigits: true
 
-                background: Rectangle {
+                background: ContinuousRectangle {
                     radius: Theme.chipRadius
                     color: Theme.floatingBackground
                     border.width: Theme.cardBorderWidth
@@ -312,7 +312,7 @@ Item {
                 weight: Theme.weightSemibold
                 monospacedDigits: true
 
-                background: Rectangle {
+                background: ContinuousRectangle {
                     radius: Theme.chipRadius
                     color: Theme.floatingBackground
                     border.width: Theme.cardBorderWidth

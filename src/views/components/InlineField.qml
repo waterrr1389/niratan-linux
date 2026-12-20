@@ -13,7 +13,7 @@ import QtQuick
 import QtQuick.Controls
 import Niratan
 
-Rectangle {
+ContinuousRectangle {
     id: surface
 
     property string text

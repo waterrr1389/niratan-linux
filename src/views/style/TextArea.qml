@@ -42,7 +42,7 @@ T.TextArea {
         renderType: control.renderType
     }
 
-    background: Rectangle {
+    background: ContinuousRectangle {
         implicitWidth: Theme.textAreaMinimumWidth
         implicitHeight: Theme.textAreaMinimumHeight
         radius: Theme.fieldRadius

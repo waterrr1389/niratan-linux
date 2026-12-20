@@ -20,7 +20,7 @@
 import QtQuick
 import Niratan
 
-Rectangle {
+ContinuousRectangle {
     id: selection
 
     // The selected row, or null; set through claim and release only.

@@ -357,7 +357,7 @@ Item {
                             Keys.onSpacePressed: gallery.showPreview(
                                                      thumbnail.modelData.index)
 
-                            Rectangle {
+                            ContinuousRectangle {
                                 anchors.fill: parent
                                 radius: Theme.galleryThumbnailRadius
                                 color: Theme.galleryThumbnailBackground

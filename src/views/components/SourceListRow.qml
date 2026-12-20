@@ -124,7 +124,7 @@ Item {
 
     // The hover tint stays on the row, under no selection fill: it fades in
     // over motionHover and out a little slower.
-    Rectangle {
+    ContinuousRectangle {
         id: hoverTint
 
         readonly property bool shown: hover.hovered && !row.selected

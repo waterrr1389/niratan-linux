@@ -58,6 +58,8 @@ class ContinuousRectangle : public QQuickPaintedItem {
     Q_PROPERTY(qreal radius READ radius WRITE setRadius NOTIFY radiusChanged)
     Q_PROPERTY(QColor color READ color WRITE setColor NOTIFY colorChanged)
     Q_PROPERTY(niratan::ui::ContinuousBorder* border READ border CONSTANT)
+    // Inverted mode fills only the corners outside the outline, without a border.
+    Q_PROPERTY(bool inverted READ inverted WRITE setInverted NOTIFY invertedChanged)
 
    public:
     explicit ContinuousRectangle(QQuickItem* parent = nullptr);
@@ -67,16 +69,20 @@ class ContinuousRectangle : public QQuickPaintedItem {
     QColor color() const { return color_; }
     void setColor(const QColor& color);
     ContinuousBorder* border() { return &border_; }
+    bool inverted() const { return inverted_; }
+    void setInverted(bool inverted);
 
     void paint(QPainter* painter) override;
 
    signals:
     void radiusChanged();
     void colorChanged();
+    void invertedChanged();
 
    private:
     qreal radius_ = 0;
     QColor color_ = Qt::white;
+    bool inverted_ = false;
     ContinuousBorder border_;
 };
 

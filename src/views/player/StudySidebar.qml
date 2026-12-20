@@ -166,7 +166,7 @@ Rectangle {
                                 historySearchField.focus = false
                                 event.accepted = true
                             }
-                            background: Rectangle {
+                            background: ContinuousRectangle {
                                 color: Theme.cardBackground
                                 border.color: parent.activeFocus ? Theme.accent : Theme.cardStroke
                                 radius: Theme.controlRadius
@@ -397,7 +397,7 @@ Rectangle {
                             if (sidebar.study.searchActive)
                                 transcript.positionViewAtBeginning()
                         }
-                        background: Rectangle {
+                        background: ContinuousRectangle {
                             color: Theme.cardBackground
                             border.color: parent.activeFocus ? Theme.accent : Theme.cardStroke
                             radius: Theme.controlRadius

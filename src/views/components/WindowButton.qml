@@ -64,7 +64,7 @@ Button {
         }
     }
 
-    background: Rectangle {
+    background: ContinuousRectangle {
         id: surface
 
         // The button's states, read by the tint below, whose own `button`

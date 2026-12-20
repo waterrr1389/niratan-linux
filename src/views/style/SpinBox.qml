@@ -73,7 +73,7 @@ T.SpinBox {
         }
     }
 
-    background: Rectangle {
+    background: ContinuousRectangle {
         implicitWidth: Theme.spinBoxWidth
         implicitHeight: Theme.controlHeight
         radius: Theme.fieldRadius

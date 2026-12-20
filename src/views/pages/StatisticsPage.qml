@@ -173,7 +173,7 @@ Item {
                 }
                 Repeater {
                     model: 3
-                    delegate: Rectangle {
+                    delegate: ContinuousRectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: Theme.dashboardPlaceholderHeight
                         radius: Theme.metricTileRadius

@@ -20,7 +20,7 @@ Button {
     bottomPadding: Theme.readerListRowPadding
     hoverEnabled: true
 
-    background: Rectangle {
+    background: ContinuousRectangle {
         radius: Theme.readerListRadius
         color: row.selected ? (row.down ? Theme.readerRowSelectedPress : Theme.readerRowSelected)
                             : "transparent"

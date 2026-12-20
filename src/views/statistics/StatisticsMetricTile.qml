@@ -13,7 +13,7 @@ import QtQuick
 import QtQuick.Layouts
 import Niratan
 
-Rectangle {
+ContinuousRectangle {
     id: tile
 
     objectName: "metricTile"

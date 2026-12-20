@@ -68,7 +68,7 @@ StatisticsCard {
             activeFocusOnTab: true
             Keys.onReturnPressed: card.host.openBookDetails(rankRow.modelData)
             Keys.onSpacePressed: card.host.openBookDetails(rankRow.modelData)
-            Rectangle {
+            ContinuousRectangle {
                 anchors.fill: parent
                 anchors.leftMargin: -Theme.spacingXs
                 anchors.rightMargin: -Theme.spacingXs
@@ -94,7 +94,7 @@ StatisticsCard {
                     Layout.preferredWidth: Theme.rankingCoverWidth
                     Layout.preferredHeight: Theme.rankingCoverHeight
 
-                    Rectangle {
+                    ContinuousRectangle {
                         anchors.fill: parent
                         radius: Theme.summaryCoverRadius
                         color: Theme.coverPlaceholder

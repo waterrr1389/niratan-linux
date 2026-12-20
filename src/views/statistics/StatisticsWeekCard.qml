@@ -71,7 +71,7 @@ StatisticsCard {
                 Layout.fillWidth: true
                 implicitHeight: Theme.weekChipHeight
 
-                Rectangle {
+                ContinuousRectangle {
                     anchors.fill: parent
                     radius: Theme.weekChipRadius
                     color: chip.modelData.metTarget

@@ -108,7 +108,7 @@ ContinuousRectangle {
                 y: Theme.inspectorHeaderPadding
                 spacing: Theme.inspectorHeaderSpacing
 
-                Rectangle {
+                ContinuousRectangle {
                     objectName: "inspectorHeaderIcon"
                     width: Theme.inspectorHeaderIconSize
                     height: Theme.inspectorHeaderIconSize
