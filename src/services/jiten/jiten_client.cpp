@@ -194,7 +194,8 @@ void Client::unknown_words(int deck_id, Callback<QList<Word>> callback) {
                   {"redundant", QStringLiteral("hide")},
                   {"excludePos",
                    QStringLiteral("surname,given,name-fem,name-masc,person,char,place,station,"
-                                  "company,organization,product,work,unclass")}}),
+                                  "company,organization,group,product,work,serv,obj,ev,dei,"
+                                  "myth,leg,fict,relig,unclass")}}),
         key,
         [this, deck_id, key, callback = std::move(callback)](Failure failure,
                                                              const QJsonDocument& reply) {
