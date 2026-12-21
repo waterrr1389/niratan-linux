@@ -32,6 +32,7 @@ html {
     --popup-arrow-size: 8px;
     --popup-overlay-close-size: 20px;
     --popup-button-size: 28px;
+    --popup-side-padding: 15px;
     --popup-space-1: 1px;
     --popup-space-2: 2px;
     --popup-space-3: 3px;
@@ -40,7 +41,6 @@ html {
     --popup-space-6: 6px;
     --popup-space-8: 8px;
     --popup-space-10: 10px;
-    --popup-space-18: 18px;
     --popup-space-20: 20px;
     --popup-space-neg-2: -2px;
     --popup-space-neg-4: -4px;
@@ -66,14 +66,20 @@ body {
     overflow-x: hidden;
     font-size: var(--popup-body-font-size);
     line-height: var(--line-height);
-    padding: 0 var(--popup-space-18) 0 var(--popup-space-5);
+    padding: var(--popup-space-6) var(--popup-side-padding) var(--popup-space-10);
 }
 
-/* Like the app's own scroll bars: no track, a rounded thumb tinted from the
-   text colour so it stays faint but visible on either background. */
+/* The app draws the page's own scroll bar. */
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+    display: none;
+}
+
+/* Scrollers inside the page look like it: no track, a thin rounded thumb tinted
+   from the text colour so it stays faint but visible on either background. */
 ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
+    width: 9px;
+    height: 9px;
     background-color: transparent;
 }
 
@@ -83,7 +89,7 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-    border: 2px solid transparent;
+    border: 3px solid transparent;
     border-radius: 5px;
     background-clip: padding-box;
     background-color: color-mix(in srgb, var(--text-color) 28%, transparent);
@@ -492,6 +498,7 @@ a {
 
 .gloss-sc-table-container {
     display: block;
+    overflow-x: auto;
 }
 
 .gloss-sc-table {
@@ -537,9 +544,10 @@ a {
 .overlay {
     display: none;
     position: fixed;
-    bottom: 0;
-    left: 0;
-    width: 100%;
+    bottom: var(--popup-space-8);
+    left: var(--popup-side-padding);
+    right: var(--popup-side-padding);
+    border-radius: var(--popup-space-10);
     max-height: 80%;
     overflow-y: auto;
     padding: var(--popup-space-10);

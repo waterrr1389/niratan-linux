@@ -3,7 +3,7 @@
 // A thin bar over the content's edge that shows while the content scrolls or
 // the pointer is on it. The bar takes the pointer over the hovered thumb's
 // width, so a thin thumb is as easy to catch as a wide one. In a RoundedBody
-// it stays clear of the surface's bottom corner.
+// it stays clear of the surface's corners.
 import QtQuick
 import QtQuick.Templates as T
 import Niratan
@@ -13,14 +13,17 @@ T.ScrollBar {
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
                             implicitContentWidth + leftPadding + rightPadding)
+    // Without the corners' share of the padding, which follows the height.
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
-                             implicitContentHeight + topPadding + bottomPadding)
+                             implicitContentHeight + 2 * Theme.scrollBarPadding)
 
-    // Adds up positions instead of mapping them, so that it follows every
-    // change of layout and ignores the slide of a page or panel.
-    readonly property real cornerInset: {
+    // How much of each end of the bar the surface's corner takes. Adds up
+    // positions instead of mapping them, so that it follows every change of
+    // layout and ignores the slide of a page or panel.
+    readonly property var cornerInsets: {
+        const none = { top: 0, bottom: 0 }
         if (control.orientation === Qt.Horizontal)
-            return 0
+            return none
         let x = 0
         let y = 0
         for (let item = control; item; item = item.parent) {
@@ -29,16 +32,19 @@ T.ScrollBar {
                 // Half the padding, so the thumb keeps off the curve as well.
                 const side = body.width - x - control.width + Theme.scrollBarPadding / 2
                 const below = body.height - y - control.height + body.anchors.bottomMargin
-                return Math.max(0, ContinuousCorners.depth(body.radius, side) - below)
+                const depth = ContinuousCorners.depth(body.radius, side)
+                return { top: body.roundedTop ? Math.max(0, depth - y) : 0,
+                         bottom: Math.max(0, depth - below) }
             }
             x += item.x
             y += item.y
         }
-        return 0
+        return none
     }
 
     padding: Theme.scrollBarPadding
-    bottomPadding: Theme.scrollBarPadding + control.cornerInset
+    topPadding: Theme.scrollBarPadding + control.cornerInsets.top
+    bottomPadding: Theme.scrollBarPadding + control.cornerInsets.bottom
     hoverEnabled: true
     visible: control.policy !== T.ScrollBar.AlwaysOff
     minimumSize: Math.min(1, Theme.scrollThumbMinimumLength

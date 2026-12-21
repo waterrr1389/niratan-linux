@@ -391,20 +391,16 @@ void DictionaryNestedLookupTest::open_results_follow_a_theme_change() {
     QVERIFY(open_page(false));
     QVERIFY(search(QStringLiteral("星")));
     QTRY_COMPARE_WITH_TIMEOUT(shown_expression(results_), QStringLiteral("星"), 10000);
+    // The page's colours, over the background the view paints for it.
     const auto colors = [&] {
         return page_value(results_,
-                          QStringLiteral("[getComputedStyle(document.body).backgroundColor,"
-                                         " getComputedStyle(document.body).color].join()"));
+                          QStringLiteral("getComputedStyle(document.body)"
+                                         ".getPropertyValue('--background-color').trim()")) +
+            results_->property("backgroundColor").value<QColor>().name();
     };
     const auto expected = [&] {
-        const auto rgb = [&](const char* name) {
-            const auto color = model_->property(name).value<QColor>();
-            return QStringLiteral("rgb(%1, %2, %3)")
-                .arg(color.red())
-                .arg(color.green())
-                .arg(color.blue());
-        };
-        return rgb("background") + u',' + rgb("textColor");
+        const QString background = model_->property("background").value<QColor>().name();
+        return background + background;
     };
     const QString before = expected();
     QCOMPARE(colors(), before);

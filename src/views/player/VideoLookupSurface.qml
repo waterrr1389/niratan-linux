@@ -22,7 +22,6 @@ import Niratan
 LookupCard {
     id: surface
     objectName: "videoLookupSurface"
-    videoMotion: true
 
     // Floating control bar 56; compact bottom bar 28.
     property real bottomInset: 56
@@ -70,7 +69,6 @@ LookupCard {
         surface.showDocument(html)
     }
 
-    // The action bar sits outside the scaled results.
     Item {
         id: actionBar
         objectName: "lookupActionBar"

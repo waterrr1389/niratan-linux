@@ -350,13 +350,12 @@ ThemeControlMetrics {
     // The lookup surfaces: corner, control bar and controls. The radius matches the
     // other floating panels they sit beside.
     readonly property int lookupRadius: 20
-    // The popup's content stays this far inside its rounded border, so the
-    // rectangular web view leaves the corners round: a corner of an inset
-    // d lies inside the radius-r arc when d >= r (1 - 1/sqrt 2), 5.9 for 20,
-    // and one more pixel keeps it off the 1 px stroke.
+    // The popup's controls stay this far inside its border.
     readonly property int lookupContentInset: 7
-    // Both sides' insets, which the content's width and height give up.
     readonly property int lookupContentInsets: 2 * lookupContentInset
+    // Where the results' text starts, from the border: the page's own side
+    // padding (popup.css) and the border.
+    readonly property int lookupTextInset: 16
     // A cramped popup keeps a 1 px card rather than none.
     readonly property int lookupMinimumExtent: 1
     // The popup stays this far inside the reader or the video; both sides' insets

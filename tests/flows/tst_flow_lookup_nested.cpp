@@ -93,15 +93,7 @@ bool install_dictionary(const std::filesystem::path& data_root) {
 }
 
 using niratan::test::find_type;
-
-QQuickItem* web_view_in(QQuickItem* surface) {
-    for (QQuickItem* child : surface->childItems()) {
-        if (child->inherits("QQuickWebEngineView")) {
-            return child;
-        }
-    }
-    return nullptr;
-}
+using niratan::test::web_view_in;
 
 }  // namespace
 

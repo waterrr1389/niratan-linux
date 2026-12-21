@@ -60,13 +60,15 @@ const char* color_scheme(const PopupTheme& theme) {
     return theme.dark ? "dark" : "light";
 }
 
+// The view paints the background, so that a page reaching into the card's
+// rounded corners leaves them clear.
 std::string theme_css(const PopupTheme& theme) {
     std::string css =
         "html, body { --background-color: " + theme.background + "; --text-color: " + theme.text;
     if (!theme.accent.empty()) {
         css += "; --accent-color: " + theme.accent + "; --interface-accent: " + theme.accent;
     }
-    css += "; background-color: var(--background-color); color: var(--text-color); }";
+    css += "; color: var(--text-color); }";
     return css;
 }
 

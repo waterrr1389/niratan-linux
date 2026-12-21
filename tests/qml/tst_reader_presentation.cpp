@@ -1302,12 +1302,7 @@ QList<QQuickItem*> ReaderPresentationTest::popup_stack() const {
 }
 
 QQuickItem* ReaderPresentationTest::popup_web(QQuickItem* surface) const {
-    for (QQuickItem* child : surface->childItems()) {
-        if (child->inherits("QQuickWebEngineView")) {
-            return child;
-        }
-    }
-    return nullptr;
+    return niratan::test::web_view_in(surface);
 }
 
 // The scene rectangle of the first character of `text` inside `selector` of the

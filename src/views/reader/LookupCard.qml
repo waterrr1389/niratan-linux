@@ -9,16 +9,14 @@
 // audio loads, so a selection or Back meanwhile does not move it; the reservation
 // outlives the step.
 //
-// The host controls `shown`. Video fades at full size to keep text still.
-// Other cards spring in and out. Input, reservations and the document token
-// end at close. The old document stays visible through the fade.
-// A lookup during the close
-// enters afresh with its own content; one while the card is open and settled
+// The host controls `shown`. The card fades in and out at full size, on one
+// layer all the while, so its text is never drawn at another scale or moved to
+// another surface. Input, reservations and the document token end at close; the
+// old document stays visible through the fade. A lookup during the close enters
+// afresh with its own content; one while the card is open and settled
 // swaps the document in place. A nested step (Back, Forward, a selection in the
-// card) swaps the results without motion: the document paints the new entries
-// after QML learns of the step, and nothing tells QML when that paint lands, so a
-// nudge started here would move and fade the old entries and let the new ones pop
-// in mid-motion.
+// card) swaps the results without motion: nothing tells QML when the document
+// paints the new entries, so a fade started here would show the old ones.
 
 pragma ComponentBehavior: Bound
 
@@ -40,7 +38,8 @@ ContinuousRectangle {
     property bool shown: true
     required property DictionaryPopupModel popupModel
     required property MiningViewModel miningModel
-    // The item the results sit under, aligned on its left edge.
+    // The item the results sit under, a child of the card; without height the
+    // results start at the card's top.
     required property Item resultsAnchor
     property rect selectionAnchor
     // Creates the MiningViewModel of a nested step for the selection's
@@ -75,65 +74,36 @@ ContinuousRectangle {
     readonly property int gap: 4
     readonly property int borderInset: Theme.lookupBorderInset
 
-    property bool videoMotion: false
-    property real springReveal
-    property real fadeReveal
-    readonly property real reveal: videoMotion ? fadeReveal : springReveal
-    property real pop
-    readonly property bool animating: revealSpring.running || popSpring.running || fade.running
+    // 0 hidden, 1 shown.
+    property real reveal
+    readonly property bool animating: fade.running
     // The closed card's document waits for the exit to end.
     property bool clearPending: false
     property bool created: false
 
-    Spring on springReveal {
-        id: revealSpring
-        to: surface.shown && !surface.videoMotion ? 1 : 0
-        preset: surface.shown ? Spring.Bouncy : Spring.Snappy
-    }
-
     NumberAnimation {
         id: fade
         target: surface
-        property: "fadeReveal"
-        duration: surface.shown ? Theme.videoLookupFadeIn : Theme.videoLookupFadeOut
+        property: "reveal"
         easing.type: Theme.easingStandard
-    }
-
-    Spring on pop {
-        id: popSpring
-        to: surface.shown || surface.videoMotion ? 1 : Theme.lookupExitScale
-        preset: surface.shown ? Spring.Bouncy : Spring.Snappy
     }
 
     visible: shown || animating
     enabled: shown
-    // Keep the web view and border on the same layer through the last video
-    // fade frame and subsequent reading, until the card is hidden.
-    opacity: Math.max(Theme.webViewLeastOpacity, Math.min(1, reveal))
-    layer.enabled: videoMotion ? visible : animating
-
-    // The card grows from, and shrinks toward, its point nearest the
-    // selection anchor (in the parent's coordinates).
-    transform: Scale {
-        origin.x: Math.max(0, Math.min(surface.width, surface.selectionAnchor.x
-                                       + surface.selectionAnchor.width / 2 - surface.x))
-        origin.y: Math.max(0, Math.min(surface.height, surface.selectionAnchor.y
-                                       + surface.selectionAnchor.height / 2 - surface.y))
-        xScale: surface.pop
-        yScale: surface.pop
-    }
+    opacity: Math.max(Theme.webViewLeastOpacity, surface.reveal)
+    layer.enabled: visible
 
     // A lookup during the exit starts with the new document hidden.
     function enter(): void {
-        if (surface.videoMotion) {
-            fade.stop()
-            surface.fadeReveal = 0
-            fade.to = 1
-            fade.start()
-            return
-        }
-        revealSpring.reset(0)
-        popSpring.reset(Theme.lookupEnterScale)
+        surface.reveal = 0
+        surface.fadeTo(1, Theme.lookupFadeIn)
+    }
+
+    function fadeTo(reveal: real, duration: int): void {
+        fade.stop()
+        fade.to = reveal
+        fade.duration = duration
+        fade.start()
     }
 
     onShownChanged: {
@@ -144,11 +114,7 @@ ContinuousRectangle {
         if (shown) {
             surface.enter()
         } else {
-            if (surface.videoMotion) {
-                fade.stop()
-                fade.to = 0
-                fade.start()
-            }
+            surface.fadeTo(0, Theme.lookupFadeOut)
             surface.clearResults()
         }
     }
@@ -174,7 +140,7 @@ ContinuousRectangle {
         surface.cancelReservations()
         surface.documentToken = -1
         // A card with nothing on screen has nothing to keep. One that has
-        // just closed still shows, though its springs may not have started.
+        // just closed still shows, though its fade may not have started.
         if (!surface.shown && !surface.animating && surface.reveal <= 0) {
             surface.clearPending = false
             results.clearDocument()
@@ -340,19 +306,37 @@ ContinuousRectangle {
     // their own.
     InputShield {}
 
-    DictionaryWebView {
-        id: results
-        // Inside the rounded border, so the corners and the stroke show.
-        // A cramped popup never gives the page a negative size.
-        anchors.top: surface.resultsAnchor.bottom
-        anchors.left: surface.resultsAnchor.left
-        width: Math.max(0, surface.width - Theme.lookupContentInsets)
-        height: Math.max(0, surface.height - y - Theme.lookupContentInset) - results.heightStep
-        backgroundColor: Theme.popupBackground
-        bridge: dictionaryBridge
-        popupModel: surface.popupModel
-        miningModel: surface.miningModel
-        popupScale: ReaderViewModel.popupScale
+    RoundedBody {
+        id: body
+
+        // The top edge clips the results as the bottom one does unless a
+        // control row lies between.
+        readonly property bool underControls: surface.resultsAnchor.height > 0
+
+        anchors.fill: parent
+        anchors.leftMargin: surface.border.width
+        anchors.rightMargin: surface.border.width
+        anchors.bottomMargin: clipInset
+        radius: surface.radius
+        contentInset: Theme.lookupTextInset
+        roundedTop: !underControls
+
+        DictionaryWebView {
+            id: results
+
+            y: body.underControls ? surface.resultsAnchor.y + surface.resultsAnchor.height
+                                  : body.clipInset
+            width: body.width
+            // A cramped popup never gives the page a negative size.
+            height: Math.max(0, body.height - y) - results.heightStep
+            // The page reaches into the rounded corners, which only the card
+            // paints.
+            backgroundColor: "transparent"
+            bridge: dictionaryBridge
+            popupModel: surface.popupModel
+            miningModel: surface.miningModel
+            popupScale: ReaderViewModel.popupScale
+        }
     }
 
     // The base DictionaryWebView hands the loaded document is its token.

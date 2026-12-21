@@ -49,15 +49,7 @@ namespace niratan::test {
 namespace video_lookup {
 
 using niratan::test::find_type;
-
-inline QQuickItem* web_view_in(QQuickItem* item) {
-    for (QQuickItem* child : item->childItems()) {
-        if (child->inherits("QQuickWebEngineView")) {
-            return child;
-        }
-    }
-    return nullptr;
-}
+using niratan::test::web_view_in;
 
 // The MiningViewModel of the step the card shows: the card's own at the root
 // step, the step's own at a nested one.

@@ -67,12 +67,8 @@ QtObject {
     readonly property real cardEntranceRise: 8
 
     // Reader and lookup: the lookup card, side panels and the mining toast.
-    // The lookup card grows from lookupEnterScale at the looked-up word and
-    // shrinks to lookupExitScale as it closes.
-    readonly property real lookupEnterScale: 0.9
-    readonly property real lookupExitScale: 0.97
-    readonly property int videoLookupFadeIn: Math.round(110 * motionScale)
-    readonly property int videoLookupFadeOut: Math.round(90 * motionScale)
+    readonly property int lookupFadeIn: Math.round(110 * motionScale)
+    readonly property int lookupFadeOut: Math.round(90 * motionScale)
     // The mining toast's success glyph pops from toastCheckPopScale.
     readonly property real toastCheckPopScale: 0.9
     // The reader's top info and bottom controls slide this far toward their

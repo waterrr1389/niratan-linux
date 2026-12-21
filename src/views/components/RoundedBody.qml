@@ -22,6 +22,8 @@ Item {
     required property real radius
     // How far the content that scrolls keeps from the sides.
     property real contentInset: 0
+    // Whether the area starts at the surface's top edge, below no header.
+    property bool roundedTop: false
 
     // Clears the surface's stroke, the pixel a clip can grow by at a
     // fractional display scale, and the corner at the content's side.
