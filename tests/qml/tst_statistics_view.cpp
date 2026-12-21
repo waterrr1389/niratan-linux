@@ -199,6 +199,7 @@ class StatisticsViewTest : public QObject {
    private slots:
     void initTestCase();
     void controls_write_the_view_model();
+    void trend_card_fits_again_after_the_page_narrows();
 
    private:
     std::unique_ptr<QObject> create_page(QQuickWindow& window, const QSize& page_size,
@@ -333,6 +334,29 @@ void StatisticsViewTest::controls_write_the_view_model() {
     QTRY_COMPARE(model->character_target(), before + 500);
     const auto targets = niratan::settings::GlobalSettings::at_data_root().statistics_targets();
     QCOMPARE(targets.daily_character_target, before + 500);
+}
+
+// The pickers' single row must not hold the card's content at the width it
+// had when the row first fitted.
+void StatisticsViewTest::trend_card_fits_again_after_the_page_narrows() {
+    QVERIFY(ensure_fixture());
+    QQuickWindow window;
+    std::unique_ptr<QObject> object;
+    QQuickItem* page = nullptr;
+    NIRATAN_SETUP(open_page(window, object, page));
+    QTRY_VERIFY(StatisticsViewModel::instance()->has_statistics());
+
+    QQuickItem* card = item_named(page, QStringLiteral("trendCard"));
+    QQuickItem* chart = item_named(page, QStringLiteral("trendChart"));
+    QVERIFY(card != nullptr && chart != nullptr);
+    const auto overhang = [card, chart] {
+        return chart->mapToItem(card, QPointF(chart->width(), 0)).x() - card->width();
+    };
+    page->setWidth(kWindowWidth);
+    QTRY_VERIFY(card->width() > kDetailWidth);
+    page->setWidth(kDetailWidth);
+    QTRY_VERIFY(card->width() < kDetailWidth);
+    QTRY_VERIFY2(overhang() < 0, "the trend card's content is wider than the card");
 }
 
 int main(int argc, char* argv[]) {

@@ -111,8 +111,9 @@ StatisticsCard {
             + metricGroup.implicitWidth + styleGroup.implicitWidth + 3 * columnSpacing
 
         Layout.fillWidth: true
-        // The card's column width, not the grid's own, which follows its columns.
-        columns: controls.parent && controls.oneRowWidth <= controls.parent.width ? 4 : 2
+        // From the card's width: the column holding the grid never gets narrower
+        // than one row of pickers, so its width would keep that row for good.
+        columns: controls.oneRowWidth <= card.width - 2 * Theme.dashboardCardPadding ? 4 : 2
         columnSpacing: Theme.trendControlSpacing
         rowSpacing: Theme.dashboardCardContentSpacing
 
