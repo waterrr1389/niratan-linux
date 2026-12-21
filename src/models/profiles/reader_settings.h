@@ -26,6 +26,8 @@ namespace niratan::profiles {
 struct ReaderProfileSettings {
     std::string theme = "System";
     std::string ui_theme = "System";
+    // Kept so stored documents stay readable by older builds; nothing uses
+    // these two.
     bool system_light_sepia = false;
     bool sepia_invert_in_dark = false;
     std::string custom_background_color = "#FFFFFFFF";

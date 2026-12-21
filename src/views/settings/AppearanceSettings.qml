@@ -80,24 +80,6 @@ PanelScaffold {
             onActivated: index => form.settingsModel.theme = form.themes[index]
         }
 
-        FormDivider { visible: lightSepia.visible }
-        FormToggleRow {
-            id: lightSepia
-            visible: form.settingsModel.theme === "System"
-            label: qsTr("Use Sepia as Light Theme")
-            checked: form.settingsModel.systemLightSepia
-            onToggled: value => form.settingsModel.systemLightSepia = value
-        }
-
-        FormDivider { visible: sepiaInvert.visible }
-        FormToggleRow {
-            id: sepiaInvert
-            visible: form.settingsModel.theme === "Sepia"
-            label: qsTr("Invert Sepia in Dark Mode")
-            checked: form.settingsModel.sepiaInvertInDark
-            onToggled: value => form.settingsModel.sepiaInvertInDark = value
-        }
-
         FormDivider { visible: interfaceRow.visible }
         FormSegmentedRow {
             id: interfaceRow

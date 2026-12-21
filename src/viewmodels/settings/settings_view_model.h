@@ -102,10 +102,6 @@ class SettingsViewModel : public QObject {
 
     Q_PROPERTY(QString theme READ theme WRITE setTheme NOTIFY readerChanged)
     Q_PROPERTY(QString uiTheme READ uiTheme WRITE setUiTheme NOTIFY readerChanged)
-    Q_PROPERTY(bool sepiaInvertInDark READ sepiaInvertInDark WRITE setSepiaInvertInDark NOTIFY
-                   readerChanged)
-    Q_PROPERTY(
-        bool systemLightSepia READ systemLightSepia WRITE setSystemLightSepia NOTIFY readerChanged)
     Q_PROPERTY(
         bool verticalWriting READ verticalWriting WRITE setVerticalWriting NOTIFY readerChanged)
     Q_PROPERTY(QString selectedFont READ selectedFont WRITE setSelectedFont NOTIFY readerChanged)
@@ -217,10 +213,6 @@ class SettingsViewModel : public QObject {
     void setTheme(const QString& value);
     QString uiTheme() const;
     void setUiTheme(const QString& value);
-    bool sepiaInvertInDark() const;
-    void setSepiaInvertInDark(bool value);
-    bool systemLightSepia() const;
-    void setSystemLightSepia(bool value);
     bool verticalWriting() const;
     void setVerticalWriting(bool value);
     QString selectedFont() const;

@@ -18,7 +18,7 @@ class ThemeTest : public QObject {
     Q_OBJECT
 
    private slots:
-    void system_light_sepia_only_applies_while_light();
+    void sepia_follows_the_system_appearance();
     void custom_takes_the_appearance_from_ui_theme();
     void stored_custom_palette_applies_css_colors();
 };
@@ -41,15 +41,12 @@ ThemeInput base(Theme theme, bool system_dark) {
     return input;
 }
 
-ResolvedTheme window(bool dark) {
-    return {dark, dark ? kDark : kLight, std::nullopt};
-}
-
 ResolvedTheme custom(bool dark) {
     return {dark, kCustomBackground, kCustomText};
 }
 
 const ResolvedTheme kSepiaLight{false, "#F2E2C9", "#332A1B"};
+const ResolvedTheme kSepiaDark{true, "#18150C", "#F2E2C9"};
 
 }  // namespace
 
@@ -65,13 +62,9 @@ void ThemeTest::stored_custom_palette_applies_css_colors() {
     QCOMPARE(theme_from_id("unknown"), Theme::system);
 }
 
-void ThemeTest::system_light_sepia_only_applies_while_light() {
-    auto input = base(Theme::system, false);
-    input.system_light_sepia = true;
-    QCOMPARE(resolve_theme(input), kSepiaLight);
-
-    input.system_dark = true;
-    QCOMPARE(resolve_theme(input), window(true));
+void ThemeTest::sepia_follows_the_system_appearance() {
+    QCOMPARE(resolve_theme(base(Theme::sepia, false)), kSepiaLight);
+    QCOMPARE(resolve_theme(base(Theme::sepia, true)), kSepiaDark);
 }
 
 void ThemeTest::custom_takes_the_appearance_from_ui_theme() {

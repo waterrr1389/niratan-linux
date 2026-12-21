@@ -46,14 +46,9 @@ bool resolved_dark(const ThemeInput& input) {
 ResolvedTheme resolve_theme(const ThemeInput& input) {
     const bool dark = resolved_dark(input);
 
-    // Dark sepia comes first; the light palette is only reachable in a light
-    // appearance.
-    if (input.theme == Theme::sepia && dark) {
-        return {true, kSepiaDarkBackground, kSepiaDarkText};
-    }
-    if (input.theme == Theme::sepia ||
-        (input.theme == Theme::system && input.system_light_sepia && !dark)) {
-        return {false, kSepiaLightBackground, kSepiaLightText};
+    if (input.theme == Theme::sepia) {
+        return dark ? ResolvedTheme{true, kSepiaDarkBackground, kSepiaDarkText}
+                    : ResolvedTheme{false, kSepiaLightBackground, kSepiaLightText};
     }
     // Custom colors are stored, not derived from the appearance.
     if (input.theme == Theme::custom) {

@@ -119,22 +119,6 @@ void SettingsViewModel::setUiTheme(const QString& value) {
     }
 }
 
-bool SettingsViewModel::sepiaInvertInDark() const {
-    return state_->reader.sepia_invert_in_dark;
-}
-
-void SettingsViewModel::setSepiaInvertInDark(bool value) {
-    update_reader(state_->reader.sepia_invert_in_dark, value);
-}
-
-bool SettingsViewModel::systemLightSepia() const {
-    return state_->reader.system_light_sepia;
-}
-
-void SettingsViewModel::setSystemLightSepia(bool value) {
-    update_reader(state_->reader.system_light_sepia, value);
-}
-
 bool SettingsViewModel::verticalWriting() const {
     return state_->reader.vertical_writing;
 }

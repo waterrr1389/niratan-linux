@@ -8,8 +8,7 @@
 // chosen for that appearance, so Light in a dark system still gets the light
 // window background.
 //
-// Sepia uses its dark palette whenever that appearance is dark. The legacy
-// sepiaInvertInDark setting is ignored, so it is not an input.
+// Sepia uses its dark palette whenever that appearance is dark.
 //
 // Colors are "#RRGGBB" strings and pass through unchanged; this function does
 // not validate or normalize them.
@@ -30,9 +29,6 @@ struct ThemeInput {
     // else: custom colors are stored, not derived from the appearance.
     Theme ui_theme = Theme::system;
     bool system_dark = false;
-    // With the System theme, uses the light sepia palette while the appearance
-    // is light, and the window background otherwise.
-    bool system_light_sepia = false;
     // The platform window background in each appearance. The one matching
     // the resolved appearance is used for System, Light and Dark.
     std::string light_window_background;
@@ -54,8 +50,6 @@ struct ResolvedTheme {
     bool operator==(const ResolvedTheme&) const = default;
 };
 
-// Checks dark sepia before the theme, then light sepia, then Custom, then the
-// window background.
 ResolvedTheme resolve_theme(const ThemeInput& input);
 Theme theme_from_id(std::string_view id);
 // Profile colors use CSS order (#RRGGBBAA). Only a hex value is safe to

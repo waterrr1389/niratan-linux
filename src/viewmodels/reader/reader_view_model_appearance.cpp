@@ -111,7 +111,6 @@ void ReaderViewModel::update_palette() {
     input.theme = reader::theme_from_id(settings.theme);
     input.ui_theme = reader::theme_from_id(settings.ui_theme);
     input.system_dark = state_->system_dark;
-    input.system_light_sepia = settings.system_light_sepia;
     input.custom_background = reader::profile_color(settings.custom_background_color);
     input.custom_text = reader::profile_color(settings.custom_text_color);
     const auto palette = reader::resolve_theme(input);
