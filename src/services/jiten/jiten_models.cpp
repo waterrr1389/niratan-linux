@@ -71,9 +71,16 @@ bool teaches_little(const QString& text, const QJsonArray& senses) {
     if (senses.isEmpty()) {
         return false;
     }
+    // An expression in kana alone is grammar, though the likes of でもない and
+    // ことになる are tagged as adjectives and verbs too. 気になる is not.
+    const bool kana = std::ranges::none_of(
+        text, [](QChar letter) { return letter.script() == QChar::Script_Han; });
     // Names carry the member without any tag in it.
-    return std::ranges::all_of(senses, [](const QJsonValue& sense) {
+    return std::ranges::all_of(senses, [kana](const QJsonValue& sense) {
         const QJsonValue tags = sense.toObject().value("pos");
+        if (kana && tags.toArray().contains(QStringLiteral("exp"))) {
+            return true;
+        }
         return !tags.isUndefined() &&
             std::ranges::all_of(tags.toArray(), [](const QJsonValue& tag) {
                 return function_words.contains(tag.toString());

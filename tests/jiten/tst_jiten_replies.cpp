@@ -250,6 +250,8 @@ class JitenRepliesTest : public QObject {
             {"mainReading":{"text":"か"},"definitions":[{"pos":["prt"]},{"pos":["adv"]}]},
             {"mainReading":{"text":"だから"},"definitions":[{"pos":["conj"]},{"pos":["exp"]}]},
             {"mainReading":{"text":"です"},"definitions":[{"pos":["cop"]}]},
+            {"mainReading":{"text":"でもない"},"definitions":[{"pos":["exp","adj-i"]}]},
+            {"mainReading":{"text":"気[き]になる"},"definitions":[{"pos":["exp","v5r"]}]},
             {"mainReading":{"text":"ああ"},"definitions":[{"pos":["int"]}]},
             {"mainReading":{"text":"ユカリ"},"partsOfSpeech":["female name"],
              "definitions":[{"pos":null,"partsOfSpeech":["female name"]}]}]}})");
@@ -261,7 +263,9 @@ class JitenRepliesTest : public QObject {
                 rows.append(word.text + u'/' + word.reading);
             }
             // Kana is not repeated as its own reading.
-            QCOMPARE(rows, (QStringList{"行く/いく", "手/て", "やっぱり/", "まさか/"}));
+            QCOMPARE(
+                rows,
+                (QStringList{"行く/いく", "手/て", "やっぱり/", "まさか/", "気になる/きになる"}));
         }
     }
 
