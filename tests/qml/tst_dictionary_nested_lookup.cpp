@@ -123,7 +123,7 @@ bool DictionaryNestedLookupTest::open_page(bool action_bar) {
     anki_.responses["deckNames"] = {{"result", QJsonArray{"Mining"}}};
     anki_.responses["modelNames"] = {{"result", QJsonArray{"Lapis"}}};
     anki_.model_field_responses["Lapis"] = {
-        {"result", QJsonArray{"Expression", "Sentence", "Definition"}}};
+        {"result", QJsonArray{"Expression", "Sentence", "Definition", "MiscInfo"}}};
     {
         const auto data_root = niratan::storage::data_root();
         niratan::profiles::ProfileRepository profiles{data_root};
@@ -136,7 +136,8 @@ bool DictionaryNestedLookupTest::open_page(bool action_bar) {
         anki_store.settings().allow_dupes = true;
         anki_store.settings().field_mappings = {{"Expression", "{expression}"},
                                                 {"Sentence", "{sentence}"},
-                                                {"Definition", "{glossary}"}};
+                                                {"Definition", "{glossary}"},
+                                                {"MiscInfo", "{document-title}"}};
         if (!anki_store.save().ok) {
             return false;
         }
@@ -260,7 +261,11 @@ void DictionaryNestedLookupTest::a_results_word_opens_the_card_and_a_card_word_l
 
     QQuickItem* toast = find_named(window_->contentItem(), QStringLiteral("miningToast"));
     QVERIFY(toast != nullptr);
+    // The page itself has no source to name; the words to learn of a book do.
     const QJsonObject first_fields = mine_from(view).value("fields").toObject();
+    QCOMPARE(first_fields.value("MiscInfo").toString(), QString());
+    QQuickItem* host = card->parentItem();
+    QVERIFY(host != nullptr && host->setProperty("documentTitle", QStringLiteral("しろくま")));
     QCOMPARE(first_fields.value("Expression").toString(), QStringLiteral("空"));
     const QString first_sentence = first_fields.value("Sentence").toString();
     QVERIFY2(first_sentence.contains(QStringLiteral("<b>空</b>")), qPrintable(first_sentence));
@@ -282,6 +287,7 @@ void DictionaryNestedLookupTest::a_results_word_opens_the_card_and_a_card_word_l
     anki_.responses["addNote"] = {{"error", "Card failed"}};
     const QJsonObject nested_fields = mine_from(view).value("fields").toObject();
     QCOMPARE(nested_fields.value("Expression").toString(), QStringLiteral("座"));
+    QCOMPARE(nested_fields.value("MiscInfo").toString(), QStringLiteral("しろくま"));
     const QString nested_sentence = nested_fields.value("Sentence").toString();
     QVERIFY2(nested_sentence.contains(QStringLiteral("<b>座</b>")), qPrintable(nested_sentence));
     QVERIFY(nested_sentence != first_sentence);

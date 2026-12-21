@@ -121,4 +121,8 @@ namespace niratan::player {
 // "%n EP%d (%t)" for mpv's filename and the playback time in seconds.
 std::string mpvacious_source(std::string_view file_name, std::optional<double> seconds);
 
+// The same for a card about no moment of the video: "%n EP%d", or "%n" without
+// an episode.
+std::string mpvacious_source(std::string_view file_name);
+
 }  // namespace niratan::player

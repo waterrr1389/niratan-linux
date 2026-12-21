@@ -102,7 +102,7 @@ Item {
         objectName: "libraryDialogs"
         model: library
         onBulkDeleted: page.clearSelection()
-        onWordsRequested: title => wordsPanel.showBook(title)
+        onWordsRequested: title => wordsPanel.showBook(title, library.miningSource(dialogs.folder))
     }
 
     JitenWordsPanel {

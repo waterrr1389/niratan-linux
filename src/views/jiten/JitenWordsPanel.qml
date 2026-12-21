@@ -16,17 +16,25 @@ Dialog {
     id: panel
 
     property string itemTitle
+    // The source a mined card names: the video or book, and the book's cover.
+    property string miningTitle
+    property string miningCover
     // The word last clicked, when the dictionaries do not have it.
     property string unknownWord
 
     signal settingsRequested()
 
-    function showVideo(path: string, title: string): void {
+    function showVideo(path: string, title: string, miningTitle: string): void {
+        panel.miningTitle = miningTitle
+        panel.miningCover = ""
         words.open(path)
         panel.show(title)
     }
 
-    function showBook(title: string): void {
+    // `source` is LibraryViewModel's miningSource().
+    function showBook(title: string, source: var): void {
+        panel.miningTitle = source.title ?? ""
+        panel.miningCover = source.coverPath ?? ""
         words.openBook(title)
         panel.show(title)
     }
@@ -394,6 +402,8 @@ Dialog {
             anchors.fill: parent
             cardObjectName: "wordsLookupCard"
             wholeQuery: true
+            documentTitle: panel.miningTitle
+            coverPath: panel.miningCover
             onDismissRequested: card.close()
         }
 

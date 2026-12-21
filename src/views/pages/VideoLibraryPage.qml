@@ -299,7 +299,7 @@ Item {
             }
             onWordsRequested: function (row) {
                 if (row)
-                    wordsPanel.showVideo(row.path, row.displayTitle)
+                    wordsPanel.showVideo(row.path, row.displayTitle, video.miningTitle(row.path))
             }
             onDeleteCollectionRequested: function (collectionId) {
                 dialogs.askDeleteCollection(collectionId)

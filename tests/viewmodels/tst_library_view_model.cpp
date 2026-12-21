@@ -95,6 +95,7 @@ class LibraryViewModelTest : public QObject {
     void a_failed_book_order_write_is_reported();
     void a_failed_shelf_write_is_reported();
     void a_failed_library_prefs_write_is_reported();
+    void a_book_names_its_title_and_cover_for_mined_cards();
     void a_failed_metadata_write_is_reported();
     void a_failed_load_normalization_is_reported();
     void displayed_books_match_the_display_or_stored_title();
@@ -330,6 +331,27 @@ void LibraryViewModelTest::a_failed_library_prefs_write_is_reported() {
     QVERIFY(write_corrupt(storage.app_directory() / "library_prefs.json"));
     model.setSortOption(1);
     QCOMPARE(model.error(), QStringLiteral("Could not save the library settings."));
+}
+
+// As the reader's cards do: the book's own title, whatever the shelf calls it.
+void LibraryViewModelTest::a_book_names_its_title_and_cover_for_mined_cards() {
+    niratan::test::TempDataRoot root;
+    QVERIFY(root.isValid());
+    const BookStorage storage(niratan::storage::data_root());
+    BookMetadata book;
+    book.id = "ID-Story";
+    book.title = book.folder = "Story";
+    book.renamed_title = "Renamed";
+    book.cover = "Books/Story/cover.jpg";
+    QVERIFY(storage.save_metadata(book));
+    add_book(storage, "Plain", 0.0);
+    const LibraryViewModel model;
+    QCOMPARE(model.miningSource(QStringLiteral("Story")),
+             (QVariantMap{{"title", "Story"},
+                          {"coverPath",
+                           QString::fromStdString(
+                               (storage.app_directory() / "Books/Story/cover.jpg").string())}}));
+    QCOMPARE(model.miningSource(QStringLiteral("Plain")).value("coverPath").toString(), QString());
 }
 
 void LibraryViewModelTest::a_failed_metadata_write_is_reported() {

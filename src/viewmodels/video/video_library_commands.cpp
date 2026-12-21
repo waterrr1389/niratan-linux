@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "services/player/mpvacious_source.h"
 #include "viewmodels/video/video_library_view_model.h"
 #include "viewmodels/video/video_library_rows.h"
 
@@ -215,6 +216,11 @@ void VideoLibraryViewModel::markWatched(const QString& id) {
 void VideoLibraryViewModel::clearProgress(const QString& id) {
     history_.clear(id);
     refreshPlaybackHistory();
+}
+
+QString VideoLibraryViewModel::miningTitle(const QString& path) const {
+    return QString::fromStdString(
+        player::mpvacious_source(QFileInfo(path).fileName().toStdString()));
 }
 
 void VideoLibraryViewModel::setDisplayTitle(const QString& id, const QString& title) {

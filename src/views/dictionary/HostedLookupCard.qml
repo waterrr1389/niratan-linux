@@ -23,6 +23,10 @@ Item {
     // A lookup needs entries for the whole text, not only for its beginning.
     property alias wholeQuery: cardModel.wholeQuery
 
+    // What a mined card names as its source; both may be empty.
+    property string documentTitle
+    property string coverPath
+
     // The card's last mining request id: a rebuilt card continues after it,
     // so replies still pending on cardMining cannot settle its requests.
     property int miningRequest: 0
@@ -38,7 +42,7 @@ Item {
 
     // A lookup without entries leaves no card; `open` tells right after it.
     function lookup(text: string, sentence: string, anchor: rect): void {
-        cardMining.setContext(sentence, "", "", "")
+        cardMining.setContext(sentence, host.documentTitle, "", host.coverPath)
         host.anchor = anchor
         cardModel.lookup(text)
     }
@@ -96,7 +100,7 @@ Item {
             // A nested step mines the selection's sentence.
             stepMining: sentence => {
                 const stepModel = stepMiningComponent.createObject(host) as MiningViewModel
-                stepModel.setContext(sentence, "", "", "")
+                stepModel.setContext(sentence, host.documentTitle, "", host.coverPath)
                 return stepModel
             }
             releaseMining: stepModel => {

@@ -107,6 +107,9 @@ class LibraryViewModel : public QObject {
     Q_INVOKABLE void renameBook(const QString& folder, const QString& title);
     Q_INVOKABLE void deleteBook(const QString& folder);
     Q_INVOKABLE bool isLocalBook(const QString& folder) const;
+    // What a card mined for the book outside the reader names as its source, as
+    // the reader's cards do: {title, coverPath}, the path empty without a cover.
+    Q_INVOKABLE QVariantMap miningSource(const QString& folder) const;
     Q_INVOKABLE void markRead(const QString& folder);
     // At least one URL ends in ".epub", case-insensitively. A mixed drop is
     // accepted.

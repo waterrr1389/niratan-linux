@@ -339,4 +339,11 @@ std::string mpvacious_source(std::string_view file_name, std::optional<double> s
     return std::string(mpvacious::trim_if(text, mpvacious::is_space));
 }
 
+std::string mpvacious_source(std::string_view file_name) {
+    const std::string episode = mpvacious::tag_format(file_name).episode;
+    const std::string text =
+        mpvacious::title(file_name) + (episode.empty() ? std::string() : " EP" + episode);
+    return std::string(mpvacious::trim_if(text, mpvacious::is_space));
+}
+
 }  // namespace niratan::player

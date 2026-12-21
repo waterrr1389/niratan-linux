@@ -182,6 +182,9 @@ void MpvaciousSourceTest::source_assemblesAndTrims() {
     QCOMPARE(q(mpvacious_source("【Group】 - 05.mkv", 395.478)),
              QStringLiteral("EP05 (06m35s478ms)"));
     QCOMPARE(q(mpvacious_source("", 0.0)), QStringLiteral("EP (00m00s000ms)"));
+    QCOMPARE(q(mpvacious_source("[VCB-Studio] Karakai Jouzu no Takagi-san [08][Ma10p_1080p].mkv")),
+             QStringLiteral("Karakai_Jouzu_no_Takagi-san EP08"));
+    QCOMPARE(q(mpvacious_source("Some Movie (2019).mkv")), QStringLiteral("Some_Movie_(2019)"));
 }
 
 void MpvaciousSourceTest::title_fallsBackToTheFirstBracketGroup() {

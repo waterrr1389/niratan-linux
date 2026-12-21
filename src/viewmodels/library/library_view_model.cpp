@@ -444,6 +444,19 @@ bool LibraryViewModel::isLocalBook(const QString& folder) const {
     return index && !state_->library.books[*index].metadata.external_source_id;
 }
 
+QVariantMap LibraryViewModel::miningSource(const QString& folder) const {
+    const auto index = state_->find_book(folder.toStdString());
+    if (!index) {
+        return {};
+    }
+    const auto& book = state_->library.books[*index].metadata;
+    const auto cover = state_->storage.cover_path(book);
+    return {
+        {QStringLiteral("title"),
+         QString::fromStdString(book.title.empty() ? book.display_title() : book.title)},
+        {QStringLiteral("coverPath"), cover ? QString::fromStdString(cover->string()) : QString()}};
+}
+
 void LibraryViewModel::markRead(const QString& folder) {
     const auto index = state_->find_book(folder.toStdString());
     if (!index.has_value()) {
