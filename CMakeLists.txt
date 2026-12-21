@@ -223,6 +223,7 @@ qt_add_library(niratan_core ${niratan_library_type}
     src/services/player/video_mining_store.cpp
     src/services/player/video_settings.cpp
     src/services/player/video_study_search.cpp
+    src/services/jiten/book_title.cpp
     src/services/jiten/jiten_client.cpp
     src/services/jiten/jiten_client.h
     src/services/jiten/jiten_models.cpp
@@ -672,7 +673,7 @@ qt_add_qml_module(niratan_app
         src/views/pages/VideoLibraryPage.qml
         src/views/video/VideoLibraryContent.qml
         src/views/video/VideoLibraryDialogs.qml
-        src/views/video/VideoWordsPanel.qml
+        src/views/jiten/JitenWordsPanel.qml
         src/views/video/VideoLibraryItem.qml
         src/views/video/VideoLibraryListRow.qml
         src/views/video/VideoLibraryPosterCard.qml

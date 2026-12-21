@@ -120,7 +120,7 @@ Item {
         }
     }
 
-    VideoWordsPanel {
+    JitenWordsPanel {
         id: wordsPanel
 
         onSettingsRequested: page.jitenSettingsRequested()
@@ -299,7 +299,7 @@ Item {
             }
             onWordsRequested: function (row) {
                 if (row)
-                    wordsPanel.show(row.path, row.displayTitle)
+                    wordsPanel.showVideo(row.path, row.displayTitle)
             }
             onDeleteCollectionRequested: function (collectionId) {
                 dialogs.askDeleteCollection(collectionId)

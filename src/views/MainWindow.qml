@@ -437,6 +437,7 @@ ChromeWindow {
                     window.openReader(folder)
                 }
                 onStatisticsRequested: bookshelfStack.pushStatistics()
+                onJitenSettingsRequested: window.showSettings("jitenSection")
             }
         }
     }

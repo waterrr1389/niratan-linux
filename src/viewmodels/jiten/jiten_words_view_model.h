@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Words to Learn First: for one video, how much of it the user's Jiten account
+// Words to Learn First: for one video or book, how much of it the user's Jiten account
 // already covers, how hard it is, and the unknown words it uses most.
 //
 // open() guesses the work and episode from the file's name and takes Jiten's
@@ -8,6 +8,10 @@
 // drama beside the anime: then the user chooses. The work is remembered for
 // every file with the same guessed title until the user replaces it (search,
 // chooseTitle); cancelSearch() goes back to the work shown before a search.
+// openBook() tells the work and volume from the book's title in the same way; a
+// title without a number is the first volume, and a volume the user picks is
+// remembered for that book.
+//
 // What was saved shows at once, without the network; `updating` is true while
 // an old copy, or one that is missing, is fetched. A copy is old after a day,
 // and words are also old once the work's figures are newer. `state` is one of
@@ -42,20 +46,24 @@ class JitenWordsViewModel : public QObject {
     QML_ELEMENT
     Q_PROPERTY(QString state READ state NOTIFY changed)
     Q_PROPERTY(QString message READ message NOTIFY changed)
-    // The title guessed from the file, or the user's last search.
+    // Whether a book is open, whose volumes are the episodes.
+    Q_PROPERTY(bool book READ book NOTIFY changed)
+    // The title guessed from the file, the beginning of the book's title, or
+    // the user's last search.
     Q_PROPERTY(QString query READ query NOTIFY changed)
     // Maps of {title, detail}.
     Q_PROPERTY(QVariantList candidates READ candidates NOTIFY changed)
     // Whether cancelSearch() has a work to go back to.
     Q_PROPERTY(bool canCancel READ can_cancel NOTIFY changed)
     Q_PROPERTY(QString title READ title NOTIFY changed)
-    // "Anime", "Drama" or "Film"; empty when the saved work does not say.
+    // "Anime", "Drama", "Film", "Novel", "Nonfiction" or "Web Novel"; empty when
+    // the saved work does not say.
     Q_PROPERTY(QString kind READ kind NOTIFY changed)
     Q_PROPERTY(QStringList episodes READ episodes NOTIFY changed)
     Q_PROPERTY(int episodeIndex READ episode_index NOTIFY changed)
-    // The file's episode when Jiten does not have it, until the user picks one;
-    // -1 else.
-    Q_PROPERTY(int missingEpisode READ missing_episode NOTIFY changed)
+    // The file's episode or the book's volume when Jiten does not have it, until
+    // the user picks one; -1 else.
+    Q_PROPERTY(double missingEpisode READ missing_episode NOTIFY changed)
     // Percent of the running text made up of words the account knows or is
     // learning, rounded; -1 while the saved work lacks one of the two.
     Q_PROPERTY(int coverage READ coverage NOTIFY changed)
@@ -73,6 +81,7 @@ class JitenWordsViewModel : public QObject {
 
     QString state() const { return state_; }
     QString message() const { return message_; }
+    bool book() const { return book_; }
     QString query() const { return query_; }
     QVariantList candidates() const;
     bool can_cancel() const { return searching_ && series_.deck.id != 0; }
@@ -80,7 +89,7 @@ class JitenWordsViewModel : public QObject {
     QString kind() const;
     QStringList episodes() const;
     int episode_index() const { return episode_index_; }
-    int missing_episode() const { return episode_missing_ ? guessed_episode_.value_or(-1) : -1; }
+    double missing_episode() const { return episode_missing_ ? guessed_episode_.value_or(-1) : -1; }
     int coverage() const;
     QString difficulty() const;
     QVariantList words() const;
@@ -88,6 +97,7 @@ class JitenWordsViewModel : public QObject {
     QString saved_on() const;
 
     Q_INVOKABLE void open(const QString& path);
+    Q_INVOKABLE void openBook(const QString& title);
     Q_INVOKABLE void close();
     Q_INVOKABLE void retry();
     // Asks Jiten again instead of showing the day's saved copy.
@@ -107,7 +117,13 @@ class JitenWordsViewModel : public QObject {
     // has replaced this one.
     template <typename Value, typename Handler> auto current(Handler handler);
 
+    void start(bool book, const QString& guessed);
     void find_title();
+    // Searches for each text in turn until a work matches the book's title and
+    // no other has its name, or lets the user choose.
+    void find_book(QStringList searches);
+    // What the store remembers the open video's or book's work under.
+    QString memory_key() const;
     // Goes on with the best match when it is the only work of its name, or
     // lets the user choose.
     void search_titles(const QString& title, bool take_best);
@@ -124,6 +140,7 @@ class JitenWordsViewModel : public QObject {
     // Whether the saved words are recent enough to need no update.
     bool use_saved_words();
     const jiten::Deck& deck() const;
+    qsizetype word_count() const;
 
     jiten::Store store_;
     jiten::Client client_;
@@ -133,8 +150,9 @@ class JitenWordsViewModel : public QObject {
 
     QString state_ = QStringLiteral("idle");
     QString message_;
+    bool book_ = false;
     QString guessed_;
-    std::optional<int> guessed_episode_;
+    std::optional<double> guessed_episode_;
     QString query_;
     QList<jiten::Title> candidates_;
     // The user's search replaces the work, up to the choice of another one.

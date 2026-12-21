@@ -14,6 +14,7 @@ Item {
     required property LibraryViewModel model
 
     signal bulkDeleted()
+    signal wordsRequested(string title)
 
     property string folder
     property string bookTitle
@@ -149,6 +150,7 @@ Item {
         id: bookMenu
 
         objectName: "bookMenu"
+        width: Theme.libraryMenuWidth
 
         Menu {
             title: qsTr("Move")
@@ -175,6 +177,12 @@ Item {
                     onTriggered: dialogs.model.moveBookToShelf(dialogs.folder, modelData.name)
                 }
             }
+        }
+        MenuItem {
+            objectName: "bookWordsItem"
+            text: qsTr("Words to Learn First…")
+            icon.source: IconMap.source("character.book.closed.ja")
+            onTriggered: dialogs.wordsRequested(dialogs.bookTitle)
         }
         MenuItem {
             text: qsTr("Mark Read")

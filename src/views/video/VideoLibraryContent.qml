@@ -360,7 +360,7 @@ Item {
             id: contextMenu
 
             objectName: "videoContextMenu"
-            width: Theme.videoMenuWidth
+            width: Theme.libraryMenuWidth
 
             MenuItem {
                 text: qsTr("Play from Beginning")

@@ -130,6 +130,29 @@ void Client::search(const QString& title, Callback<QList<Title>> callback) {
         });
 }
 
+void Client::search_books(const QString& title, Callback<QList<Title>> callback) {
+    // The search over every kind keeps ten works, which a popular one's anime
+    // and manga can fill.
+    search_works(title, {MediaType::novel, MediaType::web_novel, MediaType::nonfiction},
+                 std::move(callback));
+}
+
+void Client::search_works(const QString& title, QList<MediaType> kinds,
+                          Callback<QList<Title>> callback) {
+    const int kind = int(kinds.takeFirst());
+    get(QStringLiteral("media-deck/get-media-decks"),
+        query_of({{"mediaType", QString::number(kind)}, {"titleFilter", title}}), store_.api_key(),
+        [this, title, kinds = std::move(kinds),
+         callback = std::move(callback)](Failure failure, const QJsonDocument& reply) mutable {
+            auto answer = parsed(failure, reply, &parse_works);
+            if (answer.value && answer.value->isEmpty() && !kinds.isEmpty()) {
+                search_works(title, std::move(kinds), std::move(callback));
+                return;
+            }
+            callback(std::move(answer));
+        });
+}
+
 void Client::series(int id, Callback<Series> callback) {
     series_page(id, 0, store_.api_key(), {}, std::move(callback));
 }

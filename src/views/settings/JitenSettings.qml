@@ -27,7 +27,7 @@ PanelScaffold {
     FormSection {
         title: qsTr("Account")
         footer: account.connected
-            ? qsTr("Right-click a video to see its Words to Learn First.")
+            ? qsTr("Right-click a video or a book to see its Words to Learn First.")
             : qsTr("Create a key in your <a href=\"https://jiten.moe/settings\">Jiten settings</a>, under Advanced.")
 
         FormRow {

@@ -5,7 +5,9 @@
 //                                    only, as the key opens the whole account
 //   <data root>/jiten_titles.json    the work shown for a guessed title,
 //                                    matched or chosen by the user:
-//                                    {title: {"id": int, "name": string}}
+//                                    {title: {"id": int, "name": string,
+//                                    "deck": int}}, the deck only once the
+//                                    user has picked a book's volume
 //   <cache root>/jiten/<name>.json   saved replies: {"savedAt": seconds since
 //                                    the Unix epoch, "reply": object}
 // A missing or damaged file reads as empty. An empty root, as when there is no
@@ -42,11 +44,16 @@ class Store {
 
     std::optional<int> remembered_title(const QString& guessed) const;
     void remember_title(const QString& guessed, int id, const QString& name);
+    // The deck the user picked within the remembered work, until another work
+    // is remembered.
+    std::optional<int> remembered_deck(const QString& guessed) const;
+    void remember_deck(const QString& guessed, int id);
 
     std::optional<SavedReply> reply(const QString& name) const;
     void save_reply(const QString& name, const QJsonDocument& reply);
 
    private:
+    std::optional<int> remembered(const QString& guessed, const QString& member) const;
     void drop_replies();
     std::filesystem::path key_file() const;
     std::filesystem::path titles_file() const;

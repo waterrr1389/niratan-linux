@@ -16,6 +16,8 @@ Item {
 
     signal bookOpened(string folder)
     signal statisticsRequested()
+    // Settings on the form that holds the Jiten account.
+    signal jitenSettingsRequested()
 
     // Room the window asks for at the toolbar row's leading edge, where its
     // sidebar toggle floats while the sidebar is collapsed.
@@ -100,6 +102,13 @@ Item {
         objectName: "libraryDialogs"
         model: library
         onBulkDeleted: page.clearSelection()
+        onWordsRequested: title => wordsPanel.showBook(title)
+    }
+
+    JitenWordsPanel {
+        id: wordsPanel
+
+        onSettingsRequested: page.jitenSettingsRequested()
     }
 
     LibraryErrorAlert {

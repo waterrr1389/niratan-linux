@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // What Niratan reads from jiten.moe's replies. Jiten calls a work, and each of
-// its episodes, a deck.
+// its episodes, a deck. A book's volumes are episodes here as well.
 //
 // The parsers return nullopt for a reply of another shape. trimmed() reduces a
 // reply to the members they read, so a saved one stays small and still parses.
@@ -17,7 +17,7 @@
 
 namespace niratan::jiten {
 
-enum class MediaType { anime = 1, drama = 2, movie = 3 };
+enum class MediaType { anime = 1, drama = 2, movie = 3, novel = 4, nonfiction = 5, web_novel = 8 };
 
 struct Title {
     int id = 0;
@@ -63,6 +63,8 @@ struct Word {
 
 // Only anime, drama and film titles, in the reply's order.
 std::optional<QList<Title>> parse_titles(const QJsonDocument& reply);
+// The works of a reply that lists one kind of work.
+std::optional<QList<Title>> parse_works(const QJsonDocument& reply);
 std::optional<Series> parse_series(const QJsonDocument& reply);
 // Leaves out words that teach little: those that are only ever an affix,
 // counter, number, pronoun, particle, auxiliary, conjunction, interjection or
@@ -80,8 +82,8 @@ void append_episodes(QJsonDocument& series, const QJsonDocument& page);
 std::optional<int> next_page(const QJsonDocument& page);
 
 // The episode's index in the series, by the number its name ends in, or by its
-// place when the names carry none.
-std::optional<qsizetype> episode_index(const Series& series, int episode);
+// place when the names carry none. A volume may be numbered 4.5.
+std::optional<qsizetype> episode_index(const Series& series, double episode);
 
 // The `limit` words that help most with the work: those it uses most often, and
 // among equals the more common ones.

@@ -4,6 +4,7 @@
 // are cut-down real ones.
 
 #include "services/jiten/jiten_models.h"
+#include "services/jiten/book_title.h"
 #include "services/jiten/media_title.h"
 
 #include <QTest>
@@ -74,6 +75,111 @@ class JitenRepliesTest : public QObject {
         QCOMPARE(result.episode.value_or(-1), episode);
     }
 
+    // The names are Jiten's own, with the works each search brings along.
+    void a_books_work_and_volume_come_from_its_title_data() {
+        QTest::addColumn<QString>("title");
+        QTest::addColumn<QStringList>("works");
+        QTest::addColumn<int>("work");
+        QTest::addColumn<double>("volume");
+        const QStringList konosuba{
+            "この素晴らしい世界に祝福を！ よりみち！", "この素晴らしい世界に祝福を!",
+            "この素晴らしい世界に祝福を! スピンオフ この素晴らしい世界に爆焔を!",
+            "この素晴らしい世界に祝福を!スピンオフ 続・この素晴らしい世界に爆焔を! "
+            "我ら、めぐみん盗賊団"};
+        const QStringList classroom{"ようこそ実力至上主義の教室へ",
+                                    "ようこそ実力至上主義の教室へ　２年生編"};
+        const QStringList wolf{"狼と香辛料"};
+        QTest::newRow("shop's notes")
+            << "義妹生活【電子特典付き】 (MF文庫J)" << QStringList{"義妹生活"} << 0 << 0.0;
+        QTest::newRow("wide digit")
+            << "義妹生活２【電子特典付き】 (MF文庫J)" << QStringList{"義妹生活"} << 0 << 2.0;
+        QTest::newRow("subtitle") << "この素晴らしい世界に祝福を！　あぁ、駄女神さま" << konosuba
+                                  << 1 << 0.0;
+        QTest::newRow("volume before a subtitle")
+            << "この素晴らしい世界に祝福を！１２　女騎士のララバイ" << konosuba << 1 << 12.0;
+        QTest::newRow("spin-off") << "この素晴らしい世界に祝福を！スピンオフ　この素晴らしい世界に"
+                                     "爆焔を！　めぐみんのターン"
+                                  << konosuba << 2 << 0.0;
+        QTest::newRow("half a volume")
+            << "ようこそ実力至上主義の教室へ 4.5 (MF文庫J)" << classroom << 0 << 4.5;
+        QTest::newRow("a number in the name")
+            << "ようこそ実力至上主義の教室へ 2年生編 3" << classroom << 1 << 3.0;
+        QTest::newRow("a number in the name of an unknown part")
+            << "ようこそ実力至上主義の教室へ 1年生編" << classroom << 0 << 0.0;
+        QTest::newRow("roman") << "狼と香辛料Ⅱ" << wolf << 0 << 2.0;
+        QTest::newRow("roman four") << "狼と香辛料 XIV" << wolf << 0 << 14.0;
+        QTest::newRow("parentheses") << "狼と香辛料（３）" << wolf << 0 << 3.0;
+        QTest::newRow("kanji") << "狼と香辛料　第十二巻" << wolf << 0 << 12.0;
+        QTest::newRow("half") << "狼と香辛料（下）" << wolf << 0 << 2.0;
+        QTest::newRow("episode") << "86―エイティシックス―Ep.2 ―ラン・スルー・ザ・バトルフロント―"
+                                 << QStringList{"86―エイティシックス―"} << 0 << 2.0;
+        const QStringList sister{"義妹生活"};
+        const QStringList world{"新世界より"};
+        QTest::newRow("bare kanji") << "わたしの幸せな結婚 二 (富士見L文庫)"
+                                    << QStringList{"わたしの幸せな結婚"} << 0 << 2.0;
+        QTest::newRow("kanji without a space") << "義妹生活第三巻" << sister << 0 << 3.0;
+        QTest::newRow("volume in parentheses") << "義妹生活(第3巻)" << sister << 0 << 3.0;
+        QTest::newRow("half a volume in parentheses") << "義妹生活(4.5)" << sister << 0 << 4.5;
+        QTest::newRow("shop's brackets") << "義妹生活【3】" << sister << 0 << 3.0;
+        QTest::newRow("roman after a mark")
+            << "りゅうおうのおしごと！Ⅱ" << QStringList{"りゅうおうのおしごと!"} << 0 << 2.0;
+        QTest::newRow("middle") << "新世界より(中)" << world << 0 << 2.0;
+        QTest::newRow("angle brackets") << "新世界より〈下〉" << world << 0 << 2.0;
+        QTest::newRow("a word that starts with a numeral")
+            << "義妹生活 二人の夏" << sister << 0 << 0.0;
+        QTest::newRow("a word that starts with a part") << "新世界より 上京" << world << 0 << 0.0;
+        QTest::newRow("edition") << "十角館の殺人〈新装改訂版〉" << QStringList{"十角館の殺人"} << 0
+                                 << 0.0;
+        QTest::newRow("edition and part")
+            << "時計館の殺人<新装改訂版>(下)" << QStringList{"時計館の殺人"} << 0 << 2.0;
+        QTest::newRow("another dash")
+            << "86─エイティシックス─Ep.2" << QStringList{"86―エイティシックス―"} << 0 << 2.0;
+        QTest::newRow("another word before a part")
+            << "火花散る(下)" << QStringList{"火花"} << -1 << 2.0;
+        QTest::newRow("another word") << "火花散る" << QStringList{"火花"} << -1 << 0.0;
+        QTest::newRow("another number") << "作品20" << QStringList{"作品2"} << -1 << 0.0;
+    }
+
+    void a_books_work_and_volume_come_from_its_title() {
+        QFETCH(QString, title);
+        QFETCH(QStringList, works);
+        QFETCH(int, work);
+        QFETCH(double, volume);
+        QList<Title> titles;
+        for (const QString& name : works) {
+            titles.append({.id = 1, .name = name, .romaji = {}, .media_type = 4});
+        }
+        const QString plain = plain_book_title(title);
+        const auto match = matching_book(plain, titles);
+        QCOMPARE(int(match.value_or(-1)), work);
+        QCOMPARE(book_volume(plain, match ? works.at(*match) : QString()).value_or(0), volume);
+        if (match) {
+            // One of the searches is a beginning Jiten finds the work by.
+            QVERIFY(std::ranges::any_of(book_searches(plain), [&](const QString& search) {
+                return matching_book(works.at(*match), {Title{1, search, {}, 4}}).has_value();
+            }));
+        }
+    }
+
+    void a_volume_is_told_from_the_works_count_and_from_a_similar_name() {
+        QCOMPARE(book_volume("新世界より(下)", "新世界より", 3), std::optional(3.0));
+        QCOMPARE(book_volume("新世界より(中)", "新世界より", 3), std::optional(2.0));
+        QCOMPARE(book_volume("新世界より(下)", "新世界より", 2), std::optional(2.0));
+        // The user chose the work, whose name the title only begins like.
+        QCOMPARE(book_volume("キノの旅II the Beautiful World", "キノの旅-the Beautiful World-"),
+                 std::optional(2.0));
+    }
+
+    void a_part_is_told_from_a_volume() {
+        const QString work = "本好きの下剋上 ~司書になるためには手段を選んでいられません~";
+        QVERIFY(names_part("本好きの下剋上～司書になるためには手段を選んでいられません～"
+                           "第四部「貴族院の自称図書委員II」",
+                           work));
+        QVERIFY(!names_part("新世界より 第三巻", "新世界より"));
+        // The part belongs to the work's own name.
+        QVERIFY(!names_part("戦記 第二部 3", "戦記 第二部"));
+    }
+
     void series_survives_trimming_and_finds_its_episode() {
         const auto reply = QJsonDocument::fromJson(R"({"totalItems":3,"data":{"parentDeck":null,
             "mainDeck":{"deckId":9,"mediaType":2,"originalTitle":"作品","coverage":72.5,
@@ -93,6 +199,15 @@ class JitenRepliesTest : public QObject {
         // Episode 2 is missing on Jiten, so its place must not stand in for it.
         QCOMPARE(episode_index(*series, 3), std::optional<qsizetype>(1));
         QVERIFY(!episode_index(*series, 2).has_value());
+        // "Volume 4.5" is not volume 5.
+        const Series volumes{.deck = {},
+                             .episodes = {{1, "Volume 4.5", {}, 0}, {2, "Volume 5", {}, 0}}};
+        QCOMPARE(episode_index(volumes, 5), std::optional<qsizetype>(1));
+        QCOMPARE(episode_index(volumes, 4.5), std::optional<qsizetype>(0));
+        // Nor is it the fourth of volumes without numbers.
+        const Series unnumbered{.deck = {}, .episodes = QList<Deck>(6, Deck{1, "番外", {}, 0})};
+        QCOMPARE(episode_index(unnumbered, 4), std::optional<qsizetype>(3));
+        QVERIFY(!episode_index(unnumbered, 4.5).has_value());
         // A reply saved before both of these were read lacks them.
         const auto older = parse_series(QJsonDocument::fromJson(
             R"({"data":{"mainDeck":{"deckId":9,"coverage":72.4},"subDecks":[]}})"));

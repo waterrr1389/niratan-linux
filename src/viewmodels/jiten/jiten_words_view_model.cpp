@@ -12,6 +12,7 @@
 #include <utility>
 
 #include "jiten_account_view_model.h"
+#include "services/jiten/book_title.h"
 #include "services/jiten/media_title.h"
 
 namespace niratan::viewmodels {
@@ -21,7 +22,9 @@ using jiten::Failure;
 
 namespace {
 
-constexpr qsizetype kWordCount = 10;
+constexpr qsizetype kVideoWords = 10;
+// A volume holds many times the words of an episode.
+constexpr qsizetype kBookWords = 20;
 constexpr qsizetype kMeaningCount = 3;
 
 // The first meanings without their notes in parentheses, to fit one line.
@@ -44,6 +47,12 @@ QString kind_name(int media_type) {
             return JitenWordsViewModel::tr("Drama");
         case jiten::MediaType::movie:
             return JitenWordsViewModel::tr("Film");
+        case jiten::MediaType::novel:
+            return JitenWordsViewModel::tr("Novel");
+        case jiten::MediaType::nonfiction:
+            return JitenWordsViewModel::tr("Nonfiction");
+        case jiten::MediaType::web_novel:
+            return JitenWordsViewModel::tr("Web Novel");
     }
     return {};
 }
@@ -83,7 +92,7 @@ QStringList JitenWordsViewModel::episodes() const {
     if (series_.episodes.isEmpty()) {
         return {};
     }
-    QStringList names{tr("All Episodes")};
+    QStringList names{book_ ? tr("All Volumes") : tr("All Episodes")};
     for (const auto& episode : series_.episodes) {
         names.append(episode.name);
     }
@@ -92,6 +101,10 @@ QStringList JitenWordsViewModel::episodes() const {
 
 const jiten::Deck& JitenWordsViewModel::deck() const {
     return episode_index_ > 0 ? series_.episodes.at(episode_index_ - 1) : series_.deck;
+}
+
+qsizetype JitenWordsViewModel::word_count() const {
+    return book_ ? kBookWords : kVideoWords;
 }
 
 int JitenWordsViewModel::coverage() const {
@@ -151,12 +164,27 @@ void JitenWordsViewModel::fail(Failure failure) {
 void JitenWordsViewModel::open(const QString& path) {
     close();
     const auto guess = jiten::media_title(path);
-    guessed_ = guess.title;
     guessed_episode_ = guess.episode;
-    query_ = guess.title;
-    // The key may have been replaced since the last video.
+    start(false, guess.title);
+}
+
+void JitenWordsViewModel::openBook(const QString& title) {
+    close();
+    start(true, jiten::plain_book_title(title));
+}
+
+void JitenWordsViewModel::start(bool book, const QString& guessed) {
+    book_ = book;
+    guessed_ = guessed;
+    query_ = book ? jiten::book_searches(guessed).value(0, guessed) : guessed;
+    // The key may have been replaced since the last one.
     key_checked_ = false;
     retry();
+}
+
+QString JitenWordsViewModel::memory_key() const {
+    // A novel and its anime often share a title.
+    return book_ ? QStringLiteral("book/") + guessed_ : guessed_;
 }
 
 void JitenWordsViewModel::close() {
@@ -217,7 +245,7 @@ void JitenWordsViewModel::refresh() {
 }
 
 void JitenWordsViewModel::find_title() {
-    if (const auto remembered = store_.remembered_title(guessed_)) {
+    if (const auto remembered = store_.remembered_title(memory_key())) {
         load(*remembered, false);
         return;
     }
@@ -226,26 +254,66 @@ void JitenWordsViewModel::find_title() {
         return;
     }
     set_state(QStringLiteral("loading"));
-    with_checked_key([this] { search_titles(guessed_, true); });
+    with_checked_key([this] {
+        if (book_) {
+            const QStringList searches = jiten::book_searches(guessed_);
+            find_book(searches.isEmpty() ? QStringList{guessed_} : searches);
+        } else {
+            search_titles(guessed_, true);
+        }
+    });
 }
 
-void JitenWordsViewModel::search_titles(const QString& title, bool take_best) {
-    client_.search(
-        title, current<QList<jiten::Title>>([this, take_best](Answer<QList<jiten::Title>> answer) {
+void JitenWordsViewModel::find_book(QStringList searches) {
+    const QString search = searches.takeFirst();
+    client_.search_books(
+        search, current<QList<jiten::Title>>([this, searches](Answer<QList<jiten::Title>> answer) {
             if (!answer.value) {
                 fail(answer.failure);
                 return;
             }
-            candidates_ = std::move(*answer.value);
-            // Of works that share a name, Jiten lists a drama before the anime.
-            if (take_best && !candidates_.isEmpty() &&
-                std::ranges::count(candidates_, candidates_.first().name, &jiten::Title::name) ==
-                    1) {
-                use_title(candidates_.first());
-            } else {
+            if (const auto match = jiten::matching_book(guessed_, *answer.value)) {
+                const jiten::Title title = answer.value->at(*match);
+                if (std::ranges::count(*answer.value, title.name, &jiten::Title::name) == 1) {
+                    use_title(title);
+                } else {
+                    candidates_ = std::move(*answer.value);
+                    set_state(QStringLiteral("choosing"));
+                }
+                return;
+            }
+            if (!answer.value->isEmpty()) {
+                candidates_ = std::move(*answer.value);
+            }
+            if (searches.isEmpty()) {
                 set_state(QStringLiteral("choosing"));
+            } else {
+                find_book(searches);
             }
         }));
+}
+
+void JitenWordsViewModel::search_titles(const QString& title, bool take_best) {
+    const auto answered = current<QList<jiten::Title>>([this, take_best](
+                                                           Answer<QList<jiten::Title>> answer) {
+        if (!answer.value) {
+            fail(answer.failure);
+            return;
+        }
+        candidates_ = std::move(*answer.value);
+        // Of works that share a name, Jiten lists a drama before the anime.
+        if (take_best && !candidates_.isEmpty() &&
+            std::ranges::count(candidates_, candidates_.first().name, &jiten::Title::name) == 1) {
+            use_title(candidates_.first());
+        } else {
+            set_state(QStringLiteral("choosing"));
+        }
+    });
+    if (book_) {
+        client_.search_books(title, answered);
+    } else {
+        client_.search(title, answered);
+    }
 }
 
 void JitenWordsViewModel::search(const QString& title) {
@@ -283,7 +351,7 @@ void JitenWordsViewModel::use_title(const jiten::Title& title) {
         episode_index_ = 0;
         episode_missing_ = false;
     }
-    store_.remember_title(guessed_, title.id, title.name);
+    store_.remember_title(memory_key(), title.id, title.name);
     load(title.id, false);
 }
 
@@ -294,6 +362,9 @@ void JitenWordsViewModel::chooseEpisode(int index) {
     ++generation_;
     episode_index_ = index;
     episode_missing_ = false;
+    if (book_) {
+        store_.remember_deck(memory_key(), deck().id);
+    }
     load(series_id_, false);
 }
 
@@ -341,6 +412,21 @@ void JitenWordsViewModel::use_series(jiten::Saved<jiten::Series> series) {
     const bool same = series.value.deck.id == series_.deck.id;
     series_ = std::move(series.value);
     series_saved_at_ = series.saved_at;
+    if (!same && book_) {
+        if (const auto picked = store_.remembered_deck(memory_key())) {
+            const auto found = std::ranges::find(series_.episodes, *picked, &jiten::Deck::id);
+            episode_index_ =
+                found == series_.episodes.end() ? 0 : int(found - series_.episodes.begin()) + 1;
+            return;
+        }
+        if (jiten::names_part(guessed_, series_.deck.name)) {
+            guessed_episode_.reset();
+        } else {
+            guessed_episode_ =
+                jiten::book_volume(guessed_, series_.deck.name, series_.episodes.size())
+                    .value_or(1);
+        }
+    }
     // An episode that was missing may have been added since.
     if (!same || episode_missing_) {
         const auto found =
@@ -356,7 +442,7 @@ void JitenWordsViewModel::use_series(jiten::Saved<jiten::Series> series) {
 bool JitenWordsViewModel::use_saved_words() {
     auto saved = client_.saved_unknown_words(deck().id);
     words_ =
-        saved ? jiten::words_to_learn(std::move(saved->value), kWordCount) : QList<jiten::Word>();
+        saved ? jiten::words_to_learn(std::move(saved->value), word_count()) : QList<jiten::Word>();
     words_saved_at_ = saved ? saved->saved_at : QDateTime();
     // The account's words may have changed since, as the figures did. Files keep
     // whole seconds.
@@ -375,7 +461,7 @@ void JitenWordsViewModel::load_words(bool refresh) {
         client_.unknown_words(
             deck().id, current<QList<jiten::Word>>([this](Answer<QList<jiten::Word>> answer) {
                 if (answer.value) {
-                    words_ = jiten::words_to_learn(std::move(*answer.value), kWordCount);
+                    words_ = jiten::words_to_learn(std::move(*answer.value), word_count());
                     words_saved_at_ = QDateTime::currentDateTime();
                 } else if (answer.failure == Failure::unauthorized || !words_saved_at_.isValid()) {
                     fail(answer.failure);

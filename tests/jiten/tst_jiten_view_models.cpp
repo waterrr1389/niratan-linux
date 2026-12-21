@@ -282,6 +282,68 @@ class JitenViewModelsTest : public QObject {
         QCOMPARE(words.episode_index(), 2);
     }
 
+    void a_book_opens_on_its_volume_and_keeps_the_one_picked() {
+        Fixture fixture(QStringLiteral("ak_valid"));
+        JitenStub& stub = fixture.stub;
+        const auto works = QStringLiteral("media-deck/get-media-decks");
+        stub.replies[works] = R"({"data":[{"deckId":7,"originalTitle":"しろくま","mediaType":4}],
+                                  "totalItems":1})";
+        stub.replies["media-deck/7/detail"] =
+            R"({"data":{"mainDeck":{"deckId":7,"originalTitle":"しろくま","mediaType":4,
+             "coverage":60,"youngCoverage":1,"difficulty":2},"subDecks":[
+             {"deckId":71,"originalTitle":"Volume 1","coverage":50,"youngCoverage":0,"difficulty":2},
+             {"deckId":72,"originalTitle":"Volume 2","coverage":40,"youngCoverage":0,"difficulty":2}]}})";
+        const auto none = R"({"data":{"words":[]}})";
+        stub.replies["media-deck/71/vocabulary"] = none;
+        stub.replies["media-deck/72/vocabulary"] = none;
+        stub.replies["media-deck/7/vocabulary"] = none;
+        // The video of the same name keeps its own work.
+        Store::at_app_roots().remember_title("しろくま", 5, "しろくま");
+        const auto open = [&](JitenWordsViewModel& words, const QString& title) {
+            words.openBook(title);
+            QTRY_COMPARE(words.state(), QStringLiteral("ready"));
+        };
+        JitenWordsViewModel words(nullptr, stub.url());
+        open(words, QStringLiteral("しろくま２【特典】 (文庫)"));
+        QCOMPARE(words.kind(), QStringLiteral("Novel"));
+        QCOMPARE(words.episode_index(), 2);
+        QCOMPARE(Store::at_app_roots().remembered_title("しろくま"), std::optional(5));
+
+        // Without a number it is the first volume, until the user knows better.
+        open(words, QStringLiteral("しろくま　はじまりの冬"));
+        QCOMPARE(words.episode_index(), 1);
+        words.chooseEpisode(2);
+        QTRY_VERIFY(!words.updating());
+        JitenWordsViewModel later(nullptr, stub.url());
+        open(later, QStringLiteral("しろくま　はじまりの冬"));
+        QCOMPARE(later.episode_index(), 2);
+
+        // Which volume a part's second one is cannot be told, so none is shown.
+        open(words, QStringLiteral("しろくま 第二部「冬の旅II」"));
+        QCOMPARE(words.episode_index(), 0);
+        QCOMPARE(words.missing_episode(), -1.0);
+
+        // Choosing the same work again keeps the volume.
+        later.search(QStringLiteral("しろくま"));
+        QTRY_COMPARE(later.state(), QStringLiteral("choosing"));
+        later.chooseTitle(0);
+        QTRY_COMPARE(later.state(), QStringLiteral("ready"));
+        open(later, QStringLiteral("しろくま　はじまりの冬"));
+        QCOMPARE(later.episode_index(), 2);
+
+        // Nothing Jiten finds is this book, so nothing is taken for it.
+        words.openBook(QStringLiteral("別の本"));
+        QTRY_COMPARE(words.state(), QStringLiteral("choosing"));
+
+        // Two works of one name are the user's to tell apart.
+        stub.replies[works] = R"({"data":[{"deckId":8,"originalTitle":"くろくま","mediaType":4},
+                                          {"deckId":9,"originalTitle":"くろくま","mediaType":4}],
+                                  "totalItems":2})";
+        words.openBook(QStringLiteral("くろくま 2"));
+        QTRY_COMPARE(words.state(), QStringLiteral("choosing"));
+        QCOMPARE(words.candidates().size(), 2);
+    }
+
     void an_episode_chosen_during_a_refresh_shows_its_own_words() {
         Fixture fixture(QStringLiteral("ak_valid"));
         JitenStub& stub = fixture.stub;

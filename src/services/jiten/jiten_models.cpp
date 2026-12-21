@@ -9,6 +9,7 @@
 #include <QSet>
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
 #include <utility>
 
@@ -46,6 +47,13 @@ void split_reading(const QString& annotated, Word& word) {
     if (word.text != annotated) {
         word.reading = QString(annotated).replace(ruby, QStringLiteral("\\2"));
     }
+}
+
+Title parse_title(const QJsonObject& object) {
+    return {.id = object.value("deckId").toInt(),
+            .name = object.value("originalTitle").toString(),
+            .romaji = object.value("romajiTitle").toString(),
+            .media_type = object.value("mediaType").toInt()};
 }
 
 // The senses' own tags decide, as `partsOfSpeech` of the whole word mixes them
@@ -107,14 +115,23 @@ std::optional<QList<Title>> parse_titles(const QJsonDocument& reply) {
     }
     QList<Title> titles;
     for (const auto& value : suggestions.toArray()) {
-        const QJsonObject object = value.toObject();
-        const int type = object.value("mediaType").toInt();
-        if (type >= int(MediaType::anime) && type <= int(MediaType::movie)) {
-            titles.append({.id = object.value("deckId").toInt(),
-                           .name = object.value("originalTitle").toString(),
-                           .romaji = object.value("romajiTitle").toString(),
-                           .media_type = type});
+        Title title = parse_title(value.toObject());
+        if (title.media_type >= int(MediaType::anime) &&
+            title.media_type <= int(MediaType::movie)) {
+            titles.append(std::move(title));
         }
+    }
+    return titles;
+}
+
+std::optional<QList<Title>> parse_works(const QJsonDocument& reply) {
+    const QJsonValue works = reply.object().value(kData);
+    if (!works.isArray()) {
+        return std::nullopt;
+    }
+    QList<Title> titles;
+    for (const auto& value : works.toArray()) {
+        titles.append(parse_title(value.toObject()));
     }
     return titles;
 }
@@ -195,18 +212,19 @@ std::optional<int> next_page(const QJsonDocument& page) {
                                                                    : std::nullopt;
 }
 
-std::optional<qsizetype> episode_index(const Series& series, int episode) {
-    static const QRegularExpression number(QStringLiteral(R"((\d+)$)"));
+std::optional<qsizetype> episode_index(const Series& series, double episode) {
+    static const QRegularExpression number(QStringLiteral(R"((\d+(?:\.\d+)?)$)"));
     bool numbered = false;
     for (qsizetype index = 0; index < series.episodes.size(); ++index) {
         const auto match = number.match(series.episodes.at(index).name);
         numbered = numbered || match.hasMatch();
-        if (match.hasMatch() && match.captured(1).toInt() == episode) {
+        if (match.hasMatch() && match.captured(1).toDouble() == episode) {
             return index;
         }
     }
-    if (!numbered && episode >= 1 && episode <= series.episodes.size()) {
-        return episode - 1;
+    if (!numbered && episode == std::floor(episode) && episode >= 1 &&
+        episode <= double(series.episodes.size())) {
+        return qsizetype(episode) - 1;
     }
     return std::nullopt;
 }

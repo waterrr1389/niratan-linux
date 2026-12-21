@@ -63,7 +63,7 @@ void Store::drop_replies() {
     }
 }
 
-std::optional<int> Store::remembered_title(const QString& guessed) const {
+std::optional<int> Store::remembered(const QString& guessed, const QString& member) const {
     if (data_root_.empty()) {
         return std::nullopt;
     }
@@ -71,9 +71,29 @@ std::optional<int> Store::remembered_title(const QString& guessed) const {
                        .document.object()
                        .value(guessed)
                        .toObject()
-                       .value("id")
+                       .value(member)
                        .toInt();
     return id > 0 ? std::optional(id) : std::nullopt;
+}
+
+std::optional<int> Store::remembered_title(const QString& guessed) const {
+    return remembered(guessed, QStringLiteral("id"));
+}
+
+std::optional<int> Store::remembered_deck(const QString& guessed) const {
+    return remembered(guessed, QStringLiteral("deck"));
+}
+
+void Store::remember_deck(const QString& guessed, int id) {
+    if (!remembered_title(guessed)) {
+        return;
+    }
+    QJsonObject titles = storage::read_json_file(titles_file()).document.object();
+    QJsonObject title = titles.value(guessed).toObject();
+    title.insert("deck", id);
+    titles.insert(guessed, title);
+    // Losing the choice costs only making it again.
+    storage::write_json_file(titles_file(), QJsonDocument(titles));
 }
 
 void Store::remember_title(const QString& guessed, int id, const QString& name) {
@@ -81,7 +101,13 @@ void Store::remember_title(const QString& guessed, int id, const QString& name) 
         return;
     }
     QJsonObject titles = storage::read_json_file(titles_file()).document.object();
-    titles.insert(guessed, QJsonObject{{"id", id}, {"name", name}});
+    QJsonObject title = titles.value(guessed).toObject();
+    if (title.value("id").toInt() != id) {
+        title = {};
+    }
+    title.insert("id", id);
+    title.insert("name", name);
+    titles.insert(guessed, title);
     // Losing the title costs only another search.
     storage::write_json_file(titles_file(), QJsonDocument(titles));
 }

@@ -68,6 +68,8 @@ class Client : public QObject {
     // Each callback runs once, later, unless the client is destroyed first.
     void known_words(const QString& api_key, Callback<int> callback);
     void search(const QString& title, Callback<QList<Title>> callback);
+    // Novels, or else web novels, or else nonfiction.
+    void search_books(const QString& title, Callback<QList<Title>> callback);
     void series(int id, Callback<Series> callback);
     // The deck's words the account neither knows nor is learning, without those
     // that teach little (see parse_words).
@@ -77,6 +79,8 @@ class Client : public QObject {
     using Reply = std::function<void(Failure, QJsonDocument)>;
     template <typename Value> using Parser = std::optional<Value> (*)(const QJsonDocument& reply);
 
+    void search_works(const QString& title, QList<MediaType> kinds,
+                      Callback<QList<Title>> callback);
     void get(const QString& path, const QUrlQuery& query, const QString& api_key, Reply reply);
     template <typename Value>
     std::optional<Saved<Value>> saved(const QString& name, Parser<Value> parse) const;

@@ -13,6 +13,7 @@
 #include <QQuickItem>
 #include <QQuickStyle>
 #include <QQuickWindow>
+#include <QSignalSpy>
 #include <QTest>
 #include <QtWebEngineQuick/QtWebEngineQuick>
 
@@ -99,12 +100,18 @@ class SettingsSyncTest : public QObject {
                                               QVariant(QStringLiteral("Title"))));
             QTRY_VERIFY(menu->property("opened").toBool());
         };
+        QSignalSpy words(dialogs.get(), SIGNAL(wordsRequested(QString)));
+        open();
+        QVERIFY(QMetaObject::invokeMethod(dialogs->findChild<QObject*>("bookWordsItem"), "click"));
+        QCOMPARE(words.value(0).value(0).toString(), QStringLiteral("Title"));
+        QVERIFY(QMetaObject::invokeMethod(menu, "close"));
+        QTRY_VERIFY(!menu->property("visible").toBool());
         for (const auto& mode :
              {QStringLiteral("Auto"), QStringLiteral("Manual"), QStringLiteral("Manual"),
               QStringLiteral("Auto"), QStringLiteral("Auto")}) {
             QVERIFY(sync->setProperty("syncMode", mode));
             open();
-            QCOMPARE(menu->property("count").toInt(), 5);
+            QCOMPARE(menu->property("count").toInt(), 6);
             auto* row = row_at(1);
             QVERIFY(row);
             QCOMPARE(row->property("text").toString(), QStringLiteral("Sync"));
@@ -160,6 +167,8 @@ class SettingsSyncTest : public QObject {
         }
         // Reopening for another book while the Manual submenu is open closes
         // that submenu and shows the new entry.
+        // A pointer resting on a row would take the selection from the keys.
+        QTest::mouseMove(window_.get(), QPoint(window_->width() - 1, window_->height() - 1));
         QVERIFY(sync->setProperty("syncMode", QStringLiteral("Manual")));
         open();
         menu->setProperty("currentIndex", 0);
@@ -181,7 +190,7 @@ class SettingsSyncTest : public QObject {
         QTRY_VERIFY(!menu->property("visible").toBool());
         QVERIFY(sync->setProperty("enabled", false));
         open();
-        QCOMPARE(menu->property("count").toInt(), 4);
+        QCOMPARE(menu->property("count").toInt(), 5);
         QVERIFY(QMetaObject::invokeMethod(menu, "close"));
         QVERIFY(sync->setProperty("enabled", true));
     }

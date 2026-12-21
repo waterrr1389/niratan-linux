@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Words to Learn First for one video (JitenWordsViewModel): a sheet over the
-// library page. A word opens the lookup card over the sheet, where it can be
+// Words to Learn First for one video or book (JitenWordsViewModel): a sheet over
+// its library page. A word opens the lookup card over the sheet, where it can be
 // mined. A click beside the sheet or Escape closes the card first, then goes
 // back from a search to the work shown before, then closes the sheet.
 
@@ -15,17 +15,25 @@ import NiratanStyle
 Dialog {
     id: panel
 
-    property string videoTitle
+    property string itemTitle
     // The word last clicked, when the dictionaries do not have it.
     property string unknownWord
 
     signal settingsRequested()
 
-    // Named apart from Dialog.open(), which takes nothing.
-    function show(path: string, videoTitle: string): void {
-        panel.videoTitle = videoTitle
-        panel.unknownWord = ""
+    function showVideo(path: string, title: string): void {
         words.open(path)
+        panel.show(title)
+    }
+
+    function showBook(title: string): void {
+        words.openBook(title)
+        panel.show(title)
+    }
+
+    function show(title: string): void {
+        panel.itemTitle = title
+        panel.unknownWord = ""
         // The field's clear button replaced the binding with an empty text.
         search.text = Qt.binding(() => words.query)
         panel.open()
@@ -40,7 +48,7 @@ Dialog {
             panel.close()
     }
 
-    objectName: "videoWordsPanel"
+    objectName: "jitenWordsPanel"
     title: qsTr("Words to Learn First")
     parent: Overlay.overlay
     // The dialog covers the window and draws the sheet itself, so that the
@@ -110,7 +118,7 @@ Dialog {
                 id: header
 
                 title: panel.title
-                subtitle: panel.videoTitle
+                subtitle: panel.itemTitle
                 onCloseRequested: panel.close()
             }
 
@@ -141,7 +149,7 @@ Dialog {
                         x: Theme.formPaddingHorizontal
                         width: parent.width - 2 * x
                         text: words.message.length > 0 ? words.message
-                            : qsTr("Connect your Jiten account in Settings to see how much of this video you know.")
+                            : qsTr("Connect your Jiten account in Settings to see how much of this you know.")
                         secondary: true
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.WordWrap
@@ -238,7 +246,8 @@ Dialog {
                         visible: words.candidates.length === 0
                         width: parent.width
                         text: words.query.length > 0
-                            ? qsTr("Jiten has no anime, drama or film by this title. Try its Japanese title.")
+                            ? (words.book ? qsTr("Jiten has no book by this title. Try a shorter one.")
+                                          : qsTr("Jiten has no anime, drama or film by this title. Try its Japanese title."))
                             : qsTr("The file's name does not say what this is. Search for its title.")
                         secondary: true
                         wrapMode: Text.WordWrap
@@ -275,9 +284,11 @@ Dialog {
                         FormPickerRow {
                             visible: words.episodes.length > 0
                             controlName: "wordsEpisode"
-                            label: qsTr("Episode")
+                            label: words.book ? qsTr("Volume") : qsTr("Episode")
                             subtitle: words.missingEpisode >= 0
-                                ? qsTr("Episode %1 is not on Jiten under this title.").arg(words.missingEpisode) : ""
+                                ? (words.book ? qsTr("Volume %1 is not on Jiten under this title.")
+                                              : qsTr("Episode %1 is not on Jiten under this title."))
+                                    .arg(words.missingEpisode) : ""
                             largeList: true
                             model: words.episodes
                             currentIndex: words.episodeIndex
