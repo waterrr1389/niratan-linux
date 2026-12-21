@@ -75,7 +75,7 @@ Item {
             running: true
             interval: 200
             onTriggered: {
-                const flick = scrolled.children.find(c => c.flickable)?.flickable
+                const flick = scrolled.flickable
                 const target = scrolled.findNamed(scrolled, scrolled.scrollTarget)
                 if (flick && target) {
                     const y = target.mapToItem(flick.contentItem, 0, 0).y - flick.height / 2

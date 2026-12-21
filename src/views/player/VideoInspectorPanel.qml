@@ -25,6 +25,7 @@ ContinuousRectangle {
     // the panel is as tall as its content up to that height and scrolls the
     // tab content beyond it.
     property real maximumHeight: implicitHeight
+    readonly property Flickable flickable: scaffold.flickable
 
     signal closeRequested()
     signal selectEpisodeRequested(var url)
@@ -52,8 +53,7 @@ ContinuousRectangle {
     property real maximumWidth: Theme.inspectorWidth
 
     width: Math.min(Theme.inspectorWidth, maximumWidth)
-    implicitHeight: scaffold.y + scaffold.flickable.contentHeight + Theme.inspectorScrollInset
-                    + 2 * border.width
+    implicitHeight: scaffold.y + scaffold.flickable.contentHeight + body.clipInset
     height: Math.min(implicitHeight, maximumHeight)
     radius: Theme.inspectorRadius
     color: Theme.inspectorBackground
@@ -169,51 +169,58 @@ ContinuousRectangle {
         }
     }
 
-    PanelScaffold {
-        id: scaffold
+    RoundedBody {
+        id: body
 
-        // The scroll viewport is inset under the tab bar and above the rounded
-        // bottom edge, so its rectangular clip stays inside the panel's rounded
-        // shape. It reaches both sides, whose padding holds the scroll bar.
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.leftMargin: panel.border.width
-        anchors.rightMargin: panel.border.width
-        y: chrome.height + Theme.inspectorScrollInset
-        height: panel.height - y - Theme.inspectorScrollInset
-        horizontalPadding: Theme.panelPaddingHorizontal - panel.border.width
-        compact: true
-        header: Item {}
+        anchors.fill: parent
+        anchors.bottomMargin: clipInset
+        radius: panel.radius
+        contentInset: Theme.panelPaddingHorizontal
 
-        VideoInspectorEpisodesTab {
-            visible: panel.selectedTab === 0
-            model: panel.model
-            onSelectEpisodeRequested: url => panel.selectEpisodeRequested(url)
-        }
+        PanelScaffold {
+            id: scaffold
 
-        VideoInspectorVideoTab {
-            visible: panel.selectedTab === 1
-            model: panel.model
-            engine: panel.engine
-            onSelectTrackRequested: (type, id) => panel.selectTrackRequested(type, id)
-            onSpeedRequested: value => panel.speedRequested(value)
-        }
+            // The viewport reaches both sides, whose padding holds the scroll bar.
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: panel.border.width
+            anchors.rightMargin: panel.border.width
+            y: chrome.height + Theme.inspectorScrollInset
+            height: body.height - y
+            horizontalPadding: Theme.panelPaddingHorizontal - panel.border.width
+            compact: true
+            header: Item {}
 
-        VideoInspectorAudioTab {
-            visible: panel.selectedTab === 2
-            model: panel.model
-            onSelectTrackRequested: (type, id) => panel.selectTrackRequested(type, id)
-            onAudioDelayRequested: seconds => panel.audioDelayRequested(seconds)
-        }
+            VideoInspectorEpisodesTab {
+                visible: panel.selectedTab === 0
+                model: panel.model
+                onSelectEpisodeRequested: url => panel.selectEpisodeRequested(url)
+            }
 
-        VideoInspectorSubtitlesTab {
-            visible: panel.selectedTab === 3
-            model: panel.model
-            engine: panel.engine
-            onSelectTrackRequested: (type, id) => panel.selectTrackRequested(type, id)
-            onSubtitleDelayRequested: seconds => panel.subtitleDelayRequested(seconds)
-            onOpenSubtitleFileRequested: file => panel.openSubtitleFileRequested(file)
-            onOpenTranscriptRequested: panel.openTranscriptRequested()
+            VideoInspectorVideoTab {
+                visible: panel.selectedTab === 1
+                model: panel.model
+                engine: panel.engine
+                onSelectTrackRequested: (type, id) => panel.selectTrackRequested(type, id)
+                onSpeedRequested: value => panel.speedRequested(value)
+            }
+
+            VideoInspectorAudioTab {
+                visible: panel.selectedTab === 2
+                model: panel.model
+                onSelectTrackRequested: (type, id) => panel.selectTrackRequested(type, id)
+                onAudioDelayRequested: seconds => panel.audioDelayRequested(seconds)
+            }
+
+            VideoInspectorSubtitlesTab {
+                visible: panel.selectedTab === 3
+                model: panel.model
+                engine: panel.engine
+                onSelectTrackRequested: (type, id) => panel.selectTrackRequested(type, id)
+                onSubtitleDelayRequested: seconds => panel.subtitleDelayRequested(seconds)
+                onOpenSubtitleFileRequested: file => panel.openSubtitleFileRequested(file)
+                onOpenTranscriptRequested: panel.openTranscriptRequested()
+            }
         }
     }
 }

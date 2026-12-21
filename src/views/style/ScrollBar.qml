@@ -2,7 +2,8 @@
 //
 // A thin bar over the content's edge that shows while the content scrolls or
 // the pointer is on it. The bar takes the pointer over the hovered thumb's
-// width, so a thin thumb is as easy to catch as a wide one.
+// width, so a thin thumb is as easy to catch as a wide one. In a RoundedBody
+// it stays clear of the surface's bottom corner.
 import QtQuick
 import QtQuick.Templates as T
 import Niratan
@@ -15,7 +16,29 @@ T.ScrollBar {
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                              implicitContentHeight + topPadding + bottomPadding)
 
+    // Adds up positions instead of mapping them, so that it follows every
+    // change of layout and ignores the slide of a page or panel.
+    readonly property real cornerInset: {
+        if (control.orientation === Qt.Horizontal)
+            return 0
+        let x = 0
+        let y = 0
+        for (let item = control; item; item = item.parent) {
+            const body = item as RoundedBody
+            if (body) {
+                // Half the padding, so the thumb keeps off the curve as well.
+                const side = body.width - x - control.width + Theme.scrollBarPadding / 2
+                const below = body.height - y - control.height + body.anchors.bottomMargin
+                return Math.max(0, ContinuousCorners.depth(body.radius, side) - below)
+            }
+            x += item.x
+            y += item.y
+        }
+        return 0
+    }
+
     padding: Theme.scrollBarPadding
+    bottomPadding: Theme.scrollBarPadding + control.cornerInset
     hoverEnabled: true
     visible: control.policy !== T.ScrollBar.AlwaysOff
     minimumSize: Math.min(1, Theme.scrollThumbMinimumLength

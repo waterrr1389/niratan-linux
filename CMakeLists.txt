@@ -498,6 +498,7 @@ qt_add_qml_module(niratan_app
         src/views/components/PanelScaffold.qml
         src/views/components/RevealTranslate.qml
         src/views/components/SearchBar.qml
+        src/views/components/RoundedBody.qml
         src/views/components/RoundedImage.qml
         src/views/components/SegmentedPicker.qml
         src/views/components/SlidingSelection.qml

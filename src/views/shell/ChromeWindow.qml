@@ -110,7 +110,7 @@ ApplicationWindow {
 
         // Animate only the content, briefly, to avoid doubling KWin's window
         // opening effect. The surface, input and focus are ready immediately.
-        Item {
+        RoundedBody {
             id: frameContent
 
             objectName: "windowContent"
@@ -122,6 +122,7 @@ ApplicationWindow {
             }
 
             anchors.fill: parent
+            radius: frameSurface.radius
             opacity: frameContent.openProgress
             transform: Translate {
                 y: (1 - frameContent.openProgress) * Theme.chromeOpenRise

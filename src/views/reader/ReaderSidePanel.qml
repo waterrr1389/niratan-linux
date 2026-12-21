@@ -54,8 +54,11 @@ ContinuousRectangle {
     // instead of reaching the tool buttons or the chapter underneath.
     InputShield {}
 
-    Item {
+    RoundedBody {
         id: contentItem
         anchors.fill: parent
+        anchors.bottomMargin: clipInset
+        radius: panel.radius
+        contentInset: Theme.panelHeaderPaddingHorizontal
     }
 }

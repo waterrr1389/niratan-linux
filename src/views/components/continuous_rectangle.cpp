@@ -87,6 +87,18 @@ double continuous_corner_span(double radius) {
     return radius * kCircleInset / (1.0 - std::pow(0.5, 1.0 / kContinuousCornerExponent));
 }
 
+double continuous_corner_depth(double radius, double inset) {
+    const double span = continuous_corner_span(radius);
+    if (radius <= 0.0 || inset >= span) {
+        return 0.0;
+    }
+    const double along = (span - std::max(0.0, inset)) / span;
+    return span *
+        (1.0 -
+         std::pow(1.0 - std::pow(along, kContinuousCornerExponent),
+                  1.0 / kContinuousCornerExponent));
+}
+
 QPainterPath continuous_rounded_rect(const QRectF& rect, double radius) {
     QPainterPath path;
     const double half = std::min(rect.width(), rect.height()) / 2.0;

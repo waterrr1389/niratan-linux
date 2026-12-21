@@ -22,10 +22,28 @@ inline constexpr double kContinuousCornerExponent = 3.0;
 // room: about 1.42 * radius.
 double continuous_corner_span(double radius);
 
+// How far a corner of radius `radius` lies in from one edge, measured
+// `inset` in from the other. 0 once the corner has met the edge.
+double continuous_corner_depth(double radius, double inset);
+
 // The outline of `rect` with continuous corners of `radius`, clockwise from
 // the top edge, as a closed polygon fine enough to read as a curve at any
 // device pixel ratio up to 4.
 QPainterPath continuous_rounded_rect(const QRectF& rect, double radius);
+
+// The corner's geometry for QML.
+class ContinuousCorners : public QObject {
+    Q_OBJECT
+    QML_ELEMENT
+    QML_SINGLETON
+
+   public:
+    using QObject::QObject;
+
+    Q_INVOKABLE static double depth(double radius, double inset) {
+        return continuous_corner_depth(radius, inset);
+    }
+};
 
 // Rectangle's `border` group for ContinuousRectangle.
 class ContinuousBorder : public QObject {

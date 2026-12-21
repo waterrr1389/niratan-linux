@@ -204,8 +204,7 @@ ThemeControlMetrics {
     readonly property int subtitleHitSlopX: 10
     readonly property int subtitleHitSlopY: 8
 
-    // The video Inspector's scroll area inset under the tab bar and above the
-    // panel's rounded bottom edge.
+    // The video Inspector's scroll area inset under the tab bar.
     readonly property int inspectorScrollInset: 10
 
     // Video library: poster cards and list rows share one 16:9 thumbnail and
