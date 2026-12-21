@@ -4,9 +4,7 @@
 
 #include "services/storage/json_file.h"
 
-#include <QFile>
 #include <QJsonObject>
-#include <QTemporaryFile>
 
 #include <utility>
 
@@ -56,31 +54,13 @@ bool CredentialsStore::save(const GoogleDriveCredentials& credentials, std::stri
     if (file_.empty()) {
         return fail(error, "Credentials path is empty");
     }
-    auto directory = file_.parent_path();
-    if (directory.empty()) {
-        directory = ".";
-    }
-    std::error_code filesystem_error;
-    std::filesystem::create_directories(directory, filesystem_error);
-    if (filesystem_error) {
-        return fail(error, filesystem_error.message());
-    }
     QJsonObject object{{"accessToken", QString::fromStdString(credentials.access_token)},
                        {"refreshToken", QString::fromStdString(credentials.refresh_token)},
                        {"clientId", QString::fromStdString(credentials.client_id)}};
     if (credentials.client_secret) {
         object.insert("clientSecret", QString::fromStdString(*credentials.client_secret));
     }
-    const auto bytes = QJsonDocument(object).toJson(QJsonDocument::Compact);
-    QTemporaryFile temporary(QString::fromStdString((directory / ".credentials-XXXXXX").string()));
-    if (!temporary.open() ||
-        !temporary.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner) ||
-        temporary.write(bytes) != bytes.size() || !temporary.flush()) {
-        return fail(error, temporary.errorString().toStdString());
-    }
-    temporary.close();
-    std::filesystem::rename(temporary.fileName().toStdString(), file_, filesystem_error);
-    return filesystem_error ? fail(error, filesystem_error.message()) : true;
+    return storage::write_private_json_file(file_, QJsonDocument(object), error);
 }
 
 bool CredentialsStore::clear() {

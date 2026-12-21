@@ -11,6 +11,9 @@
 // sidecar is never visible at the target path. It refuses to replace an
 // existing file that is not valid JSON; the caller must fix or remove the file
 // explicitly. Parent directories are created.
+//
+// write_private_json_file is for credentials: the file is readable by the owner
+// only from its first byte, and it replaces a damaged one.
 
 #pragma once
 
@@ -36,5 +39,8 @@ JsonReadResult read_json_file(const std::filesystem::path& path);
 // error, when given, receives a reason. The target is left unchanged.
 bool write_json_file(const std::filesystem::path& path, const QJsonDocument& document,
                      std::string* error = nullptr);
+
+bool write_private_json_file(const std::filesystem::path& path, const QJsonDocument& document,
+                             std::string* error = nullptr);
 
 }  // namespace niratan::storage

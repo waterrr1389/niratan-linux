@@ -25,11 +25,12 @@ RowLayout {
         case 0: return profiles
         case 2: return dictionaries
         case 3: return anki
-        case 4: return statistics
-        case 5: return sasayaki
-        case 6: return wordAudio
-        case 7: return videoSettings
-        case 8: return syncSettings
+        case 4: return jiten
+        case 5: return statistics
+        case 6: return sasayaki
+        case 7: return wordAudio
+        case 8: return videoSettings
+        case 9: return syncSettings
         default: return null
         }
     }
@@ -55,7 +56,8 @@ RowLayout {
     // The rail entries a caller may open Settings on (SettingsSectionRail's
     // sections).
     readonly property int appearanceSection: 1
-    readonly property int statisticsSection: 4
+    readonly property int jitenSection: 4
+    readonly property int statisticsSection: 5
 
     // Opens on `section` when given, else on Appearance.
     function enter(section) {
@@ -131,6 +133,7 @@ RowLayout {
     Component { id: profiles; ProfilesPage {} }
     Component { id: dictionaries; DictionarySettingsPage {} }
     Component { id: anki; AnkiSettingsPage {} }
+    Component { id: jiten; JitenSettings {} }
     Component { id: statistics; StatisticsSettings {} }
     Component { id: sasayaki; SasayakiSettingsForm {} }
     Component { id: wordAudio; WordAudioSettings {} }

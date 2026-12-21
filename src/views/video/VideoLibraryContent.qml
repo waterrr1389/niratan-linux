@@ -31,6 +31,7 @@ Item {
     signal markWatchedRequested(var row)
     signal clearProgressRequested(var row)
     signal revealRequested(var row)
+    signal wordsRequested(var row)
     signal deleteCollectionRequested(string collectionId)
     signal addFolderRequested()
 
@@ -359,6 +360,7 @@ Item {
             id: contextMenu
 
             objectName: "videoContextMenu"
+            width: Theme.videoMenuWidth
 
             MenuItem {
                 text: qsTr("Play from Beginning")
@@ -386,6 +388,15 @@ Item {
                 }
             }
             MenuSeparator {}
+            MenuItem {
+                objectName: "wordsToLearnItem"
+                text: qsTr("Words to Learn First…")
+                icon.source: IconMap.source("character.book.closed.ja")
+                onTriggered: {
+                    contextMenu.close()
+                    content.wordsRequested(content.contextRow)
+                }
+            }
             MenuItem {
                 text: qsTr("Reveal in File Manager")
                 icon.source: IconMap.source("folder")

@@ -98,6 +98,7 @@ class DictionaryPopupModelTest : public QObject {
     void initTestCase();
     void popup_receives_ordered_enabled_audio_sources();
     void the_query_follows_the_active_profile_configuration();
+    void a_whole_query_takes_no_entry_of_its_beginning();
     void collapsed_and_excluded_dictionaries_reach_the_shell();
     void inline_lookup_requests_answer_from_the_current_entries();
     void a_selection_is_a_history_step_carrying_its_value();
@@ -177,6 +178,18 @@ void DictionaryPopupModelTest::the_query_follows_the_active_profile_configuratio
     QVERIFY(model.html().contains(QStringLiteral("window.hoshiSelection.language = 'en';")));
 
     QVERIFY(!profiles.set_active_profile("default-ja").has_value());
+    model.lookup(QStringLiteral("decide"));
+    QVERIFY(model.has_results());
+}
+
+void DictionaryPopupModelTest::a_whole_query_takes_no_entry_of_its_beginning() {
+    DictionaryPopupModel model;
+    model.lookup(QStringLiteral("decide上"));
+    QVERIFY(model.has_results());
+    QCOMPARE(model.matched_text(), QStringLiteral("decide"));
+    model.setWholeQuery(true);
+    model.lookup(QStringLiteral("decide上"));
+    QVERIFY(!model.has_results());
     model.lookup(QStringLiteral("decide"));
     QVERIFY(model.has_results());
 }

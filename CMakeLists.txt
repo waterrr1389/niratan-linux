@@ -223,6 +223,11 @@ qt_add_library(niratan_core ${niratan_library_type}
     src/services/player/video_mining_store.cpp
     src/services/player/video_settings.cpp
     src/services/player/video_study_search.cpp
+    src/services/jiten/jiten_client.cpp
+    src/services/jiten/jiten_client.h
+    src/services/jiten/jiten_models.cpp
+    src/services/jiten/jiten_store.cpp
+    src/services/jiten/media_title.cpp
     src/services/profiles/profile_repository.cpp
     src/services/settings/dictionary_settings_watch.cpp
     src/services/settings/dictionary_settings_watch.h
@@ -298,6 +303,10 @@ qt_add_library(niratan_app ${niratan_library_type}
     src/viewmodels/dictionary/dictionary_settings_view_model_catalog.cpp
     src/viewmodels/dictionary/dictionary_settings_view_model_operations.cpp
     src/viewmodels/dictionary/dictionary_settings_view_model_catalog.h
+    src/viewmodels/jiten/jiten_account_view_model.cpp
+    src/viewmodels/jiten/jiten_account_view_model.h
+    src/viewmodels/jiten/jiten_words_view_model.cpp
+    src/viewmodels/jiten/jiten_words_view_model.h
     src/viewmodels/home/home_view_model.cpp
     src/viewmodels/home/home_view_model.h
     src/viewmodels/library/library_book_entry.cpp
@@ -534,6 +543,7 @@ qt_add_qml_module(niratan_app
         src/views/components/UnderlineTabBar.qml
         src/views/components/ValueRow.qml
         src/views/dictionary/AnkiMiningToast.qml
+        src/views/dictionary/HostedLookupCard.qml
         src/views/dictionary/DictionaryWebView.qml
         src/views/dictionary/SearchHistoryList.qml
         src/views/icons/icon_map.js
@@ -662,6 +672,7 @@ qt_add_qml_module(niratan_app
         src/views/pages/VideoLibraryPage.qml
         src/views/video/VideoLibraryContent.qml
         src/views/video/VideoLibraryDialogs.qml
+        src/views/video/VideoWordsPanel.qml
         src/views/video/VideoLibraryItem.qml
         src/views/video/VideoLibraryListRow.qml
         src/views/video/VideoLibraryPosterCard.qml
@@ -693,6 +704,7 @@ qt_add_qml_module(niratan_app
         src/views/settings/DictionaryLibraryList.qml
         src/views/settings/DictionarySelectionDialog.qml
         src/views/settings/SyncSettings.qml
+        src/views/settings/JitenSettings.qml
         src/views/settings/VideoSettings.qml
         src/views/reader/SasayakiChaptersTab.qml
         src/views/reader/ReaderAppearancePanel.qml
@@ -817,7 +829,7 @@ target_include_directories(niratan_app PUBLIC src/views/theme src/viewmodels/dic
     src/views/dictionary src/views/shell src/views/motion src/views/components
     src/viewmodels/profiles src/viewmodels/sasayaki src/viewmodels/statistics
     src/viewmodels/player src/viewmodels/settings src/viewmodels/sync src/viewmodels/video
-    src/viewmodels/home)
+    src/viewmodels/home src/viewmodels/jiten)
 target_compile_options(niratan_app PRIVATE -Wall -Wextra -Wpedantic -Werror)
 
 # The Niratan control style: every Qt Quick control drawn after its macOS

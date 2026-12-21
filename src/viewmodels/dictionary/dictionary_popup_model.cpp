@@ -79,6 +79,7 @@ struct DictionaryPopupModel::State {
     std::vector<QVariant> forward_steps;
     QVariant step;
     bool page = false;
+    bool whole_query = false;
     // The page's search history; read when page turns on, absent while off.
     std::optional<dictionary::SearchHistory> search_history;
     // Created on the first word audio: a QAudioOutput brings up the
@@ -119,7 +120,8 @@ bool holds(const std::vector<QVariant>& steps, const QVariant& value) {
 
 // Rebuilds the profile query when its configuration changed and runs the
 // lookup. lookup, lookupRedirect and queryTextSelected share it.
-template <typename State> LookupOutcome perform_lookup(State& state, const QString& text) {
+template <typename State>
+LookupOutcome perform_lookup(State& state, const QString& text, bool whole = false) {
     const auto& settings = state.settings_watch.settings();
     LookupConfiguration configuration;
     if (const auto repository = profiles::ProfileRepository::at_data_root()) {
@@ -135,7 +137,16 @@ template <typename State> LookupOutcome perform_lookup(State& state, const QStri
         state.query = std::make_unique<DictionaryQueryService>(configuration);
         state.query_configuration = std::move(configuration);
     }
-    return state.query->lookup(text.toStdString(), settings.max_results, settings.scan_length);
+    const int length = int(text.toUcs4().size());
+    LookupOutcome outcome =
+        state.query->lookup(text.toStdString(), settings.max_results,
+                            whole ? std::max(settings.scan_length, length) : settings.scan_length);
+    // The first entry has the longest match.
+    if (whole && !outcome.entries.empty() &&
+        matched_character_count(outcome.entries.front().matched) < length) {
+        outcome.entries.clear();
+    }
+    return outcome;
 }
 
 struct DictionarySets {
@@ -238,6 +249,17 @@ void DictionaryPopupModel::setPage(bool page) {
     emit searchHistoryChanged();
     if (!state_->last_query.isEmpty()) {
         run_lookup();
+    }
+}
+
+bool DictionaryPopupModel::whole_query() const {
+    return state_->whole_query;
+}
+
+void DictionaryPopupModel::setWholeQuery(bool whole) {
+    if (state_->whole_query != whole) {
+        state_->whole_query = whole;
+        emit wholeQueryChanged();
     }
 }
 
@@ -534,7 +556,7 @@ void DictionaryPopupModel::lookup(const QString& text) {
 void DictionaryPopupModel::run_lookup() {
     reset_history();
     set_audio_error({});
-    const LookupOutcome outcome = perform_lookup(*state_, state_->last_query);
+    const LookupOutcome outcome = perform_lookup(*state_, state_->last_query, state_->whole_query);
     if (!outcome.ok) {
         state_->entries = {};
         state_->html.clear();

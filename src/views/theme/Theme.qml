@@ -287,6 +287,10 @@ ThemeMetrics {
     // editor's text area height.
     readonly property int dialogWidth: 480
     readonly property int wideDialogWidth: 580
+    // The words to learn of a video.
+    readonly property int wordsSheetHeight: 600
+    // Fits the longest entry of a video's context menu.
+    readonly property int videoMenuWidth: 220
     readonly property int dialogEditorHeight: 240
     // The reading progress conflict sheet.
     readonly property int conflictSheetWidth: 520

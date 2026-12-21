@@ -112,13 +112,13 @@ ChromeWindow {
         }
     }
 
-    // Selects Settings opened on its Statistics form, for Home's link to the
-    // statistics setting.
-    function showStatisticsSettings() {
+    // Selects Settings opened on one of its forms, named by the page's property
+    // for it.
+    function showSettings(section: string) {
         // The page is created now, if this is the first visit, so its entry
         // names can be read.
         window.settingsVisited = true
-        window.settingsEntry = (settingsLoader.item as SettingsPage).statisticsSection
+        window.settingsEntry = (settingsLoader.item as SettingsPage)[section]
         if (window.sectionIndex === window.settingsSection)
             window.showSettingsIfSelected()
         else
@@ -395,7 +395,7 @@ ChromeWindow {
                     window.requireVideoWindow()?.openVideo(url, subtitleUrl, fromBeginning)
                 }
                 onStatisticsRequested: homeStack.pushStatistics()
-                onSettingsRequested: window.showStatisticsSettings()
+                onSettingsRequested: window.showSettings("statisticsSection")
                 // Leaving Home during the entrance destroys the page while
                 // it still enters.
                 onEnteringChanged: window.homeEntering = homePage.entering
@@ -448,6 +448,7 @@ ChromeWindow {
             onVideoOpened: function (url, subtitleUrl, fromBeginning) {
                 window.requireVideoWindow()?.openVideo(url, subtitleUrl, fromBeginning)
             }
+            onJitenSettingsRequested: window.showSettings("jitenSection")
         }
     }
 

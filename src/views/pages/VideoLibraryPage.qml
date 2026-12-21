@@ -17,6 +17,8 @@ Item {
     id: page
 
     signal videoOpened(url videoUrl, url subtitleUrl, bool fromBeginning)
+    // Settings on the form that holds the Jiten account.
+    signal jitenSettingsRequested()
 
     // The width the page comes to rest at while the window's sidebar moves; it
     // decides whether the mode column shows.
@@ -116,6 +118,12 @@ Item {
             if (paths.length > 0)
                 video.addFolders(paths)
         }
+    }
+
+    VideoWordsPanel {
+        id: wordsPanel
+
+        onSettingsRequested: page.jitenSettingsRequested()
     }
 
     // As the window's sidebar column: the mode column keeps its full width and
@@ -288,6 +296,10 @@ Item {
             }
             onRevealRequested: function (row) {
                 page.revealItem(row)
+            }
+            onWordsRequested: function (row) {
+                if (row)
+                    wordsPanel.show(row.path, row.displayTitle)
             }
             onDeleteCollectionRequested: function (collectionId) {
                 dialogs.askDeleteCollection(collectionId)

@@ -20,6 +20,9 @@ T.Popup {
     property int currentIndex: -1
     property real minimumWidth: 240
 
+    // The rows exist from the opening until the exit ends.
+    property bool filled: false
+
     // The row list, for tests that count the rows created.
     readonly property ListView listView: list
 
@@ -44,11 +47,15 @@ T.Popup {
         popup.activated(index)
     }
 
-    onOpened: {
+    // On the current row from the entrance's first frame.
+    onAboutToShow: {
+        popup.filled = true
+        list.forceLayout()
         list.currentIndex = Math.max(0, popup.currentIndex)
         list.positionViewAtIndex(list.currentIndex, ListView.Center)
-        list.forceActiveFocus()
     }
+    onOpened: list.forceActiveFocus()
+    onClosed: popup.filled = false
 
     contentItem: ListView {
         id: list
@@ -58,7 +65,7 @@ T.Popup {
         // a typical family name.
         implicitWidth: Math.max(popup.minimumWidth, popup.parent?.width ?? 0)
         implicitHeight: contentHeight
-        model: popup.visible ? popup.model : []
+        model: popup.filled ? popup.model : []
         clip: true
         cacheBuffer: 0
         boundsBehavior: Flickable.StopAtBounds

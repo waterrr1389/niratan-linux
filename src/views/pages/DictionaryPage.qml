@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The page has at most one lookup card: a selection in the results replaces it,
-// and a selection inside it is looked up in the same card as one more history
-// step. The card shows its action bar while `popupActionBar` is on or it has
-// history, so nested steps stay navigable with default settings.
+// The page has at most one lookup card (HostedLookupCard): a selection in the
+// results replaces it.
 //
 // The results view exposes no drag or scroll offset for pull-down to clear.
 //
@@ -31,36 +29,22 @@ Item {
     // The results' web view; null until the web profile is set up.
     readonly property DictionaryWebView view: viewLoader.item as DictionaryWebView
 
-    // The mining model whose command ran last drives the toast.
-    property MiningViewModel toastMining: mining
-    // The card's last mining request id: a rebuilt card continues after it,
-    // so replies still pending on cardMining cannot settle its requests.
-    property int cardMiningRequest: 0
-    // Where the selection that opened the card sits, in page coordinates.
-    property rect cardAnchor
-    // Whether the lookup card exists: from its first results until its exit
-    // ends.
-    property bool cardKept: false
-
-    // The card over the results takes the new lookup; a lookup without entries
-    // leaves no card.
-    function openCard(text, sentence, anchor) {
-        cardMining.setContext(sentence, "", "", "")
-        page.cardAnchor = anchor
-        cardModel.lookup(text)
-    }
+    // The mining model whose command ran last drives the toast: the results'
+    // own, or the card's.
+    property bool cardToasts: false
+    readonly property MiningViewModel toastMining: page.cardToasts ? card.toastMining : mining
 
     // runLookup, from the bar or a search history row (onSelect sets the
     // query first).
     function search(text) {
         if (searchBar.text !== text)
             searchBar.text = text
-        cardModel.clear()
+        card.close()
         model.lookup(text)
     }
 
     function closeCard() {
-        cardModel.clear()
+        card.close()
         page.view?.runJavaScript("window.hoshiSelection?.clearSelection()")
     }
 
@@ -79,27 +63,6 @@ Item {
         onReplyReady: (requestId, payload) => dictionaryBridge.replyReady(requestId, payload)
         onAnkiNoteButtonRequested: (entryIndex, noteId) => {
             page.view?.runJavaScript("window.hoshiShowAnkiNoteButton?.(" + entryIndex + ", '" + noteId + "');")
-        }
-    }
-
-    // The card's own models, declared after the page's so the page's model
-    // stays the first DictionaryPopupModel the page holds.
-    DictionaryPopupModel {
-        id: cardModel
-        dark: Theme.dark
-        background: Theme.popupBackground
-        textColor: Theme.popupText
-        accent: Theme.popupAccent
-    }
-
-    MiningViewModel {
-        id: cardMining
-    }
-
-    Component {
-        id: stepMiningComponent
-
-        MiningViewModel {
         }
     }
 
@@ -138,7 +101,7 @@ Item {
         // A mine from the results posts its feedback first, so the toast
         // follows the results again after the card's commands.
         function miningFeedback(result: var): void {
-            page.toastMining = mining
+            page.cardToasts = false
             mining.miningFeedback(result)
         }
 
@@ -161,12 +124,12 @@ Item {
         function textSelected(data: var): void {
             const rect = data.rect
             const origin = page.view.mapToItem(page, rect.x, rect.y)
-            page.openCard(String(data.text), String(data.sentence),
-                          Qt.rect(origin.x, origin.y, rect.width, rect.height))
+            card.lookup(String(data.text), String(data.sentence),
+                        Qt.rect(origin.x, origin.y, rect.width, rect.height))
         }
 
         function popupTapped(): void {
-            if (cardModel.hasResults)
+            if (card.open)
                 page.closeCard()
         }
     }
@@ -290,64 +253,14 @@ Item {
         }
     }
 
-    // The card exists only while it has results or is closing, so the page
-    // holds no second document, bridge or audio menu without one. The card
-    // clears cardKept when its exit ends.
-    Connections {
-        target: cardModel
+    HostedLookupCard {
+        id: card
 
-        function onHtmlChanged() {
-            if (cardModel.hasResults)
-                page.cardKept = true
-        }
-    }
-
-    Repeater {
-        model: page.cardKept ? 1 : 0
-
-        ReaderLookupSurface {
-            id: cardSurface
-
-            objectName: "dictionaryLookupSurface"
-            vertical: false
-            fullWidth: false
-            z: 1
-            shown: cardModel.hasResults
-            popupModel: cardModel
-            miningModel: cardMining
-            selectionAnchor: page.cardAnchor
-            // A nested step mines the selection's sentence.
-            stepMining: sentence => {
-                const stepModel = stepMiningComponent.createObject(page) as MiningViewModel
-                stepModel.setContext(sentence, "", "", "")
-                return stepModel
-            }
-            releaseMining: stepModel => {
-                if (page.toastMining === stepModel)
-                    page.toastMining = cardMining
-                // A mine still in flight toasts on the card's own model.
-                stepModel.setFeedbackTarget(cardMining)
-                stepModel.destroy()
-            }
-            Component.onCompleted: {
-                cardSurface.lastMiningRequest = page.cardMiningRequest
-                showResults(cardModel.html)
-            }
-            onLastMiningRequestChanged: page.cardMiningRequest =
-                Math.max(page.cardMiningRequest, cardSurface.lastMiningRequest)
-            onDismissRequested: page.closeCard()
-            onExitFinished: page.cardKept = false
-            onCommandIssued: page.toastMining = cardSurface.activeMining
-
-            Connections {
-                target: cardModel
-
-                function onHtmlChanged() {
-                    if (cardModel.hasResults)
-                        cardSurface.showResults(cardModel.html)
-                }
-            }
-        }
+        anchors.fill: parent
+        z: 1
+        cardObjectName: "dictionaryLookupSurface"
+        onDismissRequested: page.closeCard()
+        onCommandIssued: page.cardToasts = true
     }
 
     AnkiMiningToast {

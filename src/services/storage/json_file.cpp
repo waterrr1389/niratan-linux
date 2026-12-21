@@ -6,6 +6,7 @@
 #include <QFile>
 #include <QJsonParseError>
 #include <QSaveFile>
+#include <QTemporaryFile>
 
 #include <system_error>
 #include <utility>
@@ -98,6 +99,26 @@ bool write_json_file(const std::filesystem::path& path, const QJsonDocument& doc
         return fail(error, file.errorString().toStdString());
     }
     return true;
+}
+
+bool write_private_json_file(const std::filesystem::path& path, const QJsonDocument& document,
+                             std::string* error) {
+    const std::filesystem::path parent = path.has_parent_path() ? path.parent_path() : ".";
+    std::error_code filesystem_error;
+    std::filesystem::create_directories(parent, filesystem_error);
+    if (filesystem_error) {
+        return fail(error, filesystem_error.message());
+    }
+    const QByteArray bytes = document.toJson(QJsonDocument::Compact);
+    QTemporaryFile temporary(QString::fromStdString((parent / ".credentials-XXXXXX").string()));
+    if (!temporary.open() ||
+        !temporary.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner) ||
+        temporary.write(bytes) != bytes.size() || !temporary.flush()) {
+        return fail(error, temporary.errorString().toStdString());
+    }
+    temporary.close();
+    std::filesystem::rename(temporary.fileName().toStdString(), path, filesystem_error);
+    return filesystem_error ? fail(error, filesystem_error.message()) : true;
 }
 
 }  // namespace niratan::storage

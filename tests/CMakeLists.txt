@@ -148,6 +148,22 @@ target_link_libraries(tst_wallpaper PRIVATE niratan_core Qt6::Test)
 target_compile_options(tst_wallpaper PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME wallpaper COMMAND tst_wallpaper)
 
+qt_add_executable(tst_jiten_replies
+    jiten/tst_jiten_replies.cpp
+)
+target_include_directories(tst_jiten_replies PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_jiten_replies PRIVATE niratan_core Qt6::Test)
+target_compile_options(tst_jiten_replies PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME jiten_replies COMMAND tst_jiten_replies)
+
+qt_add_executable(tst_jiten_view_models
+    jiten/tst_jiten_view_models.cpp
+)
+target_include_directories(tst_jiten_view_models PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_jiten_view_models PRIVATE niratan_app Qt6::Test)
+target_compile_options(tst_jiten_view_models PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME jiten_view_models COMMAND tst_jiten_view_models)
+
 qt_add_executable(tst_field_mapping
     anki/tst_field_mapping.cpp
 )

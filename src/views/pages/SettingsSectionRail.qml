@@ -17,6 +17,7 @@ Rectangle {
         { key: "appearance", title: qsTr("Appearance"), symbol: "paintpalette" },
         { key: "dictionaries", title: qsTr("Dictionaries"), symbol: "character.book.closed.ja" },
         { key: "anki", title: qsTr("Anki"), symbol: "tray.full" },
+        { key: "jiten", title: qsTr("Jiten"), symbol: "checklist" },
         { key: "statistics", title: qsTr("Statistics"), symbol: "chart.xyaxis.line" },
         { key: "sasayaki", title: qsTr("Sasayaki (Audiobooks)"), symbol: "waveform" },
         { key: "wordAudio", title: qsTr("Word Audio"), symbol: "speaker.wave.2.fill" },
@@ -55,10 +56,10 @@ Rectangle {
                 width: list.rows.width
 
                 SourceListCaption {
-                    visible: entry.index === 0 || entry.index === 4
+                    visible: entry.index === 0 || entry.modelData.key === "statistics"
                         || entry.modelData.key === "video" || entry.modelData.key === "sync"
                     text: entry.index === 0 ? qsTr("Library")
-                        : entry.index === 4 ? qsTr("Reader")
+                        : entry.modelData.key === "statistics" ? qsTr("Reader")
                         : entry.modelData.key === "video" ? qsTr("Video")
                         : qsTr("Sync & Data")
                 }

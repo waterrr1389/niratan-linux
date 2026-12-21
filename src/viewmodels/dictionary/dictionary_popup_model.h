@@ -37,6 +37,11 @@
 // the last lookup. An invalid live edit retains the last good settings for
 // the same profile; a missing file or an invalid initial file uses defaults.
 //
+// While wholeQuery is on, lookup finds only entries whose match covers the whole
+// query, written or inflected in another way included, instead of falling back
+// to the longest prefix. It looks at the whole query even when that is longer
+// than the scan length. Inline lookups are not affected.
+//
 // The popup handles inline lookups through three further commands:
 // lookupRedirect, queryTextSelected and getEntries. They run the same lookup
 // pipeline and replace the stored entry maps while leaving the document, the
@@ -124,6 +129,7 @@ class DictionaryPopupModel : public QObject {
     Q_PROPERTY(bool canGoForward READ can_go_forward NOTIFY historyChanged)
     Q_PROPERTY(QVariant step READ step NOTIFY stepChanged)
     Q_PROPERTY(bool page READ page WRITE setPage NOTIFY pageChanged)
+    Q_PROPERTY(bool wholeQuery READ whole_query WRITE setWholeQuery NOTIFY wholeQueryChanged)
     Q_PROPERTY(QString lastQuery READ last_query NOTIFY htmlChanged)
     Q_PROPERTY(QVariantList searchHistory READ search_history NOTIFY searchHistoryChanged)
     Q_PROPERTY(bool dark READ dark WRITE setDark NOTIFY themeChanged)
@@ -155,6 +161,8 @@ class DictionaryPopupModel : public QObject {
     // Whether this is the dictionary page's host, which shows the query heading.
     bool page() const;
     void setPage(bool page);
+    bool whole_query() const;
+    void setWholeQuery(bool whole);
     QString last_query() const;
     // [{day: QString, terms: QStringList}], newest first.
     QVariantList search_history() const;
@@ -201,6 +209,7 @@ class DictionaryPopupModel : public QObject {
     void audioErrorChanged();
     void searchTextSizeChanged();
     void pageChanged();
+    void wholeQueryChanged();
     void searchHistoryChanged();
     void audioSourceMenuRequested(const QStringList& names, int selected, double x, double y,
                                   int entryIndex);
