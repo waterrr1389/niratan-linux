@@ -2,12 +2,18 @@
 
 #include "views/components/continuous_rectangle.h"
 
+#include <QImage>
 #include <QPainter>
 #include <QPen>
+#include <QQuickWindow>
+#include <QSGImageNode>
+#include <QSGRendererInterface>
+#include <QSGTexture>
 #include <QTransform>
 
 #include <algorithm>
 #include <cmath>
+#include <memory>
 #include <numbers>
 #include <utility>
 #include <vector>
@@ -52,12 +58,17 @@ std::vector<std::pair<double, double>> quadrant(double exponent, int steps) {
     return points;
 }
 
-// A horizontal cap follows (x/L)^n + (y/r)^2 = 1. Choosing L = n*r/2
-// keeps the tip radius r even as short capsules approach a circle.
+// The length of a capsule's cap along a side of `length`: L = n*r/2 keeps
+// the tip radius r even as short capsules approach a circle.
+double cap_length(double radius, double length) {
+    return std::min(kContinuousCornerExponent * radius / 2.0, length / 2.0);
+}
+
+// A horizontal cap follows (x/L)^n + (y/r)^2 = 1.
 QPainterPath capsule(double width, double height) {
     QPainterPath path;
     const double radius = height / 2.0;
-    const double cap = std::min(kContinuousCornerExponent * radius / 2.0, width / 2.0);
+    const double cap = cap_length(radius, width);
     const double exponent = std::max(2.0, 2.0 * cap / radius);
     const int steps = std::clamp(static_cast<int>(std::ceil(2.0 * cap)), 16, 128);
     const double right = width - cap;
@@ -78,6 +89,72 @@ QPainterPath capsule(double width, double height) {
     path.closeSubpath();
     return path;
 }
+
+// How far from each end of a side the outline of continuous_rounded_rect
+// curves; between the two it runs straight along that side, and the curves
+// keep their form whatever the length between them.
+QSizeF outline_reach(const QSizeF& size, double radius) {
+    const double half = std::min(size.width(), size.height()) / 2.0;
+    const double corner = std::min(radius, half);
+    if (corner <= 0.0 || half <= 0.0) {
+        return {0.0, 0.0};
+    }
+    if (corner >= half) {
+        const bool upright = size.height() > size.width();
+        const double cap = cap_length(half, upright ? size.height() : size.width());
+        return upright ? QSizeF(half, cap) : QSizeF(cap, half);
+    }
+    const double span = std::min(continuous_corner_span(corner), half);
+    return {span, span};
+}
+
+// One side of ContinuousSlices.
+struct SlicedSide {
+    int pixels;
+    double extent;
+    int corner;
+};
+
+int whole_pixels(double length, double pixel_ratio) {
+    return std::max(1, qRound(length * pixel_ratio));
+}
+
+SlicedSide slice_side(double length, double reach, double pixel_ratio) {
+    const int whole = whole_pixels(length, pixel_ratio);
+    // One straight pixel past the reach, so that filtering inside a corner
+    // slice never reads across the curve's end.
+    const int corner = reach > 0.0 ? qCeil(reach * pixel_ratio) + 1 : 0;
+    const int sliced = 2 * corner + 1;
+    if (whole <= sliced) {
+        return {whole, length, 0};
+    }
+    return {sliced, sliced / pixel_ratio, corner};
+}
+
+// Where the slices of one side lie on the item and in the texture.
+struct SliceStops {
+    int count;
+    double item[4];
+    double texel[4];
+};
+
+SliceStops slice_stops(double length, int pixels, int corner, double pixel_ratio) {
+    if (corner == 0) {
+        return {2, {0.0, length}, {0.0, double(pixels)}};
+    }
+    const double edge = corner / pixel_ratio;
+    return {4,
+            {0.0, edge, length - edge, length},
+            {0.0, double(corner), double(corner + 1), double(pixels)}};
+}
+
+// Holds the texture that its image nodes, one per slice, draw from.
+class SlicedNode : public QSGNode {
+   public:
+    ContinuousSlices slices;
+    ContinuousStyle style;
+    std::unique_ptr<QSGTexture> texture;
+};
 
 }  // namespace
 
@@ -170,11 +247,76 @@ void ContinuousBorder::setColor(const QColor& color) {
     emit changed();
 }
 
-ContinuousRectangle::ContinuousRectangle(QQuickItem* parent) : QQuickPaintedItem(parent) {
-    setAntialiasing(true);
+ContinuousSlices continuous_slices(const QSizeF& size, const ContinuousStyle& style,
+                                   double pixel_ratio) {
+    const double stroke = style.inverted ? 0.0 : style.stroke;
+    // With a border the outline is the pen's centre line, half the border in.
+    // The pen's join where that line starts to curve reaches half the border
+    // further along the side, and a square corner is a border wide.
+    const double inset = stroke / 2;
+    const QSizeF reach = outline_reach(size.shrunkBy(QMarginsF(inset, inset, inset, inset)),
+                                       std::max(0.0, style.radius - inset));
+    const SlicedSide x = slice_side(size.width(), reach.width() + stroke, pixel_ratio);
+    const SlicedSide y = slice_side(size.height(), reach.height() + stroke, pixel_ratio);
+    return {QSize(x.pixels, y.pixels), QSizeF(x.extent, y.extent), x.corner, y.corner, pixel_ratio};
+}
+
+ContinuousSlices continuous_whole(const QSizeF& size, double pixel_ratio) {
+    return {
+        QSize(whole_pixels(size.width(), pixel_ratio), whole_pixels(size.height(), pixel_ratio)),
+        size, 0, 0, pixel_ratio};
+}
+
+QImage continuous_image(const ContinuousSlices& slices, const ContinuousStyle& style) {
+    QImage image(slices.pixels, QImage::Format_ARGB32_Premultiplied);
+    image.fill(Qt::transparent);
+    QPainter painter(&image);
+    // A sliced side is drawn at the device's own scale, exactly, so that a
+    // border of one device pixel is the same pen for every size of corner.
+    painter.scale(
+        slices.corner_x > 0 ? slices.pixel_ratio : slices.pixels.width() / slices.extent.width(),
+        slices.corner_y > 0 ? slices.pixel_ratio : slices.pixels.height() / slices.extent.height());
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(Qt::NoPen);
+    const QRectF bounds(QPointF(0, 0), slices.extent);
+    if (style.inverted) {
+        QPainterPath mask;
+        mask.addRect(bounds);
+        mask.addPath(continuous_rounded_rect(bounds, style.radius));
+        mask.setFillRule(Qt::OddEvenFill);
+        painter.setBrush(style.color);
+        painter.drawPath(mask);
+        return image;
+    }
+    // The border lies inside the shape: a pen centred half its width in, on
+    // the outline of the shape shrunk by as much. Under a border the fill
+    // stops at that centre line, which the pen covers fully, and the pen
+    // replaces what it covers: a translucent border shows what is behind the
+    // item, as Rectangle's does, and the fill never reaches the border's
+    // antialiased outer edge.
+    const double inset = style.stroke / 2;
+    const double centre_radius = std::max(0.0, style.radius - inset);
+    const QPainterPath centre =
+        continuous_rounded_rect(bounds.adjusted(inset, inset, -inset, -inset), centre_radius);
+    if (style.color.alpha() > 0) {
+        painter.setBrush(style.color);
+        painter.drawPath(centre);
+    }
+    if (style.stroke > 0) {
+        QPen pen(style.stroke_color, style.stroke);
+        // A square outline keeps square corners, as Rectangle's border does.
+        pen.setJoinStyle(centre_radius > 0 ? Qt::RoundJoin : Qt::MiterJoin);
+        painter.setPen(pen);
+        painter.setBrush(Qt::NoBrush);
+        painter.setCompositionMode(QPainter::CompositionMode_Source);
+        painter.drawPath(centre);
+    }
+    return image;
+}
+
+ContinuousRectangle::ContinuousRectangle(QQuickItem* parent) : QQuickItem(parent) {
+    setFlag(ItemHasContents);
     connect(&border_, &ContinuousBorder::changed, this, [this] { update(); });
-    connect(this, &QQuickItem::widthChanged, this, [this] { update(); });
-    connect(this, &QQuickItem::heightChanged, this, [this] { update(); });
 }
 
 void ContinuousRectangle::setRadius(qreal radius) {
@@ -204,48 +346,92 @@ void ContinuousRectangle::setInverted(bool inverted) {
     update();
 }
 
-void ContinuousRectangle::paint(QPainter* painter) {
-    const QRectF bounds(0, 0, width(), height());
-    if (bounds.isEmpty()) {
-        return;
+void ContinuousRectangle::geometryChange(const QRectF& new_geometry, const QRectF& old_geometry) {
+    QQuickItem::geometryChange(new_geometry, old_geometry);
+    if (new_geometry.size() != old_geometry.size()) {
+        update();
     }
-    painter->setRenderHint(QPainter::Antialiasing);
-    painter->setPen(Qt::NoPen);
-    if (inverted_) {
-        if (color_.alpha() > 0) {
-            QPainterPath mask;
-            mask.addRect(bounds);
-            mask.addPath(continuous_rounded_rect(bounds, radius_));
-            mask.setFillRule(Qt::OddEvenFill);
-            painter->setBrush(color_);
-            painter->drawPath(mask);
+}
+
+void ContinuousRectangle::itemChange(ItemChange change, const ItemChangeData& value) {
+    if (change == ItemDevicePixelRatioHasChanged) {
+        update();
+    }
+    QQuickItem::itemChange(change, value);
+}
+
+QSGNode* ContinuousRectangle::updatePaintNode(QSGNode* old_node, UpdatePaintNodeData*) {
+    auto* node = static_cast<SlicedNode*>(old_node);
+    const QSizeF size(width(), height());
+    const bool filled = color_.alpha() > 0;
+    const double stroke =
+        !inverted_ && border_.color().alpha() > 0 ? std::max<qreal>(0, border_.width()) : 0;
+    if (size.isEmpty() || (inverted_ ? !filled || radius_ <= 0 : !filled && stroke <= 0)) {
+        delete node;
+        return nullptr;
+    }
+    const ContinuousStyle style{radius_, color_, stroke, stroke > 0 ? border_.color() : QColor(),
+                                inverted_};
+    const double pixel_ratio = window()->effectiveDevicePixelRatio();
+    // The software renderer copies an unscaled slice to whole pixels and
+    // filters a stretched one, which shows as a seam between the two at a
+    // fractional position, so there the image is the whole shape.
+    const bool software =
+        window()->rendererInterface()->graphicsApi() == QSGRendererInterface::Software;
+    const ContinuousSlices slices = software ? continuous_whole(size, pixel_ratio)
+                                             : continuous_slices(size, style, pixel_ratio);
+    if (node == nullptr) {
+        node = new SlicedNode;
+    }
+    if (!node->texture || node->slices != slices || node->style != style) {
+        // The nodes take the new texture here, before the old one goes.
+        std::unique_ptr<QSGTexture> texture(window()->createTextureFromImage(
+            continuous_image(slices, style), QQuickWindow::TextureHasAlphaChannel));
+        for (QSGNode* child = node->firstChild(); child != nullptr; child = child->nextSibling()) {
+            static_cast<QSGImageNode*>(child)->setTexture(texture.get());
         }
-        return;
+        node->texture = std::move(texture);
+        node->slices = slices;
+        node->style = style;
     }
-    const qreal stroke = border_.color().alpha() > 0 ? std::max<qreal>(0, border_.width()) : 0;
-    // The border lies inside the shape: a pen centred half its width in, on
-    // the outline of the shape shrunk by as much. Under a border the fill
-    // stops at that centre line, which the pen covers fully, and the pen
-    // replaces what it covers: a translucent border shows what is behind the
-    // item, as Rectangle's does, and the fill never reaches the border's
-    // antialiased outer edge.
-    const qreal inset = stroke / 2;
-    const qreal centre_radius = std::max<qreal>(0, radius_ - inset);
-    const QPainterPath centre =
-        continuous_rounded_rect(bounds.adjusted(inset, inset, -inset, -inset), centre_radius);
-    if (color_.alpha() > 0) {
-        painter->setBrush(color_);
-        painter->drawPath(stroke > 0 ? centre : continuous_rounded_rect(bounds, radius_));
+
+    const SliceStops x =
+        slice_stops(size.width(), slices.pixels.width(), slices.corner_x, pixel_ratio);
+    const SliceStops y =
+        slice_stops(size.height(), slices.pixels.height(), slices.corner_y, pixel_ratio);
+    const QSGTexture::Filtering filtering = smooth() ? QSGTexture::Linear : QSGTexture::Nearest;
+    QSGNode* next = node->firstChild();
+    for (int row = 0; row + 1 < y.count; ++row) {
+        for (int column = 0; column + 1 < x.count; ++column) {
+            // The stretched slice of a side holds only what lies inside the
+            // outline, and where two cross, only the fill.
+            const bool stretched_x = x.count == 4 && column == 1;
+            const bool stretched_y = y.count == 4 && row == 1;
+            if (inverted_ ? stretched_x || stretched_y : !filled && stretched_x && stretched_y) {
+                continue;
+            }
+            auto* image = static_cast<QSGImageNode*>(next);
+            if (image == nullptr) {
+                image = window()->createImageNode();
+                image->setFlag(QSGNode::OwnedByParent);
+                image->setTexture(node->texture.get());
+                node->appendChildNode(image);
+            } else {
+                next = image->nextSibling();
+            }
+            image->setFiltering(filtering);
+            image->setRect(QRectF(QPointF(x.item[column], y.item[row]),
+                                  QPointF(x.item[column + 1], y.item[row + 1])));
+            image->setSourceRect(QRectF(QPointF(x.texel[column], y.texel[row]),
+                                        QPointF(x.texel[column + 1], y.texel[row + 1])));
+        }
     }
-    if (stroke > 0) {
-        QPen pen(border_.color(), stroke);
-        // A square outline keeps square corners, as Rectangle's border does.
-        pen.setJoinStyle(centre_radius > 0 ? Qt::RoundJoin : Qt::MiterJoin);
-        painter->setPen(pen);
-        painter->setBrush(Qt::NoBrush);
-        painter->setCompositionMode(QPainter::CompositionMode_Source);
-        painter->drawPath(centre);
+    while (next != nullptr) {
+        QSGNode* spare = next;
+        next = next->nextSibling();
+        delete spare;
     }
+    return node;
 }
 
 }  // namespace niratan::ui

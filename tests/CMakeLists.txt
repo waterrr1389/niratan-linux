@@ -1458,3 +1458,12 @@ target_link_libraries(tst_wheel_glide PRIVATE niratan_app Qt6::Test Qt6::Quick)
 target_compile_options(tst_wheel_glide PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME wheel_glide COMMAND tst_wheel_glide)
 set_tests_properties(wheel_glide PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+qt_add_executable(tst_continuous_rectangle
+    views/tst_continuous_rectangle.cpp
+)
+target_include_directories(tst_continuous_rectangle PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_continuous_rectangle PRIVATE niratan_app Qt6::Test Qt6::Quick)
+target_compile_options(tst_continuous_rectangle PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME continuous_rectangle COMMAND tst_continuous_rectangle)
+set_tests_properties(continuous_rectangle PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
