@@ -27,6 +27,17 @@
 //   sasayakiDarkBackgroundColor           hex string, default "#87CFFA66"
 //   interfaceAnimationSpeed               number, 0.5..2 in steps of 0.25,
 //                                         default 1
+//   interfaceColorSource                  "Off" | "Wallpaper" | "Custom",
+//                                         default "Off"; any other string is
+//                                         "Off"
+//   interfaceColorStyle                   "Soft" | "Vivid", default "Soft"; any
+//                                         other string is "Soft"
+//   interfaceColorSeed                    "#RRGGBB", default "#4285F4"
+//   interfaceColorWallpaper               "#RRGGBB", or "" when the wallpaper
+//                                         has no colour; the wallpaper's
+//                                         colour when it was last read
+//
+// The interfaceColor keys are Linux-only too, neither synced nor per profile.
 //
 // interfaceAnimationSpeed is Linux-only; it is not synced and not per
 // profile. A value that is not a JSON number, or a number outside
@@ -57,6 +68,8 @@
 #include <string_view>
 #include <vector>
 
+#include "models/color/color_hex.h"
+#include "models/color/interface_palette.h"
 #include "models/dictionary/audio_source.h"
 #include "models/sasayaki/sasayaki_settings.h"
 #include "models/statistics/statistics.h"
@@ -100,6 +113,21 @@ statistics::StatisticsAutostartMode autostart_mode_from_id(std::string_view id);
 // Clamps to 0.5..2, then rounds to the nearest 0.25 step, ties away from
 // zero (1.125 gives 1.25). A non-finite input gives 1.
 double snapped_interface_animation_speed(double speed);
+
+enum class InterfaceColorSource { off, wallpaper, custom };
+std::string_view interface_color_source_id(InterfaceColorSource source);
+InterfaceColorSource interface_color_source_from_id(std::string_view id);
+std::string_view palette_style_id(color::PaletteStyle style);
+color::PaletteStyle palette_style_from_id(std::string_view id);
+
+struct InterfaceColorPreferences {
+    InterfaceColorSource source = InterfaceColorSource::off;
+    color::PaletteStyle style = color::PaletteStyle::soft;
+    // Kept while another source is chosen.
+    color::Rgba custom_seed{0x42, 0x85, 0xF4};
+
+    bool operator==(const InterfaceColorPreferences&) const = default;
+};
 
 enum class SyncMode { automatic, manual };
 enum class SyncProvider { gdrive, ttu };
@@ -180,6 +208,13 @@ class GlobalSettings {
     // Writes snapped_interface_animation_speed(speed); a non-finite input
     // writes nothing and fails.
     StoreError save_interface_animation_speed(double speed);
+
+    InterfaceColorPreferences interface_colors() const;
+    // The seed is stored without its alpha.
+    StoreError save_interface_colors(const InterfaceColorPreferences& preferences);
+    // The wallpaper's last colour; nullopt when it had none or was never read.
+    std::optional<color::Rgba> interface_wallpaper_color() const;
+    StoreError save_interface_wallpaper_color(const std::optional<color::Rgba>& color);
 
    private:
     StoreError write(const QJsonObject& values);

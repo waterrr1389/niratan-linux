@@ -89,6 +89,17 @@ struct DictionaryPopupModel::State {
     bool dark = false;
     QColor background = QColor(QStringLiteral("#FFFFFF"));
     QColor text_color = QColor(QStringLiteral("#000000"));
+    QColor accent = QColor(Qt::transparent);
+
+    dictionary::PopupTheme theme() const {
+        const auto hex = [](const QColor& color) {
+            return color.name(QColor::HexRgb).toStdString();
+        };
+        return {.dark = dark,
+                .background = hex(background),
+                .text = hex(text_color),
+                .accent = accent.alpha() > 0 ? hex(accent) : std::string{}};
+    }
 };
 
 namespace {
@@ -487,6 +498,22 @@ void DictionaryPopupModel::setTextColor(QColor text_color) {
     emit themeChanged();
 }
 
+QColor DictionaryPopupModel::accent() const {
+    return state_->accent;
+}
+
+void DictionaryPopupModel::setAccent(QColor accent) {
+    if (state_->accent == accent) {
+        return;
+    }
+    state_->accent = accent;
+    emit themeChanged();
+}
+
+QString DictionaryPopupModel::theme_script() const {
+    return QString::fromStdString(dictionary::popup_theme_script(state_->theme()));
+}
+
 void DictionaryPopupModel::lookup(const QString& text) {
     state_->last_query = text.trimmed();
     if (state_->last_query.isEmpty()) {
@@ -580,9 +607,7 @@ void DictionaryPopupModel::run_lookup() {
                      .use_anki_connect = mining.use_anki_connect,
                      .embed_media = mining.embed_media,
                      .compact_glossaries = mining.compact_glossaries};
-    config.theme.dark = state_->dark;
-    config.theme.background = state_->background.name(QColor::HexRgb).toStdString();
-    config.theme.text = state_->text_color.name(QColor::HexRgb).toStdString();
+    config.theme = state_->theme();
 
     // The first result's matched input span is kept beside the HTML and cleared
     // with the results.

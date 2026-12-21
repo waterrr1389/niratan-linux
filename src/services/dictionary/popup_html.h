@@ -100,6 +100,8 @@ struct PopupTheme {
     // "#RRGGBB" colors applied to --background-color and --text-color.
     std::string background = "#FFFFFF";
     std::string text = "#000000";
+    // "#RRGGBB" for links and markers; empty keeps the stylesheet's blues.
+    std::string accent;
 };
 
 struct PopupConfig {
@@ -108,6 +110,10 @@ struct PopupConfig {
     PopupMiningSettings mining;
     PopupTheme theme;
 };
+
+// A script that gives an open popup document another theme, as if it had been
+// generated with it.
+std::string popup_theme_script(const PopupTheme& theme);
 
 // selection_js runs before the language assignment; the popup bundle runs last.
 std::string popup_shell_html(const QJsonArray& entries, const QJsonObject& dictionary_styles,

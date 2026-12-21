@@ -384,6 +384,7 @@ Item {
         dark: Theme.dark
         background: Theme.popupBackground
         textColor: Theme.popupText
+        accent: Theme.popupAccent
 
         onHtmlChanged: {
             if (hasResults)

@@ -21,6 +21,8 @@
 using niratan::sasayaki::SasayakiSettings;
 using niratan::settings::autostart_mode_from_id;
 using niratan::settings::GlobalSettings;
+using niratan::settings::InterfaceColorPreferences;
+using niratan::settings::InterfaceColorSource;
 using niratan::settings::LoadStatus;
 using niratan::settings::StatisticsPreferences;
 using niratan::settings::StoreError;
@@ -687,6 +689,52 @@ class GlobalSettingsTest : public QObject {
         QCOMPARE(fresh.save_interface_animation_speed(-std::numeric_limits<double>::infinity()),
                  StoreError::io_error);
         QVERIFY(!std::filesystem::exists(settings_file(empty)));
+    }
+
+    void interfaceColors_unreadableValuesGiveDefaults() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto path = settings_file(dir);
+        const GlobalSettings settings(path);
+        QCOMPARE(settings.interface_colors(), InterfaceColorPreferences{});
+        QVERIFY(!settings.interface_wallpaper_color().has_value());
+
+        write_text(path,
+                   R"({"interfaceColorSource":"wallpaper","interfaceColorStyle":3,)"
+                   R"("interfaceColorSeed":"blue","interfaceColorWallpaper":"none"})");
+        QCOMPARE(settings.interface_colors(), InterfaceColorPreferences{});
+        QVERIFY(!settings.interface_wallpaper_color().has_value());
+    }
+
+    // The preferences and the wallpaper's colour are saved apart and keep
+    // every other key.
+    void interfaceColors_saveKeepsOtherKeys() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto path = settings_file(dir);
+        write_text(path, R"({"customCSS":"p{}"})");
+        GlobalSettings settings(path);
+        const InterfaceColorPreferences chosen{InterfaceColorSource::wallpaper,
+                                               niratan::color::PaletteStyle::vivid,
+                                               {0xD6, 0x88, 0x4F}};
+        QCOMPARE(settings.save_interface_colors(chosen), StoreError::none);
+        const niratan::color::Rgba blue{0x35, 0xA5, 0xFC};
+        QCOMPARE(settings.save_interface_wallpaper_color(blue), StoreError::none);
+
+        const QJsonObject object = read_object(path);
+        QCOMPARE(object.value(QStringLiteral("interfaceColorSource")).toString(),
+                 QStringLiteral("Wallpaper"));
+        QCOMPARE(object.value(QStringLiteral("interfaceColorStyle")).toString(),
+                 QStringLiteral("Vivid"));
+        QCOMPARE(object.value(QStringLiteral("interfaceColorSeed")).toString(),
+                 QStringLiteral("#D6884F"));
+        QCOMPARE(object.value(QStringLiteral("customCSS")).toString(), QStringLiteral("p{}"));
+        QCOMPARE(settings.interface_colors(), chosen);
+        QCOMPARE(settings.interface_wallpaper_color(), std::optional(blue));
+
+        QCOMPARE(settings.save_interface_wallpaper_color(std::nullopt), StoreError::none);
+        QVERIFY(!settings.interface_wallpaper_color().has_value());
+        QCOMPARE(settings.interface_colors(), chosen);
     }
 };
 

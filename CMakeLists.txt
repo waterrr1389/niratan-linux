@@ -38,6 +38,27 @@ endif()
 add_subdirectory(third_party/hoshidicts EXCLUDE_FROM_ALL)
 set(CMAKE_CXX_FLAGS ${HOSHI_WARNINGS})
 
+# The colour science behind the tinted interface. Upstream has no CMake build;
+# only the parts models/color/interface_palette.cpp needs are compiled, as is.
+set(mcu_directory ${CMAKE_SOURCE_DIR}/third_party/material-color-utilities)
+add_library(material_color_utilities STATIC
+    ${mcu_directory}/cpp/cam/cam.cc
+    ${mcu_directory}/cpp/cam/hct.cc
+    ${mcu_directory}/cpp/cam/hct_solver.cc
+    ${mcu_directory}/cpp/cam/viewing_conditions.cc
+    ${mcu_directory}/cpp/palettes/tones.cc
+    ${mcu_directory}/cpp/quantize/celebi.cc
+    ${mcu_directory}/cpp/quantize/lab.cc
+    ${mcu_directory}/cpp/quantize/wsmeans.cc
+    ${mcu_directory}/cpp/quantize/wu.cc
+    ${mcu_directory}/cpp/score/score.cc
+    ${mcu_directory}/cpp/utils/utils.cc
+)
+target_compile_features(material_color_utilities PUBLIC cxx_std_23)
+target_include_directories(material_color_utilities SYSTEM
+    PUBLIC ${mcu_directory}
+    PRIVATE ${CMAKE_SOURCE_DIR}/third_party/absl-shim)
+
 # The release build is the installed app; the gate builds and runs the
 # tests in the debug build.
 option(NIRATAN_BUILD_TESTS "Build the test executables" ON)
@@ -61,7 +82,7 @@ if(NOT CMAKE_DISABLE_PRECOMPILE_HEADERS)
     endif()
 endif()
 
-find_package(Qt6 6.12 REQUIRED COMPONENTS Quick QuickControls2 Test Network WebEngineQuick
+find_package(Qt6 6.12 REQUIRED COMPONENTS Quick QuickControls2 Test Network DBus WebEngineQuick
     WebChannelQuick QuickDialogs2 OpenGL Multimedia)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(MPV REQUIRED IMPORTED_TARGET mpv)
@@ -138,10 +159,13 @@ qt_add_library(niratan_core ${niratan_library_type}
     src/services/books/book_storage.cpp
     src/services/books/library_watch.cpp
     src/services/books/library_watch.h
+    src/services/desktop/wallpaper.cpp
+    src/services/desktop/wallpaper.h
     src/services/fonts/font_store.cpp
     src/services/fonts/font_store.h
     src/models/books/book.h
     src/models/color/color_hex.cpp
+    src/models/color/interface_palette.cpp
     src/models/js_number.cpp
     src/models/json_fields.cpp
     src/models/profiles/content_language.cpp
@@ -251,7 +275,7 @@ qt_add_resources(niratan_core "dictionary_popup_selection"
 )
 target_include_directories(niratan_core PUBLIC src)
 target_link_libraries(niratan_core PUBLIC hoshidicts Qt6::Core Qt6::Network SQLite3::SQLite3 libzip::zip)
-target_link_libraries(niratan_core PRIVATE glaze::glaze)
+target_link_libraries(niratan_core PRIVATE glaze::glaze material_color_utilities Qt6::DBus)
 target_compile_options(niratan_core PRIVATE -Wall -Wextra -Wpedantic -Werror)
 
 # The application layer above niratan_core: view models, view C++ types and
@@ -325,6 +349,9 @@ qt_add_library(niratan_app ${niratan_library_type}
     src/viewmodels/player/player_study_view_model_state.h
     src/viewmodels/settings/interface_animation_speed.cpp
     src/viewmodels/settings/interface_animation_speed.h
+    src/viewmodels/settings/interface_colors.cpp
+    src/viewmodels/settings/interface_colors.h
+    src/viewmodels/settings/settings_interface_colors.cpp
     src/viewmodels/settings/settings_dictionary_preferences.cpp
     src/viewmodels/settings/settings_popup_settings.cpp
     src/viewmodels/settings/settings_reader_colors.cpp
@@ -387,6 +414,8 @@ qt_add_library(niratan_app ${niratan_library_type}
     src/views/components/continuous_rectangle.h
     src/views/shell/window_frame.cpp
     src/views/shell/window_frame.h
+    src/views/theme/theme_palette.cpp
+    src/views/theme/theme_palette.h
     src/views/theme/theme_state.cpp
     src/views/theme/theme_state.h
     src/views/motion/spring_motion.cpp

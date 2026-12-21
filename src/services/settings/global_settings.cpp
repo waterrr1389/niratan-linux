@@ -49,6 +49,10 @@ const auto kEnableLocalAudio = QStringLiteral("enableLocalAudio");
 const auto kAudioAutoplay = QStringLiteral("audioEnableAutoplay");
 const auto kAudioPlaybackMode = QStringLiteral("audioPlaybackMode");
 const auto kInterfaceAnimationSpeed = QStringLiteral("interfaceAnimationSpeed");
+const auto kInterfaceColorSource = QStringLiteral("interfaceColorSource");
+const auto kInterfaceColorStyle = QStringLiteral("interfaceColorStyle");
+const auto kInterfaceColorSeed = QStringLiteral("interfaceColorSeed");
+const auto kInterfaceColorWallpaper = QStringLiteral("interfaceColorWallpaper");
 constexpr double kMinimumAnimationSpeed = 0.5;
 constexpr double kMaximumAnimationSpeed = 2;
 constexpr double kAnimationSpeedStep = 0.25;
@@ -163,6 +167,19 @@ std::optional<QString> normalized_color(std::string_view hex) {
         return std::nullopt;
     }
     return QString::fromStdString(*normalized);
+}
+
+std::optional<color::Rgba> opaque_color(const QJsonValue& value) {
+    auto color = color::parse_hex(value.toString().toStdString());
+    if (color) {
+        color->alpha = 255;
+    }
+    return color;
+}
+
+QString opaque_hex(color::Rgba color) {
+    color.alpha = 255;
+    return QString::fromStdString(color::hex_string(color));
 }
 
 }  // namespace
@@ -457,6 +474,64 @@ StoreError GlobalSettings::save_interface_animation_speed(double speed) {
         return StoreError::io_error;
     }
     return write(QJsonObject{{kInterfaceAnimationSpeed, snapped_interface_animation_speed(speed)}});
+}
+
+std::string_view interface_color_source_id(InterfaceColorSource source) {
+    switch (source) {
+        case InterfaceColorSource::wallpaper:
+            return "Wallpaper";
+        case InterfaceColorSource::custom:
+            return "Custom";
+        case InterfaceColorSource::off:
+            break;
+    }
+    return "Off";
+}
+
+InterfaceColorSource interface_color_source_from_id(std::string_view id) {
+    for (const auto source : {InterfaceColorSource::wallpaper, InterfaceColorSource::custom}) {
+        if (id == interface_color_source_id(source)) {
+            return source;
+        }
+    }
+    return InterfaceColorSource::off;
+}
+
+std::string_view palette_style_id(color::PaletteStyle style) {
+    return style == color::PaletteStyle::vivid ? "Vivid" : "Soft";
+}
+
+color::PaletteStyle palette_style_from_id(std::string_view id) {
+    return id == palette_style_id(color::PaletteStyle::vivid) ? color::PaletteStyle::vivid
+                                                              : color::PaletteStyle::soft;
+}
+
+InterfaceColorPreferences GlobalSettings::interface_colors() const {
+    const QJsonObject object = read_document(file_).object;
+    InterfaceColorPreferences result;
+    result.source = interface_color_source_from_id(
+        object.value(kInterfaceColorSource).toString().toStdString());
+    result.style =
+        palette_style_from_id(object.value(kInterfaceColorStyle).toString().toStdString());
+    result.custom_seed =
+        opaque_color(object.value(kInterfaceColorSeed)).value_or(result.custom_seed);
+    return result;
+}
+
+StoreError GlobalSettings::save_interface_colors(const InterfaceColorPreferences& preferences) {
+    return write(QJsonObject{
+        {kInterfaceColorSource, id_text(interface_color_source_id(preferences.source))},
+        {kInterfaceColorStyle, id_text(palette_style_id(preferences.style))},
+        {kInterfaceColorSeed, opaque_hex(preferences.custom_seed)},
+    });
+}
+
+std::optional<color::Rgba> GlobalSettings::interface_wallpaper_color() const {
+    return opaque_color(read_document(file_).object.value(kInterfaceColorWallpaper));
+}
+
+StoreError GlobalSettings::save_interface_wallpaper_color(const std::optional<color::Rgba>& color) {
+    return write(QJsonObject{{kInterfaceColorWallpaper, color ? opaque_hex(*color) : QString()}});
 }
 
 StoreError GlobalSettings::write(const QJsonObject& values) {

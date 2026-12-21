@@ -126,7 +126,7 @@ body {
     height: 0;
     border-top: var(--popup-space-8) solid transparent;
     border-bottom: var(--popup-space-8) solid transparent;
-    border-left: var(--popup-space-10) solid #1a73e8;
+    border-left: var(--popup-space-10) solid var(--interface-accent, #1a73e8);
 }
 
 .entry-header {
@@ -312,7 +312,7 @@ hr {
 }
 
 a {
-    color: rgba(66, 108, 245, 1);
+    color: var(--interface-accent, rgba(66, 108, 245, 1));
 }
 
 .gloss-image-container {

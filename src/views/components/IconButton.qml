@@ -80,6 +80,6 @@ Item {
         anchors.centerIn: parent
         name: iconButton.icon
         size: iconButton.iconSize
-        color: iconButton.prominent ? Theme.popupText : Theme.textPrimary
+        color: iconButton.prominent ? Theme.prominentGlyph : Theme.textPrimary
     }
 }

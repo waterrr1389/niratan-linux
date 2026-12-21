@@ -11,6 +11,11 @@
 // Text on an accent fill is white while it keeps 3:1 contrast, and black on
 // accents too light for that.
 //
+// With an Interface Color chosen (ThemeState.tinted) the opaque surfaces, the
+// text, the accent and the selections come from ThemeState.palette. The
+// translucent tints take on the colour beneath them, and colours that carry a
+// meaning (danger, success, media overlays) stay the same.
+//
 // This file is the only place in src/views that may hold color literals.
 // Views reference the tokens and never write colors of their own.
 
@@ -23,13 +28,18 @@ import Niratan
 // singleton extends, so every token is still read as Theme.<name>.
 ThemeMetrics {
     readonly property bool dark: ThemeState.dark
+    readonly property bool tinted: ThemeState.tinted
 
     // The page behind content, the main sidebar and the second column a
     // section shows next to it (shelves, settings sections, video library).
-    readonly property color windowBackground: dark ? "#1C1C1E" : "#F2F2F2"
-    readonly property color sidebarBackground: dark ? "#2A2A2D" : "#E6E6E8"
-    readonly property color columnBackground: dark ? "#444445" : "#EDEDEF"
-    readonly property color separator: dark ? "#1AFFFFFF" : "#1A000000"
+    readonly property color windowBackground: tinted ? ThemeState.palette.window
+                                            : dark ? "#1C1C1E" : "#F2F2F2"
+    readonly property color sidebarBackground: tinted ? ThemeState.palette.sidebar
+                                             : dark ? "#2A2A2D" : "#E6E6E8"
+    readonly property color columnBackground: tinted ? ThemeState.palette.column
+                                            : dark ? "#444445" : "#EDEDEF"
+    readonly property color separator: tinted ? ThemeState.palette.line
+                                     : dark ? "#1AFFFFFF" : "#1A000000"
 
     // The video stage stays black in both themes: letterboxing must not follow
     // the window surface.
@@ -45,22 +55,32 @@ ThemeMetrics {
     readonly property color chromeOverlayTrack: "#4DFFFFFF"
     readonly property color mediaOverlayScrim: "#73000000"
 
-    readonly property color cardBackground: dark ? "#2C2C2E" : "#FFFFFF"
-    readonly property color cardStroke: dark ? "#21FFFFFF" : "#17000000"
+    readonly property color cardBackground: tinted ? ThemeState.palette.card
+                                          : dark ? "#2C2C2E" : "#FFFFFF"
+    readonly property color cardStroke: tinted ? ThemeState.palette.line
+                                      : dark ? "#21FFFFFF" : "#17000000"
     readonly property int cardRadius: 18
     readonly property real cardBorderWidth: 1
 
+    // The search field and the button groups beside it: white like a card, or a
+    // tone darker than the page in a tinted interface.
+    readonly property color toolbarBackground: tinted ? ThemeState.palette.toolbar : cardBackground
     readonly property color floatingBackground: cardBackground
     readonly property color floatingStroke: cardStroke
     // The video Inspector: a panel one tone below its grouped cards.
-    readonly property color inspectorBackground: dark ? "#242426" : "#F2F2F4"
-    readonly property color inspectorCardBackground: dark ? "#11FFFFFF" : "#FFFFFF"
+    readonly property color inspectorBackground: tinted ? ThemeState.palette.inspector
+                                               : dark ? "#242426" : "#F2F2F4"
+    readonly property color inspectorCardBackground: tinted ? ThemeState.palette.card
+                                                   : dark ? "#11FFFFFF" : "#FFFFFF"
     readonly property color inspectorChipBackground: dark ? "#17FFFFFF" : "#10000000"
     readonly property color inspectorFieldBackground: dark ? "#40000000" : "#0D000000"
 
-    readonly property color popupBackground: dark ? "#000000" : "#FFFFFF"
-    readonly property color popupText: dark ? "#FFFFFF" : "#000000"
-    readonly property color popupTextSecondary: dark ? "#AAAAAA" : "#555555"
+    readonly property color popupBackground: tinted ? ThemeState.palette.popup
+                                           : dark ? "#000000" : "#FFFFFF"
+    readonly property color popupText: tinted ? ThemeState.palette.text
+                                     : dark ? "#FFFFFF" : "#000000"
+    readonly property color popupTextSecondary: tinted ? ThemeState.palette.textSecondary
+                                              : dark ? "#AAAAAA" : "#555555"
     readonly property color popupTextTertiary: dark ? "#999999" : "#666666"
     readonly property color popupTextMuted: dark ? "#888888" : "#777777"
     readonly property color popupDivider: dark ? "#333333" : "#EEEEEE"
@@ -70,25 +90,36 @@ ThemeMetrics {
     // Toast tints for duplicates and pending.
     readonly property color popupWarning: dark ? "#FF9F0A" : "#FF9500"
     readonly property color popupInfo: dark ? "#0A84FF" : "#007AFF"
-    readonly property color popupOverlay: dark ? "#222222" : "#FFFFFF"
+    // Links and markers in the popup page; transparent keeps the page's own.
+    readonly property color popupAccent: tinted ? ThemeState.palette.accent : "#00000000"
+    readonly property color popupOverlay: tinted ? ThemeState.palette.popup
+                                        : dark ? "#222222" : "#FFFFFF"
 
     // Taken from the system palette so the desktop's chosen accent is kept.
-    readonly property color accent: ThemeState.accent
+    readonly property color accent: tinted ? ThemeState.palette.accent
+                                  : ThemeState.accent
 
-    readonly property color textPrimary: dark ? "#D9FFFFFF" : "#D9000000"
-    readonly property color textSecondary: dark ? "#8CFFFFFF" : "#80000000"
+    // Text drawn on the book page, which keeps its colours in a tinted
+    // interface.
+    readonly property color pageTextSecondary: dark ? "#8CFFFFFF" : "#80000000"
+    readonly property color textPrimary: tinted ? ThemeState.palette.text
+                                       : dark ? "#D9FFFFFF" : "#D9000000"
+    readonly property color textSecondary: tinted ? ThemeState.palette.textSecondary
+                                         : pageTextSecondary
     readonly property color textTertiary: dark ? "#40FFFFFF" : "#4D000000"
     // The window buttons' glyph at rest, row hovered, own hover.
     readonly property color windowButtonGlyphRest: textSecondary
     readonly property color windowButtonGlyphRowHover: textSecondary
     readonly property color windowButtonGlyphHover: textPrimary
     // Text and glyphs drawn on an accent fill.
-    readonly property color textOnAccent: 1.05 / (luminance(accent) + 0.05) >= 3
+    readonly property color textOnAccent: tinted ? ThemeState.palette.onAccent
+                                          : 1.05 / (luminance(accent) + 0.05) >= 3
                                           ? "#FFFFFF" : "#000000"
 
     // Controls: the push button and field fill, the hover and press tint laid
     // over a control, the unselected row selection, and the switch knob.
-    readonly property color controlBackground: dark ? "#3A3A3C" : "#FFFFFF"
+    readonly property color controlBackground: tinted ? ThemeState.palette.control
+                                             : dark ? "#3A3A3C" : "#FFFFFF"
     readonly property color controlStroke: dark ? "#14FFFFFF" : "#26000000"
     readonly property color fieldBackground: dark ? "#1FFFFFFF" : "#FFFFFF"
     readonly property color hoverTint: dark ? "#14FFFFFF" : "#0F000000"
@@ -101,15 +132,24 @@ ThemeMetrics {
     // A link's text while held down.
     readonly property real linkPressedOpacity: 0.6
     readonly property color inactiveSelection: dark ? "#1FFFFFFF" : "#14000000"
+    // The glyph of a round button filled with the accent.
+    readonly property color prominentGlyph: tinted ? ThemeState.palette.onAccent : popupText
+    // The main sidebar's selected row and its text: the solid accent, or a
+    // softer fill of the same hue in a tinted interface.
+    readonly property color selectionFill: tinted ? ThemeState.palette.selection : accent
+    readonly property color textOnSelection: tinted ? ThemeState.palette.onSelection : textOnAccent
     // The selection of a list beside the section sidebar (shelves, settings
     // rail, video modes): a light accent fill that reads as chosen whichever
     // list has the keyboard, under the sidebar's solid accent.
-    readonly property color tintedSelection: Qt.alpha(accent, dark ? 0.3 : 0.18)
+    readonly property color tintedSelection: tinted ? ThemeState.palette.tintedSelection
+                                           : Qt.alpha(accent, dark ? 0.3 : 0.18)
     readonly property color shelfProgressTrack: dark ? "#1AFFFFFF" : "#17000000"
     readonly property color shelfProgressFill: dark ? "#3BFFFFFF" : "#36000000"
     // The checked segment of a segmented control, raised above its track.
-    readonly property color segmentSelected: dark ? "#636366" : "#FFFFFF"
-    readonly property color trackBackground: dark ? "#33FFFFFF" : "#1F000000"
+    readonly property color segmentSelected: tinted ? ThemeState.palette.segment
+                                           : dark ? "#636366" : "#FFFFFF"
+    readonly property color trackBackground: tinted ? ThemeState.palette.track
+                                           : dark ? "#33FFFFFF" : "#1F000000"
     readonly property color knob: "#FFFFFF"
     // Opaque grey of filled status glyphs.
     readonly property color systemGray: "#8E8E93"

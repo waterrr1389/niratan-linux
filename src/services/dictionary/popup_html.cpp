@@ -56,7 +56,28 @@ const char* js_bool(bool value) {
     return value ? "true" : "false";
 }
 
+const char* color_scheme(const PopupTheme& theme) {
+    return theme.dark ? "dark" : "light";
+}
+
+std::string theme_css(const PopupTheme& theme) {
+    std::string css =
+        "html, body { --background-color: " + theme.background + "; --text-color: " + theme.text;
+    if (!theme.accent.empty()) {
+        css += "; --accent-color: " + theme.accent + "; --interface-accent: " + theme.accent;
+    }
+    css += "; background-color: var(--background-color); color: var(--text-color); }";
+    return css;
+}
+
 }  // namespace
+
+std::string popup_theme_script(const PopupTheme& theme) {
+    return std::string("{ const style = document.getElementById('popup-theme');\n") +
+        "if (style) { style.textContent = '" + theme_css(theme) +
+        "';\ndocument.documentElement.dataset.niratanColorScheme = '" + color_scheme(theme) +
+        "'; } }\n";
+}
 
 std::string popup_shell_html(const QJsonArray& entries, const QJsonObject& dictionary_styles,
                              const PopupConfig& config, std::string_view css,
@@ -65,7 +86,7 @@ std::string popup_shell_html(const QJsonArray& entries, const QJsonObject& dicti
     html.reserve(css.size() + selection_js.size() + js.size() + 2048);
 
     html += "<!doctype html>\n<html lang=\"ja\" data-niratan-color-scheme=\"";
-    html += config.theme.dark ? "dark" : "light";
+    html += color_scheme(config.theme);
     html += "\">\n<head>\n";
     html += "<meta charset=\"utf-8\" />\n";
     // Imported structured content can create DOM nodes, but only the shell's
@@ -82,12 +103,7 @@ std::string popup_shell_html(const QJsonArray& entries, const QJsonObject& dicti
     html += "<style>";
     html += css;
     html += "</style>\n";
-    html += "<style>html, body { --background-color: ";
-    html += config.theme.background;
-    html += "; --text-color: ";
-    html += config.theme.text;
-    html += "; background-color: var(--background-color); color: var(--text-color); }";
-    html += "</style>\n";
+    html += "<style id=\"popup-theme\">" + theme_css(config.theme) + "</style>\n";
     html += "</head>\n<body>\n";
     html += "<div id=\"popup-viewport\">\n";
     html += "<div id=\"popup-error\" style=\"display:none;\"></div>\n";

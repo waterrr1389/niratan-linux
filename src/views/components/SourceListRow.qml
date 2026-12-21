@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// One row of a source list. The selected row is filled with the accent
-// (`emphasized`), with a light accent tint (`tinted`) in a list beside the
+// One row of a source list. The selected row is filled with the selection
+// colour (`emphasized`), with a light accent tint (`tinted`) in a list beside the
 // section sidebar, or with the grey inactive selection otherwise. The colour
 // does not follow keyboard focus, so each list always shows what is selected in
 // it. The fill is the list's one SourceListSelection, which the row finds among
 // the children of its ancestors and reports itself to while selected, so the
-// fill slides between rows; the row's text turns white as far as the accent
-// covers it. A zero badge is hidden.
+// fill slides between rows; the row's text turns to the fill's text colour as
+// far as the emphasized fill covers it. A zero badge is hidden.
 //
 // `editing` replaces the title with a plain text field for an inline rename:
 // the glyph stays, the badge hides, and the field takes focus when it appears.
@@ -70,7 +70,7 @@ Item {
 
     function towardAccentText(normal: color): color {
         const amount = row.accentCover
-        const onAccent = Theme.textOnAccent
+        const onAccent = Theme.textOnSelection
         return Qt.rgba(normal.r + (onAccent.r - normal.r) * amount,
                        normal.g + (onAccent.g - normal.g) * amount,
                        normal.b + (onAccent.b - normal.b) * amount,

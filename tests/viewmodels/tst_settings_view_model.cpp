@@ -22,6 +22,8 @@
 
 #include "viewmodels/settings/settings_view_model.h"
 
+#include "viewmodels/settings/interface_colors.h"
+
 #include "viewmodels/sasayaki/sasayaki_settings_view_model.h"
 
 #include "data_root.h"
@@ -126,6 +128,8 @@ class SettingsViewModelTest : public QObject {
     void reload_reads_the_switched_profile_and_refreshes_sasayaki();
     void dictionary_edit_after_a_profile_switch_keeps_the_other_fields();
     void interface_animation_speed_saves_globally();
+    void interface_colors_reach_every_model_and_reject_unknown_values();
+    void interface_color_seed_follows_the_source();
 };
 
 // Line Height is 1.0...2.5, step 0.05.
@@ -555,6 +559,48 @@ void SettingsViewModelTest::interface_animation_speed_saves_globally() {
 
     SettingsViewModel reopened;
     QCOMPARE(reopened.interfaceAnimationSpeed(), 1.5);
+}
+
+void SettingsViewModelTest::interface_colors_reach_every_model_and_reject_unknown_values() {
+    TempDataRoot data;
+    QVERIFY(data.isValid());
+    SettingsViewModel model;
+    SettingsViewModel other;
+    QCOMPARE(model.interfaceColorSource(), QStringLiteral("Off"));
+    QSignalSpy changed(&other, &SettingsViewModel::interfaceColorsChanged);
+    model.setInterfaceColorSource(QStringLiteral("Custom"));
+    model.setInterfaceColorStyle(QStringLiteral("Vivid"));
+    model.setInterfaceColorSeed(QColor(0xD6, 0x88, 0x4F, 0x80));
+    QCOMPARE(changed.count(), 3);
+    model.setInterfaceColorSource(QStringLiteral("custom"));
+    model.setInterfaceColorStyle(QString());
+    model.setInterfaceColorSeed(QColor());
+    QCOMPARE(changed.count(), 3);
+    QCOMPARE(other.interfaceColorSource(), QStringLiteral("Custom"));
+    QCOMPARE(other.interfaceColorStyle(), QStringLiteral("Vivid"));
+    QCOMPARE(other.interfaceColorSeed(), QColor(0xD6, 0x88, 0x4F));
+}
+
+// Off tints nothing, whatever colours are stored for the other sources.
+void SettingsViewModelTest::interface_color_seed_follows_the_source() {
+    using niratan::color::Rgba;
+    TempDataRoot data;
+    QVERIFY(data.isValid());
+    const auto& colors = niratan::viewmodels::InterfaceColors::shared();
+    const Rgba custom{0xD6, 0x88, 0x4F};
+    const Rgba wallpaper{0x35, 0xA5, 0xFC};
+    SettingsViewModel model;
+    model.setInterfaceColorSeed(QColor(custom.red, custom.green, custom.blue));
+    QVERIFY(!colors.seed().has_value());
+    model.setInterfaceColorSource(QStringLiteral("Wallpaper"));
+    QVERIFY(!colors.seed().has_value());
+    auto global = niratan::settings::GlobalSettings::at_data_root();
+    QCOMPARE(global.save_interface_wallpaper_color(wallpaper), niratan::settings::StoreError::none);
+    QCOMPARE(colors.seed(), std::optional(wallpaper));
+    model.setInterfaceColorSource(QStringLiteral("Custom"));
+    QCOMPARE(colors.seed(), std::optional(custom));
+    model.setInterfaceColorSource(QStringLiteral("Off"));
+    QVERIFY(!colors.seed().has_value());
 }
 
 QTEST_APPLESS_MAIN(SettingsViewModelTest)

@@ -5,6 +5,7 @@
 #include "settings_view_model_state.h"
 
 #include "interface_animation_speed.h"
+#include "interface_colors.h"
 
 #include <QString>
 
@@ -52,6 +53,8 @@ SettingsViewModel::SettingsViewModel(QObject* parent)
     : QObject(parent), state_(std::make_unique<State>()) {
     connect(&InterfaceAnimationSpeed::shared(), &InterfaceAnimationSpeed::changed, this,
             &SettingsViewModel::interfaceAnimationSpeedChanged);
+    connect(&InterfaceColors::shared(), &InterfaceColors::changed, this,
+            &SettingsViewModel::interfaceColorsChanged);
     state_->store = SettingsStore::shared();
     if (!state_->store) {
         state_->profile_error = tr("The Niratan data folder could not be located.");
@@ -73,6 +76,7 @@ SettingsViewModel::SettingsViewModel(QObject* parent)
 // the shared store re-read too.
 void SettingsViewModel::reload() {
     emit interfaceAnimationSpeedChanged();
+    emit interfaceColorsChanged();
     if (!state_->store) {
         return;
     }

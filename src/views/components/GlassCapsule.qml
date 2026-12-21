@@ -11,12 +11,13 @@ Item {
 
     readonly property real radius: height / 2
     readonly property int borderWidth: Theme.cardBorderWidth
+    property color color: Theme.cardBackground
     default property alias content: contentItem.data
 
     ContinuousRectangle {
         anchors.fill: parent
         radius: capsule.radius
-        color: Theme.cardBackground
+        color: capsule.color
         border.width: capsule.borderWidth
         border.color: Theme.cardStroke
     }

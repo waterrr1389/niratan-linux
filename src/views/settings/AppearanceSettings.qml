@@ -16,6 +16,8 @@ PanelScaffold {
     property SettingsViewModel settingsModel: SettingsViewModel {}
     readonly property list<string> themes: ["System", "Light", "Dark", "Sepia", "Custom"]
     readonly property list<string> themeLabels: [qsTr("System"), qsTr("Light"), qsTr("Dark"), qsTr("Sepia"), qsTr("Custom")]
+    readonly property list<string> colorSources: ["Off", "Wallpaper", "Custom"]
+    readonly property list<string> colorStyles: ["Soft", "Vivid"]
     readonly property list<string> furiganaModes: ["Off", "Dimmed", "Toggle", "Hidden"]
     readonly property list<string> furiganaLabels: [qsTr("Show"), qsTr("Dimmed"), qsTr("Tap to Reveal"), qsTr("Hidden")]
     readonly property var importedFontNames: form.settingsModel.importedFonts
@@ -68,6 +70,8 @@ PanelScaffold {
 
     FormSection {
         title: qsTr("Theme")
+        footer: form.settingsModel.interfaceColorSource === "Wallpaper" && !ThemeState.tinted
+                ? qsTr("The desktop wallpaper has no color to use, so the default colors stay.") : ""
 
         FormSegmentedRow {
             fillsWidth: true
@@ -141,6 +145,37 @@ PanelScaffold {
             label: qsTr("Info Color")
             color: form.settingsModel.customInfoColor
             onPicked: value => form.settingsModel.customInfoColor = value
+        }
+
+        FormDivider {}
+        FormSegmentedRow {
+            objectName: "interfaceColorSourceRow"
+            label: qsTr("Interface Color")
+            model: [qsTr("Default"), qsTr("Wallpaper"), qsTr("Custom")]
+            currentIndex: form.colorSources.indexOf(form.settingsModel.interfaceColorSource)
+            onActivated: index => form.settingsModel.interfaceColorSource = form.colorSources[index]
+        }
+
+        FormDivider { visible: interfaceSeed.visible }
+        FormColorRow {
+            id: interfaceSeed
+            objectName: "interfaceColorSeedRow"
+            controlName: "interfaceColorSeedSwatch"
+            visible: form.settingsModel.interfaceColorSource === "Custom"
+            label: qsTr("Color")
+            color: form.settingsModel.interfaceColorSeed
+            onPicked: value => form.settingsModel.interfaceColorSeed = value
+        }
+
+        FormDivider { visible: interfaceStyle.visible }
+        FormSegmentedRow {
+            id: interfaceStyle
+            objectName: "interfaceColorStyleRow"
+            visible: form.settingsModel.interfaceColorSource !== "Off"
+            label: qsTr("Color Style")
+            model: [qsTr("Soft"), qsTr("Vivid")]
+            currentIndex: form.colorStyles.indexOf(form.settingsModel.interfaceColorStyle)
+            onActivated: index => form.settingsModel.interfaceColorStyle = form.colorStyles[index]
         }
 
         FormDivider {}

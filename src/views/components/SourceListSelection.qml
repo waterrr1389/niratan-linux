@@ -2,7 +2,7 @@
 //
 // The selection fill of a source list (SourceListRow), drawn once per list and
 // sliding between rows instead of each row filling itself, as a macOS source
-// list moves its selection. It is the accent while the selected row is
+// list moves its selection. It is Theme.selectionFill while the selected row is
 // emphasized, the light accent tint while it is tinted and the grey inactive
 // selection otherwise, in the row's shape.
 //
@@ -30,7 +30,7 @@ ContinuousRectangle {
     property bool armed: false
     property real targetY: 0
     property real targetHeight: 0
-    // 1 while the fill is the accent, 0 while it is the grey inactive
+    // 1 while the fill is the emphasized one, 0 while it is the grey inactive
     // selection, fading with the colour; rows tint their text by it.
     property real accentLevel: target !== null && target.emphasized ? 1 : 0
 
@@ -102,7 +102,7 @@ ContinuousRectangle {
     visible: target !== null && target.selected && target.visible
     radius: Theme.rowRadius
     color: target === null ? Theme.inactiveSelection
-           : target.emphasized ? Theme.accent
+           : target.emphasized ? Theme.selectionFill
            : target.tinted ? Theme.tintedSelection : Theme.inactiveSelection
 
     Spring on y {

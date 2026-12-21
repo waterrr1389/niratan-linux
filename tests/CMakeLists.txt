@@ -132,6 +132,22 @@ target_link_libraries(tst_theme PRIVATE niratan_core Qt6::Test)
 target_compile_options(tst_theme PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME theme COMMAND tst_theme)
 
+qt_add_executable(tst_interface_palette
+    color/tst_interface_palette.cpp
+)
+target_include_directories(tst_interface_palette PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_interface_palette PRIVATE niratan_core Qt6::Test)
+target_compile_options(tst_interface_palette PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME interface_palette COMMAND tst_interface_palette)
+
+qt_add_executable(tst_wallpaper
+    desktop/tst_wallpaper.cpp
+)
+target_include_directories(tst_wallpaper PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_wallpaper PRIVATE niratan_core Qt6::Test)
+target_compile_options(tst_wallpaper PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME wallpaper COMMAND tst_wallpaper)
+
 qt_add_executable(tst_field_mapping
     anki/tst_field_mapping.cpp
 )
@@ -1159,7 +1175,8 @@ target_compile_options(tst_dictionary_nested_lookup PRIVATE -Wall -Wextra -Wpeda
 niratan_add_grouped_test(dictionary_nested_lookup tst_dictionary_nested_lookup
     "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu"
     "a_results_word_opens_the_card_and_a_card_word_looks_up_in_place"
-    "a_late_note_button_returns_with_its_step")
+    "a_late_note_button_returns_with_its_step"
+    "open_results_follow_a_theme_change")
 
 qt_add_executable(tst_video_embedded_subtitles
     qml/tst_video_embedded_subtitles.cpp

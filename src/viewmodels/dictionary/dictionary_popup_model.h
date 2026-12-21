@@ -129,6 +129,10 @@ class DictionaryPopupModel : public QObject {
     Q_PROPERTY(bool dark READ dark WRITE setDark NOTIFY themeChanged)
     Q_PROPERTY(QColor background READ background WRITE setBackground NOTIFY themeChanged)
     Q_PROPERTY(QColor textColor READ textColor WRITE setTextColor NOTIFY themeChanged)
+    // Links and markers; a transparent colour keeps the stylesheet's own.
+    Q_PROPERTY(QColor accent READ accent WRITE setAccent NOTIFY themeChanged)
+    // Gives a document generated under an earlier theme the current one.
+    Q_PROPERTY(QString themeScript READ theme_script NOTIFY themeChanged)
 
    public:
     explicit DictionaryPopupModel(QObject* parent = nullptr);
@@ -161,6 +165,9 @@ class DictionaryPopupModel : public QObject {
     void setBackground(QColor background);
     QColor textColor() const;
     void setTextColor(QColor text_color);
+    QColor accent() const;
+    void setAccent(QColor accent);
+    QString theme_script() const;
 
     // Empty or whitespace-only input clears the view.
     Q_INVOKABLE void lookup(const QString& text);

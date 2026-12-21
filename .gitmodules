@@ -1,3 +1,6 @@
 [submodule "third_party/hoshidicts"]
 	path = third_party/hoshidicts
 	url = https://github.com/waterrr1389/hoshidicts.git
+[submodule "third_party/material-color-utilities"]
+	path = third_party/material-color-utilities
+	url = https://github.com/material-foundation/material-color-utilities.git

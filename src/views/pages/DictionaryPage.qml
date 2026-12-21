@@ -71,6 +71,7 @@ Item {
         dark: Theme.dark
         background: Theme.windowBackground
         textColor: Theme.popupText
+        accent: Theme.popupAccent
     }
 
     MiningViewModel {
@@ -88,6 +89,7 @@ Item {
         dark: Theme.dark
         background: Theme.popupBackground
         textColor: Theme.popupText
+        accent: Theme.popupAccent
     }
 
     MiningViewModel {

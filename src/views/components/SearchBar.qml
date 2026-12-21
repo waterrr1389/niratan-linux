@@ -36,6 +36,7 @@ Item {
                              + 2 * verticalInset
 
     GlassCapsule {
+        color: Theme.toolbarBackground
         anchors.fill: parent
         // A toolbar item starts at its own x, like the button groups beside it.
         anchors.leftMargin: searchBar.inToolbar ? 0

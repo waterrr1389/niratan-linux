@@ -8,7 +8,7 @@ local video player with dictionary lookup. Licensed under GPL-3.0-or-later.
 The presets use Clang with C++23 support, CMake 3.28 or newer and Ninja.
 Install the development files for:
 
-- Qt 6.12: Quick, QuickControls2, Test, Network, WebEngineQuick,
+- Qt 6.12: Quick, QuickControls2, Test, Network, DBus, WebEngineQuick,
   WebChannelQuick, QuickDialogs2, OpenGL, Multimedia and the private
   headers for Quick and WaylandClient
 - KF6 WindowSystem, libmpv (via pkg-config), SQLite3 and libzip

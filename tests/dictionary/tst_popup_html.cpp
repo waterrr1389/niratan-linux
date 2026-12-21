@@ -42,6 +42,7 @@ class PopupHtmlTest : public QObject {
     void only_shell_scripts_can_use_the_web_channel();
     void selection_script_runs_before_the_popup_script();
     void query_source_global_is_json_escaped();
+    void accent_overrides_the_stylesheet_only_when_set();
 };
 
 void PopupHtmlTest::closing_tags_in_data_are_escaped() {
@@ -105,6 +106,15 @@ void PopupHtmlTest::query_source_global_is_json_escaped() {
         QJsonDocument::fromJson(QByteArray::fromStdString("[" + section + "]")).array();
     QCOMPARE(decoded.size(), 1);
     QCOMPARE(decoded.at(0).toString(), QStringLiteral("a\"b</script>"));
+}
+
+void PopupHtmlTest::accent_overrides_the_stylesheet_only_when_set() {
+    PopupConfig config;
+    QVERIFY(!popup_shell_html({}, {}, config, "", "", "").contains("accent"));
+    config.theme.accent = "#8A5023";
+    const std::string html = popup_shell_html({}, {}, config, "", "", "");
+    QVERIFY(html.contains("--accent-color: #8A5023;"));
+    QVERIFY(html.contains("--interface-accent: #8A5023;"));
 }
 
 QTEST_APPLESS_MAIN(PopupHtmlTest)

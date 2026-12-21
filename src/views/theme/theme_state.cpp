@@ -3,6 +3,7 @@
 #include "theme_state.h"
 
 #include "viewmodels/settings/interface_animation_speed.h"
+#include "viewmodels/settings/interface_colors.h"
 #include "views/motion/spring_motion.h"
 
 #include <QEvent>
@@ -28,6 +29,14 @@ ThemeState::ThemeState(QObject* parent) : QObject(parent) {
     set_motion_speed(speed.speed());
     reported_scale_ = motion_scale();
     connect(&speed, &viewmodels::InterfaceAnimationSpeed::changed, this, &ThemeState::apply);
+
+    auto& colors = viewmodels::InterfaceColors::shared();
+    connect(&colors, &viewmodels::InterfaceColors::changed, this, &ThemeState::update_palette);
+    connect(this, &ThemeState::darkChanged, this, &ThemeState::update_palette);
+    connect(this, &ThemeState::systemDarkChanged, this,
+            [this] { viewmodels::InterfaceColors::shared().follow(isSystemDark()); });
+    update_palette();
+    colors.follow(isSystemDark());
 }
 
 bool ThemeState::isDark() const {
@@ -72,6 +81,25 @@ void ThemeState::setUiTheme(const QString& theme) {
 
 QColor ThemeState::accent() const {
     return QGuiApplication::palette().color(QPalette::Highlight);
+}
+
+bool ThemeState::isTinted() const {
+    return tinted_;
+}
+
+ThemePalette ThemeState::palette() const {
+    return palette_;
+}
+
+void ThemeState::update_palette() {
+    const auto& colors = viewmodels::InterfaceColors::shared();
+    const auto seed = colors.seed();
+    tinted_ = seed.has_value();
+    if (seed) {
+        palette_ =
+            ThemePalette(color::interface_palette(*seed, colors.preferences().style, isDark()));
+    }
+    emit paletteChanged();
 }
 
 double ThemeState::motionScale() const {

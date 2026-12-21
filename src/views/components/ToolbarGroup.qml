@@ -12,6 +12,7 @@ Item {
     implicitHeight: Theme.toolbarItemHeight
 
     GlassCapsule {
+        color: Theme.toolbarBackground
         anchors.fill: parent
     }
 

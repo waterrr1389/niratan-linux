@@ -70,6 +70,11 @@
 // statistics setters do and changes nothing else. Every instance emits
 // interfaceAnimationSpeedChanged when any of them changes the stored value,
 // and on reload().
+//
+// Above it, Interface Color writes interfaceColorSource (Off, Wallpaper or
+// Custom), Color Style interfaceColorStyle (Soft or Vivid) and Color
+// interfaceColorSeed, all global and shared through InterfaceColors in the
+// same way. A setter ignores an unknown string.
 
 #pragma once
 
@@ -193,6 +198,12 @@ class SettingsViewModel : public QObject {
 
     Q_PROPERTY(double interfaceAnimationSpeed READ interfaceAnimationSpeed WRITE
                    setInterfaceAnimationSpeed NOTIFY interfaceAnimationSpeedChanged)
+    Q_PROPERTY(QString interfaceColorSource READ interfaceColorSource WRITE setInterfaceColorSource
+                   NOTIFY interfaceColorsChanged)
+    Q_PROPERTY(QString interfaceColorStyle READ interfaceColorStyle WRITE setInterfaceColorStyle
+                   NOTIFY interfaceColorsChanged)
+    Q_PROPERTY(QColor interfaceColorSeed READ interfaceColorSeed WRITE setInterfaceColorSeed NOTIFY
+                   interfaceColorsChanged)
 
    public:
     explicit SettingsViewModel(QObject* parent = nullptr);
@@ -344,6 +355,12 @@ class SettingsViewModel : public QObject {
 
     double interfaceAnimationSpeed() const;
     void setInterfaceAnimationSpeed(double value);
+    QString interfaceColorSource() const;
+    void setInterfaceColorSource(const QString& value);
+    QString interfaceColorStyle() const;
+    void setInterfaceColorStyle(const QString& value);
+    QColor interfaceColorSeed() const;
+    void setInterfaceColorSeed(const QColor& value);
 
    signals:
     void sectionChanged();
@@ -353,6 +370,7 @@ class SettingsViewModel : public QObject {
     void dictionaryChanged();
     void statisticsChanged();
     void interfaceAnimationSpeedChanged();
+    void interfaceColorsChanged();
 
    private:
     struct State;

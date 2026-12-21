@@ -309,6 +309,11 @@ Item {
         property: "textColor"
         value: Theme.popupText
     }
+    Binding {
+        target: lookupLayer.popupSurfaceModel
+        property: "accent"
+        value: Theme.popupAccent
+    }
 
     Connections {
         target: lookupLayer.popupSurfaceModel

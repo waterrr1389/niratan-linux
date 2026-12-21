@@ -14,6 +14,7 @@ license. A new dependency is added here before it is added to the build.
 | xxHash | submodule of hoshidicts | BSD-2-Clause | `c0b5ea9` |
 | unordered_dense | submodule of hoshidicts | MIT | `e5b9441` |
 | kanji-processor | submodule of hoshidicts, embedded as data | MIT | `452cc2d` |
+| material-color-utilities | submodule `third_party/material-color-utilities`, linked statically | Apache-2.0 | `e7dd2e6` |
 | Qt 6.12 | system library, linked dynamically | LGPL-3.0 | distribution package |
 | libmpv | system library, linked dynamically | GPL-2.0-or-later | distribution package |
 | libzip | system library, linked dynamically | BSD-3-Clause | distribution package |

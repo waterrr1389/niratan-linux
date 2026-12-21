@@ -55,7 +55,7 @@ Item {
             text: ReaderViewModel.statisticsText
             horizontalAlignment: Text.AlignHCenter
             color: ReaderViewModel.usesCustomInfoColor ? ReaderViewModel.infoColor
-                                                       : Theme.textSecondary
+                                                       : Theme.pageTextSecondary
             textStyle: Theme.captionFont
             monospacedDigits: true
         }
@@ -66,7 +66,7 @@ Item {
             text: ReaderViewModel.progressText
             horizontalAlignment: Text.AlignHCenter
             color: ReaderViewModel.usesCustomInfoColor ? ReaderViewModel.infoColor
-                                                       : Theme.textSecondary
+                                                       : Theme.pageTextSecondary
             textStyle: Theme.captionFont
             monospacedDigits: true
         }

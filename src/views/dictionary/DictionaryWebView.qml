@@ -49,6 +49,19 @@ WebEngineView {
     function endResync(): void {
         view.resyncSize = false
     }
+    // The colours change one by one, so they are applied together.
+    function applyTheme(): void {
+        view.runJavaScript(view.popupModel.themeScript)
+    }
+
+    Connections {
+        target: view.popupModel
+        ignoreUnknownSignals: true
+        function onThemeChanged() {
+            Qt.callLater(view.applyTheme)
+        }
+    }
+
     onPopupScaleChanged: view.runJavaScript("document.documentElement.style.zoom = " + view.popupScale)
 
     webChannel: WebChannel {
@@ -68,7 +81,7 @@ WebEngineView {
             view.runJavaScript("document.documentElement.style.zoom = " + view.popupScale
                 + "; window.hoshiMiningRequestBase = " + view.lastMiningRequest
                 + "; window.hoshiMiningOptions = " + JSON.stringify(view.miningModel.popupMiningOptions())
-                + ";\n" + view.popupModel.bridgeScript)
+                + ";\n" + view.popupModel.themeScript + view.popupModel.bridgeScript)
         }
     }
 }

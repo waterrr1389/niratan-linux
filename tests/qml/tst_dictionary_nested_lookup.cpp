@@ -17,6 +17,7 @@
 #include "services/profiles/profile_repository.h"
 #include "services/settings/settings_store.h"
 #include "services/storage/app_paths.h"
+#include "viewmodels/settings/settings_view_model.h"
 
 #include "../dictionary/lookup_card_probe.h"
 #include "../dictionary/yomitan_fixture.h"
@@ -50,6 +51,7 @@ class DictionaryNestedLookupTest : public QObject {
    private slots:
     void a_results_word_opens_the_card_and_a_card_word_looks_up_in_place();
     void a_late_note_button_returns_with_its_step();
+    void open_results_follow_a_theme_change();
 
    private:
     bool open_page(bool action_bar);
@@ -382,6 +384,39 @@ void DictionaryNestedLookupTest::a_late_note_button_returns_with_its_step() {
     click_scene(scene_rect_of(back).center());
     QTRY_COMPARE_WITH_TIMEOUT(shown_expression(view), QStringLiteral("空"), 10000);
     QCOMPARE(note_buttons(view), QStringLiteral("6262"));
+}
+
+// Results already on screen take the new colours without another search.
+void DictionaryNestedLookupTest::open_results_follow_a_theme_change() {
+    QVERIFY(open_page(false));
+    QVERIFY(search(QStringLiteral("星")));
+    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(results_), QStringLiteral("星"), 10000);
+    const auto colors = [&] {
+        return page_value(results_,
+                          QStringLiteral("[getComputedStyle(document.body).backgroundColor,"
+                                         " getComputedStyle(document.body).color].join()"));
+    };
+    const auto expected = [&] {
+        const auto rgb = [&](const char* name) {
+            const auto color = model_->property(name).value<QColor>();
+            return QStringLiteral("rgb(%1, %2, %3)")
+                .arg(color.red())
+                .arg(color.green())
+                .arg(color.blue());
+        };
+        return rgb("background") + u',' + rgb("textColor");
+    };
+    const QString before = expected();
+    QCOMPARE(colors(), before);
+
+    niratan::viewmodels::SettingsViewModel settings;
+    settings.setInterfaceColorSource(QStringLiteral("Custom"));
+    const QString tinted = expected();
+    QVERIFY(tinted != before);
+    QTRY_COMPARE_WITH_TIMEOUT(colors(), tinted, 10000);
+    settings.setInterfaceColorSource(QStringLiteral("Off"));
+    QTRY_COMPARE_WITH_TIMEOUT(colors(), before, 10000);
+    QCOMPARE(shown_expression(results_), QStringLiteral("星"));
 }
 
 int main(int argc, char* argv[]) {
