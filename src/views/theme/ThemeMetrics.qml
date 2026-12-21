@@ -367,7 +367,11 @@ ThemeControlMetrics {
     readonly property int lookupControlHeight: 32
     readonly property int lookupControlGlyph: 16
     readonly property int lookupControlSpacing: 20
-    readonly property int lookupCloseInset: 16
+    // The slim row of Back, Forward and Close, and its distance from the card's
+    // top edge. The glyphs start where the results' text does.
+    readonly property int lookupActionBarHeight: 30
+    readonly property int lookupActionBarInset: 3
+    readonly property int lookupActionWidth: 34
 
     // The mining toast.
     readonly property int toastInset: 18

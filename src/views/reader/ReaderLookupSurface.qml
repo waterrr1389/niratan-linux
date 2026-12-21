@@ -151,9 +151,14 @@ LookupCard {
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.margins: Theme.lookupContentInset
+        anchors.leftMargin: Theme.lookupContentInset
+        anchors.rightMargin: Theme.lookupContentInset
+        anchors.topMargin: surface.showsSasayakiControls ? Theme.lookupContentInset
+                                                         : Theme.lookupActionBarInset
+        // Only the Sasayaki controls need a tall row.
         height: surface.showsControls
-                ? Math.min(Theme.lookupControlBarHeight,
+                ? Math.min(surface.showsSasayakiControls ? Theme.lookupControlBarHeight
+                                                         : Theme.lookupActionBarHeight,
                            Math.max(0, surface.height - Theme.lookupContentInsets))
                 : 0
 
@@ -163,64 +168,23 @@ LookupCard {
         // narrows so all of them stay whole and none overlaps another.
         readonly property int controlCount: (surface.showsSasayakiControls ? 3 : 0)
                                             + (surface.showsActionBar ? 3 : 0)
-        readonly property real closeInset: surface.showsActionBar ? Theme.lookupCloseInset : 0
         // One device-independent pixel stays free beside the Sasayaki row so
         // rounding never lets neighbouring hit areas overlap.
         readonly property real controlWidth:
             Math.min(Theme.lookupControlWidth,
-                     Math.max(0, (width - closeInset - 2) / Math.max(1, controlCount)))
-        readonly property real closeReserve: surface.showsActionBar ? controlWidth + closeInset : 0
+                     Math.max(0, (width - 2) / Math.max(1, controlCount)))
+        readonly property real actionWidth: Math.min(Theme.lookupActionWidth, controlWidth)
+        readonly property real closeReserve: surface.showsActionBar ? actionWidth : 0
         // Back and forward sit at the leading edge, Close at the trailing one.
-        readonly property real chevronReserve: surface.showsActionBar ? 2 * controlWidth : 0
+        readonly property real chevronReserve: surface.showsActionBar ? 2 * actionWidth : 0
         readonly property real middleWidth: width - chevronReserve - closeReserve
 
-        Item {
-            id: actionBar
-            objectName: "lookupActionBar"
+        LookupActionBar {
             anchors.fill: parent
             visible: surface.showsActionBar
-
-            LookupControl {
-                id: backButton
-                objectName: "lookupBackButton"
-                width: controlsRow.controlWidth
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                active: surface.popupModel.canGoBack
-                Accessible.role: Accessible.Button
-                Accessible.name: qsTr("Back")
-                Accessible.onPressAction: surface.popupModel.navigateBack()
-                symbol: "chevron.left"
-                onActivated: surface.popupModel.navigateBack()
-            }
-
-            LookupControl {
-                id: forwardButton
-                objectName: "lookupForwardButton"
-                width: controlsRow.controlWidth
-                anchors.left: backButton.right
-                anchors.verticalCenter: parent.verticalCenter
-                active: surface.popupModel.canGoForward
-                Accessible.role: Accessible.Button
-                Accessible.name: qsTr("Forward")
-                Accessible.onPressAction: surface.popupModel.navigateForward()
-                symbol: "chevron.right"
-                onActivated: surface.popupModel.navigateForward()
-            }
-
-            LookupControl {
-                id: closeButton
-                objectName: "lookupCloseButton"
-                width: controlsRow.controlWidth
-                anchors.right: parent.right
-                anchors.rightMargin: Theme.lookupCloseInset
-                anchors.verticalCenter: parent.verticalCenter
-                Accessible.role: Accessible.Button
-                Accessible.name: qsTr("Close lookup")
-                Accessible.onPressAction: surface.dismissRequested(true)
-                symbol: "xmark"
-                onActivated: surface.dismissRequested(true)
-            }
+            popupModel: surface.popupModel
+            controlWidth: controlsRow.actionWidth
+            onCloseRequested: surface.dismissRequested(true)
         }
 
         Item {

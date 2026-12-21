@@ -58,7 +58,7 @@ LookupCard {
                                  - surface.borderInset - surface.height, top))
     }
 
-    resultsAnchor: actionBar
+    resultsAnchor: divider
     prepareMine: requestId => {
         surface.mineStarted(requestId)
         if (surface.prepareMining)
@@ -69,49 +69,30 @@ LookupCard {
         surface.showDocument(html)
     }
 
-    Item {
+    LookupActionBar {
         id: actionBar
-        objectName: "lookupActionBar"
+
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.margins: Theme.lookupContentInset
-        height: visible ? Math.min(Theme.lookupControlHeight,
+        anchors.leftMargin: Theme.lookupContentInset
+        anchors.rightMargin: Theme.lookupContentInset
+        anchors.topMargin: Theme.lookupActionBarInset
+        height: visible ? Math.min(Theme.lookupActionBarHeight,
                                    Math.max(0, parent.height - Theme.lookupContentInsets)) : 0
         visible: surface.showsActionBar
+        popupModel: surface.popupModel
+        onCloseRequested: surface.dismissRequested()
+    }
 
-        LookupControl {
-            id: backButton
-            objectName: "lookupBackButton"
-            anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
-            active: surface.popupModel.canGoBack
-            Accessible.role: Accessible.Button
-            Accessible.name: qsTr("Back")
-            symbol: "chevron.left"
-            onActivated: surface.popupModel.navigateBack()
-        }
+    Rectangle {
+        id: divider
 
-        LookupControl {
-            id: forwardButton
-            objectName: "lookupForwardButton"
-            anchors.left: backButton.right
-            anchors.verticalCenter: parent.verticalCenter
-            active: surface.popupModel.canGoForward
-            Accessible.role: Accessible.Button
-            Accessible.name: qsTr("Forward")
-            symbol: "chevron.right"
-            onActivated: surface.popupModel.navigateForward()
-        }
-
-        LookupControl {
-            objectName: "lookupCloseButton"
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            Accessible.role: Accessible.Button
-            Accessible.name: qsTr("Close lookup")
-            symbol: "xmark"
-            onActivated: surface.dismissRequested()
-        }
+        anchors.top: actionBar.bottom
+        anchors.left: actionBar.left
+        anchors.right: actionBar.right
+        height: surface.showsActionBar ? Theme.hairlineWidth : 0
+        visible: surface.showsActionBar
+        color: Theme.separator
     }
 }
