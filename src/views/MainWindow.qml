@@ -286,10 +286,23 @@ ChromeWindow {
                         : null
                 }
 
+                // Sized to the stage only while shown: a hidden page that
+                // followed the sidebar's width would lay out and repaint its
+                // cards on every frame of the slide.
                 Loader {
                     id: settingsLoader
 
-                    anchors.fill: parent
+                    Binding on width {
+                        when: settingsLoader.visible
+                        value: sectionStage.width
+                        restoreMode: Binding.RestoreNone
+                    }
+                    Binding on height {
+                        when: settingsLoader.visible
+                        value: sectionStage.height
+                        restoreMode: Binding.RestoreNone
+                    }
+
                     active: window.settingsVisited
                     visible: window.sectionIndex === window.settingsSection
                     enabled: visible
