@@ -65,6 +65,11 @@ ChromeWindow {
         to: window.sidebarVisible ? 1 : 0
         preset: Spring.Snappy
     }
+    // The pages' width once the sidebar rests. A page picks its arrangement by
+    // it, so the arrangement changes once, as the sidebar starts to move,
+    // instead of when the moving width happens to pass a breakpoint.
+    readonly property real pageRestingWidth: shellRow.width
+        - (window.sidebarVisible ? Theme.shellSidebarWidth : 0)
     // The room a page's toolbar row leaves for the floating toggle.
     readonly property real toolbarInset: Theme.shellCollapsedToolbarInset * (1 - window.sidebarOpen)
     // The room a page's toolbar row leaves at its trailing end for the window
@@ -209,6 +214,8 @@ ChromeWindow {
     }
 
     RowLayout {
+        id: shellRow
+
         anchors.fill: parent
         spacing: 0
 
@@ -370,11 +377,13 @@ ChromeWindow {
         SectionStack {
             id: homeStack
 
+            restingWidth: window.pageRestingWidth
             toolbarInset: window.toolbarInset
             toolbarTrailingInset: window.toolbarTrailingInset
             initialItem: HomePage {
                 id: homePage
 
+                restingWidth: window.pageRestingWidth
                 toolbarInset: window.toolbarInset
                 toolbarTrailingInset: window.toolbarTrailingInset
                 readerCloses: window.readerCloses
@@ -401,6 +410,7 @@ ChromeWindow {
         SectionStack {
             id: bookshelfStack
 
+            restingWidth: window.pageRestingWidth
             toolbarInset: window.toolbarInset
             toolbarTrailingInset: window.toolbarTrailingInset
             onDepthChanged: window.bookshelfDepth = bookshelfStack.depth
@@ -431,6 +441,7 @@ ChromeWindow {
         id: videoDetail
 
         VideoLibraryPage {
+            restingWidth: window.pageRestingWidth
             toolbarInset: window.toolbarInset
             toolbarTrailingInset: window.toolbarTrailingInset
             playerWindow: videoLoader.item

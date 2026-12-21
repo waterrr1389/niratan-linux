@@ -18,6 +18,9 @@ Item {
 
     signal videoOpened(url videoUrl, url subtitleUrl, bool fromBeginning)
 
+    // The width the page comes to rest at while the window's sidebar moves; it
+    // decides whether the mode column shows.
+    property real restingWidth: page.width
     property real toolbarInset: 0
     // Room the window asks for at the toolbar row's trailing end, where its
     // window buttons sit.
@@ -30,7 +33,14 @@ Item {
 
     // Narrow windows spend their width on the app sidebar, so the modes move
     // into the title menu.
-    readonly property bool showsLibrarySidebar: page.width >= 760
+    readonly property bool showsLibrarySidebar: page.restingWidth >= 760
+    // How far the mode column is open, 0 to 1, on the window sidebar's preset:
+    // the column is uncovered as that sidebar leaves and covered as it returns.
+    property real columnOpen
+    Spring on columnOpen {
+        to: page.showsLibrarySidebar ? 1 : 0
+        preset: Spring.Snappy
+    }
 
     readonly property string modeTitle: VideoModes.entry(video.displayMode)?.title ?? ""
     readonly property var sections: video.sections
@@ -108,21 +118,34 @@ Item {
         }
     }
 
-    VideoLibrarySidebar {
-        id: sidebar
+    // As the window's sidebar column: the mode column keeps its full width and
+    // slides with the trailing edge, and takes no input while it closes.
+    Item {
+        id: sidebarColumn
 
-        objectName: "librarySidebar"
-        width: page.showsLibrarySidebar
-               ? Math.min(230, Math.max(176, page.width * 0.24)) : 0
+        width: Math.max(0, Math.round(sidebar.width * page.columnOpen))
         height: parent.height
-        visible: page.showsLibrarySidebar
-        model: video
-        toolbarInset: page.toolbarInset
+        visible: width > 0
+        clip: width < sidebar.width
+
+        VideoLibrarySidebar {
+            id: sidebar
+
+            objectName: "librarySidebar"
+            x: sidebarColumn.width - width
+            width: Math.round(Math.min(230, Math.max(176, page.width * 0.24)))
+            height: parent.height
+            enabled: page.showsLibrarySidebar
+            model: video
+            toolbarInset: page.toolbarInset
+        }
     }
 
     Rectangle {
-        x: sidebar.width
-        width: page.showsLibrarySidebar ? Theme.hairlineWidth : 0
+        id: columnSeparator
+
+        x: sidebarColumn.width
+        width: sidebarColumn.visible ? Theme.hairlineWidth : 0
         height: parent.height
         color: Theme.separator
     }
@@ -130,7 +153,7 @@ Item {
     Item {
         id: detail
 
-        x: sidebar.width + (page.showsLibrarySidebar ? Theme.hairlineWidth : 0)
+        x: columnSeparator.x + columnSeparator.width
         width: page.width - x
         height: page.height
 
@@ -143,7 +166,8 @@ Item {
             width: parent.width
             height: page.toolbarHeight
             model: video
-            toolbarInset: page.toolbarInset
+            // The mode column takes the floating toggle's room as it opens.
+            toolbarInset: Math.max(0, page.toolbarInset - detail.x)
             toolbarTrailingInset: page.toolbarTrailingInset
             onAddFolderRequested: dialogs.openFolderPicker()
         }

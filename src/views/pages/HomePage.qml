@@ -21,6 +21,9 @@ Item {
     signal statisticsRequested()
     signal settingsRequested()
 
+    // The width the page comes to rest at while the window's sidebar moves; it
+    // picks the cards' rows.
+    property real restingWidth: page.width
     // Room the window asks for at the toolbar row's leading edge, where its
     // sidebar toggle floats while the sidebar is collapsed.
     property real toolbarInset: 0
@@ -110,8 +113,8 @@ Item {
 
         ScrollBar.vertical: ScrollBar {}
 
-        // Each card's row and horizontal place, from the width alone, so the
-        // cards' heights (which follow their widths) feed only the rows.
+        // Each card's row and horizontal place, from the page's widths alone,
+        // so the cards' heights (which follow their widths) feed only the rows.
         readonly property real innerWidth: flick.width - 2 * Theme.formPaddingHorizontal
         readonly property var cardRows: {
             const cards = [readingCard, watchingCard, todayCard, weekCard, recentCard]
@@ -119,9 +122,9 @@ Item {
             const shown = card => cards.indexOf(card) >= 0
             const pick = row => row.filter(shown)
             let rows
-            if (page.width >= Theme.homeWideWidth)
+            if (page.restingWidth >= Theme.homeWideWidth)
                 rows = [pick([readingCard, watchingCard, todayCard]), pick([weekCard, recentCard])]
-            else if (page.width >= Theme.homeMediumWidth)
+            else if (page.restingWidth >= Theme.homeMediumWidth)
                 rows = [[readingCard], pick([watchingCard, todayCard]), pick([weekCard, recentCard])]
             else
                 rows = cards.map(card => [card])

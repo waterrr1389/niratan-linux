@@ -13,7 +13,9 @@ import Niratan
 StackView {
     id: stack
 
-    // The window's toolbar insets, passed on to the Statistics page.
+    // The window's resting page width and toolbar insets, passed on to the
+    // Statistics page.
+    property real restingWidth: stack.width
     property real toolbarInset: 0
     property real toolbarTrailingInset: 0
 
@@ -105,6 +107,7 @@ StackView {
         id: statisticsDetail
 
         StatisticsPage {
+            restingWidth: stack.restingWidth
             toolbarInset: stack.toolbarInset
             toolbarTrailingInset: stack.toolbarTrailingInset
             onBackRequested: stack.pop()

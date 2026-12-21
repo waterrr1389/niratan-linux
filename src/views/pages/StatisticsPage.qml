@@ -17,6 +17,9 @@ Item {
 
     signal backRequested()
 
+    // The width the page comes to rest at while the window's sidebar moves; it
+    // picks the arrangement.
+    property real restingWidth: page.width
     property real toolbarInset: 0
     // Room the window asks for at the toolbar row's trailing end, where its
     // window buttons sit.
@@ -25,7 +28,7 @@ Item {
 
     readonly property int outerMargin: Theme.dashboardMargin
     readonly property int cardSpacing: Theme.dashboardCardSpacing
-    readonly property bool wideLayout: page.width >= Theme.dashboardWideWidth
+    readonly property bool wideLayout: page.restingWidth >= Theme.dashboardWideWidth
     readonly property var weekdayLabels: [
         qsTr("Mon"), qsTr("Tue"), qsTr("Wed"), qsTr("Thu"),
         qsTr("Fri"), qsTr("Sat"), qsTr("Sun")
