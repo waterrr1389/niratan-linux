@@ -78,26 +78,36 @@ PanelScaffold {
                     Accessible.name: qsTr("Fields")
                     ToolTip.visible: hovered
                     ToolTip.text: qsTr("Fields")
-                    onClicked: optionMenu.popup(menuButton)
+                    onClicked: {
+                        optionMenu.active = true
+                        const menu = optionMenu.item as Menu
+                        menu.popup(menuButton)
+                    }
 
-                    Menu {
+                    // Built when first opened: the page has a row per field
+                    // and each menu an item per option, over a thousand.
+                    Loader {
                         id: optionMenu
 
-                        MenuItem {
-                            text: mappingRow.noneText
-                            onTriggered: mappingRow.optionChosen("")
-                        }
+                        active: false
 
-                        MenuSeparator {}
+                        sourceComponent: Menu {
+                            MenuItem {
+                                text: mappingRow.noneText
+                                onTriggered: mappingRow.optionChosen("")
+                            }
 
-                        Repeater {
-                            model: mappingRow.options
+                            MenuSeparator {}
 
-                            delegate: MenuItem {
-                                required property string modelData
+                            Repeater {
+                                model: mappingRow.options
 
-                                text: modelData
-                                onTriggered: mappingRow.optionChosen(modelData)
+                                delegate: MenuItem {
+                                    required property string modelData
+
+                                    text: modelData
+                                    onTriggered: mappingRow.optionChosen(modelData)
+                                }
                             }
                         }
                     }

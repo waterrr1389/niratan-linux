@@ -178,28 +178,38 @@ Item {
                         filled: false
                         diameter: Theme.smallGlyphButtonDiameter
                         Accessible.name: qsTr("Dictionary Actions")
-                        onClicked: actionsMenu.popup(actions)
+                        onClicked: {
+                            actionsMenu.active = true
+                            const menu = actionsMenu.item as Menu
+                            menu.popup(actions)
+                        }
 
-                        Menu {
+                        // Built when first opened: every move of a reorder
+                        // drag rebuilds the rows.
+                        Loader {
                             id: actionsMenu
 
-                            MenuItem {
-                                text: qsTr("Move Up")
-                                enabled: entry.index > 0
-                                onTriggered: list.libraryModel.move(entry.modelData.title, list.libraryModel.rows[entry.index - 1].title)
-                            }
+                            active: false
 
-                            MenuItem {
-                                text: qsTr("Move Down")
-                                enabled: entry.index + 1 < list.libraryModel.rows.length
-                                onTriggered: list.libraryModel.move(entry.modelData.title, list.libraryModel.rows[entry.index + 1].title)
-                            }
+                            sourceComponent: Menu {
+                                MenuItem {
+                                    text: qsTr("Move Up")
+                                    enabled: entry.index > 0
+                                    onTriggered: list.libraryModel.move(entry.modelData.title, list.libraryModel.rows[entry.index - 1].title)
+                                }
 
-                            MenuSeparator {}
+                                MenuItem {
+                                    text: qsTr("Move Down")
+                                    enabled: entry.index + 1 < list.libraryModel.rows.length
+                                    onTriggered: list.libraryModel.move(entry.modelData.title, list.libraryModel.rows[entry.index + 1].title)
+                                }
 
-                            MenuItem {
-                                text: qsTr("Delete")
-                                onTriggered: list.libraryModel.remove(entry.modelData.title)
+                                MenuSeparator {}
+
+                                MenuItem {
+                                    text: qsTr("Delete")
+                                    onTriggered: list.libraryModel.remove(entry.modelData.title)
+                                }
                             }
                         }
                     }

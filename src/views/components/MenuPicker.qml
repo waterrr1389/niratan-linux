@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // A capsule pop-up button over a menu of strings. activated is emitted on a
-// user choice only; the page writes currentIndex back.
+// user choice only; the page writes currentIndex back. The menu holds no items
+// until it is first opened, so a page full of pickers opens at once.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -34,6 +35,9 @@ T.AbstractButton {
 
     signal activated(int index)
 
+    // Set by the first opening.
+    property bool menuFilled: false
+
     readonly property string currentText: currentIndex >= 0 && model && currentIndex < model.length
                                           ? String(model[currentIndex]) : placeholderText
 
@@ -47,10 +51,12 @@ T.AbstractButton {
     Accessible.name: currentText
 
     onClicked: {
-        if (picker.largeList)
+        if (picker.largeList) {
             listPopup.open()
-        else
+        } else {
+            picker.menuFilled = true
             popupMenu.popup(picker, 0, picker.height + Theme.spacingXs)
+        }
     }
 
     ListMenuPopup {
@@ -116,7 +122,7 @@ T.AbstractButton {
         }
 
         Instantiator {
-            active: !picker.largeList
+            active: picker.menuFilled
             model: picker.model
 
             delegate: MenuItem {
