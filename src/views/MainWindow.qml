@@ -8,17 +8,19 @@
 //
 // Start-up order: ReaderWindow and VideoWindow hold web views, and the first
 // web view or web profile access starts Chromium, which costs more than the
-// bookshelf. Neither window exists at start. A moment (warmUpDelay) after
-// this window's first frame and the end of Home's entrance, once the covers
-// that finish decoding after it are drawn, the shell warms up in three
-// steps, each on its own pass of the event loop so input and frames run
-// between them: the web profile, the reader window, the video window. Each window is created whole: Qt cannot
-// destroy a web view whose creation was spread over frames and not finished,
-// which an incubating window meets when the application quits. A use that
-// comes earlier (opening a book or a video, the Dictionary section) sets up
-// the profile and creates the window it needs at once, so the request is
-// handled in full. Settings changes reach only a created video window; a
-// window created later reads the current settings.
+// bookshelf. Neither window exists at start. Once this window has drawn its
+// first frame, the shell warms up in three steps: the web profile, the reader
+// window, the video window. Each step holds the event loop, so it runs only
+// after the shell has been at rest for warmUpTimer's interval: past Home's
+// entrance, with the covers that finish decoding after it drawn, and never
+// during a section change, which holds the next step back until it settles.
+// Each window is created whole: Qt cannot destroy a web view whose creation
+// was spread over frames and not finished, which an incubating window meets
+// when the application quits. A use that comes earlier (opening a book or a
+// video) sets up the profile and creates the window it needs at once, so the
+// request is handled in full. The Dictionary section needs no profile until it
+// shows results. Settings changes reach only a created video window; a window
+// created later reads the current settings.
 
 pragma ComponentBehavior: Bound
 
@@ -57,6 +59,8 @@ ChromeWindow {
     // state.
     property real sidebarOpen: 1
     Spring on sidebarOpen {
+        id: sidebarSpring
+
         to: window.sidebarVisible ? 1 : 0
         preset: Spring.Smooth
     }
@@ -154,50 +158,37 @@ ChromeWindow {
         return videoLoader.item as VideoWindow
     }
 
-    // A detail page that holds a web view needs the profile before it loads.
-    function webDetail(component: Component): Component {
-        WebProfileSetup.prepare()
-        return component
-    }
-
-    // Set when the warm-up is scheduled; a shell created with it set never
-    // warms up on its own.
-    property bool webWarmUpStarted: false
+    // The warm-up's next step; a shell created with warmsUp false waits until
+    // it is set.
+    property bool warmsUp: true
+    property int warmUpStep: 0
     property bool firstFrameShown: false
-    // Set by Home while its cards' entrance plays. A warm-up step holds the
-    // event loop, which would freeze the cards half faded in.
+    // Set by Home while its cards' entrance plays.
     property bool homeEntering: false
-    readonly property bool warmUpDue: window.firstFrameShown && !window.homeEntering
+    // Whether nothing moves that a held event loop would freeze halfway.
+    readonly property bool atRest: window.firstFrameShown && !window.homeEntering
+                                   && !sectionSpring.running && !sidebarSpring.running
 
-    onWarmUpDueChanged: {
-        if (window.warmUpDue && !window.webWarmUpStarted) {
-            window.webWarmUpStarted = true
-            warmUpDelay.start()
-        }
-    }
-
-    function warmUpProfile() {
-        WebProfileSetup.prepare()
-        Qt.callLater(window.warmUpReader)
-    }
-
-    function warmUpReader() {
-        window.requireReaderWindow()
-        Qt.callLater(window.warmUpVideo)
-    }
-
-    function warmUpVideo() {
-        window.requireVideoWindow()
-    }
-
-    // The first frame shows the shelf without the covers still decoding off
-    // the GUI thread. A warm-up step holds the event loop, so the first one
-    // waits until they have been drawn.
+    // Motion restarts the wait.
     Timer {
-        id: warmUpDelay
+        id: warmUpTimer
 
         interval: 250
-        onTriggered: window.warmUpProfile()
+        repeat: true
+        running: window.warmsUp && window.atRest && window.warmUpStep < 3
+        onTriggered: {
+            switch (window.warmUpStep++) {
+            case 0:
+                WebProfileSetup.prepare()
+                break
+            case 1:
+                window.requireReaderWindow()
+                break
+            case 2:
+                window.requireVideoWindow()
+                break
+            }
+        }
     }
 
     Connections {
@@ -206,6 +197,7 @@ ChromeWindow {
 
         function onFrameSwapped() {
             window.firstFrameShown = true
+            WebProfileSetup.preload()
         }
     }
 
@@ -278,8 +270,7 @@ ChromeWindow {
                     anchors.fill: parent
                     sourceComponent: window.sectionIndex === window.homeSection ? homeDetail
                         : window.sectionIndex === window.bookshelfSection ? bookshelfDetail
-                        : window.sectionIndex === window.dictionarySection
-                          ? window.webDetail(dictionaryDetail)
+                        : window.sectionIndex === window.dictionarySection ? dictionaryDetail
                         : window.sectionIndex === window.videoSection ? videoDetail
                         : null
                 }

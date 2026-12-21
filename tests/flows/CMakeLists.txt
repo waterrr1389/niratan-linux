@@ -118,9 +118,13 @@ target_include_directories(tst_flow_startup PRIVATE
 target_link_libraries(tst_flow_startup PRIVATE niratan_qml Qt6::Test Qt6::Quick
     Qt6::QuickControls2 Qt6::WebEngineQuick Qt6::WebChannelQuick)
 target_compile_options(tst_flow_startup PRIVATE -Wall -Wextra -Wpedantic -Werror)
-add_test(NAME flow_startup COMMAND tst_flow_startup)
-set_tests_properties(flow_startup PROPERTIES
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
+foreach(startup_slot
+        a_book_opens_and_looks_up_a_word
+        a_first_search_before_the_warm_up_shows_results)
+    add_test(NAME flow_startup_${startup_slot} COMMAND tst_flow_startup ${startup_slot})
+    set_tests_properties(flow_startup_${startup_slot} PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
+endforeach()
 
 qt_add_executable(tst_flow_video_translation
     tst_flow_video_translation.cpp

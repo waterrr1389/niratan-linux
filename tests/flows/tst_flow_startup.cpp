@@ -8,8 +8,8 @@
 // and the warm-up that follows leaves what it made in place) and after it
 // (the use finds the windows in place).
 //
-// "Before the warm-up" is a shell created with webWarmUpStarted already set,
-// so the warm-up never runs on its own. ctest runs each slot in a process of
+// "Before the warm-up" is a shell created with warmsUp false, so the warm-up
+// runs only once the test sets it. ctest runs each slot in a process of
 // its own (tests/flows/CMakeLists.txt), so the first use before the warm-up
 // also meets an untouched profile.
 
@@ -145,11 +145,12 @@ class FlowStartupTest : public QObject {
 
     void a_book_opens_and_looks_up_a_word_data();
     void a_book_opens_and_looks_up_a_word();
+    void a_first_search_before_the_warm_up_shows_results();
 
    private:
-    // Creates the shell; before the warm-up it never warms up on its own,
+    // Creates the shell on the section; before the warm-up it never warms up on its own,
     // after it the test waits until both deferred windows exist.
-    QQuickWindow* open_shell(bool warmed);
+    QQuickWindow* open_shell(bool warmed, int section = 1);
     QVariant run_js(QQuickItem* web, const QString& script);
 
     std::unique_ptr<QQmlEngine> engine_;
@@ -194,16 +195,16 @@ void FlowStartupTest::cleanup() {
     }
 }
 
-QQuickWindow* FlowStartupTest::open_shell(bool warmed) {
+QQuickWindow* FlowStartupTest::open_shell(bool warmed, int section) {
     engine_ = std::make_unique<QQmlEngine>();
     QJSEngine::setObjectOwnership(&js_, QJSEngine::CppOwnership);
     engine_->globalObject().setProperty(QStringLiteral("startupTestReceiver"),
                                         engine_->newQObject(&js_));
     QQmlComponent component(engine_.get());
     component.loadFromModule(QStringLiteral("Niratan"), QStringLiteral("MainWindow"));
-    QVariantMap properties{{QStringLiteral("sectionIndex"), 1}};
+    QVariantMap properties{{QStringLiteral("sectionIndex"), section}};
     if (!warmed) {
-        properties.insert(QStringLiteral("webWarmUpStarted"), true);
+        properties.insert(QStringLiteral("warmsUp"), false);
     }
     shell_.reset(component.createWithInitialProperties(properties));
     auto* window = qobject_cast<QQuickWindow*>(shell_.get());
@@ -316,7 +317,7 @@ void FlowStartupTest::a_book_opens_and_looks_up_a_word() {
     // The warm-up that follows a first use keeps the open reader and adds
     // the hidden video window.
     if (!warmed) {
-        QVERIFY(QMetaObject::invokeMethod(window, "warmUpProfile"));
+        QVERIFY(window->setProperty("warmsUp", true));
         QTRY_VERIFY_WITH_TIMEOUT(child_window(window, "videoWindow") != nullptr, 20000);
         QCOMPARE(child_window(window, "readerWindow"), reader);
         QCOMPARE(window->findChildren<QQuickWindow*>(QStringLiteral("readerWindow")).size(), 1);
@@ -328,6 +329,30 @@ void FlowStartupTest::a_book_opens_and_looks_up_a_word() {
 
     reader->close();
     QTRY_VERIFY(!reader->isVisible());
+    QVERIFY2(g_warnings.isEmpty(), qPrintable(g_warnings.join(QLatin1Char('\n'))));
+}
+
+// The Dictionary section opens without starting the web engine; its first
+// search does, and shows its results.
+void FlowStartupTest::a_first_search_before_the_warm_up_shows_results() {
+    QQuickWindow* window = open_shell(false, 2);
+    QVERIFY(window != nullptr);
+    QCOMPARE(web_view_count(), 0);
+    QVERIFY(!handlers_installed());
+
+    QQuickItem* field = named(window, QStringLiteral("field"));
+    QVERIFY(field != nullptr);
+    field->forceActiveFocus();
+    field->setProperty("text", kWord);
+    QTest::keyClick(window, Qt::Key_Return);
+
+    QQuickItem* results = nullptr;
+    QTRY_VERIFY((results = named(window, QStringLiteral("results"))) != nullptr);
+    QTRY_VERIFY(results->isVisible());
+    QTRY_COMPARE_WITH_TIMEOUT(
+        run_js(results, QStringLiteral("window.lookupEntries?.[0]?.expression")).toString(), kWord,
+        15000);
+    QVERIFY(handlers_installed());
     QVERIFY2(g_warnings.isEmpty(), qPrintable(g_warnings.join(QLatin1Char('\n'))));
 }
 

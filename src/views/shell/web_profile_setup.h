@@ -35,6 +35,10 @@ class WebProfileSetup : public QObject {
 
     bool ready() const { return ready_; }
 
+    // Loads the graphics driver library that prepare() needs off the GUI
+    // thread, which shortens prepare(). Does nothing on other drivers than
+    // NVIDIA's; prepare() never depends on it.
+    Q_INVOKABLE void preload();
     // Installs the handlers on the default profile the first time.
     Q_INVOKABLE void prepare();
 

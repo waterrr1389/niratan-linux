@@ -6,6 +6,10 @@
 // history, so nested steps stay navigable with default settings.
 //
 // The results view exposes no drag or scroll offset for pull-down to clear.
+//
+// The web view of the results needs the web profile, whose set-up holds the
+// event loop. The page opens without the view and gets it once the shell has
+// set up the profile, or with the first results if they come earlier.
 
 pragma ComponentBehavior: Bound
 
@@ -23,6 +27,9 @@ Item {
     // Room the window asks for at the toolbar row's trailing end, where its
     // window buttons sit.
     property real toolbarTrailingInset: 0
+
+    // The results' web view; null until the web profile is set up.
+    readonly property DictionaryWebView view: viewLoader.item as DictionaryWebView
 
     // The mining model whose command ran last drives the toast.
     property MiningViewModel toastMining: mining
@@ -54,7 +61,7 @@ Item {
 
     function closeCard() {
         cardModel.clear()
-        view.runJavaScript("window.hoshiSelection?.clearSelection()")
+        page.view?.runJavaScript("window.hoshiSelection?.clearSelection()")
     }
 
     DictionaryPopupModel {
@@ -70,7 +77,7 @@ Item {
         id: mining
         onReplyReady: (requestId, payload) => dictionaryBridge.replyReady(requestId, payload)
         onAnkiNoteButtonRequested: (entryIndex, noteId) => {
-            view.runJavaScript("window.hoshiShowAnkiNoteButton?.(" + entryIndex + ", '" + noteId + "');")
+            page.view?.runJavaScript("window.hoshiShowAnkiNoteButton?.(" + entryIndex + ", '" + noteId + "');")
         }
     }
 
@@ -109,12 +116,12 @@ Item {
         }
 
         function mineEntry(requestId: int, content: var): void {
-            view.lastMiningRequest = Math.max(view.lastMiningRequest, requestId)
+            page.view.lastMiningRequest = Math.max(page.view.lastMiningRequest, requestId)
             mining.mineEntry(requestId, content)
         }
 
         function duplicateCheck(requestId: int, word: var): void {
-            view.lastMiningRequest = Math.max(view.lastMiningRequest, requestId)
+            page.view.lastMiningRequest = Math.max(page.view.lastMiningRequest, requestId)
             mining.duplicateCheck(requestId, word)
         }
 
@@ -147,7 +154,7 @@ Item {
         // a new lookup there.
         function textSelected(data: var): void {
             const rect = data.rect
-            const origin = view.mapToItem(page, rect.x, rect.y)
+            const origin = page.view.mapToItem(page, rect.x, rect.y)
             page.openCard(String(data.text), String(data.sentence),
                           Qt.rect(origin.x, origin.y, rect.width, rect.height))
         }
@@ -177,28 +184,39 @@ Item {
         width: page.width
         height: Math.max(0, page.height - y)
 
-        DictionaryWebView {
-            id: view
+        Loader {
+            id: viewLoader
 
-            objectName: "results"
             anchors.fill: parent
-            // The results fade in and out as one piece, through a layer only
-            // while they fade; a new search swaps the document in place.
-            visible: model.hasResults || resultsReveal.progress > 0
-            enabled: model.hasResults
-            opacity: Math.max(Theme.webViewLeastOpacity, Math.min(1, resultsReveal.progress))
-            layer.enabled: resultsReveal.progress > 0 && resultsReveal.progress < 1
-            transform: RevealTranslate {
-                id: resultsReveal
+            active: WebProfileSetup.ready
 
-                shown: model.hasResults
-                enterPreset: Spring.Smooth
-                exitPreset: Spring.Smooth
+            sourceComponent: DictionaryWebView {
+                id: view
+
+                objectName: "results"
+                // The results fade in and out as one piece, through a layer only
+                // while they fade; a new search swaps the document in place.
+                visible: model.hasResults || resultsReveal.progress > 0
+                enabled: model.hasResults
+                opacity: Math.max(Theme.webViewLeastOpacity, Math.min(1, resultsReveal.progress))
+                layer.enabled: resultsReveal.progress > 0 && resultsReveal.progress < 1
+                transform: RevealTranslate {
+                    id: resultsReveal
+
+                    shown: model.hasResults
+                    enterPreset: Spring.Smooth
+                    exitPreset: Spring.Smooth
+                }
+                backgroundColor: Theme.windowBackground
+                bridge: dictionaryBridge
+                popupModel: model
+                miningModel: mining
+
+                AudioSourceMenu {
+                    popupModel: model
+                    webView: view
+                }
             }
-            backgroundColor: Theme.windowBackground
-            bridge: dictionaryBridge
-            popupModel: model
-            miningModel: mining
         }
 
         Label {
@@ -209,11 +227,6 @@ Item {
             text: model.audioError
             color: Theme.popupDanger
             background: Rectangle { color: Theme.windowBackground }
-        }
-
-        AudioSourceMenu {
-            popupModel: model
-            webView: view
         }
 
         StyledLabel {
@@ -231,10 +244,10 @@ Item {
 
             function onHtmlChanged() {
                 if (model.html.length > 0) {
-                    view.showDocument(model.html)
+                    WebProfileSetup.prepare()
+                    page.view.showDocument(model.html)
                 }
             }
-
         }
 
         // Nothing searched and no history: the section's glyph, faint, fading
