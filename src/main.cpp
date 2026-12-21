@@ -78,6 +78,7 @@ int main(int argc, char* argv[]) {
     // formatting, so pinning the C library's numeric locale is safe.
     std::setlocale(LC_NUMERIC, "C");
     QGuiApplication::setApplicationName("Niratan");
+    QGuiApplication::setApplicationVersion(NIRATAN_VERSION);
     QGuiApplication::setOrganizationName("niratan");
     // Wayland compositors match the window to niratan.desktop for its icon
     // and taskbar entry.

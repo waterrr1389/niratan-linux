@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.28)
 
-project(niratan LANGUAGES CXX)
+project(niratan VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -893,6 +893,7 @@ else()
 endif()
 qt_add_executable(niratan src/main.cpp)
 target_link_libraries(niratan PRIVATE niratan_qml)
+target_compile_definitions(niratan PRIVATE NIRATAN_VERSION="${PROJECT_VERSION}")
 target_link_options(niratan PRIVATE $<$<CONFIG:Release>:-s>)
 target_compile_options(niratan PRIVATE -Wall -Wextra -Wpedantic -Werror)
 
