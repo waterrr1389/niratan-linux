@@ -17,7 +17,7 @@ Item {
         section.property: "label"
         section.delegate: ListSectionHeader {
             required property string section
-            width: ListView.view.width
+            width: ListView.view.width - ListView.view.rightMargin
             // An unnamed chapter has no header.
             visible: section.length > 0
             height: visible ? implicitHeight : 0
@@ -28,7 +28,7 @@ Item {
         delegate: InspectorListRow {
             id: highlightRow
             required property var modelData
-            width: ListView.view.width
+            width: ListView.view.width - ListView.view.rightMargin
             objectName: "goToHighlightRow"
 
             hasContextMenu: true

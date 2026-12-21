@@ -191,7 +191,7 @@ Item {
             }
 
             // Checks the Secondary Subtitles section, the clip at the rounded edges and
-            // the scroll bar gutter.
+            // the scroll bar beside the rows.
             ScrolledInspector {
                 anchors.top: parent.top
                 anchors.left: parent.left

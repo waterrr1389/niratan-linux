@@ -14,6 +14,5 @@ ListView {
 
     ScrollBar.vertical: ScrollBar {
         visible: list.contentHeight > list.height
-        policy: list.contentHeight > list.height ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
     }
 }

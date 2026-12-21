@@ -30,7 +30,7 @@ Item {
         delegate: InspectorListRow {
             id: chapterRow
             required property var modelData
-            width: ListView.view.width
+            width: ListView.view.width - ListView.view.rightMargin
             objectName: "goToChapterRow"
             selected: ListView.isCurrentItem
             leftPadding: Theme.readerListInset + Theme.readerChapterIndent * modelData.level

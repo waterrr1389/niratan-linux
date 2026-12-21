@@ -8,7 +8,8 @@ import Niratan
 InspectorList {
     anchors.fill: parent
     anchors.leftMargin: Theme.readerListInset
-    anchors.rightMargin: Theme.readerListInset
     anchors.bottomMargin: Theme.readerListBottomInset
+    // The scroll bar sits in this margin, beside the rows.
+    rightMargin: Theme.readerListInset
     spacing: Theme.readerListSpacing
 }

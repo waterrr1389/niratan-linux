@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // A vertically scrolling column of sections, with an optional `header` above
-// the scroll area in compact panels. Content never scrolls sideways. A
-// persistent scroll bar gets its own gutter, so trailing controls never sit
-// under it.
+// the scroll area in compact panels. Content never scrolls sideways and stays
+// centred: the scroll bar sits in the side padding, so a scaffold reaches to
+// the sides of its panel.
 import QtQuick
 import QtQuick.Controls
 import Niratan
@@ -12,9 +12,6 @@ Item {
     id: scaffold
 
     property bool compact: false
-    // Keeps the scroll bar shown while the content overflows, for floating
-    // panels where it is the only sign that more lies below.
-    property bool persistentScrollBar: false
     // An item shown above the scroll area, compact panels only.
     property Item header: null
     default property alias content: columnItem.data
@@ -31,10 +28,6 @@ Item {
                                              : Theme.formPaddingHorizontal
     property real spacing: compact ? Theme.panelSpacing : Theme.formSpacing
     readonly property bool showsHeader: compact && header !== null
-    // Sized for the hovered thumb, so the content does not reflow when the
-    // pointer reaches the bar and the thumb widens.
-    readonly property real scrollBarGutter: persistentScrollBar && bar.visible
-        ? Theme.scrollThumbHoverWidth + bar.leftPadding + bar.rightPadding + Theme.spacingXs : 0
 
     function attachHeader() {
         if (header) {
@@ -85,19 +78,16 @@ Item {
             id: bar
 
             visible: flick.contentHeight > flick.height
-            policy: scaffold.persistentScrollBar && visible ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
         }
 
         Column {
             id: columnItem
 
             width: scaffold.compact
-                   ? Math.max(0, flick.width - scaffold.scrollBarGutter
-                                 - 2 * scaffold.horizontalPadding)
-                   : Math.min(Math.max(0, flick.width - scaffold.scrollBarGutter
-                                          - 2 * scaffold.horizontalPadding),
+                   ? Math.max(0, flick.width - 2 * scaffold.horizontalPadding)
+                   : Math.min(Math.max(0, flick.width - 2 * scaffold.horizontalPadding),
                               Theme.formMaxContentWidth)
-            x: (flick.width - scaffold.scrollBarGutter - width) / 2
+            x: (flick.width - width) / 2
             y: scaffold.topPadding
             spacing: scaffold.spacing
 

@@ -80,7 +80,7 @@ Item {
                 delegate: ColumnLayout {
                     id: searchItem
                     required property var modelData
-                    width: ListView.view.width
+                    width: ListView.view.width - ListView.view.rightMargin
                     spacing: Theme.readerListSpacing
 
                     ListSectionHeader {

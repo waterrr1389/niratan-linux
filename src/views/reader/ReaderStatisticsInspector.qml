@@ -66,7 +66,6 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.fillHeight: true
         compact: true
-        persistentScrollBar: true
         topPadding: 0
         horizontalPadding: Theme.panelHeaderPaddingHorizontal
         bottomPadding: Theme.panelHeaderPaddingHorizontal

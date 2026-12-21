@@ -172,19 +172,17 @@ ContinuousRectangle {
     PanelScaffold {
         id: scaffold
 
-        // The scroll viewport keeps the same inset under the tab bar, above the
-        // rounded bottom edge and at both sides, so its rectangular clip and
-        // its corners stay inside the panel's rounded shape. The side inset is
-        // taken out of the content padding, so rows keep their position.
+        // The scroll viewport is inset under the tab bar and above the rounded
+        // bottom edge, so its rectangular clip stays inside the panel's rounded
+        // shape. It reaches both sides, whose padding holds the scroll bar.
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.leftMargin: Theme.inspectorScrollInset
-        anchors.rightMargin: Theme.inspectorScrollInset
+        anchors.leftMargin: panel.border.width
+        anchors.rightMargin: panel.border.width
         y: chrome.height + Theme.inspectorScrollInset
         height: panel.height - y - Theme.inspectorScrollInset
-        horizontalPadding: Theme.panelPaddingHorizontal - Theme.inspectorScrollInset
+        horizontalPadding: Theme.panelPaddingHorizontal - panel.border.width
         compact: true
-        persistentScrollBar: true
         header: Item {}
 
         VideoInspectorEpisodesTab {

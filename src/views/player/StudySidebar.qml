@@ -239,6 +239,8 @@ Rectangle {
                 ListView {
                     id: history
                     Layout.fillWidth: true
+                    // Reaches the sidebar's edge, so the scroll bar sits in the margin.
+                    Layout.rightMargin: -Theme.spacingMd
                     Layout.fillHeight: true
                     visible: sidebar.study.historyLimit > 0 && count > 0
                     clip: true
@@ -453,13 +455,14 @@ Rectangle {
                     objectName: "transcriptList"
                     property bool programmaticScroll: false
                     Layout.fillWidth: true
+                    Layout.rightMargin: -Theme.spacingMd
                     Layout.fillHeight: true
                     visible: count > 0
                     clip: true
                     model: sidebar.study.transcript
                     boundsBehavior: Flickable.StopAtBounds
                     header: Item {
-                        width: transcript.width
+                        width: transcript.width - Theme.spacingMd
                         height: searchCount.visible
                             ? searchCount.implicitHeight + Theme.spacingXs : 0
 
@@ -576,6 +579,7 @@ Rectangle {
                 ListView {
                     id: chapterList
                     anchors.fill: parent
+                    anchors.rightMargin: -Theme.spacingMd
                     clip: true
                     visible: count > 0
                     model: sidebar.study.chapters
