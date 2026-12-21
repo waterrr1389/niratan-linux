@@ -64,6 +64,8 @@ class JitenWordsViewModel : public QObject {
     // The file's episode or the book's volume when Jiten does not have it, until
     // the user picks one; -1 else.
     Q_PROPERTY(double missingEpisode READ missing_episode NOTIFY changed)
+    // Jiten's own page of what is shown, the episode or the whole work.
+    Q_PROPERTY(QString pageUrl READ page_url NOTIFY changed)
     // Percent of the running text made up of words the account knows or is
     // learning, rounded; -1 while the saved work lacks one of the two.
     Q_PROPERTY(int coverage READ coverage NOTIFY changed)
@@ -90,6 +92,7 @@ class JitenWordsViewModel : public QObject {
     QStringList episodes() const;
     int episode_index() const { return episode_index_; }
     double missing_episode() const { return episode_missing_ ? guessed_episode_.value_or(-1) : -1; }
+    QString page_url() const { return jiten::Client::page_url(deck().id); }
     int coverage() const;
     QString difficulty() const;
     QVariantList words() const;

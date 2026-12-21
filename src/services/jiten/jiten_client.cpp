@@ -62,6 +62,10 @@ QString Client::default_url() {
     return QStringLiteral("https://api.jiten.moe/api");
 }
 
+QString Client::page_url(int id) {
+    return QStringLiteral("https://jiten.moe/decks/media/%1/detail").arg(id);
+}
+
 Client::Client(QString base_url, Store store, QObject* parent)
     : QObject(parent), base_url_(std::move(base_url)), store_(std::move(store)), network_(this) {}
 

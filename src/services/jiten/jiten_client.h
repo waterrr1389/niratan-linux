@@ -59,6 +59,8 @@ class Client : public QObject {
     template <typename Value> using Callback = std::function<void(Answer<Value>)>;
 
     static QString default_url();
+    // The page a browser shows of a work or one of its episodes.
+    static QString page_url(int id);
 
     Client(QString base_url, Store store, QObject* parent = nullptr);
 

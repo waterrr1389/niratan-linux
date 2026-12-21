@@ -322,7 +322,8 @@ Dialog {
 
                     FormSection {
                         title: qsTr("Learn These First")
-                        footer: qsTr("Data from <a href=\"https://jiten.moe\">Jiten</a>, CC BY-SA 4.0.")
+                        footer: qsTr("See every word on <a href=\"%1\">Jiten</a>. Data from Jiten, CC BY-SA 4.0.")
+                            .arg(words.pageUrl)
 
                         Repeater {
                             model: words.words

@@ -307,6 +307,7 @@ class JitenViewModelsTest : public QObject {
         open(words, QStringLiteral("しろくま２【特典】 (文庫)"));
         QCOMPARE(words.kind(), QStringLiteral("Novel"));
         QCOMPARE(words.episode_index(), 2);
+        QCOMPARE(words.page_url(), QStringLiteral("https://jiten.moe/decks/media/72/detail"));
         QCOMPARE(Store::at_app_roots().remembered_title("しろくま"), std::optional(5));
 
         // Without a number it is the first volume, until the user knows better.
