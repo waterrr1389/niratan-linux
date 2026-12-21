@@ -103,7 +103,7 @@ function applyTwoColumnLayout(enabled) {
             : `position: relative;`}
             margin-top: var(--popup-space-8);
         }
-        .glossary-sections > .glossary-group {
+        .glossary-sections:not(.single-section) > .glossary-group {
             margin-top: 0;
         }
         ${HAS_NATIVE_MASONRY ? '' : `

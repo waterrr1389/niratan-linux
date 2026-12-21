@@ -410,7 +410,7 @@ a {
 
 .glossary-group {
     position: relative;
-    margin-top: var(--popup-space-5);
+    margin-top: var(--popup-space-8);
     min-width: 0;
     padding: var(--popup-space-6) var(--popup-space-8);
     border-radius: calc(8px * var(--popup-scale));
@@ -428,7 +428,7 @@ a {
     margin-top: var(--popup-space-8);
 }
 
-.glossary-sections > .glossary-group {
+.glossary-sections > .glossary-group:first-child {
     margin-top: 0;
 }
 
