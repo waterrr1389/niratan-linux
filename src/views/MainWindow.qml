@@ -56,13 +56,14 @@ ChromeWindow {
     // How far the sidebar column is open, 0 to 1; it follows sidebarVisible
     // on a spring, and the column's width, the pages' toolbar inset and the
     // floating toggle are drawn from it. Pixels only: sidebarVisible is the
-    // state.
+    // state. Snappy, because the whole page moves with the column and a
+    // panel's softer settle reads as lag at this size.
     property real sidebarOpen: 1
     Spring on sidebarOpen {
         id: sidebarSpring
 
         to: window.sidebarVisible ? 1 : 0
-        preset: Spring.Smooth
+        preset: Spring.Snappy
     }
     // The room a page's toolbar row leaves for the floating toggle.
     readonly property real toolbarInset: Theme.shellCollapsedToolbarInset * (1 - window.sidebarOpen)
@@ -214,14 +215,17 @@ ChromeWindow {
         // The column narrows and widens with sidebarOpen while the sidebar
         // keeps its full width and slides out with the trailing edge, so no
         // row squeezes. A closing sidebar takes no input and drops keyboard
-        // focus at once (enabled), and is hidden once fully closed.
+        // focus at once (enabled), and is hidden once fully closed. The width
+        // is in whole pixels: the layout rounds the page's place up, so a
+        // fraction would part the two and hold the page a pixel off until the
+        // spring rests.
         Item {
             id: sidebarColumn
 
-            Layout.preferredWidth: Math.max(0, Theme.shellSidebarWidth * window.sidebarOpen)
+            Layout.preferredWidth: Math.max(0, Math.round(Theme.shellSidebarWidth * window.sidebarOpen))
             Layout.fillHeight: true
             visible: window.sidebarVisible || width > 0
-            clip: window.sidebarOpen < 1
+            clip: width < Theme.shellSidebarWidth
 
             Sidebar {
                 id: sidebar
@@ -294,11 +298,13 @@ ChromeWindow {
                 }
             }
 
-            // Shown once the column has closed to under a pixel (the spring's
-            // invisible tail does not hold it back), fading in; hidden at once
-            // on expand, when the in-column toggle slides in at the same place.
+            // Shown, fading in, once the closing column is narrower than the
+            // in-column toggle's trailing margin, so that toggle has left the
+            // window and the two never show together; hidden at once on
+            // expand, when the in-column toggle slides in at the same place.
             ToolbarButton {
-                readonly property bool shown: !window.sidebarVisible && sidebarColumn.width < 1
+                readonly property bool shown: !window.sidebarVisible
+                                              && sidebarColumn.width < Theme.sourceListTitleTrailing
 
                 x: Theme.sourceListTitleTrailing
                 y: (window.toolbarHeight - height) / 2
