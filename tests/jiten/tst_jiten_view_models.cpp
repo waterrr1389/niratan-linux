@@ -331,6 +331,15 @@ class JitenViewModelsTest : public QObject {
         open(later, QStringLiteral("しろくま　はじまりの冬"));
         QCOMPARE(later.episode_index(), 2);
 
+        // A volume added before it does not take its place.
+        stub.replies["media-deck/7/detail"].replace(
+            R"({"deckId":72,)",
+            R"({"deckId":73,"originalTitle":"Volume 1.5","coverage":45,"youngCoverage":0,"difficulty":2},
+             {"deckId":72,)");
+        later.refresh();
+        QTRY_COMPARE(later.episodes().size(), 4);
+        QCOMPARE(later.episode_index(), 3);
+
         // Nothing Jiten finds is this book, so nothing is taken for it.
         words.openBook(QStringLiteral("別の本"));
         QTRY_COMPARE(words.state(), QStringLiteral("choosing"));

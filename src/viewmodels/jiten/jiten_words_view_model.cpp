@@ -410,13 +410,17 @@ void JitenWordsViewModel::fetch_series(bool refresh) {
 
 void JitenWordsViewModel::use_series(jiten::Saved<jiten::Series> series) {
     const bool same = series.value.deck.id == series_.deck.id;
+    const int shown = deck().id;
     series_ = std::move(series.value);
     series_saved_at_ = series.saved_at;
+    const auto show_deck = [this](int id) {
+        const auto found = std::ranges::find(series_.episodes, id, &jiten::Deck::id);
+        episode_index_ =
+            found == series_.episodes.end() ? 0 : int(found - series_.episodes.begin()) + 1;
+    };
     if (!same && book_) {
         if (const auto picked = store_.remembered_deck(memory_key())) {
-            const auto found = std::ranges::find(series_.episodes, *picked, &jiten::Deck::id);
-            episode_index_ =
-                found == series_.episodes.end() ? 0 : int(found - series_.episodes.begin()) + 1;
+            show_deck(*picked);
             return;
         }
         if (jiten::names_part(guessed_, series_.deck.name)) {
@@ -434,8 +438,9 @@ void JitenWordsViewModel::use_series(jiten::Saved<jiten::Series> series) {
         episode_index_ = found ? int(*found) + 1 : 0;
         // A work without episodes, such as a film, misses none.
         episode_missing_ = guessed_episode_ && !found && !series_.episodes.isEmpty();
-    } else if (episode_index_ > series_.episodes.size()) {
-        episode_index_ = 0;
+    } else {
+        // Episodes may have been added or removed before the one shown.
+        show_deck(shown);
     }
 }
 
