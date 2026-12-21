@@ -543,7 +543,8 @@ function renderDefinitionImageToCanvas(canvas, image, usedWidth, invAspectRatio,
 
     if (appearance === 'monochrome') {
         context.globalCompositeOperation = 'source-in';
-        context.fillStyle = window.matchMedia?.('(prefers-color-scheme: dark)')?.matches ? '#ffffff' : '#000000';
+        const dark = document.documentElement.dataset.niratanColorScheme === 'dark';
+        context.fillStyle = dark ? '#ffffff' : '#000000';
         context.fillRect(0, 0, canvas.width, canvas.height);
         context.globalCompositeOperation = 'source-over';
     }

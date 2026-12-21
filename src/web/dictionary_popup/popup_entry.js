@@ -56,6 +56,14 @@ function createEntryHeader(entry, idx) {
     return header;
 }
 
+// Dictionary and custom styles ask for the desktop's appearance; the popup
+// answers with its own theme.
+function followPopupTheme(css) {
+    const dark = document.documentElement.dataset.niratanColorScheme === 'dark';
+    return css.replace(/\(\s*prefers-color-scheme\s*:\s*(dark|light)\s*\)/gi, (_, scheme) =>
+        (scheme.toLowerCase() === 'dark') === dark ? '(min-width: 0px)' : '(max-width: -1px)');
+}
+
 function createGlossarySection(dictName, contents, isFirst, entryIdx) {
     const details = el('details', { className: 'glossary-group' });
     const collapsed = window.collapseMode === 'Collapse All'
@@ -89,12 +97,12 @@ function createGlossarySection(dictName, contents, isFirst, entryIdx) {
     const dictWrapper = document.createElement('div');
     dictWrapper.setAttribute('data-dictionary', dictName);
 
-    const dictStyle = window.dictionaryStyles?.[dictName] ?? '';
+    const dictStyle = followPopupTheme(window.dictionaryStyles?.[dictName] ?? '');
     dictWrapper.appendChild(el('style', {
         textContent: `
             :where(div)[data-dictionary="${dictName}"] {
-                @media (prefers-color-scheme: light) { color: #000; }
-                @media (prefers-color-scheme: dark) { color: #fff; }
+                color: #000;
+                :where([data-niratan-color-scheme="dark"]) & { color: #fff; }
                 ${dictStyle}
             }
         `.trim()
@@ -162,7 +170,7 @@ function applyCustomCSS() {
 
     const customStyle = document.createElement('style');
     customStyle.id = 'popup-custom-css';
-    customStyle.textContent = window.customCSS;
+    customStyle.textContent = followPopupTheme(window.customCSS);
     document.body.appendChild(customStyle);
 }
 

@@ -391,10 +391,11 @@ a {
     filter: brightness(0);
 }
 
-@media (prefers-color-scheme: dark) {
-    .gloss-image-link[data-appearance="monochrome"] img.gloss-image {
-        filter: brightness(0) invert(1);
-    }
+/* The popup's appearance is the shell's data-niratan-color-scheme, not
+   prefers-color-scheme: a profile can be dark on a light desktop. :where()
+   adds no specificity, so the shell's own theme colors still win. */
+:where([data-niratan-color-scheme="dark"]) .gloss-image-link[data-appearance="monochrome"] img.gloss-image {
+    filter: brightness(0) invert(1);
 }
 
 .gloss-image-link[data-size-units=em] .gloss-image-container {
@@ -425,11 +426,9 @@ a {
     margin-top: 0;
 }
 
-@media (prefers-color-scheme: dark) {
-    .glossary-group {
-        border-color: rgba(255, 255, 255, 0.09);
-        box-shadow: 0 var(--popup-space-1) var(--popup-space-1) rgba(0, 0, 0, 0.36);
-    }
+:where([data-niratan-color-scheme="dark"]) .glossary-group {
+    border-color: rgba(255, 255, 255, 0.09);
+    box-shadow: 0 var(--popup-space-1) var(--popup-space-1) rgba(0, 0, 0, 0.36);
 }
 
 .glossary-group > summary {
@@ -604,66 +603,60 @@ a {
     color: inherit;
 }
 
-@media (prefers-color-scheme: light) {
-    
-    html,
-    body {
-        --background-color: #fff;
-        --background-color-light: #fff;
-        --text-color: #000;
-        --text-color-light1: #555555;
-        --text-color-light2: #666666;
-        --text-color-light3: #777777;
-        --text-color-light4: #888888;
-        --background-color-dark1: #eeeeee;
-        --danger-color: #c83c28;
-        --danger-color-light: #dd6755;
-        --danger-color-lighter: #e68d7f;
-        --danger-color-lightest: #eeb3aa;
-        --danger-color-transparent0: rgba(200, 60, 40, 0);
-        --danger-color-transparent5: rgba(200, 60, 40, 0.05);
-        --danger-color-transparent25: rgba(200, 60, 40, 0.25);
-        --success-color: #51ab30;
-        --accent-color: #1a73e8;
-        --link-color: var(--accent-color);
-        --headword-reading-text-color: var(--text-color);
-        --light-border-color: #eeeeee;
-        --medium-border-color: #dddddd;
-        --tag-dictionary-background-color: #aa66cc;
-        --sidebar-button-danger-background-color-active: #bb2222;
-    }
+html,
+body {
+    --background-color: #fff;
+    --background-color-light: #fff;
+    --text-color: #000;
+    --text-color-light1: #555555;
+    --text-color-light2: #666666;
+    --text-color-light3: #777777;
+    --text-color-light4: #888888;
+    --background-color-dark1: #eeeeee;
+    --danger-color: #c83c28;
+    --danger-color-light: #dd6755;
+    --danger-color-lighter: #e68d7f;
+    --danger-color-lightest: #eeb3aa;
+    --danger-color-transparent0: rgba(200, 60, 40, 0);
+    --danger-color-transparent5: rgba(200, 60, 40, 0.05);
+    --danger-color-transparent25: rgba(200, 60, 40, 0.25);
+    --success-color: #51ab30;
+    --accent-color: #1a73e8;
+    --link-color: var(--accent-color);
+    --headword-reading-text-color: var(--text-color);
+    --light-border-color: #eeeeee;
+    --medium-border-color: #dddddd;
+    --tag-dictionary-background-color: #aa66cc;
+    --sidebar-button-danger-background-color-active: #bb2222;
 }
 
-@media (prefers-color-scheme: dark) {
-    
-    html,
-    body {
-        --background-color: #000;
-        --background-color-light: #000;
-        --text-color: #fff;
-        --text-color-light1: #aaaaaa;
-        --text-color-light2: #999999;
-        --text-color-light3: #888888;
-        --text-color-light4: #777777;
-        --background-color-dark1: #333333;
-        --danger-color: #dd6755;
-        --danger-color-light: #c83c28;
-        --danger-color-lighter: #9e301f;
-        --danger-color-lightest: #732317;
-        --danger-color-transparent0: rgba(221, 103, 85, 0);
-        --danger-color-transparent5: rgba(221, 103, 85, 0.05);
-        --danger-color-transparent25: rgba(221, 103, 85, 0.25);
-        --success-color: #75cf54;
-        --accent-color: #4a91ed;
-        --link-color: var(--accent-color);
-        --headword-reading-text-color: var(--text-color);
-        --light-border-color: #2f2f2f;
-        --medium-border-color: #3f3f3f;
-        --tag-dictionary-background-color: #9057ad;
-        --sidebar-button-danger-background-color-active: #bb2222;
-    }
-    
-    .overlay {
-        background: #222;
-    }
+html:where([data-niratan-color-scheme="dark"]),
+:where([data-niratan-color-scheme="dark"]) body {
+    --background-color: #000;
+    --background-color-light: #000;
+    --text-color: #fff;
+    --text-color-light1: #aaaaaa;
+    --text-color-light2: #999999;
+    --text-color-light3: #888888;
+    --text-color-light4: #777777;
+    --background-color-dark1: #333333;
+    --danger-color: #dd6755;
+    --danger-color-light: #c83c28;
+    --danger-color-lighter: #9e301f;
+    --danger-color-lightest: #732317;
+    --danger-color-transparent0: rgba(221, 103, 85, 0);
+    --danger-color-transparent5: rgba(221, 103, 85, 0.05);
+    --danger-color-transparent25: rgba(221, 103, 85, 0.25);
+    --success-color: #75cf54;
+    --accent-color: #4a91ed;
+    --link-color: var(--accent-color);
+    --headword-reading-text-color: var(--text-color);
+    --light-border-color: #2f2f2f;
+    --medium-border-color: #3f3f3f;
+    --tag-dictionary-background-color: #9057ad;
+    --sidebar-button-danger-background-color-active: #bb2222;
+}
+
+:where([data-niratan-color-scheme="dark"]) .overlay {
+    background: #222;
 }

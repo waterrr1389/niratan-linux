@@ -75,14 +75,13 @@ QString html_of(std::initializer_list<std::string_view> parts) {
     return QString::fromStdString(text);
 }
 
-bool load_popup(QWebEnginePage& page) {
+bool load_popup(QWebEnginePage& page, const niratan::dictionary::PopupConfig& config = {}) {
     const auto assets = niratan::dictionary::load_popup_assets();
     if (assets.js.empty()) {
         return false;
     }
-    const auto shell =
-        niratan::dictionary::popup_shell_html(QJsonArray{}, {}, niratan::dictionary::PopupConfig{},
-                                              assets.css, assets.selection, assets.js);
+    const auto shell = niratan::dictionary::popup_shell_html(QJsonArray{}, {}, config, assets.css,
+                                                             assets.selection, assets.js);
     QSignalSpy loaded(&page, &QWebEnginePage::loadFinished);
     page.setHtml(QString::fromStdString(shell));
     return loaded.wait(15000) && loaded.last().at(0).toBool();
@@ -98,6 +97,8 @@ class PopupGlossaryTest : public QObject {
     void glossary_html_numbers_groups_and_styles_each_dictionary();
     void pitch_fields_are_empty_without_positions();
     void frequency_fields_without_values();
+    void definitions_follow_the_popup_theme_data();
+    void definitions_follow_the_popup_theme();
 };
 
 void PopupGlossaryTest::structured_table_and_embedded_image_html() {
@@ -241,6 +242,49 @@ void PopupGlossaryTest::frequency_fields_without_values() {
     QCOMPARE(values.at(2).toString(),
              QStringLiteral(R"(<ul style="text-align: left;">)"
                             R"(<li>F: 120</li></ul>)"));
+}
+
+void PopupGlossaryTest::definitions_follow_the_popup_theme_data() {
+    QTest::addColumn<bool>("dark");
+    QTest::addColumn<QString>("text");
+    QTest::addColumn<QString>("muted");
+    QTest::newRow("dark") << true << QStringLiteral("rgb(255, 255, 255)")
+                          << QStringLiteral("#888888");
+    QTest::newRow("light") << false << QStringLiteral("rgb(0, 0, 0)") << QStringLiteral("#777777");
+}
+
+// A profile can be dark on a light desktop and the other way round. The page
+// sees the desktop's prefers-color-scheme, so one row always disagrees with it.
+void PopupGlossaryTest::definitions_follow_the_popup_theme() {
+    QFETCH(const bool, dark);
+    QFETCH(const QString, text);
+    QFETCH(const QString, muted);
+    niratan::dictionary::PopupConfig config;
+    config.theme.dark = dark;
+    config.theme.background = "#123456";
+    config.display.custom_css =
+        "@media (prefers-color-scheme: dark) { .glossary-content { opacity: 0.5; } }";
+    QWebEnginePage page;
+    QVERIFY(load_popup(page, config));
+    const auto colors = niratan::test::evaluate(page, QStringLiteral(R"JS(
+        document.body.appendChild(createGlossarySection('A', [{ content: '"one"' }], true, 0));
+        applyCustomCSS();
+        const root = getComputedStyle(document.documentElement);
+        JSON.stringify([
+            getComputedStyle(document.querySelector('.glossary-content')).color,
+            root.getPropertyValue('--text-color-light3').trim(),
+            root.getPropertyValue('--background-color').trim(),
+            getComputedStyle(document.querySelector('.glossary-content')).opacity,
+        ])
+    )JS"))
+                            .toString();
+    const auto values = QJsonDocument::fromJson(colors.toUtf8()).array();
+    QCOMPARE(values.size(), 4);
+    QCOMPARE(values.at(0).toString(), text);
+    QCOMPARE(values.at(1).toString(), muted);
+    // The configured background still wins over the stylesheet's default.
+    QCOMPARE(values.at(2).toString(), QStringLiteral("#123456"));
+    QCOMPARE(values.at(3).toString(), dark ? QStringLiteral("0.5") : QStringLiteral("1"));
 }
 
 int main(int argc, char* argv[]) {
