@@ -5,7 +5,7 @@ license. A new dependency is added here before it is added to the build.
 
 | Component | How it is included | License | Pinned at |
 |---|---|---|---|
-| hoshidicts | submodule `third_party/hoshidicts`, linked statically | GPL-3.0 | `13249cf` |
+| hoshidicts | submodule `third_party/hoshidicts`, linked statically | GPL-3.0 | `4da8c8c` |
 | glaze | submodule of hoshidicts | MIT | `dda1104` |
 | zstd | submodule of hoshidicts | BSD-3-Clause | `82d322c` |
 | libdeflate | submodule of hoshidicts | MIT | `b122c8b` |
