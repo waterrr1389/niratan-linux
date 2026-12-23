@@ -353,6 +353,9 @@ qt_add_library(niratan_app ${niratan_library_type}
     src/viewmodels/jiten/jiten_words_view_model.h
     src/viewmodels/home/home_view_model.cpp
     src/viewmodels/home/home_view_model.h
+    src/viewmodels/run_in_background.h
+    src/viewmodels/library/book_import.cpp
+    src/viewmodels/library/book_import.h
     src/viewmodels/library/library_book_entry.cpp
     src/viewmodels/library/library_book_entry.h
     src/viewmodels/library/library_view_model.cpp
@@ -402,6 +405,8 @@ qt_add_library(niratan_app ${niratan_library_type}
     src/viewmodels/player/player_study_view_model_state.h
     src/viewmodels/settings/key_account_view_model.cpp
     src/viewmodels/settings/key_account_view_model.h
+    src/viewmodels/settings/audio_database_import.cpp
+    src/viewmodels/settings/audio_database_import.h
     src/viewmodels/settings/interface_animation_speed.cpp
     src/viewmodels/settings/interface_animation_speed.h
     src/viewmodels/settings/interface_colors.cpp
@@ -547,6 +552,7 @@ qt_add_qml_module(niratan_app
         src/views/components/HoverFade.qml
         src/views/components/Icon.qml
         src/views/components/IconButton.qml
+        src/views/components/ImportStatus.qml
         src/views/components/InputShield.qml
         src/views/components/LibraryErrorAlert.qml
         src/views/components/VideoErrorAlert.qml

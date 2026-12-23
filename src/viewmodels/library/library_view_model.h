@@ -56,8 +56,9 @@ class LibraryViewModel : public QObject {
     Q_PROPERTY(int coverWidth READ cover_width WRITE setCoverWidth NOTIFY layoutChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
     Q_PROPERTY(bool importError READ isImportError NOTIFY errorChanged)
-    // "Importing k / n..." while a batch imports, empty for a single file and
-    // after the batch.
+    // What an import started on any page is doing (BookImport); empty without
+    // one. When it ends, the books are reloaded and error names the files that
+    // failed.
     Q_PROPERTY(QString importProgress READ import_progress NOTIFY importProgressChanged)
     Q_PROPERTY(int bookCount READ book_count NOTIFY booksChanged)
     // The badges of the shelf column's smart rows: "all", "reading" and
@@ -98,6 +99,8 @@ class LibraryViewModel : public QObject {
 
     Q_INVOKABLE void refresh();
     Q_INVOKABLE void importBooks(const QList<QUrl>& files);
+    // Leaves out the files not begun yet.
+    Q_INVOKABLE void cancelImport();
     Q_INVOKABLE void clearError();
     Q_INVOKABLE void openBook(const QString& folder);
     // The book and library mutators keep their in-memory change when a write
@@ -159,12 +162,12 @@ class LibraryViewModel : public QObject {
    private:
     // Sets a non-import error message and emits errorChanged.
     void report_error(const QString& message);
+    void show_import_failures();
     // Rebuilds the views, then emits booksChanged and shelvesChanged.
     void publish_shelves();
 
     struct State;
     std::unique_ptr<State> state_;
-    QString import_progress_;
     QString search_query_;
 };
 

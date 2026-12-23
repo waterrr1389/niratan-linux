@@ -554,10 +554,9 @@ Item {
         }
     }
 
-    LoadingOverlay {
-        objectName: "libraryImportOverlay"
-        messageObjectName: "libraryImportProgress"
-        message: library.importProgress
-        active: library.importProgress.length > 0
+    ImportStatus {
+        objectName: "libraryImportStatus"
+        text: library.importProgress
+        onCancelRequested: library.cancelImport()
     }
 }

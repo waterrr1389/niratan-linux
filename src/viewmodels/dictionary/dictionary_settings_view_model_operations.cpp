@@ -4,22 +4,19 @@
 
 #include <QCoreApplication>
 #include <QDateTime>
-#include <QFutureWatcher>
 #include <QLocale>
 #include <QPointer>
-#include <QPromise>
-#include <QThreadPool>
 #include <QUrl>
 #include <QVariantMap>
 
 #include <algorithm>
-#include <type_traits>
 #include <utility>
 
 #include "services/dictionary/dictionary_config_store.h"
 #include "services/dictionary/dictionary_rename.h"
 #include "services/settings/global_settings.h"
 #include "services/storage/app_paths.h"
+#include "viewmodels/run_in_background.h"
 
 namespace niratan::viewmodels {
 namespace {
@@ -80,25 +77,6 @@ QString install_update(const Context::Update& entry, const dictionary::ImportOut
         return QObject::tr("Could not remove the old dictionary");
     }
     return saved ? QString{} : QObject::tr("Could not save dictionary settings");
-}
-
-template <typename Work, typename Finished>
-void run_import(QObject* owner, Work work, Finished finished) {
-    using Result = std::invoke_result_t<Work>;
-    auto* watcher = new QFutureWatcher<Result>(owner);
-    QObject::connect(watcher, &QFutureWatcher<Result>::finished, owner,
-                     [watcher, finished = std::move(finished)]() mutable {
-                         watcher->deleteLater();
-                         finished(watcher->result());
-                     });
-    QPromise<Result> promise;
-    watcher->setFuture(promise.future());
-    QThreadPool::globalInstance()->start(
-        [promise = std::move(promise), work = std::move(work)]() mutable {
-            promise.start();
-            promise.addResult(work());
-            promise.finish();
-        });
 }
 
 dictionary::ImportOutcome failure(const QString& reason) {
@@ -248,7 +226,7 @@ void DictionarySettingsViewModel::State::importNext(QPointer<DictionarySettingsV
         model->state_->statusText(*model, tr("Importing %1").arg(url.fileName()));
     }
     // The chosen files are all imported, even when the page has gone.
-    run_import(
+    run_in_background(
         QCoreApplication::instance(),
         [path = url.toLocalFile().toStdString()] {
             return dictionary::DictionaryStore(storage::dictionaries_root()).import_zip(path);
@@ -319,7 +297,7 @@ void DictionarySettingsViewModel::State::downloadNext(
                     return;
                 }
                 statusText(model, tr("Importing %1").arg(name));
-                run_import(
+                run_in_background(
                     &model,
                     [archive = std::move(archive)] {
                         return dictionary::DictionaryStore(storage::dictionaries_root())
@@ -478,15 +456,15 @@ void DictionarySettingsViewModel::State::updateNext(DictionarySettingsViewModel&
                         };
                         // Once the new title is installed the references must
                         // follow it, even when the page has gone.
-                        run_import(QCoreApplication::instance(), std::move(work),
-                                   [alive = QPointer(&model), entry = std::move(entry),
-                                    finish_one = std::move(finish_one)](
-                                       const dictionary::ImportOutcome& result) mutable {
-                                       const QString failure = install_update(entry, result);
-                                       if (alive) {
-                                           finish_one(failure);
-                                       }
-                                   });
+                        run_in_background(QCoreApplication::instance(), std::move(work),
+                                          [alive = QPointer(&model), entry = std::move(entry),
+                                           finish_one = std::move(finish_one)](
+                                              const dictionary::ImportOutcome& result) mutable {
+                                              const QString failure = install_update(entry, result);
+                                              if (alive) {
+                                                  finish_one(failure);
+                                              }
+                                          });
                     });
             }
         });

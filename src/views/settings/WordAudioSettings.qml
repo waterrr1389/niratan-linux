@@ -240,12 +240,14 @@ PanelScaffold {
             visible: page.settings.enableLocalAudio
             FormButton {
                 objectName: "importAudioDatabase"
+                enabled: !page.settings.importingAudioDatabase
                 text: qsTr("Import")
                 onClicked: databasePicker.open()
             }
             FormButton {
                 objectName: "deleteAudioDatabase"
                 visible: page.settings.audioDatabaseSize !== ""
+                enabled: !page.settings.importingAudioDatabase
                 text: qsTr("Delete android.db (%1)").arg(page.settings.audioDatabaseSize)
                 destructive: true
                 onClicked: deleteDatabaseAlert.open()
@@ -256,6 +258,35 @@ PanelScaffold {
                     visible: false
                 }
             }
+        }
+        FormDivider { visible: importRow.visible }
+        FormRow {
+            id: importRow
+
+            objectName: "audioDatabaseImportRow"
+            visible: page.settings.importingAudioDatabase
+            label: qsTr("Importing…")
+
+            ProgressTrack {
+                anchors.verticalCenter: parent.verticalCenter
+                width: Theme.progressBarWidth
+                value: page.settings.audioDatabaseImportPercent / 100
+            }
+            FormButton {
+                sizeToLabel: true
+                text: qsTr("Cancel")
+                onClicked: page.settings.cancelAudioDatabaseImport()
+            }
+        }
+        FormDivider { visible: importErrorRow.visible }
+        FormRow {
+            id: importErrorRow
+
+            objectName: "audioDatabaseErrorRow"
+            visible: page.settings.audioDatabaseError !== ""
+            label: page.settings.audioDatabaseError
+            glyph: "exclamationmark.triangle"
+            glyphColor: Theme.popupDanger
         }
     }
 

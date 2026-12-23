@@ -32,6 +32,12 @@ class WordAudioSettingsViewModel : public QObject {
     Q_PROPERTY(QString audioPlaybackMode READ audioPlaybackMode NOTIFY audioPlaybackModeChanged)
     Q_PROPERTY(QString audioDatabaseSize READ audioDatabaseSize NOTIFY audioDatabaseSizeChanged)
     Q_PROPERTY(QString preferredRecording READ preferredRecording NOTIFY preferredRecordingChanged)
+    // The import of the local database, which runs on without the page.
+    Q_PROPERTY(
+        bool importingAudioDatabase READ importingAudioDatabase NOTIFY audioDatabaseImportChanged)
+    Q_PROPERTY(int audioDatabaseImportPercent READ audioDatabaseImportPercent NOTIFY
+                   audioDatabaseImportChanged)
+    Q_PROPERTY(QString audioDatabaseError READ audioDatabaseError NOTIFY audioDatabaseImportChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
 
    public:
@@ -43,6 +49,9 @@ class WordAudioSettingsViewModel : public QObject {
     QString audioPlaybackMode() const;
     QString audioDatabaseSize() const;
     QString preferredRecording() const;
+    bool importingAudioDatabase() const;
+    int audioDatabaseImportPercent() const;
+    QString audioDatabaseError() const;
     QString error() const;
 
     Q_INVOKABLE bool addSource(const QString& name, const QString& url);
@@ -53,6 +62,8 @@ class WordAudioSettingsViewModel : public QObject {
     Q_INVOKABLE void setAudioAutoplay(bool enabled);
     Q_INVOKABLE void setAudioPlaybackMode(const QString& mode);
     Q_INVOKABLE void importAudioDatabase(const QUrl& file);
+    Q_INVOKABLE void cancelAudioDatabaseImport();
+    // Ignored during an import.
     Q_INVOKABLE void deleteAudioDatabase();
     Q_INVOKABLE void refreshDatabaseSize();
     Q_INVOKABLE void forgetPreferredRecording();
@@ -63,6 +74,7 @@ class WordAudioSettingsViewModel : public QObject {
     void audioAutoplayChanged();
     void audioPlaybackModeChanged();
     void audioDatabaseSizeChanged();
+    void audioDatabaseImportChanged();
     void preferredRecordingChanged();
     void errorChanged();
 

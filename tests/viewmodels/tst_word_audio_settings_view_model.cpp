@@ -2,10 +2,15 @@
 
 #include "viewmodels/settings/word_audio_settings_view_model.h"
 
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QSignalSpy>
 #include <QTest>
 
+#include <memory>
+
+#include "../audio/android_db_fixture.h"
 #include "data_root.h"
 #include "models/dictionary/audio_source.h"
 #include "services/audio/recording_preference.h"
@@ -18,6 +23,34 @@ using niratan::settings::GlobalSettings;
 using niratan::settings::StoreError;
 using niratan::test::TempDataRoot;
 using niratan::viewmodels::WordAudioSettingsViewModel;
+
+namespace {
+
+QString database_path() {
+    return QString::fromStdString((niratan::storage::data_root() / "Audio/android.db").string());
+}
+
+QByteArray contents(const QString& path) {
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+}
+
+std::unique_ptr<niratan::test::AndroidDatabase> word_audio_database(int recordings) {
+    auto database = std::make_unique<niratan::test::AndroidDatabase>();
+    database->execute("CREATE TABLE android (source TEXT, file TEXT, data BLOB)");
+    for (int index = 0; index < recordings; ++index) {
+        database->add_entry("猫", "ねこ", "jpod", "cat.mp3");
+        database->execute("INSERT INTO android VALUES ('jpod', 'cat.mp3', zeroblob(1000))");
+    }
+    return database;
+}
+
+void import_and_wait(WordAudioSettingsViewModel& model, const QString& file) {
+    model.importAudioDatabase(QUrl::fromLocalFile(file));
+    QTRY_VERIFY(!model.property("importingAudioDatabase").toBool());
+}
+
+}  // namespace
 
 class WordAudioSettingsTest : public QObject {
     Q_OBJECT
@@ -71,35 +104,45 @@ class WordAudioSettingsTest : public QObject {
     void imports_replaces_and_deletes_the_database() {
         TempDataRoot root;
         QVERIFY(root.isValid());
-        const QString path = root.path() + QStringLiteral("/fixture.db");
-        const auto url = QUrl::fromLocalFile(path);
-        const QString target =
-            QString::fromStdString((niratan::storage::data_root() / "Audio/android.db").string());
         WordAudioSettingsViewModel model;
-        model.refreshDatabaseSize();
         QVERIFY(model.audioDatabaseSize().isEmpty());
-        for (const QByteArray& contents : {QByteArray(10, 'a'), QByteArray(2048, 'b')}) {
-            QFile fixture(path);
-            QVERIFY(fixture.open(QIODevice::WriteOnly));
-            QCOMPARE(fixture.write(contents), contents.size());
-            fixture.close();
-            model.importAudioDatabase(url);
+        for (const int recordings : {1, 200}) {
+            const auto fixture = word_audio_database(recordings);
+            import_and_wait(model, QString::fromStdString(fixture->path));
             QVERIFY(!model.audioDatabaseSize().isEmpty());
-            QFile copy(target);
-            QVERIFY(copy.open(QIODevice::ReadOnly));
-            QCOMPARE(copy.readAll(), contents);
+            QCOMPARE(contents(database_path()), contents(QString::fromStdString(fixture->path)));
         }
-        const auto size = model.audioDatabaseSize();
-        model.importAudioDatabase(QUrl::fromLocalFile(path + QStringLiteral(".missing.db")));
-        QCOMPARE(model.audioDatabaseSize(), size);
-        QVERIFY(!QFile::exists(target));
-        model.importAudioDatabase(url);
-        QVERIFY(QFile::exists(target));
         model.deleteAudioDatabase();
-        QVERIFY(!QFile::exists(target));
+        QVERIFY(!QFile::exists(database_path()));
         QVERIFY(model.audioDatabaseSize().isEmpty());
         model.deleteAudioDatabase();
         QVERIFY(model.audioDatabaseSize().isEmpty());
+    }
+
+    // A file that is gone, one cut short and one of another kind all leave the
+    // database in use as it was, with a reason and nothing left beside it.
+    void a_failed_import_keeps_the_old_database() {
+        TempDataRoot root;
+        QVERIFY(root.isValid());
+        const auto fixture = word_audio_database(200);
+        const QString source = QString::fromStdString(fixture->path);
+        WordAudioSettingsViewModel model;
+        import_and_wait(model, source);
+        const QByteArray before = contents(database_path());
+        QVERIFY(!before.isEmpty());
+
+        const QString cut_short = root.path() + QStringLiteral("/short.db");
+        QVERIFY(QFile::copy(source, cut_short));
+        QVERIFY(QFile::resize(cut_short, before.size() / 2));
+        const niratan::test::AndroidDatabase without_recordings;
+        for (const QString& file : {root.path() + QStringLiteral("/missing.db"), cut_short,
+                                    QString::fromStdString(without_recordings.path)}) {
+            import_and_wait(model, file);
+            QCOMPARE(contents(database_path()), before);
+            QVERIFY(!model.property("audioDatabaseError").toString().isEmpty());
+            QCOMPARE(QFileInfo(database_path()).dir().entryList(QDir::Files | QDir::Hidden),
+                     QStringList{QStringLiteral("android.db")});
+        }
     }
 
     // A source's first recording is named by the source, which follows a
