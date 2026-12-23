@@ -15,8 +15,11 @@
 #include <QTemporaryDir>
 #include <QTest>
 
+#include <memory>
+
 #include "services/storage/app_roots.h"
 
+using niratan::jiten::Account;
 using niratan::jiten::Store;
 using niratan::test::JitenStub;
 using niratan::test::TempDataRoot;
@@ -32,6 +35,8 @@ const auto kSearch = QStringLiteral("media-deck/search-suggestions");
 struct Fixture {
     TempDataRoot data;
     JitenStub stub;
+    // Kept as main keeps it, so every view model asks the stand-in.
+    std::shared_ptr<Account> account = Account::shared(stub.url());
 
     explicit Fixture(const QString& key = {}) {
         stub.replies = {
@@ -76,6 +81,16 @@ void age_saved_reply(const QString& name, int seconds) {
     file.write(QJsonDocument(saved).toJson());
 }
 
+// A page that asks about `key` and is left before the answer, which the stub holds.
+void leave_while_checking(JitenStub& stub, const QString& key) {
+    const int asked = stub.count(kAmount);
+    stub.held_path = kAmount;
+    JitenAccountViewModel page;
+    page.refresh();
+    page.connectAccount(key);
+    QTRY_COMPARE(stub.count(kAmount), asked + 1);
+}
+
 constexpr int kTwoDays = 2 * 24 * 60 * 60;
 
 const auto kVideo = QStringLiteral("/v/[G] Shirokuma & Co+ - 02 [1080p].mkv");
@@ -89,7 +104,7 @@ class JitenViewModelsTest : public QObject {
     void only_an_accepted_key_is_stored_privately() {
         Fixture fixture;
         JitenStub& stub = fixture.stub;
-        JitenAccountViewModel account(nullptr, stub.url());
+        JitenAccountViewModel account;
         account.connectAccount(QStringLiteral("ak_wrong"));
         QTRY_VERIFY(!account.busy());
         QVERIFY(!account.connected());
@@ -116,6 +131,81 @@ class JitenViewModelsTest : public QObject {
 
         account.disconnectAccount();
         QVERIFY(!account.connected());
+        QVERIFY(Store::at_app_roots().api_key().isEmpty());
+    }
+
+    // The page's view model goes with the page, the check does not.
+    void a_key_accepted_after_leaving_is_saved() {
+        Fixture fixture;
+        leave_while_checking(fixture.stub, QStringLiteral("ak_valid"));
+        fixture.stub.release();
+        QTRY_COMPARE(Store::at_app_roots().api_key(), QStringLiteral("ak_valid"));
+        JitenAccountViewModel page;
+        QVERIFY(page.connected());
+        QVERIFY(page.error().isEmpty());
+    }
+
+    void a_key_refused_after_leaving_shows_its_error() {
+        Fixture fixture;
+        JitenStub& stub = fixture.stub;
+        leave_while_checking(stub, QStringLiteral("ak_wrong"));
+        {
+            JitenAccountViewModel page;
+            page.refresh();
+            QVERIFY(page.busy());
+            stub.release();
+            QTRY_VERIFY(!page.busy());
+            QVERIFY(!page.error().isEmpty());
+        }
+        leave_while_checking(stub, QStringLiteral("ak_wrong"));
+        stub.release();
+        QTest::qWait(100);
+        {
+            JitenAccountViewModel page;
+            page.refresh();
+            QVERIFY(!page.busy());
+            QVERIFY(!page.connected());
+            QCOMPARE(
+                page.error(),
+                niratan::viewmodels::jiten_failure_text(niratan::jiten::Failure::unauthorized));
+            QVERIFY(Store::at_app_roots().api_key().isEmpty());
+        }
+    }
+
+    void a_newer_action_wins_over_an_older_reply() {
+        Fixture fixture;
+        JitenStub& stub = fixture.stub;
+        stub.held_path = kAmount;
+        {
+            JitenAccountViewModel left;
+            left.connectAccount(QStringLiteral("ak_valid"));
+            QTRY_COMPARE(stub.count(kAmount), 1);
+        }
+        JitenAccountViewModel page;
+        page.connectAccount(QStringLiteral("ak_wrong"));
+        QTRY_COMPARE(stub.count(kAmount), 2);
+        stub.release();
+        QTRY_VERIFY(!page.busy());
+        QTest::qWait(100);
+        QVERIFY(!page.connected());
+        QVERIFY(Store::at_app_roots().api_key().isEmpty());
+
+        stub.held_path = kAmount;
+        page.connectAccount(QStringLiteral("ak_valid"));
+        QTRY_COMPARE(stub.count(kAmount), 3);
+        page.disconnectAccount();
+        stub.release();
+        QTest::qWait(100);
+        QVERIFY(!page.connected());
+        QVERIFY(Store::at_app_roots().api_key().isEmpty());
+    }
+
+    void quitting_during_a_check_drops_it() {
+        Fixture fixture;
+        leave_while_checking(fixture.stub, QStringLiteral("ak_valid"));
+        fixture.account.reset();
+        fixture.stub.release();
+        QTest::qWait(100);
         QVERIFY(Store::at_app_roots().api_key().isEmpty());
     }
 

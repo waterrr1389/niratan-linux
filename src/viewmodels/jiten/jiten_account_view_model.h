@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The Jiten page of Settings: the account's API key. A key is stored
-// only once Jiten has accepted it, and is never handed back to the page.
+// The Jiten page of Settings: the process's account (jiten::Account), which
+// goes on checking a key after the page has gone. A stored key is never handed
+// back to the page.
 
 #pragma once
 
@@ -9,7 +10,9 @@
 #include <QString>
 #include <QtQml/qqmlregistration.h>
 
-#include "services/jiten/jiten_client.h"
+#include <memory>
+
+#include "services/jiten/jiten_account.h"
 
 namespace niratan::viewmodels {
 
@@ -29,15 +32,14 @@ class JitenAccountViewModel : public QObject {
     Q_PROPERTY(QString error READ error NOTIFY changed)
 
    public:
-    explicit JitenAccountViewModel(QObject* parent = nullptr,
-                                   const QString& base_url = jiten::Client::default_url());
+    explicit JitenAccountViewModel(QObject* parent = nullptr);
 
-    bool connected() const { return connected_; }
-    bool busy() const { return busy_; }
-    int known_words() const { return known_words_; }
-    QString error() const { return error_; }
+    bool connected() const { return account_->connected(); }
+    bool busy() const { return account_->busy(); }
+    int known_words() const { return account_->known_words(); }
+    QString error() const;
 
-    // Asks Jiten for the stored key's account.
+    // Called once when the page opens; see jiten::Account::refresh.
     Q_INVOKABLE void refresh();
     Q_INVOKABLE void connectAccount(const QString& api_key);
     Q_INVOKABLE void disconnectAccount();
@@ -46,16 +48,7 @@ class JitenAccountViewModel : public QObject {
     void changed();
 
    private:
-    void check(const QString& api_key, bool save);
-
-    jiten::Store store_;
-    jiten::Client client_;
-    bool connected_ = false;
-    bool busy_ = false;
-    int known_words_ = -1;
-    QString error_;
-    // Drops an answer about a key that was replaced or removed meanwhile.
-    quint64 generation_ = 0;
+    std::shared_ptr<jiten::Account> account_;
 };
 
 }  // namespace niratan::viewmodels

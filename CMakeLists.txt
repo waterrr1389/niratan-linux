@@ -224,6 +224,8 @@ qt_add_library(niratan_core ${niratan_library_type}
     src/services/player/video_settings.cpp
     src/services/player/video_study_search.cpp
     src/services/jiten/book_title.cpp
+    src/services/jiten/jiten_account.cpp
+    src/services/jiten/jiten_account.h
     src/services/jiten/jiten_client.cpp
     src/services/jiten/jiten_client.h
     src/services/jiten/jiten_models.cpp

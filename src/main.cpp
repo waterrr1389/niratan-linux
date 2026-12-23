@@ -13,6 +13,7 @@
 #include <QStyleHints>
 #include <QtWebEngineQuick/QtWebEngineQuick>
 
+#include "services/jiten/jiten_account.h"
 #include "viewmodels/anki/anki_queue_backend.h"
 #include "viewmodels/reader/reader_view_model.h"
 #include "viewmodels/sync/sync_settings_view_model.h"
@@ -104,6 +105,8 @@ int main(int argc, char* argv[]) {
     // with no popup open, and outlives the engine's views.
     const auto anki_queue = niratan::viewmodels::AnkiQueueBackend::shared();
     anki_queue->start();
+    // A Jiten key being checked is saved even when its page has been left.
+    const auto jiten_account = niratan::jiten::Account::shared();
     // MainWindow sets up the web profile after its first frame, so the
     // bookshelf shows before Chromium starts. The preview sheets hold web
     // views from their first frame and need it now.
