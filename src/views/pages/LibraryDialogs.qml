@@ -174,7 +174,12 @@ Item {
                     icon.source: IconMap.source("folder")
                     checked: dialogs.currentBookShelf === modelData.name
                     enabled: !checked
-                    onTriggered: dialogs.model.moveBookToShelf(dialogs.folder, modelData.name)
+                    // The move rebuilds these rows, so the menu closes first.
+                    onTriggered: {
+                        const shelf = modelData.name
+                        bookMenu.dismiss()
+                        dialogs.model.moveBookToShelf(dialogs.folder, shelf)
+                    }
                 }
             }
         }

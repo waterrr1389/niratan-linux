@@ -618,20 +618,15 @@ Item {
         }
     }
 
-    // The overlay covers the page, so a click closes the panel and neither a
-    // click nor a wheel reaches the chapter. It sits below the bottom controls
-    // and the panels, so their controls stay reachable.
-    MouseArea {
-        anchors.fill: parent
+    // A click beside an open side panel closes it. The shield sits below the
+    // bottom controls and the panels, so their controls stay reachable, and
+    // keeps every button, the wheel and a Shift-hover lookup off the chapter.
+    InputShield {
         visible: page.sidePanelOpen
-        // Every button stops here, so a right click opens no web menu on the
-        // chapter; only a left click is the dismissing tap.
-        acceptedButtons: Qt.AllButtons
         onClicked: mouse => {
             if (mouse.button === Qt.LeftButton)
                 page.closeTool()
         }
-        onWheel: event => event.accepted = true
     }
 
     ReaderTopInfo {
@@ -709,6 +704,11 @@ Item {
         opened: page.activeTool === "gallery"
         topInset: page.titleBarRoom
         onCloseRequested: page.closeTool()
+    }
+
+    SecondClickShield {
+        z: 101 // over the gallery
+        open: page.sidePanelOpen || page.activeTool === "gallery" || lookupModel.hasResults
     }
 
     component GoToPanel: ReaderGoToPanel {

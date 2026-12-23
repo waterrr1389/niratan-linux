@@ -136,7 +136,13 @@ T.AbstractButton {
                 checked: item.index === picker.currentIndex
                 leftPadding: Theme.spacingMd
                 rightPadding: Theme.spacingMd + Theme.pickerGlyphSize + Theme.spacingSm
-                onTriggered: picker.activated(item.index)
+                // Closed first: a choice that changes the model rebuilds the
+                // rows, and a menu whose chosen row is gone stays open.
+                onTriggered: {
+                    const chosen = item.index
+                    popupMenu.dismiss()
+                    picker.activated(chosen)
+                }
 
                 indicator: PickerCheckmark {
                     row: item

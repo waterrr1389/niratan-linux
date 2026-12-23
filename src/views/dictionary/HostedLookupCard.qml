@@ -133,4 +133,8 @@ Item {
             }
         }
     }
+
+    SecondClickShield {
+        open: cardModel.hasResults
+    }
 }

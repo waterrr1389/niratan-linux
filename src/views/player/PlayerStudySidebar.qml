@@ -34,6 +34,7 @@ StudySidebar {
         }
     }
     onTranscriptRequested: engine.extractTranscript()
+    onSearchLeft: player.forceActiveFocus()
     onCloseRequested: {
         player.studyOpen = false
         player.forceActiveFocus()

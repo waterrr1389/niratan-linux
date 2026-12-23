@@ -39,6 +39,9 @@ T.Popup {
     padding: 5
     focus: true
     closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutside
+    // As style/Menu.qml.
+    modal: true
+    T.Overlay.modal: Item {}
 
     function choose(index) {
         if (index < 0 || index >= list.count)

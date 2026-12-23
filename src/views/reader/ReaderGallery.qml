@@ -519,6 +519,8 @@ Item {
             onClicked: gallery.closePreview()
         }
 
+        // A disabled button passes its click on, which would reveal the image;
+        // the shield under each takes it.
         RowLayout {
             opacity: Math.min(1, gallery.backdrop)
             anchors.left: parent.left
@@ -527,32 +529,55 @@ Item {
             anchors.leftMargin: Theme.galleryNavigationInset
             anchors.rightMargin: Theme.galleryNavigationInset
 
-            IconButton {
-                objectName: "galleryPrevious"
-                icon: "chevron.left"
-                diameter: Theme.galleryNavigationDiameter
-                iconSize: Theme.galleryNavigationGlyph
-                accessibleName: qsTr("Previous")
-                ToolTip.visible: hovered
-                ToolTip.text: accessibleName
-                enabled: gallery.previewIndex > 0
-                opacity: enabled ? 1 : Theme.disabledOpacity
-                onClicked: preview.navigate(-1)
+            Item {
+                implicitWidth: previousButton.implicitWidth
+                implicitHeight: previousButton.implicitHeight
+
+                InputShield {}
+
+                IconButton {
+                    id: previousButton
+
+                    objectName: "galleryPrevious"
+                    icon: "chevron.left"
+                    diameter: Theme.galleryNavigationDiameter
+                    iconSize: Theme.galleryNavigationGlyph
+                    accessibleName: qsTr("Previous")
+                    ToolTip.visible: hovered
+                    ToolTip.text: accessibleName
+                    enabled: gallery.previewIndex > 0
+                    opacity: enabled ? 1 : Theme.disabledOpacity
+                    onClicked: preview.navigate(-1)
+                }
             }
             Item { Layout.fillWidth: true }
-            IconButton {
-                objectName: "galleryNext"
-                icon: "chevron.right"
-                diameter: Theme.galleryNavigationDiameter
-                iconSize: Theme.galleryNavigationGlyph
-                accessibleName: qsTr("Next")
-                ToolTip.visible: hovered
-                ToolTip.text: accessibleName
-                enabled: gallery.previewIndex >= 0
-                         && gallery.previewIndex < gallery.imageCount - 1
-                opacity: enabled ? 1 : Theme.disabledOpacity
-                onClicked: preview.navigate(1)
+            Item {
+                implicitWidth: nextButton.implicitWidth
+                implicitHeight: nextButton.implicitHeight
+
+                InputShield {}
+
+                IconButton {
+                    id: nextButton
+
+                    objectName: "galleryNext"
+                    icon: "chevron.right"
+                    diameter: Theme.galleryNavigationDiameter
+                    iconSize: Theme.galleryNavigationGlyph
+                    accessibleName: qsTr("Next")
+                    ToolTip.visible: hovered
+                    ToolTip.text: accessibleName
+                    enabled: gallery.previewIndex >= 0
+                             && gallery.previewIndex < gallery.imageCount - 1
+                    opacity: enabled ? 1 : Theme.disabledOpacity
+                    onClicked: preview.navigate(1)
+                }
             }
         }
+    }
+
+    SecondClickShield {
+        z: 3 // over the preview
+        open: gallery.previewIndex >= 0
     }
 }

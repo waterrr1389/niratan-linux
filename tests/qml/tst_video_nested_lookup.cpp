@@ -21,6 +21,7 @@ class VideoNestedLookupTest : public niratan::test::VideoLookupFixture {
     Q_OBJECT
 
    private slots:
+    void shift_over_a_subtitle_opens_the_card();
     void each_step_mines_the_cue_sentence();
     void closing_the_card_before_a_nested_screenshot_request_keeps_the_mine();
     void closing_the_card_after_a_nested_screenshot_answer_keeps_its_audio_clip();
@@ -285,6 +286,30 @@ void VideoNestedLookupTest::
     QVERIFY2(fields.value("Picture").toString().startsWith(
                  QStringLiteral("<img src=\"hoshi_video_frame_")),
              qPrintable(fields.value("Picture").toString()));
+}
+
+// In the player's own window, where the stage's hover handling lies around the
+// subtitles: the pointer on a cue is noticed, and Shift then looks it up.
+void VideoNestedLookupTest::shift_over_a_subtitle_opens_the_card() {
+    QVERIFY(open_window(false));
+    QQuickItem* row = nullptr;
+    QTRY_VERIFY((row = find_type(window_->contentItem(), QLatin1StringView("VideoSubtitleText"))) !=
+                    nullptr &&
+                row->height() > 0);
+    // The row moves until the new window has its size.
+    const auto hover_word = [&] {
+        QVariant rect;
+        QMetaObject::invokeMethod(row, "characterRect", Q_RETURN_ARG(QVariant, rect),
+                                  Q_ARG(QVariant, 0));
+        QTest::mouseMove(window_, row->mapToScene(rect.toRectF().center()).toPoint());
+        return row->property("hovering").toBool();
+    };
+    QTRY_VERIFY(hover_word());
+    QCOMPARE(stack().size(), qsizetype(0));
+
+    QTest::keyPress(window_, Qt::Key_Shift, Qt::ShiftModifier);
+    QTRY_COMPARE(stack().size(), qsizetype(1));
+    QTest::keyRelease(window_, Qt::Key_Shift);
 }
 
 int main(int argc, char* argv[]) {
