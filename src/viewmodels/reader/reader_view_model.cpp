@@ -367,6 +367,7 @@ void ReaderViewModel::closeBook() {
     state_->statistics_enabled = false;
     state_->session.reset();
     state_->highlights.clear();
+    finishRemoveHighlight();
     state_->book = books::BookMetadata{};
     state_->has_book = false;
     const bool was_edited = state_->bookmark_edited;

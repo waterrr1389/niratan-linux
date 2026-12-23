@@ -185,7 +185,7 @@ PanelScaffold {
         objectName: "syncSignOutAlert"
         title: qsTr("Sign out?")
         message: qsTr("Signing out will clear authorization tokens, cached folder ids and book covers.")
-        acceptText: qsTr("Confirm")
+        acceptText: qsTr("Sign Out")
         rejectText: qsTr("Cancel")
         acceptDestructive: true
         onAccepted: SyncSettingsViewModel.signOut()
@@ -193,7 +193,7 @@ PanelScaffold {
 
     AlertDialog {
         objectName: "syncErrorAlert"
-        title: qsTr("Error")
+        title: qsTr("Could Not Connect to Google Drive")
         message: SyncSettingsViewModel.error
         visible: message !== ""
         onClosed: SyncSettingsViewModel.clearError()

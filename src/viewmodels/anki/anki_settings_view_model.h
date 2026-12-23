@@ -22,7 +22,8 @@
 // lastError ("" when absent), added (a QDateTime, from the pending note's
 // seconds since 2001-01-01)}, and changes with the queue from any host.
 // sendNow pings. It and removeQueued are ignored while sending, and
-// removeQueued ignores a row out of range.
+// removeQueued ignores a row out of range. A removed note leaves the queue at
+// once; undoRemoveQueued puts every note removed since finishRemoveQueued back.
 //
 // popupSelectionTextFallback is stored verbatim and saved at once, "" for
 // None; popupSelectionTextFallbackOptions is its menu.
@@ -73,6 +74,8 @@ class AnkiSettingsViewModel : public QObject {
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
     Q_PROPERTY(QString errorMessage READ error_message NOTIFY errorMessageChanged)
     Q_PROPERTY(int queuedCount READ queued_count NOTIFY queueChanged)
+    // The removed notes undoRemoveQueued() would bring back.
+    Q_PROPERTY(int removedQueuedCount READ removed_queued_count NOTIFY queueChanged)
     Q_PROPERTY(QVariantList queuedNotes READ queued_notes NOTIFY queueChanged)
     Q_PROPERTY(bool sending READ sending NOTIFY sendingChanged)
 
@@ -103,6 +106,7 @@ class AnkiSettingsViewModel : public QObject {
     bool busy() const;
     QString error_message() const;
     int queued_count() const;
+    int removed_queued_count() const;
     QVariantList queued_notes() const;
     bool sending() const;
 
@@ -114,6 +118,8 @@ class AnkiSettingsViewModel : public QObject {
     Q_INVOKABLE void dismissError();
     Q_INVOKABLE void setFieldMapping(const QString& field, const QString& mapping);
     Q_INVOKABLE void removeQueued(int row);
+    Q_INVOKABLE void undoRemoveQueued();
+    Q_INVOKABLE void finishRemoveQueued();
     Q_INVOKABLE void sendNow();
 
     void setAddress(const QString& address);

@@ -271,7 +271,8 @@ QVariantList SubtitleSearchViewModel::files() const {
                          : row.kind == FileKind::pack ? tr("Pack")
                                                       : QString(),
                      detail, pack.isEmpty() ? QString() : tr("From %1").arg(pack),
-                     size > 0 ? QLocale().formattedDataSize(size) : QString()})},
+                     size > 0 ? QLocale().formattedDataSize(size, 1, QLocale::DataSizeSIFormat)
+                              : QString()})},
             {QStringLiteral("kind"),
              text         ? QStringLiteral("file")
                  : closed ? QStringLiteral("closedPack")

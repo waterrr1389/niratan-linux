@@ -102,6 +102,7 @@ Item {
         objectName: "libraryDialogs"
         model: library
         onBulkDeleted: page.clearSelection()
+        onSynced: message => syncNotice.show(message)
         onWordsRequested: title => wordsPanel.showBook(title, library.miningSource(dialogs.folder))
     }
 
@@ -554,7 +555,17 @@ Item {
         }
     }
 
+    // Above the import's card while that shows.
+    PageNotice {
+        id: syncNotice
+
+        anchors.bottomMargin: Theme.spacingXl
+                              + (importStatus.visible ? importStatus.height + Theme.spacingSm : 0)
+    }
+
     ImportStatus {
+        id: importStatus
+
         objectName: "libraryImportStatus"
         text: library.importProgress
         onCancelRequested: library.cancelImport()

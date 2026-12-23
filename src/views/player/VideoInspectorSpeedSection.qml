@@ -15,14 +15,6 @@ VideoInspectorSection {
 
     signal speedRequested(real value)
 
-    function presetText(speed) {
-        if (Math.abs(speed - 0.25) < 0.001)
-            return "0.25x"
-        if (Math.abs(speed - Math.trunc(speed)) < 0.001)
-            return String(Math.trunc(speed)) + "x"
-        return speed.toFixed(1) + "x"
-    }
-
     sectionTitle: qsTr("Playback Speed")
     headerAccessory: StyledLabel {
         text: section.model.speedLabel
@@ -74,7 +66,7 @@ VideoInspectorSection {
                             Layout.fillWidth: true
                             Layout.preferredWidth: 0
                             implicitHeight: Theme.largeChipHeight
-                            text: section.presetText(speedValue)
+                            text: PlayerSpeed.label(speedValue) + "×"
                             font.features: { "tnum": 1 }
                             selected: section.model.speedLabel !== ""
                                       && section.model.isSpeedSelected(modelData)
@@ -124,7 +116,7 @@ VideoInspectorSection {
                 id: field
 
                 fieldName: "inspectorSpeedField"
-                suffix: "x"
+                suffix: "×"
                 text: section.model.speedInputText
                 onEdited: text => section.model.setSpeedInput(text)
                 onAccepted: text => {

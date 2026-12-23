@@ -22,14 +22,18 @@ and the wheel over other content follow [qml-input.md](qml-input.md).
   word-audio database. Use `AlertDialog` with `acceptDestructive`.
 - Do not ask when it is quickly entered again: an audio source's address, a
   search term. Needless questions teach people to click through them.
-- Where an action can offer a real undo, prefer that to a question.
+- Offer a real undo instead of a question where one is possible: a highlight, a
+  subtitle in the mining history, a queued card. The deletion takes effect at once
+  and `PageNotice` offers Undo for a few seconds; it brings back everything deleted
+  meanwhile, in its place. Leaving the page makes the deletion final.
 - The question names the thing and says what is lost or kept.
 - A button that deletes or creates at once runs through `ClickGuard`, so a
   double click does not also hit the row that moved under the pointer.
 
 ## Dialogs
 - Open one only for a decision the work cannot go on without, or a failure the
-  user would otherwise miss. Success shows in the page itself.
+  user would otherwise miss. Success shows in the page itself, a passing result
+  in a `PageNotice`.
 - `AlertDialog` is for a question or message, `ModalSheet` for a task with its
   own content; files are chosen in the system's dialogs.
 - The accept button names the action ("Delete", "Import"), never "OK" or
@@ -40,7 +44,8 @@ and the wheel over other content follow [qml-input.md](qml-input.md).
   `SyncConflictDialog` ignores the click, so its question is not lost by accident.
 - The first answer counts: a second click while the dialog fades does nothing
   (`AlertDialog.answerable`).
-- Check input beside its field; a dialog does not open another one to complain.
+- Check input beside its field (`AlertDialog.submit`); a dialog does not open
+  another one to complain.
 
 ## Popovers and menus
 - A click elsewhere closes a popover or menu and does nothing beneath it. Qt's
@@ -66,7 +71,8 @@ and the wheel over other content follow [qml-input.md](qml-input.md).
 - Escape closes only the topmost thing: the lookup, then the panel, then full
   screen. Shortcuts never fire while a text field has the keyboard.
 - Every shortcut has a visible control too. An icon-only button has a tooltip and
-  an accessible name (`ToolbarButton` and `ChromeButton` set both).
+  an accessible name (`ToolbarButton` and `ChromeButton` set both, `IconButton` and `GlyphButton`
+  take the tooltip from the name).
 
 ## Lists
 - Lists scroll by wheel and scroll bar, not by dragging (`acceptedButtons:

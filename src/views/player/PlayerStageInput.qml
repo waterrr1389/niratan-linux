@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Pointer input on the video canvas: the wheel sets the volume, a tap closes
-// the Inspector or else toggles pause, and a double click toggles full screen.
+// the speed panel or the Inspector or else toggles pause, and a double click toggles full screen.
 //
 // The handlers sit on `surface`, the stage itself: a handler makes its parent
 // take every button, so on an item over the stage it would eat the
@@ -18,11 +18,13 @@ Item {
     required property Item surface
     property Item inspector
     property bool inspectorOpen: false
+    property bool speedPanelOpen: false
     // Taps act only while a video plays.
     property bool tapsEnabled: true
     // (x, y in surface coordinates, deltaX, deltaY, precise) -> bool
     property var volumeScroll: null
 
+    signal closeSpeedPanelRequested()
     signal closeInspectorRequested()
     signal pauseToggleRequested()
     signal fullScreenToggleRequested()
@@ -66,13 +68,15 @@ Item {
         onSingleTapped: {
             if (input.tapOverInspector)
                 return
-            if (input.inspectorOpen)
+            if (input.speedPanelOpen)
+                input.closeSpeedPanelRequested()
+            else if (input.inspectorOpen)
                 input.closeInspectorRequested()
             else
                 input.pauseToggleRequested()
         }
         onDoubleTapped: {
-            if (!input.tapOverInspector && !input.inspectorOpen)
+            if (!input.tapOverInspector && !input.inspectorOpen && !input.speedPanelOpen)
                 input.fullScreenToggleRequested()
         }
     }

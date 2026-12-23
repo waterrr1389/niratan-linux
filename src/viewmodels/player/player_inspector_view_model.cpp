@@ -2,6 +2,7 @@
 
 #include "viewmodels/player/player_inspector_view_model.h"
 
+#include "services/player/playback_controls.h"
 #include "services/video/media_types.h"
 #include "services/video/video_playlist.h"
 
@@ -20,10 +21,6 @@ namespace {
 constexpr int kSubtitleLimitMilliseconds = 60'000;
 constexpr int kSubtitleSliderLimitMilliseconds = 10'000;
 constexpr double kAudioLimitSeconds = 30.0;
-constexpr double kSpeedMinimum = 0.25;
-constexpr double kSpeedMaximum = 5.0;
-constexpr double kSpeedCustomLowerBound = 0.3;
-constexpr double kSpeedCustomStep = 0.1;
 constexpr double kSpeedSelectionTolerance = 0.001;
 
 const std::array<double, 8>& preset_speeds() {
@@ -36,34 +33,6 @@ const QVariantList& speed_choice_rows() {
     static const QVariantList rows{QVariantList{0.25, 0.5, 1.0, 1.5},
                                    QVariantList{2.0, 3.0, 4.0, 5.0}};
     return rows;
-}
-
-// Non-finite falls back to 1, speeds at or below the minimum clamp to it,
-// otherwise round to the 0.1 step and clamp to the custom input range.
-double normalized_speed(double speed) {
-    if (!std::isfinite(speed)) {
-        return 1.0;
-    }
-    if (!(speed > kSpeedMinimum)) {
-        return kSpeedMinimum;
-    }
-    const double rounded = std::round(speed / kSpeedCustomStep) * kSpeedCustomStep;
-    return std::min(std::max(rounded, kSpeedCustomLowerBound), kSpeedMaximum);
-}
-
-// 0.25 keeps its decimals, whole numbers print without one, everything else
-// prints one decimal.
-QString speed_label_text(double speed, bool includesSuffix) {
-    const double value = normalized_speed(speed);
-    QString formatted;
-    if (std::abs(value - kSpeedMinimum) < kSpeedSelectionTolerance) {
-        formatted = QStringLiteral("0.25");
-    } else if (std::abs(value - std::round(value)) < kSpeedSelectionTolerance) {
-        formatted = QString::number(std::round(value), 'f', 0);
-    } else {
-        formatted = QString::number(value, 'f', 1);
-    }
-    return includesSuffix ? formatted + QLatin1Char('x') : formatted;
 }
 
 // An optional sign and ASCII digits, nothing else, and no overflow. The caller
@@ -272,7 +241,7 @@ double PlayerInspectorViewModel::speed() const {
 }
 
 QString PlayerInspectorViewModel::speed_label() const {
-    return speed_label_text(speed_, true);
+    return player::speed_label(speed_) + u'×';
 }
 
 QString PlayerInspectorViewModel::speed_input_text() const {
@@ -308,7 +277,7 @@ void PlayerInspectorViewModel::setPlaybackState(double speed, double subtitleDel
     // so an in-progress edit survives a repeated poll.
     if (speed_ != speed) {
         speed_ = speed;
-        speed_input_ = speed_label_text(speed_, false);
+        speed_input_ = player::speed_label(speed_);
         emit speedChanged();
         emit speedInputChanged();
     }
@@ -445,7 +414,7 @@ void PlayerInspectorViewModel::setSpeedInput(const QString& text) {
 void PlayerInspectorViewModel::commitSpeedInput() {
     const std::optional<double> requested = parse_speed_text(speed_input_);
     if (!requested.has_value()) {
-        speed_input_ = speed_label_text(speed_, false);
+        speed_input_ = player::speed_label(speed_);
         emit speedInputChanged();
         return;
     }
@@ -457,7 +426,7 @@ void PlayerInspectorViewModel::chooseSpeed(double speed) {
 }
 
 bool PlayerInspectorViewModel::isSpeedSelected(double speed) const {
-    const double current = normalized_speed(speed_);
+    const double current = player::normalized_speed(speed_);
     double selected = current;
     for (const double preset : preset_speeds()) {
         if (std::abs(preset - current) < kSpeedSelectionTolerance) {
@@ -465,7 +434,7 @@ bool PlayerInspectorViewModel::isSpeedSelected(double speed) const {
             break;
         }
     }
-    return std::abs(selected - normalized_speed(speed)) < kSpeedSelectionTolerance;
+    return std::abs(selected - player::normalized_speed(speed)) < kSpeedSelectionTolerance;
 }
 
 void PlayerInspectorViewModel::rebuild_playlist() {
@@ -529,9 +498,9 @@ void PlayerInspectorViewModel::rebuild_tracks() {
 }
 
 void PlayerInspectorViewModel::apply_speed(double requested) {
-    const double normalized = normalized_speed(requested);
+    const double normalized = player::normalized_speed(requested);
     speed_ = normalized;
-    speed_input_ = speed_label_text(normalized, false);
+    speed_input_ = player::speed_label(normalized);
     emit speedChanged();
     emit speedInputChanged();
     emit speedRequested(normalized);

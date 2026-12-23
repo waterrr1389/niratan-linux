@@ -12,6 +12,10 @@ Item {
 
     signal jumpRequested()
 
+    ClickGuard {
+        id: once
+    }
+
     ReaderGoToList {
         model: ReaderViewModel.highlights
         section.property: "label"
@@ -73,6 +77,16 @@ Item {
                         elide: Text.ElideRight
                     }
                 }
+
+                GlyphButton {
+                    objectName: "highlightDelete"
+                    glyph: "trash"
+                    glyphColor: Theme.popupDanger
+                    filled: false
+                    diameter: Theme.smallGlyphButtonDiameter
+                    Accessible.name: qsTr("Delete")
+                    onClicked: once.run(() => ReaderViewModel.removeHighlight(highlightRow.modelData.id))
+                }
             }
 
             Menu {
@@ -89,5 +103,13 @@ Item {
         visible: ReaderViewModel.highlights.length === 0
         text: qsTr("No Highlights")
         symbol: "highlighter"
+    }
+
+    PageNotice {
+        count: ReaderViewModel.removedHighlightCount
+        describe: count => count === 1 ? qsTr("Highlight Deleted")
+                                       : qsTr("%1 Highlights Deleted").arg(count)
+        onUndoRequested: ReaderViewModel.undoRemoveHighlight()
+        onExpired: ReaderViewModel.finishRemoveHighlight()
     }
 }

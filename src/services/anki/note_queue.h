@@ -111,6 +111,9 @@ class NoteQueue {
    public:
     // Loads the file once; nothing is written.
     explicit NoteQueue(std::filesystem::path data_root);
+    ~NoteQueue();
+    NoteQueue(const NoteQueue&) = delete;
+    NoteQueue& operator=(const NoteQueue&) = delete;
 
     const std::vector<QueuedNote>& notes() const;
 
@@ -123,6 +126,16 @@ class NoteQueue {
     // Remove, then delete the media no remaining entry names.
     void remove_queued(const QueuedNote& note);
 
+    // Removing with undo. take_queued drops the entry at `row` from the queue
+    // and the file, so it is not sent, but keeps its media. restore_taken puts
+    // every entry taken since the last finish_taken back in its place;
+    // finish_taken makes the removals final and deletes their media as
+    // remove_queued does. The queue's destruction finishes them too.
+    void take_queued(std::size_t row);
+    void restore_taken();
+    void finish_taken();
+    std::size_t taken_count() const;
+
     // Writes name with bytes unless a file of that name exists. False when the
     // write failed.
     bool store_media(std::string_view name, const QByteArray& bytes);
@@ -133,19 +146,28 @@ class NoteQueue {
     bool contains_match(std::string_view word, std::string_view note_type, std::string_view deck,
                         DuplicateScope scope, bool check_all_models) const;
 
-    // The observer runs once after each add, remove, remove_queued and set_error
-    // that marks an entry, once the file is written (remove_queued after its
-    // media are deleted), and sees the new notes(). A set_error that matches
-    // nothing does not notify.
+    // The observer runs once after each add, remove, remove_queued, take_queued,
+    // restore_taken, finish_taken and set_error that marks an entry, once the file is written
+    // (remove_queued after its media are deleted), and sees the new notes(). A set_error that
+    // matches nothing does not notify.
     void set_change_observer(std::function<void()> observer);
 
    private:
+    struct Taken {
+        QueuedNote note;
+        // The entries that stood before it.
+        std::vector<PendingNote> before;
+    };
+
     void save() const;
     void notify() const;
+    // Deletes the note's media that no queued or taken entry names.
+    void delete_unused_media(const QueuedNote& note) const;
 
     std::filesystem::path data_root_;
     std::filesystem::path media_directory_;
     std::vector<QueuedNote> notes_;
+    std::vector<Taken> taken_;
     std::function<void()> observer_;
 };
 

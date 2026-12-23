@@ -42,8 +42,7 @@ PanelScaffold {
         onDictionaryUpdateFinished: preferences.reload()
         onUpdateCheckFinished: {
             if (library.updateCandidates.length === 0) {
-                if (library.error === "")
-                    noUpdatesAlert.open()
+                page.upToDate = library.error === ""
             } else if (library.error === "") {
                 updatesDialog.open()
             } else {
@@ -126,13 +125,6 @@ PanelScaffold {
     }
 
     AlertDialog {
-        id: noUpdatesAlert
-        objectName: "noDictionaryUpdatesAlert"
-        title: qsTr("No Dictionary Updates")
-        message: qsTr("All dictionaries are already up to date.")
-    }
-
-    AlertDialog {
         id: errorAlert
         objectName: "dictionaryErrorAlert"
         title: qsTr("Dictionary Error")
@@ -146,6 +138,8 @@ PanelScaffold {
         }
     }
     property bool offerUpdatesAfterError: false
+    // The last check found nothing to update.
+    property bool upToDate: false
 
     Dialog {
         id: collapsedDialog
@@ -254,6 +248,7 @@ PanelScaffold {
         visible: library.hasUpdatableDictionaries
         FormRow {
             label: qsTr("Last Update")
+            subtitle: page.upToDate ? qsTr("All dictionaries are up to date.") : ""
             StyledLabel { objectName: "lastDictionaryUpdate"; text: library.lastUpdate }
         }
         FormDivider {}
@@ -262,7 +257,10 @@ PanelScaffold {
                 objectName: "checkDictionaryUpdates"
                 text: qsTr("Update Dictionaries")
                 enabled: library.hasUpdatableDictionaries && !page.dictionaryBusy
-                onClicked: library.checkForUpdates()
+                onClicked: {
+                    page.upToDate = false
+                    library.checkForUpdates()
+                }
             }
         }
     }

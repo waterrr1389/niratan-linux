@@ -24,16 +24,14 @@ Rectangle {
         { key: "video", title: qsTr("Video"), symbol: "play.rectangle" },
         { key: "jimaku", title: qsTr("Jimaku"), symbol: "captions.bubble" },
         { key: "subdl", title: qsTr("SubDL"), symbol: "captions.bubble" },
-        { key: "sync", title: qsTr("Syncing"), symbol: "cloud" },
-        { key: "report", title: qsTr("Report an Issue"), symbol: "exclamationmark.bubble" }
+        { key: "sync", title: qsTr("Syncing"), symbol: "cloud" }
     ]
-    readonly property int lastSection: sections.length - 2
 
     objectName: "settingsColumn"
     color: Theme.columnBackground
     activeFocusOnTab: true
     Keys.onUpPressed: selected = Math.max(0, selected - 1)
-    Keys.onDownPressed: selected = Math.min(lastSection, selected + 1)
+    Keys.onDownPressed: selected = Math.min(sections.length - 1, selected + 1)
 
     SourceListTitle {
         objectName: "settingsTitle"
@@ -66,12 +64,6 @@ Rectangle {
                         : qsTr("Sync & Data")
                 }
 
-                Item {
-                    visible: entry.index > sidebar.lastSection
-                    height: Theme.spacingMd
-                    width: parent.width
-                }
-
                 SourceListRow {
                     id: row
 
@@ -81,16 +73,10 @@ Rectangle {
                     symbol: entry.modelData.symbol
                     selected: sidebar.selected === entry.index
                     tinted: true
-                    activeFocusOnTab: entry.index > sidebar.lastSection
                     Accessible.onPressAction: row.clicked()
-                    Keys.onSpacePressed: row.clicked()
-                    Keys.onReturnPressed: row.clicked()
                     onClicked: {
                         sidebar.forceActiveFocus()
-                        if (entry.index > sidebar.lastSection)
-                            Qt.openUrlExternally("https://github.com/W1ght/Niratan/issues")
-                        else
-                            sidebar.selected = entry.index
+                        sidebar.selected = entry.index
                     }
                 }
             }

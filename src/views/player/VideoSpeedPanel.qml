@@ -123,7 +123,7 @@ ContinuousRectangle {
                     Layout.preferredWidth: 0
                     focusPolicy: Qt.NoFocus
                     selected: panel.isPresetSelected(preset.modelData)
-                    text: panel.label(preset.modelData) + "x"
+                    text: panel.label(preset.modelData) + "×"
                     onClicked: panel.setSpeed(preset.modelData)
                 }
             }
@@ -149,7 +149,7 @@ ContinuousRectangle {
             InlineField {
                 fieldName: "speedInput"
                 text: panel.inputText
-                suffix: "x"
+                suffix: "×"
                 Accessible.name: qsTr("Custom playback speed")
                 onEdited: value => panel.inputText = value
                 onAccepted: panel.commitInput()

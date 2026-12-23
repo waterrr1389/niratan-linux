@@ -123,7 +123,7 @@ Item {
     }
 
     function speedLabel(value) {
-        return PlayerSpeed.label(value) + "x"
+        return PlayerSpeed.label(value) + "×"
     }
 
     function normalizedSpeed(value) {

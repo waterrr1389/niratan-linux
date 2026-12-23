@@ -80,6 +80,8 @@ struct ReaderViewModel::State {
     std::size_t gallery_revision = 0;
     BookMediaServer gallery_server;
     std::vector<books::Highlight> highlights;
+    // With their places in `highlights`, in the order they were deleted.
+    std::vector<std::pair<std::size_t, books::Highlight>> removed_highlights;
     books::BookMetadata book;
     bool has_book = false;
     std::optional<int> opening;

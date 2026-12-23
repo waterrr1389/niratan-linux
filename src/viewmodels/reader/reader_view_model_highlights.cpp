@@ -4,6 +4,8 @@
 
 #include <QUuid>
 
+#include <algorithm>
+#include <ranges>
 #include <utility>
 #include <vector>
 
@@ -85,14 +87,55 @@ void ReaderViewModel::removeHighlight(const QString& id) {
         return;
     }
     auto highlights = state_->highlights;
-    if (std::erase_if(
-            highlights,
-            [&id](const auto& entry) { return QString::fromStdString(entry.id) == id; }) != 0 &&
-        state_->storage.save_highlights(state_->book.folder, highlights)) {
-        state_->highlights = std::move(highlights);
-        emit highlightsChanged();
-        reload_document();
+    const auto entry = std::ranges::find(highlights, id.toStdString(), &books::Highlight::id);
+    if (entry == highlights.end()) {
+        return;
     }
+    std::pair removed{static_cast<std::size_t>(entry - highlights.begin()), *entry};
+    highlights.erase(entry);
+    highlights.swap(state_->highlights);
+    if (!store_highlights()) {
+        state_->highlights = std::move(highlights);
+        return;
+    }
+    state_->removed_highlights.push_back(std::move(removed));
+    emit removedHighlightsChanged();
+}
+
+bool ReaderViewModel::store_highlights() {
+    if (!state_->storage.save_highlights(state_->book.folder, state_->highlights)) {
+        return false;
+    }
+    emit highlightsChanged();
+    reload_document();
+    return true;
+}
+
+void ReaderViewModel::undoRemoveHighlight() {
+    if (state_->removed_highlights.empty()) {
+        return;
+    }
+    const auto without = state_->highlights;
+    for (const auto& [index, entry] : std::views::reverse(state_->removed_highlights)) {
+        const auto place = std::min(index, state_->highlights.size());
+        state_->highlights.insert(state_->highlights.begin() + static_cast<std::ptrdiff_t>(place),
+                                  entry);
+    }
+    if (store_highlights()) {
+        finishRemoveHighlight();
+    } else {
+        state_->highlights = without;
+    }
+}
+
+void ReaderViewModel::finishRemoveHighlight() {
+    if (!std::exchange(state_->removed_highlights, {}).empty()) {
+        emit removedHighlightsChanged();
+    }
+}
+
+int ReaderViewModel::removed_highlight_count() const {
+    return static_cast<int>(state_->removed_highlights.size());
 }
 
 }  // namespace niratan::viewmodels

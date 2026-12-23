@@ -11,7 +11,7 @@ import NiratanStyle as Style
 Popup {
     id: overlay
 
-    property string message: qsTr("Loading...")
+    property string message: qsTr("Loading…")
     property bool active: false
     // Names the message label for a page test; empty leaves it anonymous.
     property string messageObjectName

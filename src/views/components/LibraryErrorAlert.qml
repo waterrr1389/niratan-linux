@@ -9,8 +9,9 @@ AlertDialog {
 
     required property LibraryViewModel model
 
-    title: alert.model.importError ? qsTr("Import Failed") : qsTr("Error")
-    message: alert.model.error
+    // Apart from an import's, the errors are one sentence that says what failed.
+    title: alert.model.importError ? qsTr("Import Failed") : alert.model.error
+    message: alert.model.importError ? alert.model.error : ""
 
     onClosed: alert.model.clearError()
 

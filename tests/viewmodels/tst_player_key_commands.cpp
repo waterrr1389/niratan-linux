@@ -112,6 +112,7 @@ class TestPlayerKeyCommands : public QObject {
     }
 
    private slots:
+    void escape_closes_the_topmost_thing();
     void notReadyOrTextField_data() {
         addColumns();
         row("not ready space", notReady(ready(Qt::Key_Space, plain)), ignored());
@@ -213,6 +214,18 @@ class TestPlayerKeyCommands : public QObject {
         QCOMPARE(niratan::viewmodels::format_playback_time(seconds), expected);
     }
 };
+
+void TestPlayerKeyCommands::escape_closes_the_topmost_thing() {
+    PlayerKeyPress press = fullScreen(ready(Qt::Key_Escape, Qt::NoModifier));
+    press.lookup_open = press.speed_panel_open = press.inspector_open = true;
+    QCOMPARE(decide_player_key_press(press), run(Command::CloseLookup));
+    press.lookup_open = false;
+    QCOMPARE(decide_player_key_press(press), run(Command::CloseSpeedPanel));
+    press.speed_panel_open = false;
+    QCOMPARE(decide_player_key_press(press), run(Command::CloseInspector));
+    press.inspector_open = false;
+    QCOMPARE(decide_player_key_press(press), run(Command::ExitFullScreen));
+}
 
 QTEST_APPLESS_MAIN(TestPlayerKeyCommands)
 #include "tst_player_key_commands.moc"

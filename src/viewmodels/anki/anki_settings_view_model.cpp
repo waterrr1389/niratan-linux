@@ -416,9 +416,19 @@ void AnkiSettingsViewModel::removeQueued(int row) {
     if (sending() || row < 0 || static_cast<std::size_t>(row) >= queue.notes().size()) {
         return;
     }
-    // Copied: removing it invalidates the reference into notes().
-    const anki::QueuedNote note = queue.notes()[static_cast<std::size_t>(row)];
-    queue.remove_queued(note);
+    queue.take_queued(static_cast<std::size_t>(row));
+}
+
+void AnkiSettingsViewModel::undoRemoveQueued() {
+    state_->queue->queue().restore_taken();
+}
+
+void AnkiSettingsViewModel::finishRemoveQueued() {
+    state_->queue->queue().finish_taken();
+}
+
+int AnkiSettingsViewModel::removed_queued_count() const {
+    return static_cast<int>(state_->queue->queue().taken_count());
 }
 
 void AnkiSettingsViewModel::sendNow() {

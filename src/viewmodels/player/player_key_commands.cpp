@@ -138,8 +138,8 @@ QString two_digits(long long value) {
 PlayerKeys::PlayerKeys(QObject* parent) : QObject(parent) {}
 
 QVariantMap PlayerKeys::keyPress(int key, int modifiers, bool autoRepeat, bool fullScreen,
-                                 bool playbackReady, bool textFieldFocused,
-                                 int seekInterval) const {
+                                 bool playbackReady, bool textFieldFocused, bool lookupOpen,
+                                 bool speedPanelOpen, bool inspectorOpen, int seekInterval) const {
     PlayerKeyPress press;
     press.key = key;
     press.modifiers = Qt::KeyboardModifiers::fromInt(modifiers);
@@ -147,6 +147,9 @@ QVariantMap PlayerKeys::keyPress(int key, int modifiers, bool autoRepeat, bool f
     press.full_screen = fullScreen;
     press.playback_ready = playbackReady;
     press.text_field_focused = textFieldFocused;
+    press.lookup_open = lookupOpen;
+    press.speed_panel_open = speedPanelOpen;
+    press.inspector_open = inspectorOpen;
     press.seek_interval = seekInterval;
     return decision_map(decide_player_key_press(press));
 }
@@ -191,8 +194,16 @@ PlayerKeyDecision decide_player_key_press(const PlayerKeyPress& press) {
     const bool repeat = press.auto_repeat;
     if (key == Qt::Key_Shift)
         return run(Command::SetShiftPressed, 1);
-    if (key == Qt::Key_Escape && press.full_screen)
-        return once(Command::ExitFullScreen, repeat);
+    if (key == Qt::Key_Escape) {
+        if (press.lookup_open)
+            return once(Command::CloseLookup, repeat);
+        if (press.speed_panel_open)
+            return once(Command::CloseSpeedPanel, repeat);
+        if (press.inspector_open)
+            return once(Command::CloseInspector, repeat);
+        if (press.full_screen)
+            return once(Command::ExitFullScreen, repeat);
+    }
     if (!press.playback_ready || press.text_field_focused)
         return ignored();
 

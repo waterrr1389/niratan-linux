@@ -21,7 +21,7 @@ Rectangle {
         }
 
         StyledLabel {
-            text: qsTr("Loading Video...")
+            text: qsTr("Loading Video…")
             textStyle: Theme.calloutFont
             weight: Theme.weightMedium
             color: Theme.overlayForeground

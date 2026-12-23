@@ -686,18 +686,42 @@ void PlayerStudyViewModel::copyHistory(const QString& id) const {
 }
 
 void PlayerStudyViewModel::removeHistory(const QString& id) {
-    if (!state_->history_store.remove(id.toStdString())) {
+    const auto item = state_->find_item(id);
+    if (item == state_->snapshot.items.cend() || !state_->history_store.remove(id.toStdString())) {
         set_notice(tr("Could not delete the saved subtitle."));
-    } else {
-        refreshHistory();
-        set_notice({});
+        return;
     }
+    state_->removed_history.push_back(*item);
+    refreshHistory();
+    set_notice({});
+    emit removedHistoryChanged();
+}
+
+void PlayerStudyViewModel::undoRemoveHistory() {
+    auto& removed = state_->removed_history;
+    while (!removed.empty() && state_->history_store.add(removed.back(), state_->snapshot.limit)) {
+        removed.pop_back();
+    }
+    set_notice(removed.empty() ? QString() : tr("Could not bring back the saved subtitle."));
+    refreshHistory();
+    emit removedHistoryChanged();
+}
+
+void PlayerStudyViewModel::finishRemoveHistory() {
+    if (!std::exchange(state_->removed_history, {}).empty()) {
+        emit removedHistoryChanged();
+    }
+}
+
+int PlayerStudyViewModel::removed_history_count() const {
+    return static_cast<int>(state_->removed_history.size());
 }
 
 void PlayerStudyViewModel::clearHistory() {
     if (!state_->history_store.clear()) {
         set_notice(tr("Could not clear mining history."));
     } else {
+        finishRemoveHistory();
         refreshHistory();
         set_notice({});
     }

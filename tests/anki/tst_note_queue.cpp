@@ -162,6 +162,7 @@ class NoteQueueTest : public QObject {
     void set_error_marks_the_first_match_only();
     void store_media_keeps_the_first_bytes();
     void remove_queued_keeps_media_another_entry_names();
+    void taken_entries_come_back_as_they_were();
     void every_change_notifies_once_after_it_is_stored();
     void matching_follows_word_model_and_scope_data();
     void matching_follows_word_model_and_scope();
@@ -357,6 +358,54 @@ void NoteQueueTest::remove_queued_keeps_media_another_entry_names() {
     queue.remove_queued(second);
     QVERIFY(queue.notes().empty());
     QVERIFY(!std::filesystem::exists(root / "anki_media_queue" / "shared.mp3"));
+}
+
+// Undo restores the entries, their order and their media, whatever left the
+// queue meanwhile; without it nothing stays behind.
+void NoteQueueTest::taken_entries_come_back_as_they_were() {
+    QTemporaryDir data;
+    QVERIFY(data.isValid());
+    const std::filesystem::path root = data.path().toStdString();
+    const auto media = root / "anki_media_queue";
+    const QueuedNote first = note("a", 1.0, {{"P", "first.png"}});
+    const QueuedNote second = note("b", 2.0, {{"P", "second.png"}, {"A", "shared.mp3"}}, {"tag"});
+    const QueuedNote third = note("c", 3.0, {{"A", "shared.mp3"}});
+    const QueuedNote fourth = note("d", 4.0);
+    {
+        NoteQueue queue(root);
+        for (const char* name : {"first.png", "second.png", "shared.mp3"}) {
+            QVERIFY(put_media(root, name, "x"));
+        }
+        for (const QueuedNote& entry : {first, second, third}) {
+            queue.add(entry);
+        }
+        queue.set_error("failed", second.pending);
+        QueuedNote failed = second;
+        failed.last_error = "failed";
+
+        queue.take_queued(1);
+        queue.take_queued(1);
+        QCOMPARE(queue.taken_count(), std::size_t(2));
+        QCOMPARE(NoteQueue(root).notes(), std::vector<QueuedNote>{first});
+        // The first is sent and another is mined before the undo.
+        queue.remove_queued(first);
+        queue.add(fourth);
+        queue.restore_taken();
+        QCOMPARE(queue.notes(), (std::vector<QueuedNote>{failed, third, fourth}));
+        QCOMPARE(NoteQueue(root).notes(), queue.notes());
+        QCOMPARE(queue.taken_count(), std::size_t(0));
+        QVERIFY(std::filesystem::exists(media / "second.png"));
+        QVERIFY(std::filesystem::exists(media / "shared.mp3"));
+
+        queue.take_queued(0);
+        queue.finish_taken();
+        queue.restore_taken();
+        QCOMPARE(queue.notes(), (std::vector<QueuedNote>{third, fourth}));
+        QVERIFY(!std::filesystem::exists(media / "second.png"));
+        QVERIFY(std::filesystem::exists(media / "shared.mp3"));
+        queue.take_queued(0);
+    }
+    QVERIFY(!std::filesystem::exists(media / "shared.mp3"));
 }
 
 // Views follow notes from any writer. Each change is heard once, with the stored

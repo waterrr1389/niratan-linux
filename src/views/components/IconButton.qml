@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // The button is keyboard reachable: Tab focuses it and Space, Return or Enter
-// activate it. `accessibleName` names the Button role for screen readers.
+// activate it. `accessibleName` names it for screen readers and in its tooltip.
 
 import QtQuick
+import QtQuick.Controls
 import Niratan
 
 Item {
@@ -32,6 +33,10 @@ Item {
     Accessible.name: accessibleName
     Accessible.focusable: true
     Accessible.onPressAction: iconButton.clicked()
+
+    ToolTip.visible: iconButton.hovered && iconButton.accessibleName !== ""
+    ToolTip.text: iconButton.accessibleName
+    ToolTip.delay: Theme.tooltipDelay
 
     readonly property bool hovered: hoverHandler.hovered
     readonly property bool pressed: pressArea.pressed

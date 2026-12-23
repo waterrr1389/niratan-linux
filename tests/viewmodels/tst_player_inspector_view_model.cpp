@@ -431,7 +431,7 @@ void PlayerInspectorViewModelTest::playbackSpeed() {
         model.chooseSpeed(0.27);
         QCOMPARE(spy.count(), 1);
         QCOMPARE(double_from_signal(spy), 0.3);
-        QCOMPARE(model.speed_label(), QStringLiteral("0.3x"));
+        QCOMPARE(model.speed_label(), QStringLiteral("0.3×"));
         QCOMPARE(model.speed_input_text(), QStringLiteral("0.3"));
     }
     {
@@ -441,7 +441,7 @@ void PlayerInspectorViewModelTest::playbackSpeed() {
         model.commitSpeedInput();
         QCOMPARE(spy.count(), 1);
         QCOMPARE(double_from_signal(spy), 1.5);
-        QCOMPARE(model.speed_label(), QStringLiteral("1.5x"));
+        QCOMPARE(model.speed_label(), QStringLiteral("1.5×"));
     }
     {
         PlayerInspectorViewModel model;
@@ -457,7 +457,7 @@ void PlayerInspectorViewModelTest::playbackSpeed() {
         model.chooseSpeed(0.2);
         QCOMPARE(spy.count(), 1);
         QCOMPARE(double_from_signal(spy), 0.25);
-        QCOMPARE(model.speed_label(), QStringLiteral("0.25x"));
+        QCOMPARE(model.speed_label(), QStringLiteral("0.25×"));
     }
     {
         PlayerInspectorViewModel model;
@@ -465,12 +465,12 @@ void PlayerInspectorViewModelTest::playbackSpeed() {
         model.chooseSpeed(9.0);
         QCOMPARE(spy.count(), 1);
         QCOMPARE(double_from_signal(spy), 5.0);
-        QCOMPARE(model.speed_label(), QStringLiteral("5x"));
+        QCOMPARE(model.speed_label(), QStringLiteral("5×"));
     }
     {
         PlayerInspectorViewModel model;
         model.setPlaybackState(2.0, 0.0, 0.0);
-        QCOMPARE(model.speed_label(), QStringLiteral("2x"));
+        QCOMPARE(model.speed_label(), QStringLiteral("2×"));
         QCOMPARE(model.speed_input_text(), QStringLiteral("2"));
         QVERIFY(model.isSpeedSelected(2.0));
     }

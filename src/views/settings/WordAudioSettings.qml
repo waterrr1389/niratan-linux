@@ -110,12 +110,21 @@ PanelScaffold {
                                         checked = Qt.binding(() => entry.modelData.isEnabled)
                                     }
                                 }
+
+                                GlyphButton {
+                                    id: actions
+                                    objectName: "audioSourceActions"
+                                    glyph: "ellipsis"
+                                    filled: false
+                                    diameter: Theme.smallGlyphButtonDiameter
+                                    Accessible.name: qsTr("Source Actions")
+                                    onClicked: menu.popup(actions, 0, actions.height + Theme.spacingXs)
+                                }
                             }
                         }
 
                         TapHandler {
                             gesturePolicy: TapHandler.ReleaseWithinBounds
-                            enabled: entry.modelData.isCustom
                             acceptedButtons: Qt.RightButton
                             onTapped: menu.popup()
                         }
@@ -124,6 +133,18 @@ PanelScaffold {
                             objectName: "audioSourceMenu"
                             popupType: Popup.Item
 
+                            MenuItem {
+                                text: qsTr("Move Up")
+                                enabled: entry.index > 0
+                                onTriggered: page.settings.moveSource(entry.sourceUrl,
+                                    page.settings.audioSources[entry.index - 1].url)
+                            }
+                            MenuItem {
+                                text: qsTr("Move Down")
+                                enabled: entry.index + 1 < sourceRows.count
+                                onTriggered: page.settings.moveSource(entry.sourceUrl,
+                                    page.settings.audioSources[entry.index + 1].url)
+                            }
                             MenuItem {
                                 objectName: "deleteAudioSourceAction"
                                 visible: entry.modelData.isCustom

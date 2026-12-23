@@ -739,6 +739,14 @@ Rectangle {
         }
     }
 
+    PageNotice {
+        count: sidebar.study.removedHistoryCount
+        describe: count => count === 1 ? qsTr("Subtitle Deleted")
+                                       : qsTr("%1 Subtitles Deleted").arg(count)
+        onUndoRequested: sidebar.study.undoRemoveHistory()
+        onExpired: sidebar.study.finishRemoveHistory()
+    }
+
     component EmptyLabel: StyledLabel {
         Layout.fillWidth: true
         Layout.fillHeight: true

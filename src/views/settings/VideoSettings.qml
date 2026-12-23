@@ -101,7 +101,7 @@ PanelScaffold {
             from: 1.1
             to: 5
             stepSize: 0.1
-            valueText: settings.videoSubtitleGapFastForwardSpeed.toFixed(1) + "x"
+            valueText: PlayerSpeed.label(settings.videoSubtitleGapFastForwardSpeed) + "×"
             enabled: settings.videoSubtitleGapFastForwardEnabled
             onStepped: value => settings.videoSubtitleGapFastForwardSpeed = value
         }

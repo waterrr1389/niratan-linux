@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <ranges>
 #include <system_error>
 #include <utility>
 
@@ -325,6 +326,11 @@ NoteQueue::NoteQueue(std::filesystem::path data_root)
     : data_root_(std::move(data_root)), media_directory_(queue_media_directory(data_root_)),
       notes_(load_notes(note_queue_path(data_root_))) {}
 
+NoteQueue::~NoteQueue() {
+    observer_ = {};
+    finish_taken();
+}
+
 const std::vector<QueuedNote>& NoteQueue::notes() const {
     return notes_;
 }
@@ -356,15 +362,67 @@ void NoteQueue::remove_queued(const QueuedNote& note) {
     std::erase_if(notes_,
                   [&note](const QueuedNote& queued) { return queued.pending == note.pending; });
     save();
+    delete_unused_media(note);
+    notify();
+}
+
+void NoteQueue::delete_unused_media(const QueuedNote& note) const {
     for (const std::filesystem::path& file : media_files(note)) {
         const std::string name = file.filename().string();
         if (std::ranges::none_of(
-                notes_, [&name](const QueuedNote& queued) { return names_file(queued, name); })) {
+                notes_, [&name](const QueuedNote& queued) { return names_file(queued, name); }) &&
+            std::ranges::none_of(
+                taken_, [&name](const Taken& taken) { return names_file(taken.note, name); })) {
             std::error_code ignored;
             std::filesystem::remove(file, ignored);
         }
     }
+}
+
+void NoteQueue::take_queued(std::size_t row) {
+    if (row >= notes_.size()) {
+        return;
+    }
+    const auto entry = notes_.begin() + static_cast<std::ptrdiff_t>(row);
+    Taken taken{std::move(*entry), {}};
+    for (auto before = notes_.begin(); before != entry; ++before) {
+        taken.before.push_back(before->pending);
+    }
+    notes_.erase(entry);
+    taken_.push_back(std::move(taken));
+    save();
     notify();
+}
+
+void NoteQueue::restore_taken() {
+    if (taken_.empty()) {
+        return;
+    }
+    // The last one taken goes first, so that the entries an earlier one stood
+    // behind are back before it.
+    for (Taken& taken : std::views::reverse(taken_)) {
+        const auto behind = std::ranges::find_last_if(notes_, [&taken](const QueuedNote& note) {
+            return std::ranges::contains(taken.before, note.pending);
+        });
+        notes_.insert(behind.empty() ? notes_.begin() : behind.begin() + 1, std::move(taken.note));
+    }
+    taken_.clear();
+    save();
+    notify();
+}
+
+void NoteQueue::finish_taken() {
+    if (taken_.empty()) {
+        return;
+    }
+    for (const Taken& taken : std::exchange(taken_, {})) {
+        delete_unused_media(taken.note);
+    }
+    notify();
+}
+
+std::size_t NoteQueue::taken_count() const {
+    return taken_.size();
 }
 
 void NoteQueue::set_change_observer(std::function<void()> observer) {

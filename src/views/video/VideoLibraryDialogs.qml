@@ -27,7 +27,6 @@ Item {
         model: dialogs.model
     }
 
-    // As VideoErrorAlert, a click beside it does not answer it.
     AlertDialog {
         id: deleteCollectionDialog
 
@@ -39,7 +38,6 @@ Item {
         acceptText: qsTr("Delete Collection")
         acceptDestructive: true
         rejectText: qsTr("Cancel")
-        closePolicy: Popup.CloseOnEscape
         onAccepted: dialogs.model.removeCollection(deleteCollectionDialog.collectionId)
     }
 

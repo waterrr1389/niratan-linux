@@ -152,9 +152,9 @@ void PlayerControlsTest::speed_panel_presets_and_entry() {
                           QStringLiteral("1.5"), QStringLiteral("2"), QStringLiteral("3"),
                           QStringLiteral("4"), QStringLiteral("5")}));
     QCOMPARE(texts,
-             QStringList({QStringLiteral("0.25x"), QStringLiteral("0.5x"), QStringLiteral("1x"),
-                          QStringLiteral("1.5x"), QStringLiteral("2x"), QStringLiteral("3x"),
-                          QStringLiteral("4x"), QStringLiteral("5x")}));
+             QStringList({QStringLiteral("0.25×"), QStringLiteral("0.5×"), QStringLiteral("1×"),
+                          QStringLiteral("1.5×"), QStringLiteral("2×"), QStringLiteral("3×"),
+                          QStringLiteral("4×"), QStringLiteral("5×")}));
     QQuickItem* selected = nullptr;
     std::function<void(QQuickItem*)> find_selected = [&](QQuickItem* item) {
         if (item->objectName() == QStringLiteral("speedPreset") &&

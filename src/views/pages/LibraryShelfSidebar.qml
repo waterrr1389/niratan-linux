@@ -59,6 +59,7 @@ Rectangle {
         hasField: true
         selectFieldOnOpen: true
         fieldPlaceholder: qsTr("Shelf name")
+        acceptText: qsTr("Create")
         rejectText: qsTr("Cancel")
 
         onAboutToShow: shelfDialog.fieldText = qsTr("New Shelf")

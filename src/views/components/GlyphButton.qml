@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import Niratan
 
+// `Accessible.name` also names it in its tooltip.
 Button {
     id: step
 
@@ -18,6 +19,9 @@ Button {
     implicitHeight: diameter
     padding: 0
     opacity: enabled ? 1 : Theme.disabledOpacity
+    ToolTip.visible: step.hovered && step.Accessible.name !== ""
+    ToolTip.text: step.Accessible.name
+    ToolTip.delay: Theme.tooltipDelay
     scale: press.scale
 
     PressMotion {

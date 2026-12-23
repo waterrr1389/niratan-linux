@@ -561,6 +561,7 @@ qt_add_qml_module(niratan_app
         src/views/components/MenuPicker.qml
         src/views/components/PickerCheckmark.qml
         src/views/components/PageHeader.qml
+        src/views/components/PageNotice.qml
         src/views/components/PanelHeader.qml
         src/views/components/PanelScaffold.qml
         src/views/components/ReorderArea.qml
