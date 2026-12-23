@@ -320,10 +320,12 @@ class JitenViewModelsTest : public QObject {
         JitenWordsViewModel words(nullptr, stub.url());
         words.open(kVideo);
         QTRY_COMPARE(texts(words), QStringList{"笹"});
+        const QString query = words.query();
         words.search(QStringLiteral("別"));
         QTRY_COMPARE(words.state(), QStringLiteral("choosing"));
         QVERIFY(words.can_cancel());
         words.cancelSearch();
+        QCOMPARE(words.query(), query);
         QCOMPARE(words.state(), QStringLiteral("ready"));
         QVERIFY(!words.can_cancel());
         QCOMPARE(words.title(), QStringLiteral("しろくま"));

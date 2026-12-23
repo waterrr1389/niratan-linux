@@ -135,6 +135,7 @@ Dialog {
                     Layout.preferredWidth: Theme.bookDetailsListWidth
                     Layout.preferredHeight: Theme.bookDetailsListHeight
                     clip: true
+                    acceptedButtons: Qt.NoButton
                     model: StatisticsViewModel.bookDays
                     ScrollBar.vertical: ScrollBar {}
                     delegate: DetailRow {
@@ -179,6 +180,7 @@ Dialog {
                         Layout.fillHeight: true
                         Layout.preferredHeight: Theme.bookDetailsSessionsHeight
                         clip: true
+                        acceptedButtons: Qt.NoButton
                         model: dialog.day?.sessions ?? []
                         ScrollBar.vertical: ScrollBar {}
                         delegate: DetailRow {

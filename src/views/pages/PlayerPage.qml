@@ -19,19 +19,6 @@ Item {
     // The edge inset (16) plus the bar's bottom inset (24).
     readonly property int chromeBottomInset: page.compactChrome ? 0 : 40
 
-    readonly property var supportedExtensions: [
-        "mkv", "webm", "avi", "m4v", "mp4", "mov", "qt",
-        "mpg", "mpeg", "ts", "m2ts", "mts", "3gp", "ogv",
-        "wmv", "asf", "flv",
-        "m4b", "m4a", "mp3", "flac", "opus", "ogg", "oga",
-        "weba", "wav", "aac", "aiff", "aif", "ape", "wv"
-    ]
-    readonly property string extensionList: page.supportedExtensions.join(", ")
-    readonly property string extensionPattern: page.supportedExtensions.map(
-        function (extension) {
-            return "*." + extension
-        }).join(" ")
-
     readonly property real displayTime: page.scrubbing ? page.scrubTime : mpv.position
     readonly property real displayRatio: mpv.duration > 0
         ? Math.max(0, Math.min(1, page.displayTime / mpv.duration))
@@ -677,7 +664,7 @@ Item {
         id: dropHandler
 
         dropTarget: stage
-        supportedExtensions: page.supportedExtensions
+        supportedExtensions: inspectorModel.supportedExtensions
         videoFile: page.videoFile
         blocked: lookupLayer.hasPopup
         onMediaDropped: function (media, subtitle) {
@@ -768,7 +755,7 @@ Item {
     VideoOpenMenu {
         id: openMenu
 
-        extensionPattern: page.extensionPattern
+        extensionPattern: "*." + inspectorModel.supportedExtensions.join(" *.")
         onVideoChosen: (file, fromBeginning) => page.openVideo(file, fromBeginning)
         onSelectionCanceled: page.forceActiveFocus()
     }

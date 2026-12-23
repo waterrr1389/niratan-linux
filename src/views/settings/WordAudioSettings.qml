@@ -15,9 +15,13 @@ PanelScaffold {
     readonly property WordAudioSettingsViewModel settings: WordAudioSettingsViewModel {}
     readonly property list<string> playbackModes: ["interrupt", "duck", "mix"]
 
+    FormError {
+        text: page.settings.error
+    }
+
     FormSection {
         title: qsTr("Sources")
-        visible: rows.count > 0
+        visible: sourceRows.count > 0
 
         Item {
             width: parent.width
@@ -28,7 +32,7 @@ PanelScaffold {
                 width: parent.width
 
                 Repeater {
-                    id: rows
+                    id: sourceRows
                     model: page.settings.audioSources
 
                     Item {
@@ -36,6 +40,7 @@ PanelScaffold {
                         required property var modelData
                         required property int index
                         readonly property string sourceUrl: modelData.url
+                        readonly property string reorderKey: sourceUrl
                         readonly property Item reorderHandle: handle
                         objectName: "audioSourceRow"
                         width: sourceColumn.width
@@ -122,6 +127,7 @@ PanelScaffold {
                             MenuItem {
                                 objectName: "deleteAudioSourceAction"
                                 visible: entry.modelData.isCustom
+                                height: entry.modelData.isCustom ? implicitHeight : 0
                                 text: qsTr("Delete")
                                 onTriggered: page.settings.removeSource(entry.sourceUrl)
                             }
@@ -130,86 +136,10 @@ PanelScaffold {
                 }
             }
 
-            // Keep the grab outside the delegates: each saved move rebuilds
-            // the repeater while the pointer is still held.
-            MouseArea {
-                id: reorder
-                property string source
-                property string target
-                property bool dragging: false
-                property point start
-                property point pointer
-                readonly property real hitSlop: Theme.spacingXs
-
-                anchors.fill: parent
-                preventStealing: true
-                cursorShape: dragging ? Qt.ClosedHandCursor : Qt.ArrowCursor
-
-                function rowAt(x: real, y: real, expanded: bool): Item {
-                    if (!page.flickable.contains(mapToItem(page.flickable, x, y)))
-                        return null
-                    const inset = expanded ? hitSlop : 0
-                    for (let index = 0; index < rows.count; ++index) {
-                        const row = rows.itemAt(index)
-                        if (!row || (expanded && row.sourceUrl === source))
-                            continue
-                        if (x >= -inset && x < row.width + inset &&
-                                y >= row.y - inset && y < row.y + row.height + inset)
-                            return row
-                    }
-                    return null
-                }
-
-                function track() {
-                    if (!dragging)
-                        return
-                    const local = mapFromItem(null, pointer.x, pointer.y)
-                    const row = rowAt(local.x, local.y, true)
-                    if (!row || row.sourceUrl === target)
-                        return
-                    target = row.sourceUrl
-                    page.settings.moveSource(source, target)
-                }
-
-                function follow(x: real, y: real) {
-                    pointer = mapToItem(null, x, y)
-                    if (!dragging && Math.hypot(pointer.x - start.x, pointer.y - start.y)
-                            >= 2 * hitSlop)
-                        dragging = true
-                    track()
-                }
-
-                function finish() {
-                    source = ""
-                    target = ""
-                    dragging = false
-                }
-
-                onPressed: mouse => {
-                    const row = rowAt(mouse.x, mouse.y, false)
-                    const handle = row ? row.reorderHandle : null
-                    if (!handle || !handle.contains(mapToItem(handle, mouse.x, mouse.y))) {
-                        mouse.accepted = false
-                        return
-                    }
-                    source = row.sourceUrl
-                    start = mapToItem(null, mouse.x, mouse.y)
-                }
-                onPositionChanged: mouse => {
-                    if (pressed)
-                        follow(mouse.x, mouse.y)
-                }
-                onReleased: mouse => {
-                    follow(mouse.x, mouse.y)
-                    finish()
-                }
-                onCanceled: finish()
-
-                Connections {
-                    target: page.flickable
-                    enabled: reorder.dragging
-                    function onContentYChanged() { reorder.track() }
-                }
+            ReorderArea {
+                rows: sourceRows
+                flickable: page.flickable
+                onMoved: (source, target) => page.settings.moveSource(source, target)
             }
         }
     }
@@ -318,7 +248,7 @@ PanelScaffold {
                 visible: page.settings.audioDatabaseSize !== ""
                 text: qsTr("Delete android.db (%1)").arg(page.settings.audioDatabaseSize)
                 destructive: true
-                onClicked: page.settings.deleteAudioDatabase()
+                onClicked: deleteDatabaseAlert.open()
 
                 StyledLabel {
                     objectName: "audioDatabaseSize"
@@ -329,12 +259,16 @@ PanelScaffold {
         }
     }
 
-    FormSection {
-        visible: page.settings.error !== ""
-        FormRow {
-            objectName: "audioSettingsError"
-            label: page.settings.error
-        }
+    AlertDialog {
+        id: deleteDatabaseAlert
+
+        objectName: "audioDatabaseDeleteAlert"
+        title: qsTr("Delete Audio Database")
+        message: qsTr("Delete \"%1\"? This cannot be undone.").arg("android.db")
+        acceptText: qsTr("Delete")
+        acceptDestructive: true
+        rejectText: qsTr("Cancel")
+        onAccepted: page.settings.deleteAudioDatabase()
     }
 
     property FileDialog databasePicker: FileDialog {

@@ -518,6 +518,7 @@ qt_add_qml_module(niratan_app
         src/views/components/InspectorFormSection.qml
         src/views/components/InspectorFormRow.qml
         src/views/components/FormSegmentedRow.qml
+        src/views/components/FormError.qml
         src/views/components/FormSliderRow.qml
         src/views/components/FormStepperRow.qml
         src/views/components/FormToggleRow.qml
@@ -548,6 +549,7 @@ qt_add_qml_module(niratan_app
         src/views/components/IconButton.qml
         src/views/components/InputShield.qml
         src/views/components/LibraryErrorAlert.qml
+        src/views/components/VideoErrorAlert.qml
         src/views/components/LinkButton.qml
         src/views/components/SidePanel.qml
         src/views/components/MenuPicker.qml
@@ -555,6 +557,7 @@ qt_add_qml_module(niratan_app
         src/views/components/PageHeader.qml
         src/views/components/PanelHeader.qml
         src/views/components/PanelScaffold.qml
+        src/views/components/ReorderArea.qml
         src/views/components/RevealTranslate.qml
         src/views/components/SearchBar.qml
         src/views/components/RoundedBody.qml
@@ -702,7 +705,6 @@ qt_add_qml_module(niratan_app
         src/views/shell/VideoWindow.qml
         src/views/shell/SectionStack.qml
         src/views/shell/Sidebar.qml
-        src/views/pages/AnkiSettingsAlerts.qml
         src/views/pages/AnkiQueuePage.qml
         src/views/pages/AnkiSettingsPage.qml
         src/views/pages/DictionaryPage.qml

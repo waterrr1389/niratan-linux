@@ -10,6 +10,10 @@ T.ScrollView {
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                              implicitContentHeight + topPadding + bottomPadding)
 
+    // As in PanelScaffold: no mouse dragging, so a click right after a wheel
+    // scroll reaches the content instead of stopping the scroll.
+    Component.onCompleted: (control.contentItem as Flickable).acceptedButtons = Qt.NoButton
+
     T.ScrollBar.vertical: ScrollBar {
         parent: control
         x: control.mirrored ? 0 : control.width - width

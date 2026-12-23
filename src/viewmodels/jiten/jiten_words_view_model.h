@@ -121,6 +121,8 @@ class JitenWordsViewModel : public QObject {
     template <typename Value, typename Handler> auto current(Handler handler);
 
     void start(bool book, const QString& guessed);
+    // The query before the user searches.
+    QString guessed_query() const;
     void find_title();
     // Searches for each text in turn until a work matches the book's title and
     // no other has its name, or lets the user choose.

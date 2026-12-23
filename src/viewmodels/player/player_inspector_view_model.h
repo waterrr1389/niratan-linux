@@ -37,6 +37,7 @@
 
 #include <QObject>
 #include <QString>
+#include <QStringList>
 #include <QVariantList>
 #include <QVariantMap>
 #include <QUrl>
@@ -75,6 +76,8 @@ class PlayerInspectorViewModel : public QObject {
     Q_PROPERTY(QString speedLabel READ speed_label NOTIFY speedChanged)
     Q_PROPERTY(QString speedInputText READ speed_input_text NOTIFY speedInputChanged)
     Q_PROPERTY(QVariantList speedRows READ speed_rows CONSTANT)
+    // The file types an episode, a dropped file or the open dialog may have.
+    Q_PROPERTY(QStringList supportedExtensions READ supported_extensions CONSTANT)
 
    public:
     explicit PlayerInspectorViewModel(QObject* parent = nullptr);
@@ -105,6 +108,7 @@ class PlayerInspectorViewModel : public QObject {
     QString speed_label() const;
     QString speed_input_text() const;
     QVariantList speed_rows() const;
+    QStringList supported_extensions() const;
 
     Q_INVOKABLE void setVideo(const QUrl& url, const QString& title);
     Q_INVOKABLE void setTracks(const QVariantList& tracks);

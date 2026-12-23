@@ -260,14 +260,17 @@ void VideoLibraryViewTest::delete_collection_asks_then_removes_only_the_collecti
                                      QStringLiteral("Cancel"))) != nullptr,
              "the confirmation has no Cancel button");
 
-    // Enter answers nothing, whichever button the keyboard is on.
+    // Enter does not delete, and cancels once the keyboard is on Cancel.
     QSignalSpy accepted(dialog, SIGNAL(accepted()));
-    for (QQuickItem* button : {cancel, confirm}) {
-        button->forceActiveFocus(Qt::TabFocusReason);
-        QTest::keyClick(&window, Qt::Key_Return);
-        QVERIFY(dialog->property("opened").toBool());
-    }
+    confirm->forceActiveFocus(Qt::TabFocusReason);
+    QTest::keyClick(&window, Qt::Key_Return);
+    QVERIFY(dialog->property("opened").toBool());
+    cancel->forceActiveFocus(Qt::TabFocusReason);
+    QTest::keyClick(&window, Qt::Key_Return);
+    QTRY_VERIFY(!dialog->property("visible").toBool());
     QCOMPARE(accepted.count(), 0);
+    QVERIFY(QMetaObject::invokeMethod(dialog, "open"));
+    QTRY_VERIFY(dialog->property("opened").toBool());
 
     // The first answer counts: a click while the alert fades out is no second.
     const auto press = [&window](QQuickItem* button) {

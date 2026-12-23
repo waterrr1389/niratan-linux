@@ -22,6 +22,36 @@ PanelScaffold {
         onVideoSettingsChanged: page.videoSettingsChanged()
     }
 
+    // As the player's own picture rows: a value other than 0 is highlighted and
+    // offers a reset.
+    component PictureRow: FormSliderRow {
+        id: pictureRow
+
+        readonly property real current: Number(settings[settingKey])
+
+        from: -100
+        to: 100
+        stepSize: 1
+        value: current
+        valueText: String(Math.round(current))
+        valueHighlighted: current !== 0
+        onMoved: value => settings[settingKey] = value
+
+        GlyphButton {
+            visible: pictureRow.current !== 0
+            glyph: "arrow.counterclockwise"
+            diameter: Theme.tinyGlyphButtonDiameter
+            glyphSize: Theme.tinyGlyphSize
+            filled: false
+            Accessible.name: qsTr("Reset")
+            onClicked: settings[pictureRow.settingKey] = 0
+        }
+    }
+
+    FormError {
+        text: settings.error
+    }
+
     FormSection {
         objectName: "videoPlaybackSection"
         title: qsTr("Playback")
@@ -133,127 +163,37 @@ PanelScaffold {
 
         FormDivider {}
 
-        FormSliderRow {
-            objectName: "videoEqualizer"
+        PictureRow {
             settingKey: "videoBrightness"
             label: qsTr("Brightness")
-            value: settings.videoBrightness
-            from: -100
-            to: 100
-            stepSize: 1
-            valueText: String(Math.round(settings.videoBrightness))
-            onMoved: value => settings.videoBrightness = value
-
-            GlyphButton {
-                objectName: "videoEqualizerReset"
-                property string settingKey: "videoBrightness"
-                glyph: "arrow.counterclockwise"
-                diameter: Theme.tinyGlyphButtonDiameter
-                glyphSize: Theme.tinyGlyphSize
-                filled: false
-                Accessible.name: qsTr("Reset")
-                onClicked: settings.videoBrightness = 0
-            }
         }
 
         FormDivider {}
 
-        FormSliderRow {
-            objectName: "videoEqualizer"
+        PictureRow {
             settingKey: "videoContrast"
             label: qsTr("Contrast")
-            value: settings.videoContrast
-            from: -100
-            to: 100
-            stepSize: 1
-            valueText: String(Math.round(settings.videoContrast))
-            onMoved: value => settings.videoContrast = value
-
-            GlyphButton {
-                objectName: "videoEqualizerReset"
-                property string settingKey: "videoContrast"
-                glyph: "arrow.counterclockwise"
-                diameter: Theme.tinyGlyphButtonDiameter
-                glyphSize: Theme.tinyGlyphSize
-                filled: false
-                Accessible.name: qsTr("Reset")
-                onClicked: settings.videoContrast = 0
-            }
         }
 
         FormDivider {}
 
-        FormSliderRow {
-            objectName: "videoEqualizer"
+        PictureRow {
             settingKey: "videoSaturation"
             label: qsTr("Saturation")
-            value: settings.videoSaturation
-            from: -100
-            to: 100
-            stepSize: 1
-            valueText: String(Math.round(settings.videoSaturation))
-            onMoved: value => settings.videoSaturation = value
-
-            GlyphButton {
-                objectName: "videoEqualizerReset"
-                property string settingKey: "videoSaturation"
-                glyph: "arrow.counterclockwise"
-                diameter: Theme.tinyGlyphButtonDiameter
-                glyphSize: Theme.tinyGlyphSize
-                filled: false
-                Accessible.name: qsTr("Reset")
-                onClicked: settings.videoSaturation = 0
-            }
         }
 
         FormDivider {}
 
-        FormSliderRow {
-            objectName: "videoEqualizer"
+        PictureRow {
             settingKey: "videoGamma"
             label: qsTr("Gamma")
-            value: settings.videoGamma
-            from: -100
-            to: 100
-            stepSize: 1
-            valueText: String(Math.round(settings.videoGamma))
-            onMoved: value => settings.videoGamma = value
-
-            GlyphButton {
-                objectName: "videoEqualizerReset"
-                property string settingKey: "videoGamma"
-                glyph: "arrow.counterclockwise"
-                diameter: Theme.tinyGlyphButtonDiameter
-                glyphSize: Theme.tinyGlyphSize
-                filled: false
-                Accessible.name: qsTr("Reset")
-                onClicked: settings.videoGamma = 0
-            }
         }
 
         FormDivider {}
 
-        FormSliderRow {
-            objectName: "videoEqualizer"
+        PictureRow {
             settingKey: "videoHue"
             label: qsTr("Hue")
-            value: settings.videoHue
-            from: -100
-            to: 100
-            stepSize: 1
-            valueText: String(Math.round(settings.videoHue))
-            onMoved: value => settings.videoHue = value
-
-            GlyphButton {
-                objectName: "videoEqualizerReset"
-                property string settingKey: "videoHue"
-                glyph: "arrow.counterclockwise"
-                diameter: Theme.tinyGlyphButtonDiameter
-                glyphSize: Theme.tinyGlyphSize
-                filled: false
-                Accessible.name: qsTr("Reset")
-                onClicked: settings.videoHue = 0
-            }
         }
     }
 

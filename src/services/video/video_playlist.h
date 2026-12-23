@@ -5,9 +5,8 @@
 // `playlist_directory_urls` returns every non-hidden regular file of one
 // directory, so the caller can sort and filter with `make_video_playlist`.
 //
-// `make_video_playlist` is pure: it keeps files with a playlist extension (a
-// narrower set than the library scan's in media_types.h), orders them by file
-// name with the natural, case-insensitive collator, and reports the position
+// `make_video_playlist` is pure: it keeps the media files (media_types.h), orders
+// them by file name with the natural, case-insensitive collator, and reports the position
 // of the current file, or -1 when it is not listed. The current file is
 // compared by standardized absolute path, so two spellings of it match.
 //

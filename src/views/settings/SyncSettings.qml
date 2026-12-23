@@ -197,6 +197,5 @@ PanelScaffold {
         message: SyncSettingsViewModel.error
         visible: message !== ""
         onClosed: SyncSettingsViewModel.clearError()
-        onAccepted: SyncSettingsViewModel.clearError()
     }
 }

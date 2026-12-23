@@ -2,6 +2,7 @@
 
 #include "viewmodels/player/player_inspector_view_model.h"
 
+#include "services/video/media_types.h"
 #include "services/video/video_playlist.h"
 
 #include <QFileInfo>
@@ -280,6 +281,10 @@ QString PlayerInspectorViewModel::speed_input_text() const {
 
 QVariantList PlayerInspectorViewModel::speed_rows() const {
     return speed_choice_rows();
+}
+
+QStringList PlayerInspectorViewModel::supported_extensions() const {
+    return video::supported_extensions();
 }
 
 void PlayerInspectorViewModel::setVideo(const QUrl& url, const QString& title) {

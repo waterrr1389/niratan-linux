@@ -9,7 +9,6 @@
 #include "models/json_fields.h"
 
 namespace niratan::reader {
-namespace {
 
 // Characters the reader counts. The Unicode properties are matched by range so
 // the result does not depend on the Unicode tables of the regex engine.
@@ -35,6 +34,8 @@ bool is_countable(char32_t code_point) {
         || (code_point >= 0x4E00 && code_point <= 0x9FFF)   // \p{Unified_Ideograph}
         || (code_point >= 0xF900 && code_point <= 0xFAFF);  // \p{Unified_Ideograph}
 }
+
+namespace {
 
 QString decoded_references(const QString& text) {
     static const QRegularExpression reference_regex(

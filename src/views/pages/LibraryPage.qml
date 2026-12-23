@@ -312,6 +312,7 @@ Item {
             id: grid
 
             objectName: "libraryBookGrid"
+            acceptedButtons: Qt.NoButton
             readonly property int columnSpacing: Theme.shelfGridSpacing
             readonly property int rowSpacing: Theme.shelfGridSpacing
             property string dragSource: ""

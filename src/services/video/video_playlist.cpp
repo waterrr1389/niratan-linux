@@ -6,33 +6,11 @@
 
 #include <QDir>
 #include <QFileInfo>
-#include <QStringList>
 
 #include <algorithm>
 
 namespace niratan::video {
 namespace {
-
-// Narrower than the library scan set: what the inspector's playlist plays.
-QStringList playlist_extensions() {
-    return {QStringLiteral("3gp"),  QStringLiteral("aac"),  QStringLiteral("avi"),
-            QStringLiteral("flac"), QStringLiteral("flv"),  QStringLiteral("m4a"),
-            QStringLiteral("m4b"),  QStringLiteral("m4v"),  QStringLiteral("mkv"),
-            QStringLiteral("mov"),  QStringLiteral("mp3"),  QStringLiteral("mp4"),
-            QStringLiteral("mpeg"), QStringLiteral("mpg"),  QStringLiteral("ogg"),
-            QStringLiteral("ogv"),  QStringLiteral("opus"), QStringLiteral("wav"),
-            QStringLiteral("webm"), QStringLiteral("wmv")};
-}
-
-// The text after the final dot, empty for dotless and leading-dot names.
-QString path_extension(const QUrl& url) {
-    const QString name = url.fileName();
-    const qsizetype dot = name.lastIndexOf(u'.');
-    if (dot <= 0 || dot == name.size() - 1) {
-        return {};
-    }
-    return name.mid(dot + 1).toLower();
-}
 
 // Comparison form: a cleaned absolute local path; a non-local URL stays as its
 // text.
@@ -60,9 +38,8 @@ QList<QUrl> playlist_directory_urls(const QString& directoryPath) {
 
 VideoPlaylist make_video_playlist(const QList<QUrl>& urls, const QUrl& currentUrl) {
     VideoPlaylist playlist;
-    const QStringList extensions = playlist_extensions();
     for (const QUrl& url : urls) {
-        if (extensions.contains(path_extension(url))) {
+        if (is_media_file(url.fileName())) {
             playlist.items.append(url);
         }
     }
