@@ -44,5 +44,8 @@ T.Menu {
     enter: motion.enter
     exit: motion.exit
 
-    T.Overlay.modal: ModalDim {}
+    // Modal, so the click that closes it does nothing beneath, without a dim. A
+    // submenu belongs to its open parent menu, which already is.
+    modal: !(control.parent instanceof T.MenuItem)
+    T.Overlay.modal: Item {}
 }

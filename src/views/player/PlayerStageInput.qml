@@ -4,7 +4,7 @@
 // the Inspector or else toggles pause, and a double click toggles full screen.
 //
 // The handlers sit on `surface`, the stage itself: a handler makes its parent
-// take every button, so on an item in the hover area it would eat the
+// take every button, so on an item over the stage it would eat the
 // subtitles' clicks.
 // `volumeScroll` returns whether the wheel set the volume. A tap over the
 // floating `inspector` belongs to the panel, not the canvas: on Wayland a tab

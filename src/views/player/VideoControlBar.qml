@@ -131,7 +131,8 @@ Item {
     }
 
     // The floating bar takes every click on its padding and gaps; the compact
-    // scrim does not hit-test, so there the stage still gets them. During the
+    // scrim does not hit-test, so there the stage still gets those beside the
+    // control groups. During the
     // fade-out the bar swallows all clicks in both layouts.
     InputShield {
         enabled: !bar.interactive || !bar.compactLayout
@@ -231,6 +232,18 @@ Item {
 
             width: layoutColumn.width
             height: Theme.chromePlayDiameter
+
+            // A disabled button passes its click on, so each group takes what
+            // its buttons do not; the gaps between the groups stay open.
+            InputShield {
+                anchors.fill: leadingTools
+            }
+            InputShield {
+                anchors.fill: transport
+            }
+            InputShield {
+                anchors.fill: trailingTools
+            }
 
             Row {
                 id: leadingTools

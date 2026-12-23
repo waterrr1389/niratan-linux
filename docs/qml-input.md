@@ -68,8 +68,11 @@ itself, at the moment of the press.
    also silences the surface's own hover handlers. Bind its
    `enabled` when the surface lets input through in some state, as the
    compact video bar does. Do not spell the parts out in a page. A shield
-   only covers what lies beneath its surface: an area declared above it (the
-   video stage's hover area over the lookup cards) still sees the pointer.
+   only covers what lies beneath its surface. An area with `hoverEnabled`
+   declared above others takes their hover even with
+   `acceptedButtons: Qt.NoButton`: one over the video stage kept hover from
+   the subtitles and the lookup card. To watch the pointer over content, put
+   a `HoverHandler` on the item that holds it.
 3. An empty `TapHandler` blocks nothing. Do not use one as a guard.
 4. A surface that takes hover as an item (an `InputShield`, a modal
    dialog's dim) clears hover beneath it, both a `HoverHandler`'s `hovered`
@@ -78,6 +81,14 @@ itself, at the moment of the press.
 5. A click never takes the keyboard (`focusPolicy: Qt.TabFocus`, see
    AGENTS.md); opening a panel over content that held the keyboard moves it
    to the page, whose key handling knows the panel is open.
+6. A menu or popover is `modal` with a clear `Overlay.modal: Item {}`, so the
+   click that closes it does nothing else; the style's `Menu` and `ComboBox`
+   already are. `dim: false` does not do: the click then still reaches
+   handlers beneath.
+7. A disabled control passes its click to what lies beneath. Over content that
+   reacts to clicks, put an `InputShield` under it.
+8. A surface that closes over content that reacts to clicks has a
+   `SecondClickShield` in its page, for a double click on its Close.
 
 ## Tests
 

@@ -69,6 +69,7 @@
 #include <QQuickWindow>
 #include <QScopeGuard>
 #include <QSignalSpy>
+#include <QStyleHints>
 #include <QUrl>
 #include <QUrlQuery>
 #include <QUuid>
@@ -740,6 +741,8 @@ void ReaderPresentationTest::go_to_highlight_jumps_and_deletes() {
     }
     QCOMPARE(reader_->chapter_index(), 1);
 
+    // Not as the second click of a double click where the panel was closed.
+    QTest::qWait(QGuiApplication::styleHints()->mouseDoubleClickInterval());
     QVERIFY(open_tool("readerGoToButton", "goTo"));
     panel = open_panel("readerLeadingPanel");
     QVERIFY(panel != nullptr);

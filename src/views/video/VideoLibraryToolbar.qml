@@ -73,7 +73,7 @@ Item {
             visible: toolbar.model ? toolbar.model.layoutMode === "posters" : false
             symbol: "square.resize"
             help: qsTr("Cover Size")
-            onClicked: coverSizePopup.visible ? coverSizePopup.close() : coverSizePopup.open()
+            onClicked: coverSizePopup.open()
         }
 
         ToolbarButton {
@@ -132,16 +132,12 @@ Item {
         }
     }
 
-    // The button toggles it, so a press there does not count as one outside;
-    // changing the layout closes it.
+    // Changing the layout closes it.
     CoverSizePopup {
         id: coverSizePopup
 
         objectName: "coverSizePopup"
         parent: coverSizeButton
-        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
-        x: coverSizeButton.width - width
-        y: coverSizeButton.height + Theme.popoverOffset
         value: toolbar.model ? toolbar.model.posterSize : Theme.videoPosterDefaultWidth
         onMoved: value => {
             if (toolbar.model)

@@ -27,6 +27,8 @@ Rectangle {
     readonly property int maximumWidth: Theme.studySidebarMaximumWidth
 
     signal closeRequested()
+    // Escape left a search, so the page takes the keyboard back.
+    signal searchLeft()
     signal widthSaveRequested(int width)
     signal subtitleFileRequested(url file)
     signal subtitleTrackRequested(int trackId, bool extract)
@@ -140,38 +142,11 @@ Rectangle {
                     sourceComponent: RowLayout {
                         spacing: Theme.spacingSm
 
-                        TextField {
-                            id: historySearchField
-                            objectName: "historySearchField"
-                            Layout.fillWidth: true
-                            Layout.minimumWidth: Theme.studySearchMinimumWidth
+                        StudySearchField {
+                            fieldName: "historySearchField"
                             placeholderText: qsTr("Search Mining History")
                             text: sidebar.study.historySearch
-                            color: Theme.textPrimary
-                            placeholderTextColor: Theme.textSecondary
-                            selectionColor: Theme.accent
-                            selectedTextColor: Theme.popupBackground
-                            onTextEdited: sidebar.study.historySearch = text
-                            Keys.onEscapePressed: function(event) {
-                                sidebar.study.historySearch = ""
-                                historySearchField.focus = false
-                                event.accepted = true
-                            }
-                            background: ContinuousRectangle {
-                                color: Theme.cardBackground
-                                border.width: Theme.hairlineWidth
-                                border.color: parent.activeFocus ? Theme.accent : Theme.cardStroke
-                                radius: Theme.controlRadius
-                            }
-                        }
-                        IconButton {
-                            objectName: "historySearchClearButton"
-                            visible: sidebar.study.historySearch.length > 0
-                            icon: "xmark"
-                            diameter: Theme.closeButtonDiameter
-                            iconSize: Theme.closeButtonGlyph
-                            accessibleName: qsTr("Clear search")
-                            onClicked: sidebar.study.historySearch = ""
+                            onEdited: text => sidebar.study.historySearch = text
                         }
                         SidebarButton {
                             text: qsTr("Mine Current Subtitle")
@@ -249,6 +224,7 @@ Rectangle {
                     clip: true
                     model: sidebar.study.historySections
                     boundsBehavior: Flickable.StopAtBounds
+                    acceptedButtons: Qt.NoButton
                     ScrollBar.vertical: ScrollBar {}
 
                     delegate: Column {
@@ -374,28 +350,16 @@ Rectangle {
                 }
 
                 RowLayout {
-                    TextField {
-                        objectName: "transcriptSearchField"
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: Theme.studySearchMinimumWidth
+                    StudySearchField {
+                        fieldName: "transcriptSearchField"
                         placeholderText: qsTr("Search transcript")
                         text: sidebar.study.search
-                        color: Theme.textPrimary
-                        placeholderTextColor: Theme.textSecondary
-                        selectionColor: Theme.accent
-                        selectedTextColor: Theme.popupBackground
-                        onTextEdited: {
+                        onEdited: text => {
                             sidebar.study.search = text
                             // Only results start at the top; clearing leaves the
                             // recenter to onSearchChanged/revealTranscriptRow.
                             if (sidebar.study.searchActive)
                                 transcript.positionViewAtBeginning()
-                        }
-                        background: ContinuousRectangle {
-                            color: Theme.cardBackground
-                            border.width: Theme.hairlineWidth
-                            border.color: parent.activeFocus ? Theme.accent : Theme.cardStroke
-                            radius: Theme.controlRadius
                         }
                     }
                     SidebarButton {
@@ -465,6 +429,7 @@ Rectangle {
                     clip: true
                     model: sidebar.study.transcript
                     boundsBehavior: Flickable.StopAtBounds
+                    acceptedButtons: Qt.NoButton
                     header: Item {
                         width: transcript.width - Theme.spacingMd
                         height: searchCount.visible
@@ -588,6 +553,7 @@ Rectangle {
                     visible: count > 0
                     model: sidebar.study.chapters
                     boundsBehavior: Flickable.StopAtBounds
+                    acceptedButtons: Qt.NoButton
                     ScrollBar.vertical: ScrollBar {}
 
                     delegate: Item {
@@ -730,6 +696,54 @@ Rectangle {
         text: qsTr("This removes every saved subtitle from mining history.")
         buttons: MessageDialog.Ok | MessageDialog.Cancel
         onAccepted: sidebar.study.clearHistory()
+    }
+
+    // A search over a list, with its clear button. Escape clears it and leaves
+    // the field.
+    component StudySearchField: RowLayout {
+        id: search
+
+        property alias text: searchField.text
+        property alias placeholderText: searchField.placeholderText
+        property alias fieldName: searchField.objectName
+
+        signal edited(string text)
+
+        Layout.fillWidth: true
+        spacing: Theme.spacingSm
+
+        TextField {
+            id: searchField
+
+            Layout.fillWidth: true
+            Layout.minimumWidth: Theme.studySearchMinimumWidth
+            color: Theme.textPrimary
+            placeholderTextColor: Theme.textSecondary
+            selectionColor: Theme.accent
+            selectedTextColor: Theme.popupBackground
+            onTextEdited: search.edited(text)
+            Keys.onEscapePressed: event => {
+                search.edited("")
+                sidebar.searchLeft()
+                event.accepted = true
+            }
+            background: ContinuousRectangle {
+                color: Theme.cardBackground
+                border.width: Theme.hairlineWidth
+                border.color: parent.activeFocus ? Theme.accent : Theme.cardStroke
+                radius: Theme.controlRadius
+            }
+        }
+
+        IconButton {
+            objectName: search.fieldName + "Clear"
+            visible: searchField.text.length > 0
+            icon: "xmark"
+            diameter: Theme.closeButtonDiameter
+            iconSize: Theme.closeButtonGlyph
+            accessibleName: qsTr("Clear search")
+            onClicked: search.edited("")
+        }
     }
 
     component EmptyLabel: StyledLabel {

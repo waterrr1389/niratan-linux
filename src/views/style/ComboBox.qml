@@ -113,6 +113,12 @@ T.ComboBox {
         margins: Theme.comboBoxPopupMargins
         padding: Theme.comboBoxPopupPadding
         font: control.font
+        // As Menu.qml. The control sets a policy that leaves presses on itself
+        // to it, which the modal popup keeps from it.
+        modal: true
+        T.Overlay.modal: Item {}
+        Component.onCompleted: list.closePolicy = T.Popup.CloseOnEscape
+                                                  | T.Popup.CloseOnPressOutside
 
         contentItem: ListView {
             clip: true

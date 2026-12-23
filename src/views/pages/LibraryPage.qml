@@ -289,9 +289,11 @@ Item {
 
                     text: modelData.name
                     icon.source: IconMap.source("folder")
+                    // The move rebuilds these rows, so the menu closes first.
                     onTriggered: {
-                        library.moveBooksToShelf(Object.keys(page.selectedFolders),
-                                                 modelData.name)
+                        const shelf = modelData.name
+                        moveMenu.dismiss()
+                        library.moveBooksToShelf(Object.keys(page.selectedFolders), shelf)
                         page.clearSelection()
                     }
                 }
@@ -302,8 +304,6 @@ Item {
             id: coverSizePopup
 
             parent: coverSizeButton
-            x: (coverSizeButton.width - width) / 2
-            y: coverSizeButton.height + Theme.popoverOffset
             value: library.coverWidth
             onMoved: value => library.coverWidth = value
         }

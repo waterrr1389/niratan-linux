@@ -31,11 +31,11 @@ Item {
         && (page.chromeVisible || mpv.paused || page.barHovered || page.windowButtonsHovered
             || page.scrubbing || page.speedPanelOpen || page.studyOpen
             || page.inspectorOpen || lookupLayer.hasPopup
-            || page.timelinePreviewActive)
+            || page.timelinePreviewActive || openMenu.visible)
     // Only the stage's cursor blanks, and only while the chrome is hidden with
     // the window active. Paused, the Inspector, the study sidebar, the speed
-    // panel, a lookup popup, the timeline preview and an inactive window all
-    // keep it.
+    // panel, a lookup popup, the timeline preview, the Open Video menu and an
+    // inactive window all keep it.
     readonly property bool cursorHidden: mpv.loaded && !page.chromeShown
         && page.Window.window !== null && page.Window.window.active
     // 0 when no ratio is known.
@@ -478,15 +478,32 @@ Item {
     Rectangle {
         id: stage
         objectName: "playerStage"
-        // The stage blanks its pointer while the chrome is hidden; the bar
-        // keeps its own pointer.
-        readonly property int cursorShape: page.cursorHidden ? Qt.BlankCursor
-                                                             : Qt.ArrowCursor
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: page.studyOpen ? studySidebar.left : parent.right
         color: Theme.videoBackground
+
+        // A handler, as an area over the stage would take the hover of the
+        // subtitles and the lookup card.
+        HoverHandler {
+            id: stageHover
+
+            property point last
+
+            // The point also changes without a move, on every frame.
+            onPointChanged: {
+                const at = stageHover.point.position
+                if (!stageHover.hovered || (at.x === stageHover.last.x && at.y === stageHover.last.y))
+                    return
+                stageHover.last = at
+                page.notePointerMovement()
+            }
+            onHoveredChanged: {
+                if (!stageHover.hovered)
+                    page.scheduleHide()
+            }
+        }
 
         MpvItem {
             id: mpv
@@ -578,13 +595,12 @@ Item {
         }
     }
 
+    // Over the subtitles' and the card's own cursors.
     MouseArea {
         anchors.fill: stage
+        visible: page.cursorHidden
         acceptedButtons: Qt.NoButton
-        hoverEnabled: true
-        cursorShape: stage.cursorShape
-        onPositionChanged: page.notePointerMovement()
-        onExited: page.scheduleHide()
+        cursorShape: Qt.BlankCursor
     }
 
     PlayerStageInput {
@@ -760,4 +776,8 @@ Item {
         onSelectionCanceled: page.forceActiveFocus()
     }
 
+    SecondClickShield {
+        z: 4 // over the study sidebar
+        open: page.studyOpen || page.inspectorOpen || lookupLayer.hasPopup
+    }
 }

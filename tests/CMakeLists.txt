@@ -1223,7 +1223,7 @@ target_compile_options(tst_video_nested_lookup PRIVATE -Wall -Wextra -Wpedantic 
 niratan_add_grouped_test(video_nested_lookup tst_video_nested_lookup
     "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu"
     "closing_the_card_after_a_nested_screenshot_answer_keeps_its_audio_clip"
-    "a_replaced_document_cannot_reserve_a_mine"
+    "shift_over_a_subtitle_opens_the_card a_replaced_document_cannot_reserve_a_mine"
     "each_step_mines_the_cue_sentence closing_the_card_before_a_nested_screenshot_request_keeps_the_mine closing_the_root_card_during_the_duplicate_check_keeps_its_video_fields")
 
 qt_add_executable(tst_dictionary_nested_lookup
