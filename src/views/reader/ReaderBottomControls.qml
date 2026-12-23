@@ -29,8 +29,6 @@ Item {
 
         shown: controls.shown
         distance: Theme.readerChromeSlide
-        enterPreset: Spring.Smooth
-        exitPreset: Spring.Smooth
     }
     signal sasayakiToggleRequested()
 

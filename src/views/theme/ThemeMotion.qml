@@ -22,7 +22,7 @@ QtObject {
     readonly property int motionPress: Math.round(90 * motionScale)          // press and release feedback
     readonly property int motionFast: Math.round(120 * motionScale)          // small state changes, chrome fades
     readonly property int motionNormal: Math.round(180 * motionScale)        // dialogs and other large surfaces
-    readonly property int motionSlow: Math.round(220 * motionScale)          // panels, sidebars and page slides
+    readonly property int motionSlow: Math.round(220 * motionScale)          // page slides
     readonly property int motionScrollFade: Math.round(200 * motionScale)    // scroll thumb fade-out
     readonly property int motionScrollDwell: Math.round(600 * motionScale)   // how long the scroll thumb stays up
     readonly property int motionSpin: Math.round(1000 * motionScale)         // one spinner revolution

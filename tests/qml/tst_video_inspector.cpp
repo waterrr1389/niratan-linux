@@ -98,8 +98,7 @@ bool show_inspector(QQuickWindow* window) {
         return false;
     }
     click(item_named(bar, QStringLiteral("inspectorButton")));
-    // The Inspector moves in over 0.22 s; callers act on the settled panel, as a
-    // user does.
+    // The Inspector slides in; callers act on the settled panel, as a user does.
     return panel_visible(panel) && QTest::qWaitFor([panel] { return panel->opacity() == 1.0; });
 }
 

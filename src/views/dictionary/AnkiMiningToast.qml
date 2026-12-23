@@ -99,7 +99,6 @@ Item {
         shown: toast.status.length > 0
         distance: -(toast.height + toast.anchors.topMargin)
         enterPreset: Spring.Bouncy
-        exitPreset: Spring.Snappy
     }
 
     ContinuousRectangle {

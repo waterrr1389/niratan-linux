@@ -56,8 +56,8 @@ ChromeWindow {
     // How far the sidebar column is open, 0 to 1; it follows sidebarVisible
     // on a spring, and the column's width, the pages' toolbar inset and the
     // floating toggle are drawn from it. Pixels only: sidebarVisible is the
-    // state. Snappy, because the whole page moves with the column and a
-    // panel's softer settle reads as lag at this size.
+    // state. Snappy, as every panel: a softer settle reads as lag at this
+    // size.
     property real sidebarOpen: 1
     Spring on sidebarOpen {
         id: sidebarSpring

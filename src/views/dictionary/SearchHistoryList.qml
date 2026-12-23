@@ -27,8 +27,6 @@ Flickable {
         id: reveal
 
         shown: list.shown
-        enterPreset: Spring.Smooth
-        exitPreset: Spring.Smooth
     }
     clip: true
     contentWidth: width

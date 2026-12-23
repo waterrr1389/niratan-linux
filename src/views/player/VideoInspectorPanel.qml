@@ -11,14 +11,13 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Niratan
 
-ContinuousRectangle {
+SidePanel {
     id: panel
 
     objectName: "videoInspectorPanel"
 
     required property MpvItem engine
     required property PlayerInspectorViewModel model
-    property bool open: false
     // 0 episodes, 1 video, 2 audio, 3 subtitles.
     property int selectedTab: 3
     // The page sets the room between the top inset and the playback bar;
@@ -37,38 +36,18 @@ ContinuousRectangle {
     signal findSubtitlesRequested()
     signal openTranscriptRequested()
 
-    // A closing panel keeps its content while it fades and takes no input.
-    visible: open || opacity > 0
-    enabled: open
-    opacity: open ? 1 : 0
-    transform: Translate {
-        x: panel.open ? 0 : panel.width + Theme.inspectorOverlayInset
-        Behavior on x {
-            NumberAnimation { duration: Theme.motionSlow; easing.type: Theme.easingEmphasis }
-        }
-    }
-    Behavior on opacity {
-        NumberAnimation { duration: Theme.motionSlow; easing.type: Theme.easingStandard }
-    }
     // Never wider than the stage the page gives it.
     property real maximumWidth: Theme.inspectorWidth
 
     width: Math.min(Theme.inspectorWidth, maximumWidth)
-    implicitHeight: scaffold.y + scaffold.flickable.contentHeight + body.clipInset
+    implicitHeight: scaffold.y + scaffold.flickable.contentHeight + panel.clipInset
     height: Math.min(implicitHeight, maximumHeight)
+    edgeInset: Theme.inspectorOverlayInset
+    contentInset: Theme.panelPaddingHorizontal
     radius: Theme.inspectorRadius
     color: Theme.inspectorBackground
     border.width: Theme.cardBorderWidth
     border.color: Theme.floatingStroke
-
-    // The panel floats over the stage, whose tap pauses playback or closes
-    // the panel. Its scroll area takes no mouse button, so a click on the
-    // panel, including one a row's tap answers, stops here.
-    MouseArea {
-        anchors.fill: parent
-        z: -1
-        acceptedButtons: Qt.LeftButton
-    }
 
     Column {
         id: chrome
@@ -170,59 +149,50 @@ ContinuousRectangle {
         }
     }
 
-    RoundedBody {
-        id: body
+    PanelScaffold {
+        id: scaffold
 
-        anchors.fill: parent
-        anchors.bottomMargin: clipInset
-        radius: panel.radius
-        contentInset: Theme.panelPaddingHorizontal
+        // The viewport reaches both sides, whose padding holds the scroll bar.
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.leftMargin: panel.border.width
+        anchors.rightMargin: panel.border.width
+        y: chrome.height + Theme.inspectorScrollInset
+        height: parent.height - y
+        horizontalPadding: Theme.panelPaddingHorizontal - panel.border.width
+        compact: true
+        header: Item {}
 
-        PanelScaffold {
-            id: scaffold
+        VideoInspectorEpisodesTab {
+            visible: panel.selectedTab === 0
+            model: panel.model
+            onSelectEpisodeRequested: url => panel.selectEpisodeRequested(url)
+        }
 
-            // The viewport reaches both sides, whose padding holds the scroll bar.
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.leftMargin: panel.border.width
-            anchors.rightMargin: panel.border.width
-            y: chrome.height + Theme.inspectorScrollInset
-            height: body.height - y
-            horizontalPadding: Theme.panelPaddingHorizontal - panel.border.width
-            compact: true
-            header: Item {}
+        VideoInspectorVideoTab {
+            visible: panel.selectedTab === 1
+            model: panel.model
+            engine: panel.engine
+            onSelectTrackRequested: (type, id) => panel.selectTrackRequested(type, id)
+            onSpeedRequested: value => panel.speedRequested(value)
+        }
 
-            VideoInspectorEpisodesTab {
-                visible: panel.selectedTab === 0
-                model: panel.model
-                onSelectEpisodeRequested: url => panel.selectEpisodeRequested(url)
-            }
+        VideoInspectorAudioTab {
+            visible: panel.selectedTab === 2
+            model: panel.model
+            onSelectTrackRequested: (type, id) => panel.selectTrackRequested(type, id)
+            onAudioDelayRequested: seconds => panel.audioDelayRequested(seconds)
+        }
 
-            VideoInspectorVideoTab {
-                visible: panel.selectedTab === 1
-                model: panel.model
-                engine: panel.engine
-                onSelectTrackRequested: (type, id) => panel.selectTrackRequested(type, id)
-                onSpeedRequested: value => panel.speedRequested(value)
-            }
-
-            VideoInspectorAudioTab {
-                visible: panel.selectedTab === 2
-                model: panel.model
-                onSelectTrackRequested: (type, id) => panel.selectTrackRequested(type, id)
-                onAudioDelayRequested: seconds => panel.audioDelayRequested(seconds)
-            }
-
-            VideoInspectorSubtitlesTab {
-                visible: panel.selectedTab === 3
-                model: panel.model
-                engine: panel.engine
-                onSelectTrackRequested: (type, id) => panel.selectTrackRequested(type, id)
-                onSubtitleDelayRequested: seconds => panel.subtitleDelayRequested(seconds)
-                onOpenSubtitleFileRequested: file => panel.openSubtitleFileRequested(file)
-                onFindSubtitlesRequested: panel.findSubtitlesRequested()
-                onOpenTranscriptRequested: panel.openTranscriptRequested()
-            }
+        VideoInspectorSubtitlesTab {
+            visible: panel.selectedTab === 3
+            model: panel.model
+            engine: panel.engine
+            onSelectTrackRequested: (type, id) => panel.selectTrackRequested(type, id)
+            onSubtitleDelayRequested: seconds => panel.subtitleDelayRequested(seconds)
+            onOpenSubtitleFileRequested: file => panel.openSubtitleFileRequested(file)
+            onFindSubtitlesRequested: panel.findSubtitlesRequested()
+            onOpenTranscriptRequested: panel.openTranscriptRequested()
         }
     }
 }

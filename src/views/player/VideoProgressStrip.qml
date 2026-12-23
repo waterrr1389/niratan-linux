@@ -274,8 +274,6 @@ Item {
 
                         shown: timelinePreviewBubble.shown
                         distance: Theme.playerPopoverRise
-                        enterPreset: Spring.Snappy
-                        exitPreset: Spring.Snappy
                     },
                     Scale {
                         origin.x: strip.previewX - timelinePreviewBubble.x

@@ -10,10 +10,12 @@
 //     visible: panel.open || reveal.progress > 0
 //
 // `distance` is the offset at progress 0, positive below the surface's place,
-// so a positive distance rises into place and sinks back out. The entrance
-// and the exit take their own presets; a change of `shown` mid-motion turns
-// around from where the surface is. `snap()` ends the motion at once, for a
-// surface another one replaces in the same place.
+// so a positive distance rises into place and sinks back out. Panels, popovers
+// and the chrome around them all move on Snappy, as the main window's sidebar
+// does; only a surface that pops in (a toast) names another `enterPreset`. A
+// change of `shown` mid-motion turns around from where the surface is.
+// `snap()` ends the motion at once, for a surface another one replaces in the
+// same place.
 
 import QtQuick
 import Niratan
@@ -23,15 +25,14 @@ Translate {
 
     property bool shown: false
     property real distance: 0
-    property int enterPreset: Spring.Smooth
-    property int exitPreset: Spring.Snappy
+    property int enterPreset: Spring.Snappy
     property real progress: 0
 
     Spring on progress {
         id: spring
 
         to: reveal.shown ? 1 : 0
-        preset: reveal.shown ? reveal.enterPreset : reveal.exitPreset
+        preset: reveal.shown ? reveal.enterPreset : Spring.Snappy
     }
 
     y: (1 - reveal.progress) * reveal.distance

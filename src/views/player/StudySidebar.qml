@@ -59,9 +59,11 @@ Rectangle {
 
     width: layoutWidth
     visible: open
-    opacity: open ? 1 : 0
-    Behavior on opacity {
-        NumberAnimation { duration: Theme.motionSlow; easing.type: Theme.easingStandard }
+    opacity: Math.min(1, reveal.progress)
+    transform: RevealTranslate {
+        id: reveal
+
+        shown: sidebar.open
     }
 
     onOpenChanged: {
