@@ -64,6 +64,11 @@ std::optional<DictionaryConfig> load_dictionary_config(const std::filesystem::pa
     return decode_dictionary_config(*bytes);
 }
 
+bool dictionary_config_missing(const std::filesystem::path& path) {
+    std::error_code error;
+    return !std::filesystem::exists(path, error) && !error;
+}
+
 bool save_dictionary_config(const std::filesystem::path& path, const DictionaryConfig& config) {
     return write_atomic(path, encode_dictionary_config(config));
 }

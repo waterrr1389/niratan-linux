@@ -26,7 +26,8 @@
 // keeps one message for the failures; when at least one file imports, every
 // imported title is enabled in all four lists and the config is saved once.
 // downloadRecommendations, checkForUpdates and updateDictionaries run
-// asynchronously; isImporting, isUpdating and isCheckingUpdates gate the
+// asynchronously; an update that changes a title carries it into every profile
+// (rename_in_profiles). isImporting, isUpdating and isCheckingUpdates gate the
 // action buttons, and currentImport carries the status line. lastUpdate reads
 // lastDictionaryUpdate from settings.json. A dictionary row shows its
 // directory name only: the list carries no revision caption. Reordering is a

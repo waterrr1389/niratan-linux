@@ -123,7 +123,11 @@ ReaderLoad SettingsStore::active_reader() const {
 }
 
 DictionaryLoad SettingsStore::active_dictionary() const {
-    const auto dir = profile_directory(active_profile_id());
+    return dictionary(active_profile_id());
+}
+
+DictionaryLoad SettingsStore::dictionary(std::string_view profile_id) const {
+    const auto dir = profile_directory(profile_id);
     if (!dir) {
         return {};  // missing: defaults
     }

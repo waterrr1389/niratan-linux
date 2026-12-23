@@ -150,6 +150,12 @@ class AnkiConfigStore {
     AnkiSaveResult set_field_mapping(std::string field, std::string value);
     AnkiSaveResult set_tags(std::string tags);
 
+    // Renames a term dictionary in the stored field mappings of every profile
+    // and of the global file, as rename_single_glossary does; settings() keeps
+    // its values. A file without the dictionary is not written, a damaged one
+    // is left untouched. False when a file could not be read or written.
+    bool rename_dictionary(std::string_view old_title, std::string_view new_title) const;
+
    private:
     std::optional<std::filesystem::path> active_profile_directory() const;
     // Reads the active profile file into settings_, or resets the

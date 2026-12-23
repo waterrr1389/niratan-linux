@@ -2,9 +2,11 @@
 
 #include "dictionary_settings_view_model_state.h"
 
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QFutureWatcher>
 #include <QLocale>
+#include <QPointer>
 #include <QPromise>
 #include <QThreadPool>
 #include <QUrl>
@@ -14,11 +16,9 @@
 #include <type_traits>
 #include <utility>
 
-#include "services/anki/anki_config.h"
-#include "services/anki/field_content.h"
 #include "services/dictionary/dictionary_config_store.h"
+#include "services/dictionary/dictionary_rename.h"
 #include "services/settings/global_settings.h"
-#include "services/settings/settings_store.h"
 #include "services/storage/app_paths.h"
 
 namespace niratan::viewmodels {
@@ -40,29 +40,6 @@ bool same_candidate(const Context::Update& entry, const QVariant& selected) {
 
 QUrl url_from(const std::string& url) {
     return QUrl(QString::fromStdString(url), QUrl::StrictMode);
-}
-
-void rename_profile_values(const Context& context, DictionaryType type, const std::string& old,
-                           const std::string& replacement) {
-    if (type == DictionaryType::frequency) {
-        if (auto store = settings::SettingsStore::shared()) {
-            auto profile = store->active_dictionary().settings;
-            if (profile.frequency_sort_dictionary == old) {
-                profile.frequency_sort_dictionary = replacement;
-                store->save_active_dictionary(profile);
-            }
-        }
-    }
-    // Single glossaries name term dictionaries only.
-    if (type != DictionaryType::term) {
-        return;
-    }
-    anki::AnkiConfigStore anki_config(storage::data_root(), context.repository);
-    anki_config.load();
-    for (auto& item : anki_config.settings().field_mappings) {
-        item.second = anki::rename_single_glossary(item.second, old, replacement);
-    }
-    anki_config.save();
 }
 
 QString install_update(const Context::Update& entry, const dictionary::ImportOutcome& imported) {
@@ -88,29 +65,21 @@ QString install_update(const Context::Update& entry, const dictionary::ImportOut
     if (!profile) {
         return QObject::tr("No active profile");
     }
-    auto collapsed = dictionary::load_collapsed_dictionaries(*profile / "collapsed.json");
-    dictionary::DictionaryStore store(storage::dictionaries_root());
-    if (!store.remove(entry.type, old)) {
+    // The old copy goes last: until then both titles name an installed
+    // dictionary, so an interruption leaves no reference to a missing one.
+    bool saved = dictionary::rename_in_profiles(storage::data_root(), context->repository,
+                                                {entry.type, old, entry.index.title, replacement});
+    // Without a stored list the dictionaries follow their names, so the shown
+    // order is stored for the renamed one to keep its place.
+    if (dictionary::dictionary_config_missing(*profile / "dictionary_config.json")) {
+        position->title = replacement;
+        position->path = imported.directory;
+        saved &= dictionary_settings::save_catalog_lists(*context, context->lists);
+    }
+    if (!dictionary::DictionaryStore(storage::dictionaries_root()).remove(entry.type, old)) {
         return QObject::tr("Could not remove the old dictionary");
     }
-    context->repository.remove_dictionary_references(old, entry.index.title);
-    position->title = replacement;
-    position->path = imported.directory;
-    const bool config_saved = dictionary_settings::save_catalog_lists(*context, context->lists);
-    bool collapsed_saved = true;
-    if (collapsed.contains(entry.index.title)) {
-        // Only term dictionaries collapse. The references removed above took
-        // the title out, so another type's update puts it back.
-        if (entry.type == DictionaryType::term) {
-            collapsed.erase(entry.index.title);
-            collapsed.insert(replacement);
-        }
-        collapsed_saved =
-            dictionary::save_collapsed_dictionaries(*profile / "collapsed.json", collapsed);
-    }
-    rename_profile_values(*context, entry.type, entry.index.title, replacement);
-    return config_saved && collapsed_saved ? QString{}
-                                           : QObject::tr("Could not save dictionary settings");
+    return saved ? QString{} : QObject::tr("Could not save dictionary settings");
 }
 
 template <typename Work, typename Finished>
@@ -452,10 +421,16 @@ void DictionarySettingsViewModel::State::updateNext(DictionarySettingsViewModel&
                             return dictionary::DictionaryStore(storage::dictionaries_root())
                                 .replace_zip(archive->toStdString(), entry.type, entry.info.title);
                         };
-                        run_import(&model, std::move(work),
-                                   [entry = std::move(entry), finish_one = std::move(finish_one)](
+                        // Once the new title is installed the references must
+                        // follow it, even when the page has gone.
+                        run_import(QCoreApplication::instance(), std::move(work),
+                                   [alive = QPointer(&model), entry = std::move(entry),
+                                    finish_one = std::move(finish_one)](
                                        const dictionary::ImportOutcome& result) mutable {
-                                       finish_one(install_update(entry, result));
+                                       const QString failure = install_update(entry, result);
+                                       if (alive) {
+                                           finish_one(failure);
+                                       }
                                    });
                     });
             }

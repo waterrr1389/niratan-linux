@@ -22,6 +22,9 @@ namespace niratan::dictionary {
 
 std::optional<DictionaryConfig> load_dictionary_config(const std::filesystem::path& path);
 
+// True only when there is no file, not when it is damaged or unreadable.
+bool dictionary_config_missing(const std::filesystem::path& path);
+
 bool save_dictionary_config(const std::filesystem::path& path, const DictionaryConfig& config);
 
 std::set<std::string> load_collapsed_dictionaries(const std::filesystem::path& path);

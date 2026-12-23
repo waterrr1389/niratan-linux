@@ -12,6 +12,7 @@
 #include <utility>
 
 #include "services/anki/anki_config_codec.h"
+#include "services/anki/field_content.h"
 #include "services/anki/field_mapping.h"
 #include "services/profiles/profile_repository.h"
 #include "services/storage/json_file.h"
@@ -133,6 +134,29 @@ std::optional<ProfileDocument> read_profile(const std::filesystem::path& path) {
         return std::nullopt;
     }
     return detail::decode_profile(read.document);
+}
+
+template <typename Document>
+bool rename_in_file(const std::filesystem::path& path,
+                    std::optional<Document> (*decode)(const QJsonDocument&),
+                    QJsonObject (*encode)(const Document&), std::string_view old_title,
+                    std::string_view new_title) {
+    const storage::JsonReadResult read = storage::read_json_file(path);
+    if (read.status == storage::JsonReadStatus::missing) {
+        return true;
+    }
+    auto document =
+        read.status == storage::JsonReadStatus::success ? decode(read.document) : std::nullopt;
+    if (!document.has_value()) {
+        return false;
+    }
+    bool changed = false;
+    for (auto& [field, content] : document->field_mappings) {
+        std::string renamed = rename_single_glossary(content, old_title, new_title);
+        changed |= renamed != content;
+        content = std::move(renamed);
+    }
+    return !changed || storage::write_json_file(path, QJsonDocument(encode(*document)));
 }
 
 }  // namespace
@@ -308,6 +332,20 @@ AnkiSaveResult AnkiConfigStore::set_field_mapping(std::string field, std::string
 AnkiSaveResult AnkiConfigStore::set_tags(std::string tags) {
     settings_.tags = std::move(tags);
     return save();
+}
+
+bool AnkiConfigStore::rename_dictionary(std::string_view old_title,
+                                        std::string_view new_title) const {
+    bool ok = true;
+    for (const auto& profile : profile_repository_->index().profiles) {
+        if (const auto path = profile_config_path(profile.id)) {
+            ok &= rename_in_file(*path, &detail::decode_profile, &detail::encode_profile, old_title,
+                                 new_title);
+        }
+    }
+    ok &= rename_in_file(global_config_path(), &detail::decode_global, &detail::encode_global,
+                         old_title, new_title);
+    return ok;
 }
 
 std::optional<std::filesystem::path> AnkiConfigStore::active_profile_directory() const {

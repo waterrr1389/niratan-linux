@@ -38,6 +38,8 @@ PanelScaffold {
     DictionarySettingsViewModel {
         id: library
         Component.onCompleted: library.openAsync()
+        // An update can rename the dictionary chosen for sorting.
+        onDictionaryUpdateFinished: preferences.reload()
         onUpdateCheckFinished: {
             if (library.updateCandidates.length === 0) {
                 if (library.error === "")

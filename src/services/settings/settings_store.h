@@ -79,6 +79,7 @@ class SettingsStore {
 
     ReaderLoad active_reader() const;
     DictionaryLoad active_dictionary() const;
+    DictionaryLoad dictionary(std::string_view profile_id) const;
 
     StoreError save_active_reader(const profiles::ReaderProfileSettings& settings);
     StoreError save_active_dictionary(const profiles::DictionaryProfileSettings& settings);

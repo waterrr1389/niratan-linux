@@ -130,6 +130,7 @@ qt_add_library(niratan_core ${niratan_library_type}
     src/services/dictionary/dictionary_media.cpp
     src/services/dictionary/media_type.cpp
     src/services/dictionary/dictionary_query.cpp
+    src/services/dictionary/dictionary_rename.cpp
     src/services/dictionary/frequency_rank.cpp
     src/services/dictionary/popup_entries.cpp
     src/services/dictionary/popup_html.cpp
