@@ -120,6 +120,7 @@ class FlowLookupNestedTest : public QObject {
                                      MiningViewModel*& shown_step);
     int added_notes() const;
     void expect_one_note(const QString& expression);
+    void wait_for_own_duplicate_check(QQuickItem* view);
     QList<QQuickItem*> stack() const;
     QString page_value(QQuickItem* surface, const QString& expression);
     bool click_popup_word(QQuickItem* surface, const QString& text);
@@ -305,6 +306,15 @@ int FlowLookupNestedTest::added_notes() const {
     return static_cast<int>(anki_.actions().count(QStringLiteral("addNote")));
 }
 
+// A shown entry asks for its duplicate check itself and enables its mine button
+// with the answer. Only then is the next check the mine's own.
+void FlowLookupNestedTest::wait_for_own_duplicate_check(QQuickItem* view) {
+    const QString enabled = QStringLiteral(
+        "document.querySelector('.button-slot[data-kind=\"mine\"]')?.dataset.enabled");
+    QTRY_COMPARE_WITH_TIMEOUT(niratan::test::page_value(view, enabled, token_),
+                              QStringLiteral("true"), 10000);
+}
+
 // The held reply lets the add go out: one note, for `expression`. The caller
 // counts again once the mine has finished.
 void FlowLookupNestedTest::expect_one_note(const QString& expression) {
@@ -382,6 +392,7 @@ void FlowLookupNestedTest::closing_the_card_keeps_a_nested_mine_in_its_duplicate
     NIRATAN_SETUP(open_nested_step(card));
     const auto step_models = page_->findChildren<MiningViewModel*>().size();
 
+    NIRATAN_SETUP(wait_for_own_duplicate_check(web_view_in(card)));
     anki_.requests.clear();
     anki_.deferred_action = QStringLiteral("canAddNotesWithErrorDetail");
     QMetaObject::invokeMethod(web_view_in(card), "runJavaScript",
@@ -435,6 +446,7 @@ void FlowLookupNestedTest::unloading_the_dictionary_page_keeps_its_mine_in_its_d
     // the word is there; an earlier test may already have saved it.
     const std::filesystem::path data_root = niratan::storage::data_root();
     std::filesystem::remove(niratan::anki::saved_words_path(data_root));
+    NIRATAN_SETUP(wait_for_own_duplicate_check(results));
     anki_.requests.clear();
     anki_.deferred_action = QStringLiteral("canAddNotesWithErrorDetail");
     QMetaObject::invokeMethod(results, "runJavaScript",
