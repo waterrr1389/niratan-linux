@@ -30,6 +30,7 @@ Item {
             objectName: "inspectorTitle"
             width: titles.width
             text: header.title
+            textFormat: Text.PlainText
             textStyle: Theme.title3Font
             weight: Theme.weightSemibold
             elide: Text.ElideRight
@@ -39,6 +40,7 @@ Item {
             visible: header.subtitle !== ""
             width: titles.width
             text: header.subtitle
+            textFormat: Text.PlainText
             textStyle: Theme.captionFont
             secondary: true
             elide: Text.ElideRight

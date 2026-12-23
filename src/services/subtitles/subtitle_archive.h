@@ -32,7 +32,7 @@ class SubtitleArchive {
     SubtitleArchive& operator=(SubtitleArchive&&) noexcept;
     ~SubtitleArchive();
 
-    // Its text subtitles, each without the folders it lies in.
+    // Its text subtitles, each after the folders it lies in ("Season 2/01.srt").
     const QStringList& names() const { return names_; }
     // nullopt when the entry is damaged, encrypted or over a limit.
     std::optional<QByteArray> read(qsizetype index);

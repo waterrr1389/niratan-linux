@@ -31,7 +31,7 @@ const QByteArray kShiftJis =
     "1\n00:00:01,000 --> 00:00:02,000\n" + QByteArray::fromHex("90af82aa8ca982a682e9") + "\n";
 
 Wanted wanted(std::optional<int> episode, std::optional<int> season = {}) {
-    return {.episode = episode, .season = season, .language = kJa, .release = {}};
+    return {.episode = episode, .season = season, .extra = {}, .language = kJa, .release = {}};
 }
 
 QStringList picked(const QStringList& names, const Matched& matched) {
@@ -102,7 +102,7 @@ class SubtitleFilesTest : public QObject {
         QFETCH(QString, name);
         QFETCH(int, first);
         QFETCH(int, last);
-        const auto range = episodes_of(name);
+        const auto range = facts_of(name).episodes;
         QCOMPARE(range ? range->first : -1, first);
         QCOMPARE(range ? range->last : -1, last);
     }
@@ -124,7 +124,7 @@ class SubtitleFilesTest : public QObject {
     void names_say_which_language() {
         QFETCH(QString, name);
         QFETCH(QStringList, languages);
-        QCOMPARE(languages_of(name), languages);
+        QCOMPARE(facts_of(name).languages, languages);
     }
 
     void the_wanted_language_comes_first() {
@@ -175,15 +175,80 @@ class SubtitleFilesTest : public QObject {
         QCOMPARE(suggested_file(names, matched, wanted(5, 2)), std::nullopt);
     }
 
+    // What is offered first for a video, by both names; "" leaves it to the user.
+    void only_the_right_season_and_kind_is_suggested_data() {
+        QTest::addColumn<QString>("video");
+        QTest::addColumn<QStringList>("names");
+        QTest::addColumn<QString>("suggested");
+        const auto row = [](const char* tag, const char* video, const QStringList& names,
+                            const QString& suggested = {}) {
+            QTest::newRow(tag) << QString::fromUtf8(video) << names << suggested;
+        };
+        row("season and episode", "Show S2 - 05.mkv", {"Show.S01E05.ja.srt", "Show.S02E05.ja.srt"},
+            "Show.S02E05.ja.srt");
+        row("season with a dash", "Show S2 - 05.mkv",
+            {"Show S1 - 05.ja.srt", "Show S2 - 05.ja.srt"}, "Show S2 - 05.ja.srt");
+        row("half", "Show - 05.mkv", {"Show - 05.5.ja.srt", "Show - 05.ja.srt"},
+            "Show - 05.ja.srt");
+        row("OVA of the same number", "Show - 05.mkv", {"Show - OVA 05.ja.srt", "Show - 05.ass"});
+        row("no season is the first", "Show - 05.mkv", {"Show.S02E05.ja.srt"});
+        row("first season", "Show - 05.mkv", {"Show.S01E05.ja.srt"}, "Show.S01E05.ja.srt");
+        row("season words", "Show 2nd Season - 05.mkv",
+            {"Show Season 1 - 05.ja.srt", "Show Season 2 - 05.ja.srt"},
+            "Show Season 2 - 05.ja.srt");
+        row("Japanese season", "ショー 第二期 第05話.mkv",
+            {"ショー 第1期 第05話.ja.srt", "ショー 第2期 第05話.ja.srt"},
+            "ショー 第2期 第05話.ja.srt");
+        row("season as a number", "Takagi-san 2 - 03.mkv",
+            {"Takagi-san - 03.ja.srt", "Takagi-san.S02E03.ja.srt"}, "Takagi-san.S02E03.ja.srt");
+        row("another season as a number", "Takagi-san - 03.mkv", {"Takagi-san 2 - 03.ja.srt"});
+        row("season of the folder", "Show/Season 2/05.mkv",
+            {"Show.S01E05.ja.srt", "Show.S02E05.ja.srt"}, "Show.S02E05.ja.srt");
+        row("half with a season", "Show.S01E05.mkv", {"Show.S01E05.5.ja.srt"});
+        row("half video", "Show - 05.5.mkv", {"Show - 05.ja.srt"});
+        row("half video and file", "Show - 05.5.mkv", {"Show - 05.5.ja.srt"}, "Show - 05.5.ja.srt");
+        row("OVA", "Show OVA 02.mkv", {"Show - 02.ja.srt", "Show OVA 02.ja.srt"},
+            "Show OVA 02.ja.srt");
+        row("OVA and creditless", "Show OVA 02.mkv", {"Show NCED 02.ja.srt"});
+        row("specials", "Show.S01E05.mkv",
+            {"Show.S00E05.ja.srt", "Show SP05.ja.srt", "Show NCOP 05.ja.srt",
+             "Show Special 05.ja.srt"});
+        row("film", "Show Movie.mkv", {"Show Movie.ja.srt"}, "Show Movie.ja.srt");
+        row("film and episodes", "Show Movie.mkv", {"Show - 01.ja.srt"});
+        row("86", "86 - 05.mkv", {"86 - 05.ja.srt"}, "86 - 05.ja.srt");
+        row("100", "[A] Mob Psycho 100 - 05.mkv", {"Mob Psycho 100 - 05.ja.srt"},
+            "Mob Psycho 100 - 05.ja.srt");
+        row("22-7", "[A] 22-7 - 05.mkv", {"[A] 22-7 - 05.ja.srt", "[A] 22-7 - 07.ja.srt"},
+            "[A] 22-7 - 05.ja.srt");
+        row("second release", "Show - 05v2.mkv", {"Show - 05v2.ja.srt"}, "Show - 05v2.ja.srt");
+        row("numbered on from the season before", "Show S2 - 13.mkv",
+            {"Show - 13.ja.srt", "Show - 14.ja.srt"});
+        row("folders of seasons", "Show S2 - 01.mkv", {"Season 1/01.ja.srt", "Season 2/01.ja.srt"},
+            "Season 2/01.ja.srt");
+        row("folders, season not stated", "Show - 01.mkv",
+            {"Season 1/01.ja.srt", "Season 2/01.ja.srt"});
+        row("folders without a season", "Show S2 - 01.mkv", {"A/01.ja.srt", "B/01.ja.srt"});
+        row("one folder", "Show - 01.mkv", {"Show/01.ja.srt", "Show/02.ja.srt"}, "Show/01.ja.srt");
+    }
+
+    void only_the_right_season_and_kind_is_suggested() {
+        QFETCH(QString, video);
+        QFETCH(QStringList, names);
+        QFETCH(QString, suggested);
+        const auto want = wanted_for("/v/" + video, kJa);
+        const auto file = suggested_file(names, match_files(names, want), want);
+        QCOMPARE(file ? names.at(*file) : QString(), suggested);
+    }
+
     void the_release_used_before_comes_first() {
         const QStringList names{"Show.S01E05.BluRay.Alpha.ja.srt",
                                 "Show.S01E05.WEBRip.Beta.ja.srt"};
         auto want = wanted(5);
         QCOMPARE(match_files(names, want).files, (QList<qsizetype>{0, 1}));
-        want.release = release_of("Show.S01E04.WEBRip.Beta.ja.srt");
+        want.release = facts_of("Show.S01E04.WEBRip.Beta.ja.srt").release;
         QVERIFY(!want.release.isEmpty());
         QCOMPARE(match_files(names, want).files, (QList<qsizetype>{1, 0}));
-        QCOMPARE(release_of("[Beta] Show - 04.srt"), release_of("[Beta] Show - 05.srt"));
+        QCOMPARE(facts_of("[Beta] Show - 04.srt").release, "beta");
     }
 
     void clear_numbering_needs_no_second_question() {
@@ -199,7 +264,7 @@ class SubtitleFilesTest : public QObject {
                                                      {"Show/._01.ja.srt", "x"},
                                                      {"Show/readme.txt", "x"}}));
         QVERIFY(archive);
-        QCOMPARE(archive->names(), (QStringList{"01.ja.srt", "02.ass"}));
+        QCOMPARE(archive->names(), (QStringList{"Show/01.ja.srt", "../../02.ass"}));
         QCOMPARE(archive->read(1), QByteArray("two"));
         QVERIFY(!SubtitleArchive::open("7z\xBC\xAF\x27\x1C"));
         QVERIFY(!SubtitleArchive::open("<html>"));
@@ -246,6 +311,10 @@ class SubtitleFilesTest : public QObject {
                                   "2\n04:50:00,000 --> 04:50:02,000\nb\n";
         QCOMPARE(check_subtitle(season, "a.srt", 1440).problem, Problem::longer_than_video);
         QCOMPARE(check_subtitle(season, "a.srt", 0).problem, Problem::none);
+        // A line that stays to the end of time says nothing about the others.
+        const QByteArray watermark = "1\n00:00:00,000 --> 09:59:59,000\nw\n\n"
+                                     "2\n00:20:00,000 --> 00:20:02,000\nb\n";
+        QCOMPARE(check_subtitle(watermark, "a.srt", 1440).problem, Problem::none);
         QVERIFY(check_subtitle(kSrt, "a.srt", 1440).covers_little);
         QVERIFY(!check_subtitle(kSrt, "a.srt", 3).covers_little);
     }
@@ -261,6 +330,9 @@ class SubtitleFilesTest : public QObject {
             Problem::unknown_encoding);
         QCOMPARE(check_subtitle(time + QByteArray::fromHex("90af82ff82"), "a.srt", 0).problem,
                  Problem::unknown_encoding);
+        // Valid text that itself holds the character for a broken one.
+        const QByteArray broken = time + "a\xEF\xBF\xBD\n";
+        QCOMPARE(check_subtitle(broken, "a.srt", 0).bytes, broken);
         const auto utf16 = check_subtitle(
             QByteArray::fromHex("fffe") +
                 [] {
@@ -297,7 +369,8 @@ class SubtitleFilesTest : public QObject {
         // A link that leads nowhere is a name in use too.
         QVERIFY(QFile::link("/nowhere/target", fixture.folder + "/Show - 05.ja.ass"));
         const QByteArray ass = "[Events]\nDialogue: 0,0:00:01.00,0:00:02.00,,,0,0,0,,星\n";
-        QCOMPARE(fixture.install(ass, "x.ass").path, fixture.folder + "/Show - 05.ja.2.ass");
+        // The number is new among all formats, so it tells which came last.
+        QCOMPARE(fixture.install(ass, "x.ass").path, fixture.folder + "/Show - 05.ja.3.ass");
     }
 
     void a_remote_name_never_forms_a_path() {

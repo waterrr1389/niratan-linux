@@ -94,6 +94,16 @@ T.Popup {
             onHoveredChanged: if (item.hovered) list.currentIndex = item.index
             onClicked: popup.choose(item.index)
 
+            // Names from elsewhere, which the style's label would read as
+            // markup and as shortcuts.
+            contentItem: StyledLabel {
+                text: item.text
+                textFormat: Text.PlainText
+                color: item.highlighted ? Theme.textOnAccent : Theme.textPrimary
+                verticalAlignment: Text.AlignVCenter
+                elide: Text.ElideRight
+            }
+
             indicator: PickerCheckmark {
                 row: item
             }

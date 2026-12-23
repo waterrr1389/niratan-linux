@@ -19,6 +19,8 @@ Item {
     signal videoOpened(url videoUrl, url subtitleUrl, bool fromBeginning)
     // Settings on the form that holds the Jiten account.
     signal jitenSettingsRequested()
+    // And on the one that holds the Jimaku account.
+    signal jimakuSettingsRequested()
 
     // The width the page comes to rest at while the window's sidebar moves; it
     // decides whether the mode column shows.
@@ -124,6 +126,12 @@ Item {
         id: wordsPanel
 
         onSettingsRequested: page.jitenSettingsRequested()
+    }
+
+    SeasonSubtitlesPanel {
+        id: seasonPanel
+
+        onSettingsRequested: page.jimakuSettingsRequested()
     }
 
     // As the window's sidebar column: the mode column keeps its full width and
@@ -301,6 +309,12 @@ Item {
                 if (row)
                     wordsPanel.showVideo(row.path, row.displayTitle, video.miningTitle(row.path))
             }
+            onSeasonSubtitlesRequested: function (row) {
+                if (row)
+                    seasonPanel.showVideos(video.seasonPaths(row.id), row.seriesName)
+            }
+            onSectionSubtitlesRequested: section => seasonPanel.showVideos(
+                                             section.rows.map(row => row.path), section.title)
             onDeleteCollectionRequested: function (collectionId) {
                 dialogs.askDeleteCollection(collectionId)
             }

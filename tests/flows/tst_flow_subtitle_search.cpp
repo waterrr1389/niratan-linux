@@ -59,7 +59,8 @@ void SubtitleSearchFlowTest::a_downloaded_subtitle_is_selected_and_stays() {
     niratan::test::JimakuStub stub;
     const auto account = Account::shared(stub.url());
     QVERIFY(account->store().key_file().save("valid"));
-    stub.replies.insert("/api/entries/search",
+    stub.replies.insert("/api/entries/search", {"[]"});
+    stub.replies.insert("/api/entries/search?query=Shirokuma Cafe&anime=true",
                         {R"([{"id":7,"name":"Shirokuma Cafe","flags":{"anime":true}}])"});
     stub.replies.insert("/api/entries/7", {R"({"id":7,"name":"Shirokuma Cafe"})"});
     stub.set_files({"Shirokuma Cafe - 05.ja.srt", "Shirokuma Cafe - 05.srt"},

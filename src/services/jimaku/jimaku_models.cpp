@@ -89,8 +89,8 @@ QList<Search> searches_for(const QString& title) {
         }
     }
     QList<Search> searches;
-    for (const bool anime : {true, false}) {
-        for (const auto& variant : titles) {
+    for (const auto& variant : titles) {
+        for (const bool anime : {true, false}) {
             searches.append({variant, anime});
         }
     }

@@ -285,4 +285,10 @@ bool ProfileRepository::copy_owned_files(const std::filesystem::path& source,
     return true;
 }
 
+std::string active_language() {
+    const auto repository = ProfileRepository::at_data_root();
+    return std::string(language_id(repository ? repository->active_profile().language()
+                                              : ContentLanguage::japanese));
+}
+
 }  // namespace niratan::profiles

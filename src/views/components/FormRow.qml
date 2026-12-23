@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
+// Label and subtitle are plain text, as many rows show names from elsewhere.
+//
 // The density follows the enclosing FormSection unless `compact` is set. The
 // trailing items form one column whose right edge is the row's right padding,
 // centred vertically; the label takes the remaining width and wraps rather
@@ -128,6 +130,7 @@ Item {
 
             width: labelBlock.width
             text: row.label
+            textFormat: Text.PlainText
             textStyle: row.compact ? Theme.calloutFont : Theme.bodyFont
             weight: row.compact ? Theme.weightRegular : Theme.weightMedium
             wrapMode: Text.Wrap
@@ -139,6 +142,7 @@ Item {
             visible: row.subtitle !== ""
             width: labelBlock.width
             text: row.subtitle
+            textFormat: Text.PlainText
             textStyle: Theme.captionFont
             secondary: true
             wrapMode: Text.Wrap

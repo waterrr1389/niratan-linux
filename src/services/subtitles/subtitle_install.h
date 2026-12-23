@@ -3,8 +3,9 @@
 // Checks a downloaded subtitle and saves it for a video.
 //
 // The file is "<video name>.<language>.<ext>", then "<video name>.<language>.2.<ext>"
-// and so on: a file that exists is never replaced, unless it already holds the
-// same bytes, in which case it is the result. The bytes are written to a
+// and so on. The number is new among the files of every format, so the highest
+// one was saved last. A file that exists is never replaced; one that already
+// holds the same bytes is the result. The bytes are written to a
 // temporary file in the same folder that then takes the name, so no half
 // written subtitle is ever found beside a video.
 
@@ -28,6 +29,8 @@ enum class Problem {
     // Runs far beyond the video's end, as the subtitle of something else does.
     longer_than_video,
     not_saved,
+    // The video itself is gone. Only a run over several videos tells this.
+    no_video,
 };
 
 struct CheckedSubtitle {

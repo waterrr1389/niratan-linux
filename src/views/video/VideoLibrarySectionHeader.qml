@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The collection actions button is separate from the title area that toggles the
+// The section actions button is separate from the title area that toggles the
 // section, so it never toggles by accident.
 pragma ComponentBehavior: Bound
 
@@ -19,6 +19,7 @@ Item {
     property bool hasCollection: false
 
     signal clicked()
+    signal subtitlesRequested()
     signal deleteCollectionRequested()
 
     // The chevron's turn, 0 collapsed to 1 expanded, on a spring.
@@ -97,18 +98,30 @@ Item {
         id: actions
 
         objectName: "collectionActionsButton"
-        visible: header.hasCollection
+        visible: header.collapsible && (header.hasCollection || header.count > 0)
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         diameter: Theme.videoSectionActionDiameter
         glyph: "ellipsis"
         filled: false
-        Accessible.name: qsTr("Collection Actions")
+        Accessible.name: qsTr("Section Actions")
 
         Menu {
             id: actionsMenu
 
+            width: Theme.libraryMenuWidth
+
             MenuItem {
+                objectName: "sectionSubtitlesItem"
+                visible: header.count > 0
+                height: visible ? implicitHeight : 0
+                text: qsTr("Find Subtitles…")
+                icon.source: IconMap.source("captions.bubble")
+                onTriggered: header.subtitlesRequested()
+            }
+            MenuItem {
+                visible: header.hasCollection
+                height: visible ? implicitHeight : 0
                 text: qsTr("Delete Collection")
                 icon.source: IconMap.source("trash")
                 onTriggered: header.deleteCollectionRequested()

@@ -156,6 +156,14 @@ target_link_libraries(tst_subtitle_files PRIVATE niratan_core Qt6::Test)
 target_compile_options(tst_subtitle_files PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME subtitle_files COMMAND tst_subtitle_files)
 
+qt_add_executable(tst_season_subtitles
+    subtitles/tst_season_subtitles.cpp
+)
+target_include_directories(tst_season_subtitles PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_season_subtitles PRIVATE niratan_core Qt6::Test)
+target_compile_options(tst_season_subtitles PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME season_subtitles COMMAND tst_season_subtitles)
+
 qt_add_executable(tst_jimaku
     jimaku/tst_jimaku.cpp
 )
@@ -163,6 +171,14 @@ target_include_directories(tst_jimaku PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(tst_jimaku PRIVATE niratan_app Qt6::Test)
 target_compile_options(tst_jimaku PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME jimaku COMMAND tst_jimaku)
+
+qt_add_executable(tst_jimaku_season
+    jimaku/tst_jimaku_season.cpp
+)
+target_include_directories(tst_jimaku_season PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_jimaku_season PRIVATE niratan_app Qt6::Test)
+target_compile_options(tst_jimaku_season PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME jimaku_season COMMAND tst_jimaku_season)
 
 qt_add_executable(tst_jiten_replies
     jiten/tst_jiten_replies.cpp

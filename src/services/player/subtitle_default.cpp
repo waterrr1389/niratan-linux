@@ -3,6 +3,7 @@
 #include "subtitle_default.h"
 
 #include "services/player/subtitle_document.h"
+#include "services/subtitles/sidecar_name.h"
 
 #include <QCollator>
 #include <QDir>
@@ -105,37 +106,41 @@ bool is_japanese_subtitle_track(const VideoTrack& track) {
     return title.contains(QStringLiteral("日本語")) || title.contains(QStringLiteral("japanese"));
 }
 
-std::optional<QUrl> best_subtitle_sidecar(const QUrl& media_url) {
+std::optional<QUrl> best_subtitle_sidecar(const QUrl& media_url, const QString& language) {
     if (!media_url.isLocalFile() || media_url.toLocalFile().isEmpty()) {
         return std::nullopt;
     }
     const QFileInfo media(media_url.toLocalFile());
     const QDir directory(media.absolutePath());
     const QString stem = media.completeBaseName();
-    for (const auto& extension : kSidecarExtensions) {
-        const QString exact = directory.filePath(stem + QLatin1Char('.') + extension);
-        if (QFileInfo::exists(exact)) {
-            return standardized_local_url(exact);
-        }
-    }
-    if (!directory.exists()) {
-        return std::nullopt;
-    }
 
-    QList<QFileInfo> candidates;
+    QList<QFileInfo> wanted;
+    int last_copy = 1;
     QList<QFileInfo> same_stem;
+    QList<QFileInfo> others;
     const auto entries =
         directory.entryInfoList(QDir::Files | QDir::Dirs | QDir::NoDotAndDotDot, QDir::NoSort);
     for (const auto& entry : entries) {
-        if (extension_priority(entry.suffix()) >= int(kSidecarExtensions.size())) {
+        const QString subtitle_stem = entry.completeBaseName();
+        if (extension_priority(entry.suffix()) >= int(kSidecarExtensions.size()) ||
+            !subtitle_stem.startsWith(stem)) {
             continue;
         }
-        const QString subtitle_stem = entry.completeBaseName();
-        if (subtitle_stem == stem) {
+        const QString suffix = subtitle_stem.mid(stem.size());
+        if (suffix.isEmpty()) {
             same_stem.append(entry);
-        } else if (subtitle_stem.startsWith(stem + QLatin1Char('.')) ||
-                   subtitle_stem.startsWith(stem + QLatin1Char(' '))) {
-            candidates.append(entry);
+        } else if (suffix.startsWith(u'.') || suffix.startsWith(u' ')) {
+            const auto name = subtitles::sidecar_name(suffix);
+            if (!name.languages.contains(language)) {
+                others.append(entry);
+            } else if (name.copy >= last_copy) {
+                // Only the copy saved last matters, whatever its format.
+                if (name.copy > last_copy) {
+                    wanted.clear();
+                }
+                last_copy = name.copy;
+                wanted.append(entry);
+            }
         }
     }
     QCollator collator;
@@ -149,20 +154,32 @@ std::optional<QUrl> best_subtitle_sidecar(const QUrl& media_url) {
         }
         return collator.compare(left.fileName(), right.fileName()) < 0;
     };
-    // Try case variants of the extension before language-suffixed candidates.
-    for (QList<QFileInfo>* list : {&same_stem, &candidates}) {
-        if (list->isEmpty()) {
-            continue;
+    const auto best = [&by_priority_then_name](const QList<QFileInfo>& files) {
+        return standardized_local_url(
+            std::ranges::min_element(files, by_priority_then_name)->filePath());
+    };
+    if (!wanted.isEmpty()) {
+        return best(wanted);
+    }
+    // Asked for by name, so that a hidden video finds its own, and before any
+    // spelling of the extension in capitals.
+    for (const auto& extension : kSidecarExtensions) {
+        const QString exact = directory.filePath(stem + QLatin1Char('.') + extension);
+        if (QFileInfo::exists(exact)) {
+            return standardized_local_url(exact);
         }
-        std::ranges::stable_sort(*list, by_priority_then_name);
-        return standardized_local_url(list->first().filePath());
+    }
+    for (const auto* files : {&same_stem, &others}) {
+        if (!files->isEmpty()) {
+            return best(*files);
+        }
     }
     return std::nullopt;
 }
 
-SubtitleFirstOpenPlan plan_subtitle_first_open(const QUrl& media_url) {
+SubtitleFirstOpenPlan plan_subtitle_first_open(const QUrl& media_url, const QString& language) {
     SubtitleFirstOpenPlan plan;
-    plan.sidecar = best_subtitle_sidecar(media_url);
+    plan.sidecar = best_subtitle_sidecar(media_url, language);
     plan.wait_for_embedded_default = !plan.sidecar.has_value();
     return plan;
 }

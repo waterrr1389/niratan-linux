@@ -26,6 +26,9 @@ using niratan::player::VideoTrackType;
 
 namespace {
 
+const auto kJapanese = QStringLiteral("ja");
+const auto kEnglish = QStringLiteral("en");
+
 QUrl media(const QDir& dir, const QString& name) {
     return QUrl::fromLocalFile(dir.filePath(name));
 }
@@ -73,25 +76,66 @@ class SubtitleDefaultTest : public QObject {
         QVERIFY(write_file(dir, QStringLiteral("Episode 01.ja.srt")));
         const QUrl episode = media(dir, QStringLiteral("Episode 01.mkv"));
         QCOMPARE(
-            best_subtitle_sidecar(episode),
+            best_subtitle_sidecar(episode, kEnglish),
             std::optional(QUrl::fromLocalFile(absolute(dir, QStringLiteral("Episode 01.srt")))));
         QVERIFY(QFile::remove(dir.filePath(QStringLiteral("Episode 01.srt"))));
         QCOMPARE(
-            best_subtitle_sidecar(episode),
+            best_subtitle_sidecar(episode, kEnglish),
             std::optional(QUrl::fromLocalFile(absolute(dir, QStringLiteral("Episode 01.vtt")))));
         QVERIFY(QFile::remove(dir.filePath(QStringLiteral("Episode 01.vtt"))));
         QCOMPARE(
-            best_subtitle_sidecar(episode),
+            best_subtitle_sidecar(episode, kEnglish),
             std::optional(QUrl::fromLocalFile(absolute(dir, QStringLiteral("Episode 01.ass")))));
         QVERIFY(QFile::remove(dir.filePath(QStringLiteral("Episode 01.ass"))));
         QCOMPARE(
-            best_subtitle_sidecar(episode),
+            best_subtitle_sidecar(episode, kEnglish),
             std::optional(QUrl::fromLocalFile(absolute(dir, QStringLiteral("Episode 01.ssa")))));
 
         QVERIFY(write_file(dir, QStringLiteral("Episode 02.SRT")));
         QCOMPARE(
-            best_subtitle_sidecar(media(dir, QStringLiteral("Episode 02.mkv"))),
+            best_subtitle_sidecar(media(dir, QStringLiteral("Episode 02.mkv")), kJapanese),
             std::optional(QUrl::fromLocalFile(absolute(dir, QStringLiteral("Episode 02.SRT")))));
+    }
+
+    // The wanted language's file first, then one without a mark, then the rest.
+    void sidecar_theWantedLanguageWins() {
+        QTemporaryDir temporary;
+        QVERIFY(temporary.isValid());
+        const QDir dir(temporary.path());
+        const auto best = [&dir](const QString& language) {
+            const auto found =
+                best_subtitle_sidecar(media(dir, QStringLiteral("Show 01.mkv")), language);
+            return found ? found->fileName() : QString();
+        };
+        QVERIFY(write_file(dir, QStringLiteral("Show 01.en.srt")));
+        QVERIFY(write_file(dir, QStringLiteral("Show 01.ja.ass")));
+        QCOMPARE(best(kJapanese), QStringLiteral("Show 01.ja.ass"));
+        QCOMPARE(best(kEnglish), QStringLiteral("Show 01.en.srt"));
+
+        QVERIFY(write_file(dir, QStringLiteral("Show 01.srt")));
+        QCOMPARE(best(kJapanese), QStringLiteral("Show 01.ja.ass"));
+        QCOMPARE(best(kEnglish), QStringLiteral("Show 01.en.srt"));
+
+        QVERIFY(QFile::remove(dir.filePath(QStringLiteral("Show 01.ja.ass"))));
+        QCOMPARE(best(kJapanese), QStringLiteral("Show 01.srt"));
+
+        // The copy saved last, whatever its format.
+        for (const auto* name : {"Show 01.ja.srt", "Show 01.ja.2.ass", "Show 01.ja.10.ass"}) {
+            QVERIFY(write_file(dir, QString::fromLatin1(name)));
+            QCOMPARE(best(kJapanese), QString::fromLatin1(name));
+        }
+        for (const auto* name : {"Show 01.ja.srt", "Show 01.ja.2.ass", "Show 01.ja.10.ass"}) {
+            QVERIFY(QFile::remove(dir.filePath(QString::fromLatin1(name))));
+        }
+
+        // A second copy, a region and a note keep the language's mark.
+        for (const auto* name : {"Show 01.ja.2.ass", "Show 01.ja-JP.ass", "Show 01.jpn.ass",
+                                 "Show 01.ja[cc].ass", "Show 01 ja.ass", "Show 01.JA.forced.ass"}) {
+            const QString file = QString::fromLatin1(name);
+            QVERIFY(write_file(dir, file));
+            QCOMPARE(best(kJapanese), file);
+            QVERIFY(QFile::remove(dir.filePath(file)));
+        }
     }
 
     void sidecar_uppercaseExtensionFollowsPriority() {
@@ -102,13 +146,13 @@ class SubtitleDefaultTest : public QObject {
         QVERIFY(write_file(dir, QStringLiteral("Episode.SRT")));
         QVERIFY(write_file(dir, QStringLiteral("Episode.VTT")));
         const QUrl episode = media(dir, QStringLiteral("Episode.mkv"));
-        QCOMPARE(best_subtitle_sidecar(episode),
+        QCOMPARE(best_subtitle_sidecar(episode, kJapanese),
                  std::optional(QUrl::fromLocalFile(absolute(dir, QStringLiteral("Episode.SRT")))));
         QVERIFY(QFile::remove(dir.filePath(QStringLiteral("Episode.SRT"))));
-        QCOMPARE(best_subtitle_sidecar(episode),
+        QCOMPARE(best_subtitle_sidecar(episode, kJapanese),
                  std::optional(QUrl::fromLocalFile(absolute(dir, QStringLiteral("Episode.VTT")))));
         QVERIFY(write_file(dir, QStringLiteral("Episode.srt")));
-        QCOMPARE(best_subtitle_sidecar(episode),
+        QCOMPARE(best_subtitle_sidecar(episode, kJapanese),
                  std::optional(QUrl::fromLocalFile(absolute(dir, QStringLiteral("Episode.srt")))));
     }
 
@@ -123,16 +167,16 @@ class SubtitleDefaultTest : public QObject {
         QVERIFY(write_file(dir, QStringLiteral("Episode 01.txt")));
         const QUrl episode = media(dir, QStringLiteral("Episode 01.mkv"));
         QCOMPARE(
-            best_subtitle_sidecar(episode),
+            best_subtitle_sidecar(episode, kJapanese),
             std::optional(QUrl::fromLocalFile(absolute(dir, QStringLiteral("Episode 01.ja.SRT")))));
 
         QVERIFY(QFile::remove(dir.filePath(QStringLiteral("Episode 01.ja.SRT"))));
         QCOMPARE(
-            best_subtitle_sidecar(episode),
+            best_subtitle_sidecar(episode, kJapanese),
             std::optional(QUrl::fromLocalFile(absolute(dir, QStringLiteral("Episode 01 en.ass")))));
 
         QVERIFY(write_file(dir, QStringLiteral("Episode 01.banana.srt")));
-        QCOMPARE(best_subtitle_sidecar(episode),
+        QCOMPARE(best_subtitle_sidecar(episode, kJapanese),
                  std::optional(
                      QUrl::fromLocalFile(absolute(dir, QStringLiteral("Episode 01.banana.srt")))));
 
@@ -140,7 +184,7 @@ class SubtitleDefaultTest : public QObject {
         QVERIFY(QDir().mkpath(hidden.path()));
         QVERIFY(write_file(hidden, QStringLiteral(".Episode.mkv")));
         QVERIFY(write_file(hidden, QStringLiteral(".Episode.ja.srt")));
-        QCOMPARE(best_subtitle_sidecar(media(hidden, QStringLiteral(".Episode.mkv"))),
+        QCOMPARE(best_subtitle_sidecar(media(hidden, QStringLiteral(".Episode.mkv")), kJapanese),
                  std::nullopt);
     }
 
@@ -153,33 +197,36 @@ class SubtitleDefaultTest : public QObject {
         QVERIFY(write_file(dir, QStringLiteral("Episode 2.srt")));
         const QUrl episode = media(dir, QStringLiteral("Episode.mkv"));
         QCOMPARE(
-            best_subtitle_sidecar(episode),
+            best_subtitle_sidecar(episode, kJapanese),
             std::optional(QUrl::fromLocalFile(absolute(dir, QStringLiteral("Episode 2.srt")))));
 
         QVERIFY(QFile::remove(dir.filePath(QStringLiteral("Episode 2.srt"))));
         QVERIFY(write_file(dir, QStringLiteral("Episode 2.ass")));
         QCOMPARE(
-            best_subtitle_sidecar(episode),
+            best_subtitle_sidecar(episode, kJapanese),
             std::optional(QUrl::fromLocalFile(absolute(dir, QStringLiteral("Episode 10.srt")))));
     }
 
     void sidecar_nonFileMissingDirectoryAndNoCandidatesYieldNone() {
-        QCOMPARE(best_subtitle_sidecar(QUrl(QStringLiteral("https://example.com/Episode.mkv"))),
+        QCOMPARE(best_subtitle_sidecar(QUrl(QStringLiteral("https://example.com/Episode.mkv")),
+                                       kJapanese),
                  std::nullopt);
         QTemporaryDir temporary;
         QVERIFY(temporary.isValid());
-        QCOMPARE(best_subtitle_sidecar(
-                     media(QDir(temporary.path()), QStringLiteral("missing/Episode.mkv"))),
-                 std::nullopt);
+        QCOMPARE(
+            best_subtitle_sidecar(
+                media(QDir(temporary.path()), QStringLiteral("missing/Episode.mkv")), kJapanese),
+            std::nullopt);
         const QDir dir(temporary.path());
         QVERIFY(write_file(dir, QStringLiteral("Episode.mkv")));
         QVERIFY(write_file(dir, QStringLiteral("Episode.srt")));
-        QCOMPARE(best_subtitle_sidecar(media(dir, QStringLiteral("Episode.mkv"))),
+        QCOMPARE(best_subtitle_sidecar(media(dir, QStringLiteral("Episode.mkv")), kJapanese),
                  std::optional(QUrl::fromLocalFile(absolute(dir, QStringLiteral("Episode.srt")))));
         QVERIFY(QFile::remove(dir.filePath(QStringLiteral("Episode.srt"))));
         QVERIFY(write_file(dir, QStringLiteral("Other.srt")));
         QVERIFY(write_file(dir, QStringLiteral("Episode01.ja.srt")));
-        QCOMPARE(best_subtitle_sidecar(media(dir, QStringLiteral("Episode.mkv"))), std::nullopt);
+        QCOMPARE(best_subtitle_sidecar(media(dir, QStringLiteral("Episode.mkv")), kJapanese),
+                 std::nullopt);
 
         const QDir blocked(temporary.filePath(QStringLiteral("blocked")));
         QVERIFY(QDir().mkpath(blocked.path()));
@@ -187,7 +234,7 @@ class SubtitleDefaultTest : public QObject {
         QVERIFY(write_file(blocked, QStringLiteral("Episode.ja.srt")));
         QVERIFY(QFile::setPermissions(blocked.path(), QFileDevice::Permissions{}));
         const auto unreadable =
-            best_subtitle_sidecar(media(blocked, QStringLiteral("Episode.mkv")));
+            best_subtitle_sidecar(media(blocked, QStringLiteral("Episode.mkv")), kJapanese);
         QVERIFY(QFile::setPermissions(blocked.path(),
                                       QFileDevice::ReadOwner | QFileDevice::WriteOwner |
                                           QFileDevice::ExeOwner));
@@ -241,13 +288,15 @@ class SubtitleDefaultTest : public QObject {
         QVERIFY(write_file(dir, QStringLiteral("Episode.mkv")));
         QVERIFY(write_file(dir, QStringLiteral("Episode.ja.srt"),
                            QByteArrayLiteral("not a subtitle document")));
-        const auto plan = plan_subtitle_first_open(media(dir, QStringLiteral("Episode.mkv")));
+        const auto plan =
+            plan_subtitle_first_open(media(dir, QStringLiteral("Episode.mkv")), kJapanese);
         QCOMPARE(
             plan.sidecar,
             std::optional(QUrl::fromLocalFile(absolute(dir, QStringLiteral("Episode.ja.srt")))));
         QVERIFY(!plan.wait_for_embedded_default);
 
-        const auto missing = plan_subtitle_first_open(media(dir, QStringLiteral("Other.mkv")));
+        const auto missing =
+            plan_subtitle_first_open(media(dir, QStringLiteral("Other.mkv")), kJapanese);
         QCOMPARE(missing.sidecar, std::nullopt);
         QVERIFY(missing.wait_for_embedded_default);
 

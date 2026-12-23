@@ -18,71 +18,16 @@ Item {
     signal closeRequested()
 
     function reset(): void {
-        chooser.resetField()
+        titleStates.reset()
     }
 
-    Connections {
-        target: found.search
+    JimakuTitleStates {
+        id: titleStates
 
-        // Nothing but typing a title leads on from here.
-        function onChanged() {
-            if (found.search.state === "choosing" && found.search.candidates.length === 0)
-                chooser.focusField()
-        }
-    }
-
-    ListStatus {
-        visible: found.search.state === "loading"
-        busy: true
-    }
-
-    SheetMessage {
-        visible: found.search.state === "needsKey" || found.search.state === "failed"
-                 || found.search.state === "saved"
-        messageName: "subtitleSearchMessage"
-        text: found.search.message.length > 0 ? found.search.message
-            : qsTr("Connect your free Jimaku account in Settings to find Japanese subtitles.")
-
-        FormButton {
-            objectName: "subtitleSearchChangeTitle"
-            visible: found.search.state === "failed"
-            text: found.search.canCancel ? qsTr("Cancel") : qsTr("Change Title")
-            onClicked: found.search.canCancel ? found.search.cancelSearch()
-                                                : found.search.search(found.search.query)
-        }
-
-        FormButton {
-            objectName: "subtitleSearchAction"
-            prominent: true
-            text: found.search.state === "needsKey" ? qsTr("Open Settings")
-                : found.search.state === "saved" ? qsTr("Done") : qsTr("Try Again")
-            onClicked: {
-                if (found.search.state === "needsKey")
-                    found.settingsRequested()
-                else if (found.search.state === "saved")
-                    found.closeRequested()
-                else
-                    found.search.retry()
-            }
-        }
-    }
-
-    TitleChooser {
-        id: chooser
-
-        objectName: "subtitleSearchChooser"
-        namePrefix: "subtitleSearch"
-        shown: found.search.state === "choosing"
-        query: found.search.query
-        candidates: found.search.candidates
-        canCancel: found.search.canCancel
-        placeholderText: qsTr("Title on Jimaku")
-        emptyText: found.search.query.length > 0
-            ? qsTr("Jimaku has nothing by this title. Try its Japanese title or a shorter one.")
-            : qsTr("The file's name does not say what this is. Search for its title.")
-        onSearched: text => found.search.search(text)
-        onCanceled: found.search.cancelSearch()
-        onChosen: index => found.search.chooseEntry(index)
+        anchors.fill: parent
+        search: found.search
+        onSettingsRequested: found.settingsRequested()
+        onCloseRequested: found.closeRequested()
     }
 
     FadingScaffold {

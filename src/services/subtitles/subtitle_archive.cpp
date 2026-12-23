@@ -63,7 +63,7 @@ std::optional<SubtitleArchive> SubtitleArchive::open(QByteArray bytes, ArchiveLi
         const bool shadow =
             file.startsWith(u"._") || name.startsWith(u"__MACOSX/") || name.contains(u"/__MACOSX/");
         if (!shadow && kind_of(file) == FileKind::text) {
-            result.names_.append(file);
+            result.names_.append(name);
             result.entries_.append(index);
         }
     }

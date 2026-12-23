@@ -22,6 +22,8 @@ constexpr auto kTimeout = 20s;
 // One request comes back every 2.4 seconds.
 constexpr auto kDefaultWait = 2500ms;
 constexpr auto kLongestWait = 10s;
+constexpr auto kLongestRunWait = 5min;
+constexpr int kRunRepeats = 5;
 constexpr qint64 kReplyBytes = 8 * 1024 * 1024;
 constexpr qint64 kPackBytes = 64 * 1024 * 1024;
 
@@ -96,13 +98,14 @@ void Client::check_key(const QString& api_key, QObject* context, Callback<int> c
 }
 
 void Client::find(const QString& title, QObject* context, Callback<QList<Entry>> callback) {
-    find_next(searches_for(title), context, std::move(callback));
+    find_next(searches_for(title), {}, context, std::move(callback));
 }
 
-void Client::find_next(QList<Search> searches, QObject* context, Callback<QList<Entry>> callback) {
+void Client::find_next(QList<Search> searches, QList<Entry> found, QObject* context,
+                       Callback<QList<Entry>> callback) {
     if (searches.isEmpty()) {
-        QTimer::singleShot(0, context, [callback = std::move(callback)] {
-            callback({.value = QList<Entry>(), .failure = Failure::none});
+        QTimer::singleShot(0, context, [found, callback = std::move(callback)] {
+            callback({.value = found, .failure = Failure::none});
         });
         return;
     }
@@ -112,14 +115,20 @@ void Client::find_next(QList<Search> searches, QObject* context, Callback<QList<
             {{"query", search.title},
              {"anime", search.anime ? QStringLiteral("true") : QStringLiteral("false")}}),
         store_.key_file().key(), context,
-        [this, context, searches = std::move(searches),
+        [this, context, search, searches = std::move(searches), found = std::move(found),
          callback = std::move(callback)](Failure failure, const QByteArray& body) {
             auto entries = parsed<QList<Entry>>(failure, body, &parse_entries);
-            if (entries.value && entries.value->isEmpty() && !searches.isEmpty()) {
-                find_next(searches, context, callback);
+            if (!entries.value) {
+                callback(std::move(entries));
                 return;
             }
-            callback(std::move(entries));
+            const QList<Entry> all = found + *entries.value;
+            const bool same_title = !searches.isEmpty() && searches.first().title == search.title;
+            if (same_title || (all.isEmpty() && !searches.isEmpty())) {
+                find_next(searches, all, context, callback);
+                return;
+            }
+            callback({.value = all, .failure = Failure::none});
         });
 }
 
@@ -134,21 +143,23 @@ void Client::entry(int id, QObject* context, Callback<Entry> callback) {
 }
 
 void Client::files(int entry, std::optional<int> episode, QObject* context,
-                   Callback<QList<RemoteFile>> callback) {
-    get(QStringLiteral("/entries/%1/files").arg(entry),
+                   Callback<QList<RemoteFile>> callback, Patience patience) {
+    get(
+        QStringLiteral("/entries/%1/files").arg(entry),
         episode ? remote::query_of({{"episode", QString::number(*episode)}}) : QUrlQuery(),
         store_.key_file().key(), context,
         [callback = std::move(callback)](Failure failure, const QByteArray& body) {
             callback(parsed<QList<RemoteFile>>(failure, body, &parse_files));
-        });
+        },
+        patience);
 }
 
 void Client::get(const QString& path, const QUrlQuery& query, const QString& api_key,
-                 QObject* context, Received received) {
+                 QObject* context, Received received, Patience patience) {
     QUrl url = site_;
     url.setPath(QStringLiteral("/api") + path);
     url.setQuery(query);
-    waiting_.enqueue({request_to(url, api_key), context, std::move(received)});
+    waiting_.enqueue({request_to(url, api_key), context, std::move(received), patience, 0});
     send_next();
 }
 
@@ -156,12 +167,38 @@ milliseconds Client::wait() const {
     return std::max(0ms, ready_at_ - milliseconds(clock_.elapsed()));
 }
 
+bool Client::worth_waiting(Patience patience, int repeats) const {
+    return patience == Patience::brief ? repeats < 1 && wait() <= kLongestWait
+                                       : repeats < kRunRepeats && wait() <= kLongestRunWait;
+}
+
+void Client::set_holding(int change) {
+    const bool before = waiting();
+    holding_ += change;
+    if (waiting() != before) {
+        emit waitingChanged();
+    }
+}
+
 void Client::send_next() {
+    // Nobody who looks on waits long, not even behind work that does.
+    waiting_.removeIf([this](const Request& request) {
+        const bool fails = request.context && !worth_waiting(request.patience, 0);
+        if (fails) {
+            QTimer::singleShot(0, request.context, [received = request.received] {
+                received(Failure::rate_limited, {});
+            });
+        }
+        return fails || !request.context;
+    });
     while (!running_ && !waiting_.isEmpty()) {
         if (!waiting_.head().context) {
             waiting_.dequeue();
         } else if (wait() > 0ms) {
             timer_.start(wait());
+            if (!std::exchange(queue_held_, true)) {
+                set_holding(1);
+            }
             return;
         } else {
             running_ = waiting_.dequeue();
@@ -171,14 +208,18 @@ void Client::send_next() {
                     });
         }
     }
+    if (std::exchange(queue_held_, false)) {
+        set_holding(-1);
+    }
 }
 
-void Client::finish(const QNetworkReply& reply, Failure failure, const QByteArray& body) {
+void Client::note_limit(const QNetworkReply& reply, Failure failure) {
     const auto seconds = [&reply](const char* header) -> std::optional<milliseconds> {
         bool number = false;
         const double value = reply.rawHeader(header).toDouble(&number);
-        return number && value >= 0 ? std::optional(milliseconds(qint64(value * 1000) + 1))
-                                    : std::nullopt;
+        return number && value >= 0 && value < 86400
+            ? std::optional(milliseconds(qint64(value * 1000) + 1))
+            : std::nullopt;
     };
     const bool used_up = reply.rawHeader("x-ratelimit-remaining").trimmed() == "0";
     if (failure == Failure::rate_limited || used_up) {
@@ -186,26 +227,32 @@ void Client::finish(const QNetworkReply& reply, Failure failure, const QByteArra
                                .value_or(seconds("retry-after").value_or(kDefaultWait));
         ready_at_ = milliseconds(clock_.elapsed()) + pause;
     }
+}
+
+void Client::finish(const QNetworkReply& reply, Failure failure, const QByteArray& body) {
+    note_limit(reply, failure);
     Request request = std::move(*running_);
     running_.reset();
-    if (failure == Failure::rate_limited && !request.repeated && wait() <= kLongestWait) {
-        request.repeated = true;
+    if (failure == Failure::rate_limited && worth_waiting(request.patience, request.repeats)) {
+        ++request.repeats;
         waiting_.prepend(std::move(request));
-        send_next();
-        return;
-    }
-    // Those behind it would wait as long.
-    if (failure == Failure::rate_limited && wait() > kLongestWait) {
-        for (auto& other : std::exchange(waiting_, {})) {
-            if (other.context) {
-                other.received(Failure::rate_limited, {});
-            }
-        }
-    }
-    if (request.context) {
+    } else if (request.context) {
         request.received(failure, body);
     }
     send_next();
+}
+
+void Client::hold(QObject* context, std::function<void()> resume) {
+    // Counted for as long as it is held, also when the context ends it.
+    auto* timer = new QTimer(context);
+    timer->setSingleShot(true);
+    set_holding(1);
+    connect(timer, &QObject::destroyed, this, [this] { set_holding(-1); });
+    connect(timer, &QTimer::timeout, context, [timer, resume = std::move(resume)] {
+        timer->deleteLater();
+        resume();
+    });
+    timer->start(wait());
 }
 
 template <typename Finished>
@@ -233,7 +280,8 @@ void Client::receive(const QNetworkRequest& request, qint64 limit, QObject* cont
             });
 }
 
-void Client::download(const RemoteFile& file, QObject* context, Callback<QByteArray> callback) {
+void Client::download(const RemoteFile& file, QObject* context, Callback<QByteArray> callback,
+                      Patience patience) {
     // Only the address's path is taken from the reply.
     const QUrl named = site_.resolved(QUrl(file.url));
     if (!named.isValid() || named.host() != site_.host()) {
@@ -245,22 +293,36 @@ void Client::download(const RemoteFile& file, QObject* context, Callback<QByteAr
     QUrl url = site_;
     url.setPath(named.path(QUrl::FullyEncoded), QUrl::StrictMode);
     const bool pack = subtitles::kind_of(file.name) == subtitles::FileKind::pack;
-    fetch(url, pack ? kPackBytes : subtitles::ArchiveLimits().file_bytes, false, context,
-          std::move(callback));
+    fetch({.url = url,
+           .limit = pack ? kPackBytes : subtitles::ArchiveLimits().file_bytes,
+           .with_key = false,
+           .patience = patience,
+           .repeats = 0},
+          context, std::move(callback));
 }
 
-void Client::fetch(const QUrl& url, qint64 limit, bool with_key, QObject* context,
-                   Callback<QByteArray> callback) {
-    receive(request_to(url, with_key ? store_.key_file().key() : QString()), limit, context,
-            [this, url, limit, with_key, context = QPointer(context),
-             callback = std::move(callback)](const QNetworkReply&, Failure failure,
-                                             const QByteArray& body) {
+void Client::fetch(const Download& download, QObject* context, Callback<QByteArray> callback) {
+    receive(request_to(download.url, download.with_key ? store_.key_file().key() : QString()),
+            download.limit, context,
+            [this, download, context = QPointer(context), callback = std::move(callback)](
+                const QNetworkReply& reply, Failure failure, const QByteArray& body) {
                 if (!context) {
                     return;
                 }
-                if (failure == Failure::unauthorized && !with_key) {
-                    fetch(url, limit, true, context, callback);
+                Download again = download;
+                if (failure == Failure::unauthorized && !download.with_key) {
+                    again.with_key = true;
+                    fetch(again, context, callback);
                     return;
+                }
+                if (failure == Failure::rate_limited) {
+                    note_limit(reply, failure);
+                    if (worth_waiting(download.patience, download.repeats)) {
+                        ++again.repeats;
+                        hold(context,
+                             [this, again, context, callback] { fetch(again, context, callback); });
+                        return;
+                    }
                 }
                 callback({.value = failure == Failure::none ? std::optional(body) : std::nullopt,
                           .failure = failure});
