@@ -246,6 +246,12 @@ Item {
         }
     }
 
+    ImportStatus {
+        objectName: "homeImportStatus"
+        text: library.importProgress
+        onCancelRequested: library.cancelImport()
+    }
+
     // The entrance plays once, when the page is created.
     Component.onCompleted: {
         let order = 0

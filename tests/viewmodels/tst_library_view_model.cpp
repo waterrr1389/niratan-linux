@@ -9,6 +9,7 @@
 #include <QSignalSpy>
 #include <QTest>
 
+#include <memory>
 #include <optional>
 #include <string>
 #include <utility>
@@ -87,6 +88,7 @@ class LibraryViewModelTest : public QObject {
    private slots:
     void smart_counts_drop_a_book_marked_read();
     void drop_skips_duplicates_and_reports_failures_by_name();
+    void a_bad_file_among_good_ones_is_listed_when_the_import_ends();
     void export_commands_copy_and_report();
     void book_drag_persists_manual_order_data();
     void book_drag_persists_manual_order();
@@ -140,13 +142,47 @@ void LibraryViewModelTest::drop_skips_duplicates_and_reports_failures_by_name() 
 
     LibraryViewModel model;
     QVERIFY(model.importDroppedEPUBs({QUrl::fromLocalFile(same), QUrl::fromLocalFile(same)}));
+    QTRY_VERIFY(model.import_progress().isEmpty());
     QCOMPARE(model.property("bookCount").toInt(), 1);
     QCOMPARE(model.error(), QString());
 
     QVERIFY(model.importDroppedEPUBs({QUrl::fromLocalFile(broken), QUrl::fromLocalFile(good)}));
+    QTRY_VERIFY(model.import_progress().isEmpty());
     QCOMPARE(model.property("bookCount").toInt(), 2);
     QVERIFY(model.error().contains(QStringLiteral("broken.epub")));
     QVERIFY(model.isImportError());
+}
+
+// The import returns at once and shows where it is; the page that comes after
+// the one it was started on lists the books and the file that failed.
+void LibraryViewModelTest::a_bad_file_among_good_ones_is_listed_when_the_import_ends() {
+    niratan::test::TempDataRoot root;
+    QVERIFY(root.isValid());
+    const QString first = root.path() + QStringLiteral("/First.epub");
+    const QString broken = root.path() + QStringLiteral("/broken.epub");
+    const QString last = root.path() + QStringLiteral("/Last.epub");
+    QVERIFY(niratan::test::write_epub(first.toStdString(), "First", "一", "二"));
+    QVERIFY(niratan::test::write_epub(last.toStdString(), "Last", "三", "四"));
+    QVERIFY(write_corrupt(broken.toStdString()));
+    // What an import cut off by a crash left behind is no book.
+    const BookStorage storage(niratan::storage::data_root());
+    add_book(storage, ".importing-left", 0.0);
+
+    auto started_on = std::make_unique<LibraryViewModel>();
+    QCOMPARE(started_on->book_count(), 0);
+    started_on->importBooks(
+        {QUrl::fromLocalFile(first), QUrl::fromLocalFile(broken), QUrl::fromLocalFile(last)});
+    QVERIFY2(started_on->import_progress().contains(QLatin1Char('3')),
+             "the import held the window until it was done");
+    started_on.reset();
+
+    LibraryViewModel model;
+    QTRY_VERIFY(model.import_progress().isEmpty());
+    QCOMPARE(model.book_count(), 2);
+    QVERIFY(model.isImportError());
+    QVERIFY(model.error().contains(QStringLiteral("broken.epub")));
+    QVERIFY(!model.error().contains(QStringLiteral("First.epub")));
+    QVERIFY(!storage.has_book_directory(".importing-left"));
 }
 
 // Export names the file from the display title, copies the EPUB and reports

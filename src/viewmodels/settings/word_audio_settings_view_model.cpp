@@ -10,6 +10,7 @@
 #include "services/audio/local_audio_database.h"
 #include "services/audio/recording_preference.h"
 #include "viewmodels/reader/reader_view_model.h"
+#include "viewmodels/settings/audio_database_import.h"
 
 namespace niratan::viewmodels {
 namespace {
@@ -24,6 +25,14 @@ bool is_local_source(const std::string& url) {
 
 WordAudioSettingsViewModel::WordAudioSettingsViewModel(QObject* parent)
     : QObject(parent), settings_(settings::GlobalSettings::at_data_root().audio_settings()) {
+    auto& database_import = AudioDatabaseImport::shared();
+    if (!database_import.running()) {
+        audio::remove_unfinished_audio_imports();
+    }
+    connect(&database_import, &AudioDatabaseImport::changed, this, [this] {
+        refreshDatabaseSize();
+        emit audioDatabaseImportChanged();
+    });
     refreshDatabaseSize();
     if (const auto store = audio::RecordingPreferenceStore::at_data_root()) {
         preferred_recording_ = store->load();
@@ -70,6 +79,15 @@ QString WordAudioSettingsViewModel::preferredRecording() const {
         : source->name == "Default" ? tr("Default")
                                     : QString::fromStdString(source->name);
     return tr("%1 (First Recording)").arg(name);
+}
+bool WordAudioSettingsViewModel::importingAudioDatabase() const {
+    return AudioDatabaseImport::shared().running();
+}
+int WordAudioSettingsViewModel::audioDatabaseImportPercent() const {
+    return AudioDatabaseImport::shared().percent();
+}
+QString WordAudioSettingsViewModel::audioDatabaseError() const {
+    return AudioDatabaseImport::shared().error();
 }
 QString WordAudioSettingsViewModel::error() const {
     return error_;
@@ -194,12 +212,17 @@ void WordAudioSettingsViewModel::setAudioPlaybackMode(const QString& mode) {
 }
 
 void WordAudioSettingsViewModel::importAudioDatabase(const QUrl& file) {
-    if (audio::import_local_audio_database(file)) {
-        refreshDatabaseSize();
-    }
+    AudioDatabaseImport::shared().start(file);
+}
+
+void WordAudioSettingsViewModel::cancelAudioDatabaseImport() {
+    AudioDatabaseImport::shared().cancel();
 }
 
 void WordAudioSettingsViewModel::deleteAudioDatabase() {
+    if (importingAudioDatabase()) {
+        return;
+    }
     // The size is cleared even when the delete fails.
     audio::delete_local_audio_database();
     if (!database_size_.isEmpty()) {

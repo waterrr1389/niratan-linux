@@ -34,6 +34,8 @@ constexpr const char* kSasayakiMatchFile = "sasayaki_match.json";
 constexpr const char* kBookInfoFile = "bookinfo.json";
 constexpr const char* kBookOrderFile = "book_order.json";
 constexpr const char* kShelvesFile = "shelves.json";
+// A book being imported, until its folder takes the book's name.
+constexpr std::string_view kUnfinishedPrefix = ".importing-";
 constexpr const char* kLibraryPrefsFile = "library_prefs.json";
 constexpr auto kBookshelfSortOption = "bookshelfSortOption";
 constexpr auto kCoverWidth = "coverWidth";
@@ -192,7 +194,8 @@ std::vector<BookMetadata> BookStorage::load_all_books() const {
     const std::filesystem::directory_iterator end;
     while (!error && iterator != end) {
         std::error_code type_error;
-        if (iterator->is_directory(type_error)) {
+        if (iterator->is_directory(type_error) &&
+            !iterator->path().filename().string().starts_with(kUnfinishedPrefix)) {
             folders.push_back(iterator->path());
         }
         iterator.increment(error);
@@ -432,6 +435,20 @@ bool BookStorage::save_library_prefs(const LibraryPrefs& prefs) const {
                                   {kCoverWidth, prefs.cover_width}}));
 }
 
+void BookStorage::remove_unfinished_imports() const {
+    std::error_code error;
+    std::vector<std::filesystem::path> unfinished;
+    std::filesystem::directory_iterator iterator(books_directory_, error);
+    const std::filesystem::directory_iterator end;
+    while (!error && iterator != end) {
+        if (iterator->path().filename().string().starts_with(kUnfinishedPrefix)) {
+            unfinished.push_back(iterator->path());
+        }
+        iterator.increment(error);
+    }
+    std::ranges::for_each(unfinished, remove_folder);
+}
+
 ImportResult BookStorage::import_book(std::string_view source_path) const {
     const std::filesystem::path source(source_path);
     std::string error;
@@ -461,44 +478,52 @@ ImportResult BookStorage::import_book(std::string_view source_path) const {
         return {{}, "", true};
     }
 
-    std::filesystem::create_directories(*folder, filesystem_error);
+    const std::string id =
+        QUuid::createUuid().toString(QUuid::WithoutBraces).toUpper().toStdString();
+    const std::filesystem::path unfinished =
+        books_directory_ / (std::string(kUnfinishedPrefix) + id);
+    const auto fail = [&unfinished](std::string reason) -> ImportResult {
+        remove_folder(unfinished);
+        return {{}, std::move(reason), false};
+    };
+    std::filesystem::create_directories(unfinished, filesystem_error);
     if (filesystem_error) {
-        return {{}, "Cannot create the book folder: " + filesystem_error.message(), false};
+        return fail("Cannot create the book folder: " + filesystem_error.message());
     }
 
-    const std::filesystem::path epub = *folder / source.filename();
+    const std::filesystem::path epub = unfinished / source.filename();
     std::filesystem::copy_file(source, epub, filesystem_error);
     if (filesystem_error) {
-        remove_folder(*folder);
-        return {{}, "Cannot copy the EPUB: " + filesystem_error.message(), false};
+        return fail("Cannot copy the EPUB: " + filesystem_error.message());
     }
 
     // The reader opens the copy, so the copy is what the import validates and
     // what the chapter counts come from.
     const std::optional<reader::BookSession> session = reader::BookSession::open(epub, &error);
     if (!session.has_value()) {
-        remove_folder(*folder);
-        return {{}, error, false};
+        return fail(error);
     }
 
     BookMetadata book;
-    book.id = QUuid::createUuid().toString(QUuid::WithoutBraces).toUpper().toStdString();
+    book.id = id;
     book.title = title;
     book.epub = source.filename().string();
-    book.cover = import_cover(session->book(), *folder, folder_name);
+    book.cover = import_cover(session->book(), unfinished, folder_name);
     book.folder = folder_name;
     book.last_access = reference_now();
     book.book_language = metadata.language;
 
-    if (!save_metadata(book)) {
-        remove_folder(*folder);
-        return {{}, "Cannot write " + std::string(kMetadataFile), false};
+    if (!storage::write_json_file(unfinished / kMetadataFile, book_metadata_to_json(book))) {
+        return fail("Cannot write " + std::string(kMetadataFile));
     }
-    if (!save_book_info(folder_name, session->info())) {
-        remove_folder(*folder);
-        return {{}, "Cannot write " + std::string(kBookInfoFile), false};
+    if (!storage::write_json_file(unfinished / kBookInfoFile, book_info_to_json(session->info()))) {
+        return fail("Cannot write " + std::string(kBookInfoFile));
     }
 
+    std::filesystem::rename(unfinished, *folder, filesystem_error);
+    if (filesystem_error) {
+        return fail("Cannot create the book folder: " + filesystem_error.message());
+    }
     return {book, "", false};
 }
 

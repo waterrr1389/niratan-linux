@@ -17,6 +17,7 @@
 #include "models/books/library_model.h"
 #include "services/books/book_storage.h"
 #include "services/storage/app_roots.h"
+#include "viewmodels/library/book_import.h"
 #include "viewmodels/library/library_book_entry.h"
 
 namespace niratan::viewmodels {
@@ -144,7 +145,19 @@ LibraryViewModel::LibraryViewModel(QObject* parent)
     // The displayed books are the books filtered by the query, so they change
     // with every change of the books.
     connect(this, &LibraryViewModel::booksChanged, this, &LibraryViewModel::displayedBooksChanged);
+    const auto& book_import = BookImport::shared();
+    connect(&book_import, &BookImport::progressChanged, this,
+            &LibraryViewModel::importProgressChanged);
+    connect(&book_import, &BookImport::finished, this, [this](bool added) {
+        if (added) {
+            refresh();
+        }
+        show_import_failures();
+    });
     refresh();
+    // An import that ended while no page was shown; queued, as the page does
+    // not listen yet.
+    QMetaObject::invokeMethod(this, &LibraryViewModel::show_import_failures, Qt::QueuedConnection);
 }
 
 LibraryViewModel::~LibraryViewModel() = default;
@@ -216,7 +229,7 @@ bool LibraryViewModel::isImportError() const {
 }
 
 QString LibraryViewModel::import_progress() const {
-    return import_progress_;
+    return BookImport::shared().progress();
 }
 
 void LibraryViewModel::report_error(const QString& message) {
@@ -274,48 +287,23 @@ void LibraryViewModel::refresh() {
 }
 
 void LibraryViewModel::importBooks(const QList<QUrl>& files) {
-    // One file imports directly; several show the next 1-based file while the
-    // batch runs.
-    const bool show_progress = files.size() > 1;
-    const auto update_progress = [this](const QString& text) {
-        if (import_progress_ == text) {
-            return;
-        }
-        import_progress_ = text;
-        emit importProgressChanged();
-    };
-    if (show_progress) {
-        update_progress(tr("Importing %1 / %2...").arg(1).arg(files.size()));
-    }
+    BookImport::shared().add(files);
+}
 
-    bool imported = false;
-    QStringList failures;
-    for (qsizetype index = 0; index < files.size(); ++index) {
-        const QUrl& file = files.at(index);
-        const books::ImportResult result =
-            state_->storage.import_book(file.toLocalFile().toStdString());
-        if (result.book.has_value()) {
-            imported = true;
-        } else if (!result.already_exists) {
-            failures.append(QFileInfo(file.toLocalFile()).fileName());
-        }
-        if (show_progress && index + 1 < files.size()) {
-            update_progress(tr("Importing %1 / %2...").arg(index + 2).arg(files.size()));
-        }
+void LibraryViewModel::cancelImport() {
+    BookImport::shared().cancel();
+}
+
+void LibraryViewModel::show_import_failures() {
+    const QStringList failures = BookImport::shared().take_failures();
+    if (failures.isEmpty()) {
+        return;
     }
-    if (show_progress) {
-        update_progress({});
-    }
-    if (imported) {
-        refresh();
-    }
-    if (!failures.isEmpty()) {
-        state_->error =
-            tr("Failed to import: %1. Check that the files are readable EPUBs and try again.")
-                .arg(failures.join(QStringLiteral(", ")));
-        state_->import_error = true;
-        emit errorChanged();
-    }
+    state_->error =
+        tr("Failed to import: %1. Check that the files are readable EPUBs and try again.")
+            .arg(failures.join(QStringLiteral(", ")));
+    state_->import_error = true;
+    emit errorChanged();
 }
 
 bool LibraryViewModel::acceptsDrop(const QList<QUrl>& files) const {

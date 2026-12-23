@@ -15,7 +15,9 @@
 // Import copies the source EPUB into a folder named after the sanitized title,
 // reads its title, language, cover and chapter counts, and writes metadata and
 // bookinfo. A folder that already exists is reported as a duplicate and left
-// alone. A failure removes whatever this import created.
+// alone. The folder is filled under a name of its own ("Books/.importing-<id>",
+// never listed as a book) and renamed when complete, so a failure or a crash
+// leaves no half-imported book.
 //
 // Export follows Niratan-win's naming: a chosen destination ending in ".epub"
 // that differs from the private file and sits in an existing directory
@@ -154,7 +156,11 @@ class BookStorage {
     // caller keeping the in-memory change.
     bool save_library_prefs(const LibraryPrefs& prefs) const;
 
+    // Safe on a worker thread while the library is read or changed.
     ImportResult import_book(std::string_view source) const;
+    // Removes what imports cut off by a crash left. Not for use during an
+    // import.
+    void remove_unfinished_imports() const;
 
     // Copies the book's private EPUB to a destination ending in ".epub" that
     // differs from the source and sits in an existing directory. Nothing is
