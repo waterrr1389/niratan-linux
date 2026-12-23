@@ -50,12 +50,16 @@ struct Search {
     bool operator==(const Search&) const = default;
 };
 
-// What to ask for a title, most exact first: as it is, without its season's
-// number, and without the "劇場版" or "映画" that Jimaku leaves out.
+// What to ask for a title, most exact first: as it is, without the "劇場版" or
+// "映画" that Jimaku leaves out, and without its season's number; each among
+// anime and then among the rest, as a drama may share its anime's title.
 QList<Search> searches_for(const QString& title);
 
 // The only entry one of whose names is the title, season included; nullopt
-// when there is none or more than one.
-std::optional<qsizetype> entry_named(const QList<Entry>& entries, const QString& title);
+// when there is none or more than one. A year in brackets is no part of a name,
+// but it has to be the video's: when either states one and the other does not,
+// or another, nothing says which work is meant.
+std::optional<qsizetype> entry_named(const QList<Entry>& entries, const QString& title,
+                                     const QString& year = {});
 
 }  // namespace niratan::jimaku

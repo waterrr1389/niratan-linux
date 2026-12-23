@@ -32,6 +32,8 @@ Item {
     signal clearProgressRequested(var row)
     signal revealRequested(var row)
     signal wordsRequested(var row)
+    signal seasonSubtitlesRequested(var row)
+    signal sectionSubtitlesRequested(var section)
     signal deleteCollectionRequested(string collectionId)
     signal addFolderRequested()
 
@@ -282,6 +284,7 @@ Item {
                               && entry.modelData.section.id !== content.closingSection
                     hasCollection: entry.modelData.section.collectionId.length > 0
                     onClicked: content.toggleSection(entry.modelData.section.id, entry.index)
+                    onSubtitlesRequested: content.sectionSubtitlesRequested(entry.modelData.section)
                     onDeleteCollectionRequested: content.deleteCollectionRequested(
                                                      entry.modelData.section.collectionId)
                     Component.onCompleted: {
@@ -395,6 +398,15 @@ Item {
                 onTriggered: {
                     contextMenu.close()
                     content.wordsRequested(content.contextRow)
+                }
+            }
+            MenuItem {
+                objectName: "seasonSubtitlesItem"
+                text: qsTr("Find Subtitles for This Season…")
+                icon.source: IconMap.source("captions.bubble")
+                onTriggered: {
+                    contextMenu.close()
+                    content.seasonSubtitlesRequested(content.contextRow)
                 }
             }
             MenuItem {

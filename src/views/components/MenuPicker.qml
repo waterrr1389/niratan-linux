@@ -96,6 +96,7 @@ T.AbstractButton {
                                 content.width - Theme.capsuleSpacing - Theme.pickerGlyphSize)
                 anchors.verticalCenter: parent.verticalCenter
                 text: picker.currentText
+                textFormat: Text.PlainText
                 weight: Theme.weightSemibold
                 elide: Text.ElideRight
             }

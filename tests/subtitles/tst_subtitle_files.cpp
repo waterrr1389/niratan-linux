@@ -31,7 +31,11 @@ const QByteArray kShiftJis =
     "1\n00:00:01,000 --> 00:00:02,000\n" + QByteArray::fromHex("90af82aa8ca982a682e9") + "\n";
 
 Wanted wanted(std::optional<int> episode, std::optional<int> season = {}) {
-    return {.episode = episode, .season = season, .language = kJa, .release = {}};
+    Wanted wanted = wanted_for(QStringLiteral("/v/Show.mkv"), kJa);
+    know_entry(wanted, {QStringLiteral("Show")});
+    wanted.episode = episode;
+    wanted.season = season;
+    return wanted;
 }
 
 QStringList picked(const QStringList& names, const Matched& matched) {
@@ -102,7 +106,7 @@ class SubtitleFilesTest : public QObject {
         QFETCH(QString, name);
         QFETCH(int, first);
         QFETCH(int, last);
-        const auto range = episodes_of(name);
+        const auto range = facts_of(name).episodes;
         QCOMPARE(range ? range->first : -1, first);
         QCOMPARE(range ? range->last : -1, last);
     }
@@ -124,12 +128,13 @@ class SubtitleFilesTest : public QObject {
     void names_say_which_language() {
         QFETCH(QString, name);
         QFETCH(QStringList, languages);
-        QCOMPARE(languages_of(name), languages);
+        QCOMPARE(facts_of(name).languages, languages);
     }
 
     void the_wanted_language_comes_first() {
-        const QStringList names{"a - 05.en.srt", "b - 05.srt", "c - 05 [CHS_JP].ass",
-                                "d - 05.ja.srt", "e - 04.ja.srt"};
+        const QStringList names{"[a] Show - 05.en.srt", "[b] Show - 05.srt",
+                                "[c] Show - 05 [CHS_JP].ass", "[d] Show - 05.ja.srt",
+                                "[e] Show - 04.ja.srt"};
         const auto matched = match_files(names, wanted(5));
         QCOMPARE(matched.match, Match::exact);
         QCOMPARE(picked(names, matched), (QStringList{names[3], names[2], names[1], names[0]}));
@@ -180,10 +185,10 @@ class SubtitleFilesTest : public QObject {
                                 "Show.S01E05.WEBRip.Beta.ja.srt"};
         auto want = wanted(5);
         QCOMPARE(match_files(names, want).files, (QList<qsizetype>{0, 1}));
-        want.release = release_of("Show.S01E04.WEBRip.Beta.ja.srt");
+        want.release = facts_of("Show.S01E04.WEBRip.Beta.ja.srt").release;
         QVERIFY(!want.release.isEmpty());
         QCOMPARE(match_files(names, want).files, (QList<qsizetype>{1, 0}));
-        QCOMPARE(release_of("[Beta] Show - 04.srt"), release_of("[Beta] Show - 05.srt"));
+        QCOMPARE(facts_of("[Beta] Show - 04.srt").release, "beta");
     }
 
     void clear_numbering_needs_no_second_question() {
@@ -199,7 +204,7 @@ class SubtitleFilesTest : public QObject {
                                                      {"Show/._01.ja.srt", "x"},
                                                      {"Show/readme.txt", "x"}}));
         QVERIFY(archive);
-        QCOMPARE(archive->names(), (QStringList{"01.ja.srt", "02.ass"}));
+        QCOMPARE(archive->names(), (QStringList{"Show/01.ja.srt", "../../02.ass"}));
         QCOMPARE(archive->read(1), QByteArray("two"));
         QVERIFY(!SubtitleArchive::open("7z\xBC\xAF\x27\x1C"));
         QVERIFY(!SubtitleArchive::open("<html>"));
@@ -246,6 +251,10 @@ class SubtitleFilesTest : public QObject {
                                   "2\n04:50:00,000 --> 04:50:02,000\nb\n";
         QCOMPARE(check_subtitle(season, "a.srt", 1440).problem, Problem::longer_than_video);
         QCOMPARE(check_subtitle(season, "a.srt", 0).problem, Problem::none);
+        // A line that stays to the end of time says nothing about the others.
+        const QByteArray watermark = "1\n00:00:00,000 --> 09:59:59,000\nw\n\n"
+                                     "2\n00:20:00,000 --> 00:20:02,000\nb\n";
+        QCOMPARE(check_subtitle(watermark, "a.srt", 1440).problem, Problem::none);
         QVERIFY(check_subtitle(kSrt, "a.srt", 1440).covers_little);
         QVERIFY(!check_subtitle(kSrt, "a.srt", 3).covers_little);
     }
@@ -261,6 +270,9 @@ class SubtitleFilesTest : public QObject {
             Problem::unknown_encoding);
         QCOMPARE(check_subtitle(time + QByteArray::fromHex("90af82ff82"), "a.srt", 0).problem,
                  Problem::unknown_encoding);
+        // Valid text that itself holds the character for a broken one.
+        const QByteArray broken = time + "a\xEF\xBF\xBD\n";
+        QCOMPARE(check_subtitle(broken, "a.srt", 0).bytes, broken);
         const auto utf16 = check_subtitle(
             QByteArray::fromHex("fffe") +
                 [] {
@@ -297,7 +309,8 @@ class SubtitleFilesTest : public QObject {
         // A link that leads nowhere is a name in use too.
         QVERIFY(QFile::link("/nowhere/target", fixture.folder + "/Show - 05.ja.ass"));
         const QByteArray ass = "[Events]\nDialogue: 0,0:00:01.00,0:00:02.00,,,0,0,0,,星\n";
-        QCOMPARE(fixture.install(ass, "x.ass").path, fixture.folder + "/Show - 05.ja.2.ass");
+        // The number is new among all formats, so it tells which came last.
+        QCOMPARE(fixture.install(ass, "x.ass").path, fixture.folder + "/Show - 05.ja.3.ass");
     }
 
     void a_remote_name_never_forms_a_path() {

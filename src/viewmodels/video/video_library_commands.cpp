@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "services/jiten/media_title.h"
 #include "services/player/mpvacious_source.h"
 #include "viewmodels/video/video_library_view_model.h"
 #include "viewmodels/video/video_library_rows.h"
@@ -221,6 +222,19 @@ void VideoLibraryViewModel::clearProgress(const QString& id) {
 QString VideoLibraryViewModel::miningTitle(const QString& path) const {
     return QString::fromStdString(
         player::mpvacious_source(QFileInfo(path).fileName().toStdString()));
+}
+
+QStringList VideoLibraryViewModel::seasonPaths(const QString& id) const {
+    const QString folder = QFileInfo(id).absolutePath();
+    const QString title = jiten::media_title(id).title;
+    QStringList paths;
+    for (const auto& item : store_.catalog().items) {
+        if (QFileInfo(item.path).absolutePath() == folder &&
+            jiten::media_title(item.path).title == title) {
+            paths.append(item.path);
+        }
+    }
+    return paths;
 }
 
 void VideoLibraryViewModel::setDisplayTitle(const QString& id, const QString& title) {

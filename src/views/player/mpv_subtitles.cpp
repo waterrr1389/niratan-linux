@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "services/profiles/profile_repository.h"
+
 namespace {
 
 constexpr auto kRestoreGenerationProperty = "niratanSubtitleRestoreGeneration";
@@ -303,8 +305,9 @@ void MpvItem::restore_subtitle_selection() {
         }
     }
 
-    const auto plan =
-        niratan::player::plan_subtitle_first_open(QUrl::fromLocalFile(local_video_path_));
+    const auto plan = niratan::player::plan_subtitle_first_open(
+        QUrl::fromLocalFile(local_video_path_),
+        QString::fromStdString(niratan::profiles::active_language()));
     if (plan.sidecar) {
         if (!load_external_subtitle(*plan.sidecar, true)) {
             emit subtitleLoadFailed();

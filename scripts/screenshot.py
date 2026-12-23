@@ -4,7 +4,7 @@
 
 Capture the Niratan Qt application on a virtual VNC display and save a PNG.
 Set NIRATAN_THEME to light or dark. NIRATAN_THEME_PREVIEW selects a demo:
-kit, kit-end, player, lookup, or subtitles. Leave it unset for the application window.
+kit, kit-end, player, lookup, subtitles or season. Leave it unset for the application window.
 
 The application is started with QT_QPA_PLATFORM=vnc on a free local port; this
 process is an RFB client that clicks the given points, waits, then reads the

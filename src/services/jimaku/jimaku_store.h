@@ -21,7 +21,7 @@ namespace niratan::jimaku {
 
 struct Remembered {
     int entry = 0;
-    // See subtitles::release_of.
+    // See subtitles::FileFacts.
     QString release;
 
     bool operator==(const Remembered&) const = default;

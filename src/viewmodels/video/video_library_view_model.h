@@ -148,6 +148,9 @@ class VideoLibraryViewModel : public QObject {
     Q_INVOKABLE void clearProgress(const QString& id);
     // The title of a card mined for the video outside the player.
     Q_INVOKABLE QString miningTitle(const QString& path) const;
+    // The library's videos in the item's folder whose names give the same
+    // title, the item among them.
+    Q_INVOKABLE QStringList seasonPaths(const QString& id) const;
     Q_INVOKABLE void setDisplayTitle(const QString& id, const QString& title);
     Q_INVOKABLE void setFavorite(const QString& id, bool favorite);
     Q_INVOKABLE void setTags(const QString& id, const QStringList& tags);

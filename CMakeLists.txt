@@ -248,6 +248,11 @@ qt_add_library(niratan_core ${niratan_library_type}
     src/services/settings/settings_store.cpp
     src/services/storage/app_paths.cpp
     src/services/storage/json_file.cpp
+    src/services/subtitles/download_run.cpp
+    src/services/subtitles/download_run.h
+    src/services/subtitles/existing_subtitle.cpp
+    src/services/subtitles/season_plan.cpp
+    src/services/subtitles/sidecar_name.cpp
     src/services/subtitles/subtitle_archive.cpp
     src/services/subtitles/subtitle_install.cpp
     src/services/subtitles/subtitle_match.cpp
@@ -324,6 +329,13 @@ qt_add_library(niratan_app ${niratan_library_type}
     src/viewmodels/jimaku/jimaku_account_view_model.h
     src/viewmodels/jimaku/jimaku_search_view_model.cpp
     src/viewmodels/jimaku/jimaku_search_view_model.h
+    src/viewmodels/jimaku/jimaku_season_view_model.cpp
+    src/viewmodels/jimaku/jimaku_season_view_model.h
+    src/viewmodels/jimaku/season_rows_model.cpp
+    src/viewmodels/jimaku/season_rows_model.h
+    src/viewmodels/jimaku/jimaku_title_view_model.cpp
+    src/viewmodels/jimaku/jimaku_title_view_model.h
+    src/viewmodels/jimaku/subtitle_texts.cpp
     src/viewmodels/jiten/jiten_account_view_model.cpp
     src/viewmodels/jiten/jiten_account_view_model.h
     src/viewmodels/jiten/jiten_words_view_model.cpp
@@ -545,6 +557,7 @@ qt_add_qml_module(niratan_app
         src/views/components/InspectorListRow.qml
         src/views/components/ListSectionHeader.qml
         src/views/components/FadingScaffold.qml
+        src/views/components/JimakuTitleStates.qml
         src/views/components/ListStatus.qml
         src/views/components/ModalSheet.qml
         src/views/components/SheetMessage.qml
@@ -698,6 +711,8 @@ qt_add_qml_module(niratan_app
         src/views/pages/StatisticsPage.qml
         src/views/pages/VideoLibraryPage.qml
         src/views/video/VideoLibraryContent.qml
+        src/views/video/SeasonSubtitlesContent.qml
+        src/views/video/SeasonSubtitlesPanel.qml
         src/views/video/VideoLibraryDialogs.qml
         src/views/jiten/JitenWordsPanel.qml
         src/views/video/VideoLibraryItem.qml
@@ -828,6 +843,7 @@ qt_add_qml_module(niratan_app
         src/views/pages/ReaderPage.qml
         src/views/theme/ControlKitSheet.qml
         src/views/theme/LookupToastSheet.qml
+        src/views/theme/SeasonSubtitlesSheet.qml
         src/views/theme/SubtitleSearchSheet.qml
         src/views/theme/PlayerChromeSheet.qml
         src/views/theme/Theme.qml

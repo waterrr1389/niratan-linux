@@ -290,7 +290,7 @@ ThemeMetrics {
     // A sheet that lists what was found for a video or book.
     readonly property int modalSheetHeight: 600
     // Fits the longest entry of a video's or book's context menu.
-    readonly property int libraryMenuWidth: 220
+    readonly property int libraryMenuWidth: 260
     readonly property int dialogEditorHeight: 240
     // The reading progress conflict sheet.
     readonly property int conflictSheetWidth: 520

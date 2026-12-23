@@ -16,8 +16,7 @@ std::optional<QString> decoded(QStringDecoder decoder, const QByteArray& bytes) 
     QString text = decoder.decode(bytes);
     // A character cut off at the end is only reported when the text is finished.
     const auto rest = decoder.finalize();
-    if (decoder.hasError() || rest.error != QStringDecoder::FinalizeResultError::NoError ||
-        text.contains(QChar::ReplacementCharacter)) {
+    if (decoder.hasError() || rest.error != QStringDecoder::FinalizeResultError::NoError) {
         return std::nullopt;
     }
     return text;
@@ -53,7 +52,8 @@ std::optional<QString> decode_text(const QByteArray& bytes) {
     // The Windows variant, which most such files are written in.
     for (const char* name : {"windows-31j", "Shift_JIS"}) {
         if (auto text = decoded(QStringDecoder(name), bytes)) {
-            return reads_as_japanese(*text) ? text : std::nullopt;
+            const bool whole = !text->contains(QChar::ReplacementCharacter);
+            return whole && reads_as_japanese(*text) ? text : std::nullopt;
         }
     }
     return std::nullopt;

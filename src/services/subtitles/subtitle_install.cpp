@@ -10,6 +10,7 @@
 #include <QUrl>
 
 #include <algorithm>
+#include <array>
 #include <cerrno>
 #include <cstdio>
 #include <fcntl.h>
@@ -26,9 +27,10 @@ namespace {
 // Linux's limit for one name in a folder.
 constexpr qsizetype kMaxNameBytes = 255;
 constexpr int kMaxCopies = 99;
+constexpr std::array kExtensions{"srt", "vtt", "ass", "ssa"};
 
-// Credits after the last line and a slower release stay within this.
-double latest_end(double video_duration) {
+// The last line of a slower release starts within this.
+double latest_start(double video_duration) {
     return video_duration * 1.15 + 60;
 }
 
@@ -73,11 +75,14 @@ QString save_in(const QString& folder, const QString& stem, const CheckedSubtitl
     }
     for (int copy = 1; copy <= kMaxCopies; ++copy) {
         const QString number = copy == 1 ? QString() : u'.' + QString::number(copy);
-        const QString path = folder + u'/' + stem + number + u'.' + subtitle.extension;
-        if (in_use(path)) {
-            if (holds(path, subtitle.bytes)) {
-                return path;
-            }
+        const QString name = folder + u'/' + stem + number + u'.';
+        const QString path = name + subtitle.extension;
+        if (in_use(path) && holds(path, subtitle.bytes)) {
+            return path;
+        }
+        if (std::ranges::any_of(kExtensions, [&name](const char* extension) {
+                return in_use(name + QString::fromLatin1(extension));
+            })) {
             continue;
         }
         const auto taken = take_name(file.fileName(), path);
@@ -116,12 +121,13 @@ CheckedSubtitle check_subtitle(const QByteArray& bytes, const QString& name,
         return refused(Problem::not_a_subtitle);
     }
     if (video_duration > 0) {
-        const double end =
-            std::ranges::max(parsed.document->cues, {}, &player::SubtitleCue::end_time).end_time;
-        if (end > latest_end(video_duration)) {
+        // The cues lie in the order they start in. When one ends says less: a
+        // group's watermark may be set to stay for hours.
+        const auto& last = parsed.document->cues.back();
+        if (last.start_time > latest_start(video_duration)) {
             return refused(Problem::longer_than_video);
         }
-        result.covers_little = end < video_duration / 2;
+        result.covers_little = last.end_time < video_duration / 2;
     }
     return result;
 }

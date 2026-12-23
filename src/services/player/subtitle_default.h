@@ -2,17 +2,19 @@
 //
 // First-open subtitle policy.
 //
-// A sidecar is chosen before any embedded track: the exact same-folder stem
-// with a lowercase srt, vtt, ass or ssa extension wins in that extension
-// order. A second pass takes entries with the same complete stem and a known
-// extension case-insensitively, in the same order, before the suffixed
-// candidates. Only on those misses are immediate directory entries considered,
-// ignoring hidden names; their extension is case-insensitive, and the stem must
-// start with the exact media stem followed by "." or a space. Such suffixed
-// candidates still rank by extension and then by a natural, case-insensitive
-// filename comparison, so "Episode 2.srt" precedes "Episode 10.srt". Non-file
-// URLs yield no path. A directory listing is required only when no lowercase
-// exact match exists. Every result is a standardized absolute file URL.
+// A sidecar is chosen before any embedded track, from the video's own folder,
+// ignoring hidden names. First come files whose stem is the exact media stem
+// followed by "." or a space and the wanted language alone, a two-letter code,
+// as in "Episode.ja.srt", of which the highest numbered copy,
+// "Episode.ja.2.ass", was saved last and wins; then the exact stem alone; then
+// the stem with any other suffix, such as another language or several; and last
+// those with only forced lines or signs. A file named after another video of
+// the folder with a longer name is that one's. Within each of these the
+// extension decides, in the order srt, vtt, ass, ssa, then a natural,
+// case-insensitive filename comparison, so "Episode 2.srt" precedes
+// "Episode 10.srt"; the exact stem with a lowercase extension precedes one in
+// capitals. Non-file URLs yield no path. Every result is a standardized
+// absolute file URL.
 //
 // A remembered choice is resolved before either default: Off returns off even
 // before tracks load; a stored external path exists or reads unavailable; an
@@ -83,7 +85,7 @@ struct VideoTrack {
 std::optional<VideoTrack> preferred_embedded_subtitle_track(const QList<VideoTrack>& tracks);
 bool is_japanese_subtitle_track(const VideoTrack& track);
 
-std::optional<QUrl> best_subtitle_sidecar(const QUrl& media_url);
+std::optional<QUrl> best_subtitle_sidecar(const QUrl& media_url, const QString& language);
 
 struct SubtitleFirstOpenPlan {
     std::optional<QUrl> sidecar;
@@ -94,7 +96,7 @@ struct SubtitleFirstOpenPlan {
 
 // A sidecar takes the primary external path; an exact miss leaves the embedded
 // default pending.
-SubtitleFirstOpenPlan plan_subtitle_first_open(const QUrl& media_url);
+SubtitleFirstOpenPlan plan_subtitle_first_open(const QUrl& media_url, const QString& language);
 
 // The standardized path to remember when the primary document parsed, otherwise
 // none, so a failed parse never stores a subtitle selection.

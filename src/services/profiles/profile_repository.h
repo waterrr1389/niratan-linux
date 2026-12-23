@@ -76,4 +76,8 @@ class ProfileRepository {
     ProfileIndex index_;
 };
 
+// The active profile's language as its stored value, "ja" or "en"; "ja" without
+// a data root.
+std::string active_language();
+
 }  // namespace niratan::profiles

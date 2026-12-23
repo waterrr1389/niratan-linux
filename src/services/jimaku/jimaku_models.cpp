@@ -9,7 +9,7 @@
 
 #include <algorithm>
 
-#include "services/jiten/media_title.h"
+#include "services/subtitles/subtitle_match.h"
 
 namespace niratan::jimaku {
 namespace {
@@ -31,18 +31,6 @@ std::optional<QList<Item>> parse_list(const QByteArray& reply, Read read) {
         items.append(*item);
     }
     return items;
-}
-
-// A title without what its writers differ in: case, width, spaces, punctuation
-// and the way a season is written.
-QString compared(const QString& title) {
-    static const QRegularExpression japanese_season(QStringLiteral("\\s*第?(\\d+)期$"));
-    static const QRegularExpression ignored(QStringLiteral(R"([^\p{L}\p{N}]+)"),
-                                            QRegularExpression::UseUnicodePropertiesOption);
-    QString result =
-        jiten::with_plain_season(title.normalized(QString::NormalizationForm_KC).simplified());
-    result.replace(japanese_season, QStringLiteral(" \\1"));
-    return result.toCaseFolded().remove(ignored);
 }
 
 }  // namespace
@@ -89,30 +77,39 @@ QList<Search> searches_for(const QString& title) {
         }
     }
     QList<Search> searches;
-    for (const bool anime : {true, false}) {
-        for (const auto& variant : titles) {
+    for (const auto& variant : titles) {
+        for (const bool anime : {true, false}) {
             searches.append({variant, anime});
         }
     }
     return searches;
 }
 
-std::optional<qsizetype> entry_named(const QList<Entry>& entries, const QString& title) {
-    const QString wanted = compared(title);
-    std::optional<qsizetype> found;
+std::optional<qsizetype> entry_named(const QList<Entry>& entries, const QString& title,
+                                     const QString& year) {
+    const QString wanted = subtitles::title_key(title);
+    QList<qsizetype> named;
+    QList<qsizetype> of_year;
     for (qsizetype index = 0; index < entries.size() && !wanted.isEmpty(); ++index) {
         const Entry& entry = entries.at(index);
-        const bool named = std::ranges::any_of(
-            QStringList{entry.name, entry.english_name, entry.japanese_name},
-            [&wanted](const QString& name) { return compared(name) == wanted; });
-        if (named && found) {
-            return std::nullopt;
+        const QStringList names{entry.name, entry.english_name, entry.japanese_name};
+        if (std::ranges::none_of(names, [&wanted](const QString& name) {
+                return subtitles::title_key(subtitles::without_year(name)) == wanted;
+            })) {
+            continue;
         }
-        if (named) {
-            found = index;
+        named.append(index);
+        const bool dated = std::ranges::any_of(names, [&year](const QString& name) {
+            return year.isEmpty() ? subtitles::without_year(name) != name.simplified()
+                                  : subtitles::year_of(u' ' + name) == year;
+        });
+        if (dated != year.isEmpty()) {
+            of_year.append(index);
         }
     }
-    return found;
+    // Without a year of its own the title may mean any of them.
+    const auto& fitting = year.isEmpty() && named.size() > 1 ? named : of_year;
+    return fitting.size() == 1 ? std::optional(fitting.first()) : std::nullopt;
 }
 
 }  // namespace niratan::jimaku

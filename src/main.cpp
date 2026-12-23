@@ -153,15 +153,19 @@ int main(int argc, char* argv[]) {
                         "    height: 640\n"
                         "    title: \"Niratan lookup and toast\"\n"
                         "    LookupToastSheet { anchors.fill: parent }\n}\n");
-    } else if (preview == "subtitles") {
-        // The states of a subtitle search and of an API key's settings.
+    } else if (preview == "subtitles" || preview == "season") {
+        // The states of a subtitle search and of an API key's settings, or
+        // those of a season's download.
+        const QByteArray sheet =
+            preview == "season" ? "SeasonSubtitlesSheet" : "SubtitleSearchSheet";
         engine.loadData("import QtQuick\nimport QtQuick.Controls\nimport Niratan\n"
                         "ApplicationWindow {\n"
                         "    visible: true\n"
-                        "    width: 1560\n"
+                        "    width: 2040\n"
                         "    height: 1900\n"
                         "    title: \"Niratan subtitle search\"\n"
-                        "    SubtitleSearchSheet { anchors.fill: parent }\n}\n");
+                        "    " +
+                        sheet + " { anchors.fill: parent }\n}\n");
     } else {
         engine.loadFromModule("Niratan", theme_preview ? "ThemePreview" : "MainWindow");
     }

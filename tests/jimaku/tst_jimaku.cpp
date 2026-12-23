@@ -30,6 +30,7 @@ namespace {
 
 const QByteArray kSrt = "1\n00:00:01,000 --> 00:00:02,000\n星\n";
 const auto kSearch = QStringLiteral("/api/entries/search");
+const auto kAnimeSearch = kSearch + QStringLiteral("?query=Shirokuma Cafe&anime=true");
 const auto kFiles = QStringLiteral("/api/entries/7/files");
 const QByteArray kEntry =
     R"({"id":7,"name":"Shirokuma Cafe","japanese_name":"しろくまカフェ","flags":{"anime":true}})";
@@ -47,9 +48,12 @@ struct Fixture {
         if (!key.isEmpty()) {
             account->store().key_file().save(key);
         }
-        stub.replies.insert(kSearch, {"[" + kEntry + "]"});
+        stub.replies.insert(kSearch, {"[]"});
+        stub.replies.insert(kAnimeSearch, {"[" + kEntry + "]"});
         stub.replies.insert("/api/entries/7", {kEntry});
         stub.set_files({"Shirokuma Cafe - 05.ja.srt", "Shirokuma Cafe - 04.ja.srt"}, kSrt);
+        stub.replies.insert(kFiles + "?episode=5",
+                            {"[" + stub.file("Shirokuma Cafe - 05.ja.srt") + "]"});
     }
 
     void open(JimakuSearchViewModel& search, double duration = 0) const {
@@ -92,10 +96,10 @@ class JimakuTest : public QObject {
     void searches_go_from_exact_to_loose() {
         QCOMPARE(searches_for("Takagi-san 2"),
                  (QList<Search>{{"Takagi-san 2", true},
-                                {"Takagi-san", true},
                                 {"Takagi-san 2", false},
+                                {"Takagi-san", true},
                                 {"Takagi-san", false}}));
-        QCOMPARE(searches_for("劇場版 しろくま").at(1).title, "しろくま");
+        QCOMPARE(searches_for("劇場版 しろくま").at(2).title, "しろくま");
         QCOMPARE(searches_for("86").size(), 2);
         QVERIFY(searches_for(" ").isEmpty());
     }
@@ -110,6 +114,20 @@ class JimakuTest : public QObject {
         QCOMPARE(entry_named(*entries, "高木さん 2"), 1);
         QCOMPARE(entry_named(*entries, "Takagi-san 3"), std::nullopt);
         QCOMPARE(entry_named(*entries + *entries, "Takagi-san"), std::nullopt);
+    }
+
+    void a_year_is_no_part_of_the_name_but_has_to_fit() {
+        const auto entries = parse_entries(R"J([{"id":1,"name":"Fruits Basket"},
+            {"id":2,"name":"Fruits Basket (2019)"},{"id":3,"name":"Show (2020)"},
+            {"id":4,"name":"Air"}])J");
+        QVERIFY(entries);
+        QCOMPARE(entry_named(*entries, "Fruits Basket"), std::nullopt);
+        QCOMPARE(entry_named(*entries, "Fruits Basket", "2019"), 1);
+        QCOMPARE(entry_named(*entries, "Fruits Basket", "2001"), std::nullopt);
+        QCOMPARE(entry_named(*entries, "Show"), std::nullopt);
+        QCOMPARE(entry_named(*entries, "Show", "2020"), 2);
+        QCOMPARE(entry_named(*entries, "Air"), 3);
+        QCOMPARE(entry_named(*entries, "Air", "2005"), std::nullopt);
     }
 
     void a_broken_reply_is_not_an_empty_one() {
@@ -183,6 +201,59 @@ class JimakuTest : public QObject {
         // The second waits for its turn, is refused and goes out once more.
         QCOMPARE(fixture.stub.count(kFiles), 3);
         QVERIFY2(answered.at(1) >= 600, qPrintable(QString::number(answered.at(1))));
+    }
+
+    void a_long_wait_ends_in_an_error_only_for_who_looks_on() {
+        Fixture fixture;
+        auto& client = fixture.account->client();
+        fixture.stub.next = {
+            {"[]", 200, "x-ratelimit-remaining: 0\r\nx-ratelimit-reset-after: 60\r\n"}};
+        QList<Failure> failures;
+        const auto note = [&failures](const auto& answer) { failures.append(answer.failure); };
+        client.files(7, {}, this, note);
+        QTRY_COMPARE(failures, QList{Failure::none});
+        client.files(7, {}, this, note);
+        QTRY_COMPARE(failures, (QList{Failure::none, Failure::rate_limited}));
+        QCOMPARE(fixture.stub.count(kFiles), 1);
+        QVERIFY(!client.waiting());
+
+        auto run = std::make_unique<QObject>();
+        client.files(7, {}, run.get(), note, Patience::long_run);
+        QVERIFY(client.waiting());
+        QTest::qWait(30);
+        QCOMPARE(failures.size(), 2);
+        run.reset();
+        // Someone who looks on is not kept behind it.
+        client.files(7, {}, this, note);
+        QTRY_COMPARE(failures.size(), 3);
+        QVERIFY(!client.waiting());
+    }
+
+    void a_refused_download_goes_out_again() {
+        Fixture fixture;
+        const auto path = QStringLiteral("/entry/7/download/Shirokuma Cafe - 05.ja.srt");
+        const auto good = fixture.stub.replies.value(path);
+        fixture.stub.replies.insert(path, {"{}", 429, "retry-after: 0.2\r\n"});
+        std::optional<Answer<QByteArray>> answer;
+        fixture.account->client().download(
+            {"a.srt", path, 1}, this, [&answer](auto reply) { answer = reply; },
+            Patience::long_run);
+        QTRY_VERIFY(fixture.account->client().waiting());
+        fixture.stub.replies.insert(path, good);
+        QTRY_VERIFY(answer);
+        QCOMPARE(answer->value, kSrt);
+        QTRY_VERIFY(!fixture.account->client().waiting());
+    }
+
+    void a_drama_beside_its_anime_is_listed() {
+        Fixture fixture;
+        fixture.stub.replies.insert(kSearch + "?query=Shirokuma Cafe&anime=false",
+                                    {R"([{"id":8,"name":"Shirokuma Cafe","flags":{}}])"});
+        JimakuSearchViewModel search;
+        fixture.open(search);
+        QTRY_COMPARE(search.state(), "choosing");
+        QCOMPARE(search.candidates().size(), 2);
+        QCOMPARE(fixture.stub.count(kSearch), 2);
     }
 
     void the_key_stays_with_the_site() {
@@ -279,7 +350,8 @@ class JimakuTest : public QObject {
     void a_title_that_is_not_certain_is_left_to_the_user() {
         Fixture fixture;
         fixture.stub.replies.insert(
-            kSearch, {R"([{"id":7,"name":"Shirokuma Cafe 2nd Season","flags":{"anime":true}}])"});
+            kAnimeSearch,
+            {R"([{"id":7,"name":"Shirokuma Cafe 2nd Season","flags":{"anime":true}}])"});
         JimakuSearchViewModel search;
         fixture.open(search);
         QTRY_COMPARE(search.state(), "choosing");
@@ -318,7 +390,9 @@ class JimakuTest : public QObject {
         fixture.stub.set_files({"Shirokuma Cafe (01-12).zip", "Shirokuma Cafe.7z"}, {});
         const auto pack = QStringLiteral("/entry/7/download/Shirokuma Cafe (01-12).zip");
         fixture.stub.replies.insert(
-            pack, {pack_of({{"a/04.ja.srt", "x"}, {"a/05.ja.srt", std::string_view(kSrt)}})});
+            pack,
+            {pack_of({{"Shirokuma Cafe/04.ja.srt", "x"},
+                      {"Shirokuma Cafe/05.ja.srt", std::string_view(kSrt)}})});
         JimakuSearchViewModel search;
         QSignalSpy installed(&search, &JimakuSearchViewModel::installed);
         fixture.open(search);
@@ -344,6 +418,30 @@ class JimakuTest : public QObject {
         search.download(0);
         QTRY_VERIFY(!search.download_error().isEmpty());
         QCOMPARE(installed.size(), 1);
+    }
+
+    // What a pack calls itself is no guess to save by.
+    void a_doubtful_pack_is_shown_and_never_saved_by_itself() {
+        for (const auto* name :
+             {"Shirokuma Cafe S2.zip", "Shirokuma Cafe OVA.zip", "Other Show.zip"}) {
+            Fixture fixture;
+            fixture.stub.set_files({name}, {});
+            fixture.stub.replies.insert("/entry/7/download/" + QString::fromLatin1(name),
+                                        {pack_of({{"05.ja.srt", std::string_view(kSrt)}})});
+            JimakuSearchViewModel search;
+            QSignalSpy installed(&search, &JimakuSearchViewModel::installed);
+            fixture.open(search);
+            QTRY_COMPARE(search.files().size(), 1);
+            search.download(0);
+            QTRY_VERIFY(!search.pack().isEmpty());
+            QCOMPARE(shown(search), QStringList{"05.ja.srt"});
+            QVERIFY(suggested(search).isEmpty());
+            QVERIFY(installed.isEmpty());
+            QVERIFY(fixture.saved().isEmpty());
+            // The user may still take it.
+            search.download(0);
+            QCOMPARE(installed.size(), 1);
+        }
     }
 
     void a_wrong_file_is_refused_and_leaves_nothing() {

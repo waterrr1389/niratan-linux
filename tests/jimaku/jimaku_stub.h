@@ -7,6 +7,7 @@
 #pragma once
 
 #include <QByteArray>
+#include <QElapsedTimer>
 #include <QHash>
 #include <QHostAddress>
 #include <QList>
@@ -41,6 +42,11 @@ struct JimakuStub {
     // Requests for this path get no answer.
     QString held;
     QList<Request> requests;
+    // As the site does, takes `burst` API requests at once and then one more
+    // every `refill` milliseconds, and refuses the rest; 0 takes them all.
+    int burst = 0;
+    int refill = 0;
+    int refused = 0;
 
     JimakuStub() {
         QObject::connect(&server, &QTcpServer::newConnection, &server, [this] {
@@ -82,6 +88,34 @@ struct JimakuStub {
     }
 
    private:
+    QElapsedTimer clock_;
+    // When the requests taken so far are paid off.
+    double paid_at_ = 0;
+
+    Reply limited(Reply reply) {
+        if (!clock_.isValid()) {
+            clock_.start();
+        }
+        const double now = double(clock_.elapsed());
+        const double after = std::max(paid_at_, now) + refill;
+        const int remaining = burst - int((after - now) / refill);
+        if (remaining < 0) {
+            ++refused;
+            reply = {"{}", 429, {}};
+        } else {
+            paid_at_ = after;
+        }
+        reply.headers +=
+            "x-ratelimit-remaining: " + QByteArray::number(std::max(0, remaining)) + "\r\n";
+        if (remaining <= 0) {
+            reply.headers += "x-ratelimit-reset-after: " +
+                QByteArray::number((after - burst * refill) > now ? refill / 1000.0 + 0.002
+                                                                  : refill / 1000.0) +
+                "\r\n";
+        }
+        return reply;
+    }
+
     void answer(QTcpSocket* socket, const QByteArray& raw) {
         const QUrl url(QString::fromLatin1(raw.split(' ').at(1)));
         const QString path = url.path(QUrl::FullyDecoded);
@@ -104,6 +138,9 @@ struct JimakuStub {
         } else {
             reply = replies.value(path + '?' + url.query(QUrl::FullyDecoded),
                                   replies.value(path, reply));
+        }
+        if (api && burst > 0) {
+            reply = limited(reply);
         }
         socket->write("HTTP/1.1 " + QByteArray::number(reply.status) + " X\r\n" + reply.headers +
                       "Content-Length: " + QByteArray::number(reply.body.size()) +

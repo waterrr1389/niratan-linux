@@ -468,6 +468,7 @@ ChromeWindow {
                 window.requireVideoWindow()?.openVideo(url, subtitleUrl, fromBeginning)
             }
             onJitenSettingsRequested: window.showSettings("jitenSection")
+            onJimakuSettingsRequested: window.showSettings("jimakuSection")
         }
     }
 

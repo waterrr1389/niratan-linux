@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Header and footer take no space when empty. Rows are stacked without
+// Header and footer take no space when empty. The header is plain text; the
+// footer may hold links, so no text from elsewhere belongs in it. Rows are stacked without
 // spacing and take the section's density; a page places FormDivider between
 // them. Rows draw no backgrounds of their own, so the surface clips them to
 // its bounds rather than to its rounded shape, which needs a shader the
@@ -65,6 +66,7 @@ Item {
                 y: header.titleY
                 width: Math.max(0, accessoryRow.x - x - Theme.spacingSm)
                 text: section.title
+                textFormat: Text.PlainText
                 textStyle: Theme.subheadlineFont
                 weight: Theme.weightSemibold
                 secondary: !section.compact
