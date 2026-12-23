@@ -133,7 +133,6 @@ PanelScaffold {
         objectName: "noDictionaryUpdatesAlert"
         title: qsTr("No Dictionary Updates")
         standardButtons: Dialog.Ok
-        exit: null
         Label { text: qsTr("All dictionaries are already up to date.") }
     }
 
@@ -170,7 +169,6 @@ PanelScaffold {
         objectName: "collapsedDictionariesDialog"
         title: qsTr("Collapse Dictionaries")
         standardButtons: Dialog.Close
-        enter: null
         contentItem: ListView {
             id: collapseList
             clip: true

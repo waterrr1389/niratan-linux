@@ -73,7 +73,7 @@ Item {
             visible: toolbar.model ? toolbar.model.layoutMode === "posters" : false
             symbol: "square.resize"
             help: qsTr("Cover Size")
-            onClicked: coverSizePanel.visible = !coverSizePanel.visible
+            onClicked: coverSizePopup.visible ? coverSizePopup.close() : coverSizePopup.open()
         }
 
         ToolbarButton {
@@ -132,38 +132,20 @@ Item {
         }
     }
 
-    // The cover size popover is an in-tree panel so the page's test can reach the
-    // slider; the button toggles it and changing the layout closes it.
-    ContinuousRectangle {
-        id: coverSizePanel
+    // The button toggles it, so a press there does not count as one outside;
+    // changing the layout closes it.
+    CoverSizePopup {
+        id: coverSizePopup
 
-        objectName: "coverSizePanel"
-        parent: toolbar
-        visible: false
-        width: coverSizeRow.implicitWidth + 2 * Theme.popoverPadding
-        height: coverSizeRow.implicitHeight + 2 * Theme.popoverPadding
-        x: Math.max(Theme.spacingSm, Math.min(toolbar.width - width - Theme.spacingSm,
-                                coverSizeButton.mapToItem(toolbar, 0, 0).x
-                                + coverSizeButton.width - width))
-        y: toolbar.height + Theme.popoverOffset
-        radius: Theme.popoverRadius
-        color: Theme.floatingBackground
-        border.width: Theme.hairlineWidth
-        border.color: Theme.floatingStroke
-
-        // The popover hangs over the poster grid.
-        InputShield {}
-
-        CoverSizeSlider {
-            id: coverSizeRow
-
-            anchors.centerIn: parent
-            sliderObjectName: "coverSizeSlider"
-            value: toolbar.model ? toolbar.model.posterSize : Theme.videoPosterDefaultWidth
-            onMoved: function (value) {
-                if (toolbar.model)
-                    toolbar.model.posterSize = value
-            }
+        objectName: "coverSizePopup"
+        parent: coverSizeButton
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
+        x: coverSizeButton.width - width
+        y: coverSizeButton.height + Theme.popoverOffset
+        value: toolbar.model ? toolbar.model.posterSize : Theme.videoPosterDefaultWidth
+        onMoved: value => {
+            if (toolbar.model)
+                toolbar.model.posterSize = value
         }
     }
 
@@ -172,7 +154,7 @@ Item {
 
         function onLayoutModeChanged() {
             if (!toolbar.model || toolbar.model.layoutMode !== "posters")
-                coverSizePanel.visible = false
+                coverSizePopup.close()
         }
     }
 }

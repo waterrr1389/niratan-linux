@@ -28,6 +28,7 @@
 #include <QQuickItem>
 #include <QQuickStyle>
 #include <QQuickWindow>
+#include <QSignalSpy>
 #include <QUrl>
 #include <QTest>
 
@@ -245,16 +246,44 @@ void VideoLibraryViewTest::delete_collection_asks_then_removes_only_the_collecti
     QVERIFY2(dialog != nullptr, "the Delete Collection confirmation is missing");
     QTRY_VERIFY(dialog->property("visible").toBool());
     QCOMPARE(dialog->property("title").toString(), QStringLiteral("Delete Collection?"));
-    QVERIFY2(visual_texts(page).contains(QStringLiteral(
-                 "This removes the collection but keeps its videos in your library.")),
+    QVERIFY2(visual_texts(window.contentItem())
+                 .contains(QStringLiteral(
+                     "This removes the collection but keeps its videos in your library.")),
              "the confirmation message is missing");
-    QQuickItem* confirm = shown_item_named(page, QStringLiteral("confirmDeleteCollection"));
-    QVERIFY2(confirm != nullptr, "the confirmation has no destructive button");
-    QCOMPARE(confirm->property("text").toString(), QStringLiteral("Delete Collection"));
-    QVERIFY2(shown_control(window.contentItem(), "QQuickAbstractButton",
-                           QStringLiteral("Cancel")) != nullptr,
+    QQuickItem* confirm = nullptr;
+    QQuickItem* cancel = nullptr;
+    QTRY_VERIFY(dialog->property("opened").toBool());
+    QVERIFY2((confirm = shown_control(window.contentItem(), "QQuickAbstractButton",
+                                      QStringLiteral("Delete Collection"))) != nullptr,
+             "the confirmation has no destructive button");
+    QVERIFY2((cancel = shown_control(window.contentItem(), "QQuickAbstractButton",
+                                     QStringLiteral("Cancel"))) != nullptr,
              "the confirmation has no Cancel button");
-    click(confirm);
+
+    // Enter answers nothing, whichever button the keyboard is on.
+    QSignalSpy accepted(dialog, SIGNAL(accepted()));
+    for (QQuickItem* button : {cancel, confirm}) {
+        button->forceActiveFocus(Qt::TabFocusReason);
+        QTest::keyClick(&window, Qt::Key_Return);
+        QVERIFY(dialog->property("opened").toBool());
+    }
+    QCOMPARE(accepted.count(), 0);
+
+    // The first answer counts: a click while the alert fades out is no second.
+    const auto press = [&window](QQuickItem* button) {
+        const QPointF centre = button->mapToScene(button->boundingRect().center());
+        QTest::mouseClick(&window, Qt::LeftButton, Qt::NoModifier, centre.toPoint());
+    };
+    press(cancel);
+    QVERIFY(dialog->property("visible").toBool());
+    press(confirm);
+    QTRY_VERIFY(!dialog->property("visible").toBool());
+    QCOMPARE(accepted.count(), 0);
+    QVERIFY(QMetaObject::invokeMethod(dialog, "open"));
+    QTRY_VERIFY(dialog->property("opened").toBool());
+    press(confirm);
+    press(confirm);
+    QCOMPARE(accepted.count(), 1);
 
     QTRY_COMPARE(model->property("modeCounts").toMap().value("collections").toInt(), 0);
     QVERIFY2(model->property("sections").toList().isEmpty(),

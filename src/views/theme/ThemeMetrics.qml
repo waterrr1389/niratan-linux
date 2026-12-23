@@ -275,9 +275,6 @@ ThemeControlMetrics {
     readonly property int coverSizeMinimum: 110
     readonly property int coverSizeMaximum: 240
     readonly property int coverSizeStep: 10
-    readonly property int popoverRadius: 10
-    // The dimming behind an in-page alert.
-    readonly property real alertScrimOpacity: 0.7
     readonly property int popoverPadding: 16
     readonly property int popoverOffset: 6
     readonly property int libraryToolbarInset: 12

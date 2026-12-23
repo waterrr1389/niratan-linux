@@ -59,12 +59,7 @@ Dialog {
     bottomPadding: Theme.alertPadding
     focus: true
 
-    background: ContinuousRectangle {
-        radius: Theme.cardRadius
-        color: Theme.cardBackground
-        border.width: Theme.hairlineWidth
-        border.color: Theme.cardStroke
-    }
+    background: DialogCard {}
 
     header: null
     footer: null
