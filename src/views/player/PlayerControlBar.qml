@@ -21,7 +21,6 @@ VideoControlBar {
     videoFileSet: player.videoFile.toString().length > 0
     chromeShown: player.chromeShown
     isPlaying: engine.loaded && !engine.paused
-    isPaused: engine.paused
     isMuted: engine.muted
     volume: engine.volume
     currentTime: player.displayTime

@@ -808,7 +808,6 @@ qt_add_qml_module(niratan_app
         src/views/player/VideoControlBar.qml
         src/views/player/VideoProgressStrip.qml
         src/views/player/VideoTransportControls.qml
-        src/views/player/VideoUtilityControls.qml
         src/views/player/VideoInspectorPanel.qml
         src/views/player/VideoInspectorSection.qml
         src/views/player/VideoInspectorEpisodesTab.qml
