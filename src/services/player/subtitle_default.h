@@ -4,14 +4,17 @@
 //
 // A sidecar is chosen before any embedded track, from the video's own folder,
 // ignoring hidden names. First come files whose stem is the exact media stem
-// followed by "." or a space and the wanted language, a two-letter code, as in
-// "Episode.ja.srt", of which the highest numbered copy, "Episode.ja.2.ass", was
-// saved last and wins; then the exact stem alone; then the
-// stem with any other suffix. Within each of these the extension decides, in
-// the order srt, vtt, ass, ssa, then a natural, case-insensitive filename
-// comparison, so "Episode 2.srt" precedes "Episode 10.srt"; the exact stem with
-// a lowercase extension precedes one in capitals. Non-file URLs yield no path.
-// Every result is a standardized absolute file URL.
+// followed by "." or a space and the wanted language alone, a two-letter code,
+// as in "Episode.ja.srt", of which the highest numbered copy,
+// "Episode.ja.2.ass", was saved last and wins; then the exact stem alone; then
+// the stem with any other suffix, such as another language or several; and last
+// those with only forced lines or signs. A file named after another video of
+// the folder with a longer name is that one's. Within each of these the
+// extension decides, in the order srt, vtt, ass, ssa, then a natural,
+// case-insensitive filename comparison, so "Episode 2.srt" precedes
+// "Episode 10.srt"; the exact stem with a lowercase extension precedes one in
+// capitals. Non-file URLs yield no path. Every result is a standardized
+// absolute file URL.
 //
 // A remembered choice is resolved before either default: Off returns off even
 // before tracks load; a stored external path exists or reads unavailable; an

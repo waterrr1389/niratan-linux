@@ -97,45 +97,62 @@ class SubtitleDefaultTest : public QObject {
             std::optional(QUrl::fromLocalFile(absolute(dir, QStringLiteral("Episode 02.SRT")))));
     }
 
-    // The wanted language's file first, then one without a mark, then the rest.
+    // What a video opens with that has no remembered choice, by the profile's
+    // language. "V" is the video; "V 2.mkv" is another one beside it.
+    void sidecar_theWantedLanguageWins_data() {
+        QTest::addColumn<QStringList>("files");
+        QTest::addColumn<QString>("japanese");
+        QTest::addColumn<QString>("english");
+        const auto row = [](const QStringList& files, const char* japanese, const char* english) {
+            QTest::newRow(qPrintable(files.join(QStringLiteral(" + "))))
+                << files << QString::fromLatin1(japanese) << QString::fromLatin1(english);
+        };
+        row({"V.srt", "V.ja.srt"}, "V.ja.srt", "V.srt");
+        row({"V.srt", "V.ja.ass"}, "V.ja.ass", "V.srt");
+        row({"V.ass", "V.ja.srt"}, "V.ja.srt", "V.ass");
+        row({"V.SRT", "V.ja.srt"}, "V.ja.srt", "V.SRT");
+        row({"V.srt", "V.en.srt"}, "V.srt", "V.en.srt");
+        row({"V.srt", "V.en.srt", "V.ja.srt"}, "V.ja.srt", "V.en.srt");
+        row({"V.en.srt", "V.ja.srt"}, "V.ja.srt", "V.en.srt");
+        row({"V.en.srt", "V.ja.ass"}, "V.ja.ass", "V.en.srt");
+        row({"V.en.ass", "V.ja.srt"}, "V.ja.srt", "V.en.ass");
+        row({"V.ja.srt", "V.ja.2.ass"}, "V.ja.2.ass", "V.ja.srt");
+        row({"V.ja.2.srt", "V.ja.3.srt"}, "V.ja.3.srt", "V.ja.2.srt");
+        row({"V.ja.9.srt", "V.ja.10.ass"}, "V.ja.10.ass", "V.ja.9.srt");
+        row({"V.srt", "V.en.sdh.srt"}, "V.srt", "V.en.sdh.srt");
+        row({"V.srt", "V.JPSC.ass"}, "V.srt", "V.srt");
+        row({"V.srt", "V.en-ja.srt"}, "V.srt", "V.srt");
+        row({"V.srt", "V.ja.forced.srt"}, "V.srt", "V.srt");
+        row({"V.srt", "V.en.forced.srt"}, "V.srt", "V.srt");
+        row({"V.srt", "V 2.mkv", "V 2.ja.srt"}, "V.srt", "V.srt");
+        row({"V.srt", "V 2.mkv", "V 2.en.srt"}, "V.srt", "V.srt");
+        row({"V.2.mkv", "V.2.srt"}, "", "");
+        row({"V.ja.forced.srt"}, "V.ja.forced.srt", "V.ja.forced.srt");
+        row({"V.ja.forced.srt", "V.en.srt"}, "V.en.srt", "V.en.srt");
+        row({"V en France.srt", "V.srt"}, "V.srt", "V.srt");
+        row({"V.srt", "V.ja-JP.srt"}, "V.ja-JP.srt", "V.srt");
+        row({"V.srt", "V.jpn.srt"}, "V.jpn.srt", "V.srt");
+        row({"V.srt", "V.ja[cc].srt"}, "V.ja[cc].srt", "V.srt");
+        row({"V.srt", "V ja.srt"}, "V ja.srt", "V.srt");
+    }
+
     void sidecar_theWantedLanguageWins() {
+        QFETCH(QStringList, files);
+        QFETCH(QString, japanese);
+        QFETCH(QString, english);
         QTemporaryDir temporary;
         QVERIFY(temporary.isValid());
         const QDir dir(temporary.path());
+        QVERIFY(write_file(dir, QStringLiteral("V.mkv")));
+        for (const auto& file : files) {
+            QVERIFY(write_file(dir, file));
+        }
         const auto best = [&dir](const QString& language) {
-            const auto found =
-                best_subtitle_sidecar(media(dir, QStringLiteral("Show 01.mkv")), language);
+            const auto found = best_subtitle_sidecar(media(dir, QStringLiteral("V.mkv")), language);
             return found ? found->fileName() : QString();
         };
-        QVERIFY(write_file(dir, QStringLiteral("Show 01.en.srt")));
-        QVERIFY(write_file(dir, QStringLiteral("Show 01.ja.ass")));
-        QCOMPARE(best(kJapanese), QStringLiteral("Show 01.ja.ass"));
-        QCOMPARE(best(kEnglish), QStringLiteral("Show 01.en.srt"));
-
-        QVERIFY(write_file(dir, QStringLiteral("Show 01.srt")));
-        QCOMPARE(best(kJapanese), QStringLiteral("Show 01.ja.ass"));
-        QCOMPARE(best(kEnglish), QStringLiteral("Show 01.en.srt"));
-
-        QVERIFY(QFile::remove(dir.filePath(QStringLiteral("Show 01.ja.ass"))));
-        QCOMPARE(best(kJapanese), QStringLiteral("Show 01.srt"));
-
-        // The copy saved last, whatever its format.
-        for (const auto* name : {"Show 01.ja.srt", "Show 01.ja.2.ass", "Show 01.ja.10.ass"}) {
-            QVERIFY(write_file(dir, QString::fromLatin1(name)));
-            QCOMPARE(best(kJapanese), QString::fromLatin1(name));
-        }
-        for (const auto* name : {"Show 01.ja.srt", "Show 01.ja.2.ass", "Show 01.ja.10.ass"}) {
-            QVERIFY(QFile::remove(dir.filePath(QString::fromLatin1(name))));
-        }
-
-        // A second copy, a region and a note keep the language's mark.
-        for (const auto* name : {"Show 01.ja.2.ass", "Show 01.ja-JP.ass", "Show 01.jpn.ass",
-                                 "Show 01.ja[cc].ass", "Show 01 ja.ass", "Show 01.JA.forced.ass"}) {
-            const QString file = QString::fromLatin1(name);
-            QVERIFY(write_file(dir, file));
-            QCOMPARE(best(kJapanese), file);
-            QVERIFY(QFile::remove(dir.filePath(file)));
-        }
+        QCOMPARE(best(kJapanese), japanese);
+        QCOMPARE(best(kEnglish), english);
     }
 
     void sidecar_uppercaseExtensionFollowsPriority() {

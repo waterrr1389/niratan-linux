@@ -118,29 +118,23 @@ std::optional<QUrl> best_subtitle_sidecar(const QUrl& media_url, const QString& 
     int last_copy = 1;
     QList<QFileInfo> same_stem;
     QList<QFileInfo> others;
-    const auto entries =
-        directory.entryInfoList(QDir::Files | QDir::Dirs | QDir::NoDotAndDotDot, QDir::NoSort);
-    for (const auto& entry : entries) {
-        const QString subtitle_stem = entry.completeBaseName();
-        if (extension_priority(entry.suffix()) >= int(kSidecarExtensions.size()) ||
-            !subtitle_stem.startsWith(stem)) {
-            continue;
-        }
-        const QString suffix = subtitle_stem.mid(stem.size());
-        if (suffix.isEmpty()) {
-            same_stem.append(entry);
-        } else if (suffix.startsWith(u'.') || suffix.startsWith(u' ')) {
-            const auto name = subtitles::sidecar_name(suffix);
-            if (!name.languages.contains(language)) {
-                others.append(entry);
-            } else if (name.copy >= last_copy) {
-                // Only the copy saved last matters, whatever its format.
-                if (name.copy > last_copy) {
-                    wanted.clear();
-                }
-                last_copy = name.copy;
-                wanted.append(entry);
+    QList<QFileInfo> forced;
+    for (const auto& sidecar :
+         subtitles::SidecarFolders().sidecars(media.absoluteFilePath(), media.absolutePath())) {
+        const auto name = subtitles::sidecar_name(sidecar.suffix);
+        if (sidecar.suffix.isEmpty()) {
+            same_stem.append(sidecar.file);
+        } else if (name.forced) {
+            forced.append(sidecar.file);
+        } else if (name.languages != QStringList{language}) {
+            others.append(sidecar.file);
+        } else if (name.copy >= last_copy) {
+            // Only the copy saved last matters, whatever its format.
+            if (name.copy > last_copy) {
+                wanted.clear();
             }
+            last_copy = name.copy;
+            wanted.append(sidecar.file);
         }
     }
     QCollator collator;
@@ -169,7 +163,7 @@ std::optional<QUrl> best_subtitle_sidecar(const QUrl& media_url, const QString& 
             return standardized_local_url(exact);
         }
     }
-    for (const auto* files : {&same_stem, &others}) {
+    for (const auto* files : {&same_stem, &others, &forced}) {
         if (!files->isEmpty()) {
             return best(*files);
         }

@@ -376,7 +376,9 @@ class JimakuTest : public QObject {
         fixture.stub.set_files({"Shirokuma Cafe (01-12).zip", "Shirokuma Cafe.7z"}, {});
         const auto pack = QStringLiteral("/entry/7/download/Shirokuma Cafe (01-12).zip");
         fixture.stub.replies.insert(
-            pack, {pack_of({{"a/04.ja.srt", "x"}, {"a/05.ja.srt", std::string_view(kSrt)}})});
+            pack,
+            {pack_of({{"Shirokuma Cafe/04.ja.srt", "x"},
+                      {"Shirokuma Cafe/05.ja.srt", std::string_view(kSrt)}})});
         JimakuSearchViewModel search;
         QSignalSpy installed(&search, &JimakuSearchViewModel::installed);
         fixture.open(search);

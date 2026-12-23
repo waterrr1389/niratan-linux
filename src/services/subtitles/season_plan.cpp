@@ -56,17 +56,16 @@ class Planner {
     bool certain(qsizetype index, qsizetype video) const {
         const SeasonFile& file = files_.at(index);
         const Wanted& wanted = videos_.at(video);
-        if (!states_all(file.facts, wanted) ||
-            may_continue_numbering(file.facts, wanted, lowest_.value(file.release, 1))) {
+        if (!certain_for(file.facts, wanted, lowest_.value(file.release, 1))) {
             return false;
         }
         // Folders of one pack that all have the episode are other seasons or
         // releases; only a stated season tells which.
         QSet<QString> folders;
         QSet<QString> of_season;
-        for (const auto other : candidates_.at(video)) {
-            const SeasonFile& candidate = files_.at(other);
-            if (file.pack.isEmpty() || candidate.pack != file.pack) {
+        for (const auto& candidate : files_) {
+            if (file.pack.isEmpty() || candidate.pack != file.pack ||
+                candidate.facts.extra != wanted.extra || !names_episode(candidate, wanted)) {
                 continue;
             }
             folders.insert(candidate.facts.folder);
@@ -174,6 +173,16 @@ SeasonPlan plan_season(const QList<Wanted>& videos, const QList<SeasonFile>& fil
             planned.why = planner.why_none(video);
         }
         plan.videos.append(planned);
+    }
+    // Two videos whose names lead to one file cannot both be right.
+    QHash<qsizetype, int> given;
+    for (const auto& planned : plan.videos) {
+        if (planned.file) {
+            ++given[*planned.file];
+        }
+    }
+    for (auto& planned : plan.videos) {
+        planned.certain = planned.certain && given.value(*planned.file) == 1;
     }
     // What a site says of a file gives way to what the names say, and to what it
     // said of the file before.

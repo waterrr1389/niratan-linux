@@ -2,14 +2,9 @@
 
 #include "existing_subtitle.h"
 
-#include <QDir>
-#include <QFileInfo>
-
 #include <algorithm>
 
 #include "services/player/transcript_extractor.h"
-#include "services/subtitles/sidecar_name.h"
-#include "services/subtitles/subtitle_match.h"
 #include "services/subtitles/text_encoding.h"
 
 namespace niratan::subtitles {
@@ -25,26 +20,20 @@ bool holds_kana(const QString& path) {
 }  // namespace
 
 QString existing_subtitle(const QString& video_path, const QString& language,
-                          const QStringList& folders) {
-    const QString stem = QFileInfo(video_path).completeBaseName();
+                          const QStringList& folders, SidecarFolders& listed) {
     QString unmarked;
     for (const auto& folder : folders) {
-        for (const auto& entry : QDir(folder).entryInfoList(QDir::Files, QDir::Name)) {
-            const QString name = entry.completeBaseName();
-            if (kind_of(entry.fileName()) != FileKind::text || !name.startsWith(stem)) {
+        for (const auto& sidecar : listed.sidecars(video_path, folder)) {
+            const auto name = sidecar_name(sidecar.suffix);
+            if (name.forced) {
                 continue;
             }
-            const QString suffix = name.mid(stem.size());
-            if (!suffix.isEmpty() && !suffix.startsWith(u'.') && !suffix.startsWith(u' ')) {
-                continue;
+            if (name.languages.contains(language)) {
+                return sidecar.file.fileName();
             }
-            const auto languages = sidecar_name(suffix).languages;
-            if (languages.contains(language)) {
-                return entry.fileName();
-            }
-            if (unmarked.isEmpty() && languages.isEmpty() && language == u"ja" &&
-                holds_kana(entry.filePath())) {
-                unmarked = entry.fileName();
+            if (unmarked.isEmpty() && name.languages.isEmpty() && language == u"ja" &&
+                holds_kana(sidecar.file.filePath())) {
+                unmarked = sidecar.file.fileName();
             }
         }
     }

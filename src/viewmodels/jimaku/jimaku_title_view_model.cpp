@@ -90,6 +90,12 @@ void JimakuTitleViewModel::ask_for_files(std::function<void(QList<RemoteFile>)> 
                              });
 }
 
+void JimakuTitleViewModel::know_entry(subtitles::Wanted& wanted) const {
+    if (entry_) {
+        subtitles::know_entry(wanted, {entry_->name, entry_->english_name, entry_->japanese_name});
+    }
+}
+
 void JimakuTitleViewModel::remember(const QString& release) {
     release_ = release;
     account_->store().remember(guessed_, {.entry = entry_->id, .release = release_});

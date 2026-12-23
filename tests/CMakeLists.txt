@@ -164,6 +164,14 @@ target_link_libraries(tst_season_subtitles PRIVATE niratan_core Qt6::Test)
 target_compile_options(tst_season_subtitles PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME season_subtitles COMMAND tst_season_subtitles)
 
+qt_add_executable(tst_subtitle_layouts
+    subtitles/tst_subtitle_layouts.cpp
+)
+target_include_directories(tst_subtitle_layouts PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_subtitle_layouts PRIVATE niratan_core Qt6::Test)
+target_compile_options(tst_subtitle_layouts PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME subtitle_layouts COMMAND tst_subtitle_layouts)
+
 qt_add_executable(tst_jimaku
     jimaku/tst_jimaku.cpp
 )

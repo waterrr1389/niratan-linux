@@ -34,7 +34,11 @@ const QByteArray kSrt = "1\n00:00:01,000 --> 00:00:02,000\n星\n";
 QList<Wanted> episodes(std::initializer_list<int> numbers, std::optional<int> season = {}) {
     QList<Wanted> videos;
     for (const int number : numbers) {
-        videos.append({number, season, {}, kJa, {}});
+        Wanted wanted = wanted_for("/v/Show.mkv", kJa);
+        wanted.episode = number;
+        wanted.season = season;
+        wanted.entry_fits = true;
+        videos.append(wanted);
     }
     return videos;
 }
@@ -211,12 +215,16 @@ class SeasonSubtitlesTest : public QObject {
         const Fixture fixture;
         const QString video = fixture.video(1);
         const auto found = [&] {
-            return existing_subtitle(video, kJa,
-                                     subtitle_folders(video, niratan::storage::data_root()));
+            SidecarFolders listed;
+            return existing_subtitle(
+                video, kJa, subtitle_folders(video, niratan::storage::data_root()), listed);
         };
         QCOMPARE(found(), QString());
         QVERIFY(write_file(fixture.folder + "/Show - 1.en.srt", kSrt));
         QVERIFY(write_file(fixture.folder + "/Show - 11.ja.srt", kSrt));
+        QVERIFY(write_file(fixture.folder + "/Show - 1.ja.forced.srt", kSrt));
+        QVERIFY(write_file(fixture.folder + "/Show - 1 b.mkv", "video"));
+        QVERIFY(write_file(fixture.folder + "/Show - 1 b.ja.srt", kSrt));
         QVERIFY(write_file(fixture.folder + "/Show - 1.srt", "1\n00:00:01 --> 00:00:02\nstar\n"));
         QCOMPARE(found(), QString());
         QVERIFY(write_file(fixture.folder + "/Show - 1.srt", "ほし"));

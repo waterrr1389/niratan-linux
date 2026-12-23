@@ -9,7 +9,6 @@
 #include <utility>
 
 #include "jimaku_account_view_model.h"
-#include "services/jiten/media_title.h"
 #include "services/player/playback_history.h"
 #include "services/player/video_settings.h"
 #include "services/subtitles/existing_subtitle.h"
@@ -36,7 +35,11 @@ JimakuSeasonViewModel::JimakuSeasonViewModel(QObject* parent) : JimakuTitleViewM
             &JimakuSeasonViewModel::activityChanged);
 }
 
-JimakuSeasonViewModel::~JimakuSeasonViewModel() = default;
+// The requests end after this object's own part is gone, and the client tells of
+// each that it held back.
+JimakuSeasonViewModel::~JimakuSeasonViewModel() {
+    account().client().disconnect(this);
+}
 
 QStringList JimakuSeasonViewModel::seasons() const {
     QStringList titles;
@@ -56,7 +59,7 @@ void JimakuSeasonViewModel::open(const QStringList& paths) {
     const auto states = player::PlaybackHistory::at_data_root().states_for(
         QSet<QString>(paths.begin(), paths.end()));
     for (const auto& path : paths) {
-        const QString title = jiten::media_title(path).title;
+        const QString title = subtitles::season_title(path);
         auto season = std::ranges::find(seasons_, title, &Season::title);
         if (season == seasons_.end()) {
             season = seasons_.insert(seasons_.end(), Season{.title = title, .videos = {}});
@@ -106,10 +109,11 @@ void JimakuSeasonViewModel::look_for_existing() {
     if (seasons_.isEmpty()) {
         return;
     }
+    subtitles::SidecarFolders folders;
     for (auto& video : seasons_[season_].videos) {
         video.existing = subtitles::existing_subtitle(
             video.path, kJimakuLanguage,
-            subtitles::subtitle_folders(video.path, account().store().data_root()));
+            subtitles::subtitle_folders(video.path, account().store().data_root()), folders);
     }
 }
 
@@ -260,6 +264,7 @@ void JimakuSeasonViewModel::plan() {
     QList<subtitles::Wanted> wanted;
     for (const auto& video : videos()) {
         wanted.append(video.wanted);
+        know_entry(wanted.last());
     }
     plan_ = subtitles::plan_season(wanted, files_, told_, kJimakuLanguage, release_choice_);
     QList<SeasonRow> rows;
@@ -377,9 +382,15 @@ void JimakuSeasonViewModel::setTicked(int row, bool ticked) {
 }
 
 void JimakuSeasonViewModel::tickAll(bool ticked) {
-    for (int row = 0; row < plan_.videos.size(); ++row) {
-        setTicked(row, ticked);
+    if (state() != QStringLiteral("files")) {
+        return;
     }
+    for (qsizetype row = 0; row < plan_.videos.size(); ++row) {
+        if (const auto& file = plan_.videos.at(row).file) {
+            ticks_.insert(row, {.file = *file, .ticked = ticked});
+        }
+    }
+    plan();
 }
 
 void JimakuSeasonViewModel::set_activity(const QString& activity) {
@@ -505,7 +516,8 @@ void JimakuSeasonViewModel::show_progress(int job) {
                 {tr("Saved as %1").arg(QFileInfo(result.installed.path).fileName()),
                  result.installed.beside_video
                      ? QString()
-                     : tr("In Niratan's own folder, as the video's takes no new files"),
+                     : tr("In Niratan's own folder, as the video's takes no new files; found again "
+                          "only while playback positions are remembered"),
                  result.covers_little ? tr("Ends before the middle of the video") : QString()});
             break;
         case State::failed:

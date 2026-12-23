@@ -223,6 +223,79 @@ class JimakuSeasonTest : public QObject {
         QCOMPARE(fixture.stub.count(kDownloads + "Shirokuma Cafe - 03.ja.srt"), 0);
     }
 
+    // The same names in two folders, and an entry for the first season only.
+    void season_folders_never_share_files() {
+        Fixture fixture(0);
+        for (const auto* folder : {"Season 1", "Season 2", "Specials"}) {
+            QVERIFY(QDir(fixture.folder).mkpath(folder));
+            for (int episode = 1; episode <= 2; ++episode) {
+                fixture.videos.append(
+                    fixture.folder + u'/' + QString::fromLatin1(folder) + u'/' +
+                    QString::fromUtf8(numbered("Shirokuma Cafe - %1.mkv", episode)));
+                QVERIFY(write_file(fixture.videos.last(), "video"));
+            }
+        }
+        fixture.set_files("Shirokuma Cafe - %1.ja.srt", 1, 2);
+        fixture.open();
+        QCOMPARE(fixture.season.seasons(), (QStringList{"Shirokuma Cafe", "Shirokuma Cafe 2"}));
+        // Those of the first season, then the specials.
+        QCOMPARE(fixture.ticks(), (QList{true, true, false, false}));
+        fixture.season.download();
+        QTRY_COMPARE(fixture.season.state(), "finished");
+        const auto saved = [&](const QString& folder) {
+            return QDir(fixture.folder + u'/' + folder).entryList({"*.srt"}).size();
+        };
+        QCOMPARE(saved("Season 1"), 2);
+        QCOMPARE(saved("Season 2") + saved("Specials"), 0);
+
+        // Picking the first season's entry for the second ticks nothing.
+        fixture.season.open(fixture.videos.mid(2, 2));
+        QTRY_COMPARE(fixture.season.state(), "choosing");
+        fixture.season.search("Shirokuma Cafe");
+        QTRY_COMPARE(fixture.season.candidates().size(), 1);
+        fixture.season.chooseEntry(0);
+        QTRY_COMPARE(fixture.season.state(), "files");
+        QCOMPARE(fixture.season.ticked_count(), 0);
+        QCOMPARE(fixture.season.rows()->rows().at(0).file, "Shirokuma Cafe - 01.ja.srt");
+    }
+
+    void a_wait_ends_with_what_waits() {
+        Fixture fixture(3);
+        fixture.set_files("Shirokuma Cafe - %1.ja.srt", 1, 1, {"Shirokuma Cafe (01-03).zip"});
+        fixture.stub.replies.insert(kDownloads + "Shirokuma Cafe (01-03).zip",
+                                    {"{}", 429, "retry-after: 60\r\n"});
+        auto season = std::make_unique<JimakuSeasonViewModel>();
+        season->open(fixture.videos);
+        QTRY_VERIFY(season->activity().startsWith("Waiting"));
+        season.reset();
+        QVERIFY(!fixture.account->client().waiting());
+    }
+
+    void a_wait_ends_with_its_run() {
+        Fixture fixture(3);
+        fixture.set_files("Shirokuma Cafe - %1.ja.srt", 1, 3);
+        fixture.stub.replies.insert(kDownloads + "Shirokuma Cafe - 01.ja.srt",
+                                    {"{}", 429, "retry-after: 60\r\n"});
+        auto season = std::make_unique<JimakuSeasonViewModel>();
+        season->open(fixture.videos);
+        QTRY_COMPARE(season->state(), "files");
+        season->download();
+        QTRY_VERIFY(season->activity().startsWith("Waiting"));
+        season.reset();
+        QVERIFY(!fixture.account->client().waiting());
+        QVERIFY(fixture.files().isEmpty());
+    }
+
+    void every_tick_is_changed_in_one_go() {
+        Fixture fixture(26);
+        fixture.set_files("Shirokuma Cafe - %1.ja.srt", 1, 26);
+        fixture.open();
+        const QSignalSpy planned(&fixture.season, &JimakuSeasonViewModel::planChanged);
+        fixture.season.tickAll(false);
+        QCOMPARE(fixture.season.ticked_count(), 0);
+        QCOMPARE(planned.size(), 1);
+    }
+
     void seasons_are_shown_one_at_a_time() {
         Fixture fixture(2);
         for (const auto* name : {"Shirokuma Cafe S2 - 01.mkv", "Shirokuma Cafe - 09.mkv"}) {

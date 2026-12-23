@@ -9,7 +9,7 @@
 
 #include <algorithm>
 
-#include "services/jiten/media_title.h"
+#include "services/subtitles/subtitle_match.h"
 
 namespace niratan::jimaku {
 namespace {
@@ -31,18 +31,6 @@ std::optional<QList<Item>> parse_list(const QByteArray& reply, Read read) {
         items.append(*item);
     }
     return items;
-}
-
-// A title without what its writers differ in: case, width, spaces, punctuation
-// and the way a season is written.
-QString compared(const QString& title) {
-    static const QRegularExpression japanese_season(QStringLiteral("\\s*第?(\\d+)期$"));
-    static const QRegularExpression ignored(QStringLiteral(R"([^\p{L}\p{N}]+)"),
-                                            QRegularExpression::UseUnicodePropertiesOption);
-    QString result =
-        jiten::with_plain_season(title.normalized(QString::NormalizationForm_KC).simplified());
-    result.replace(japanese_season, QStringLiteral(" \\1"));
-    return result.toCaseFolded().remove(ignored);
 }
 
 }  // namespace
@@ -98,13 +86,13 @@ QList<Search> searches_for(const QString& title) {
 }
 
 std::optional<qsizetype> entry_named(const QList<Entry>& entries, const QString& title) {
-    const QString wanted = compared(title);
+    const QString wanted = subtitles::title_key(title);
     std::optional<qsizetype> found;
     for (qsizetype index = 0; index < entries.size() && !wanted.isEmpty(); ++index) {
         const Entry& entry = entries.at(index);
         const bool named = std::ranges::any_of(
             QStringList{entry.name, entry.english_name, entry.japanese_name},
-            [&wanted](const QString& name) { return compared(name) == wanted; });
+            [&wanted](const QString& name) { return subtitles::title_key(name) == wanted; });
         if (named && found) {
             return std::nullopt;
         }

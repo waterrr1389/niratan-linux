@@ -10,7 +10,6 @@
 #include <utility>
 
 #include "jimaku_account_view_model.h"
-#include "services/jiten/media_title.h"
 #include "services/subtitles/subtitle_install.h"
 #include "subtitle_texts.h"
 
@@ -47,7 +46,7 @@ void JimakuSearchViewModel::open(const QUrl& video, double duration) {
     video_ = video;
     duration_ = duration;
     wanted_ = subtitles::wanted_for(video.toLocalFile(), kJimakuLanguage);
-    find_title(jiten::media_title(video.toLocalFile()).title);
+    find_title(subtitles::season_title(video.toLocalFile()));
 }
 
 void JimakuSearchViewModel::close() {
@@ -152,6 +151,7 @@ QStringList JimakuSearchViewModel::names() const {
 subtitles::Wanted JimakuSearchViewModel::wanted() const {
     auto wanted = wanted_;
     wanted.release = release();
+    know_entry(wanted);
     if (movie()) {
         wanted.episode.reset();
     }

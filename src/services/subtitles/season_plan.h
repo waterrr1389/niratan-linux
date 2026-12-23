@@ -45,8 +45,8 @@ struct PlannedFile {
 
     Why why = Why::no_file;
     std::optional<qsizetype> file;
-    // The file states_all(), its number and folder leave no doubt, and one
-    // video only is this episode. Anything else is for the user to decide.
+    // certain_for() holds, its folder leaves no doubt, and no other video is
+    // this episode or gets this file. Anything else is for the user to decide.
     bool certain = false;
     // Not from the release the season goes by.
     bool other_release = false;

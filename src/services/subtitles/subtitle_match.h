@@ -40,18 +40,30 @@ struct EpisodeRange {
     bool operator==(const EpisodeRange&) const = default;
 };
 
+// A title without what its writers differ in: case, width, spaces and
+// punctuation, and with its season as a plain number.
+QString title_key(const QString& title);
+
 // What a name says; everything it does not say is empty.
 struct FileFacts {
+    // The title as jiten::media_title reads it, a season stated apart from it
+    // left out. A number alone takes the title of its folder.
+    QString title;
     // None for a half episode, "05.5".
     std::optional<EpisodeRange> episodes;
-    // From the name, else from the folder it lies in, else from the number a
-    // title ends in ("Title 2 - 05").
+    // Stated as such, in the name or else in a folder it lies in. A mere number
+    // at the end of a title stays part of the title.
     std::optional<int> season;
+    // The year in brackets.
+    QString year;
     // What sets a file apart from the numbered episodes: "ova", "special",
     // "nc" for a creditless opening or ending, or the number of a half episode.
+    // The folder it lies in can say so too.
     QString extra;
     // Two-letter codes such as "ja"; a name may state two ("[CHS_JP]").
     QStringList languages;
+    // Only signs, songs or the lines forced on every viewer.
+    bool partial = false;
     // What tells one release of a work from another: the group in front, or
     // what follows the source ("webrip.netflix.ja[cc]").
     QString release;
@@ -61,12 +73,19 @@ struct FileFacts {
 
 FileFacts facts_of(const QString& name);
 
+// What a video asks for.
 struct Wanted {
     std::optional<int> episode;
     // The season the video states. A video that states none is of the first.
     std::optional<int> season;
     // As in FileFacts.
+    QString year;
     QString extra;
+    // The title_key() of every name the work is known by, without its season:
+    // the video's own title, and the entry's names once know_entry() has them.
+    QStringList titles;
+    // The entry in use is of the video's season, so its files need not say so.
+    bool entry_fits = false;
     // A two-letter code.
     QString language;
     // The release chosen before, which comes first among equals.
@@ -76,6 +95,14 @@ struct Wanted {
 // What a video's path asks for.
 Wanted wanted_for(const QString& video_path, const QString& language);
 
+// The title to look for, with the season the path states ("Title 2").
+QString season_title(const QString& video_path);
+
+// Takes in the names of the entry the user confirmed or whose name is the
+// title. An entry that calls itself a later part without saying which season
+// that is never fits, unless its name is the video's title.
+void know_entry(Wanted& wanted, const QStringList& entry_names);
+
 bool of_another_season(const FileFacts& file, const Wanted& wanted);
 
 // How well the file's language fits, lower being better: the wanted one alone,
@@ -83,13 +110,15 @@ bool of_another_season(const FileFacts& file, const Wanted& wanted);
 enum class LanguageFit { alone, among_others, not_stated, another };
 LanguageFit language_fit(const FileFacts& file, const QString& language);
 
-// Numbered as exactly the episode asked for, or neither numbered nor asked for
-// one; of its season and kind; and marked with the wanted language alone.
-bool states_all(const FileFacts& file, const Wanted& wanted);
-
-// Whether a later season's file that states no season may be numbered on from
-// the season before, as the lowest episode of its release is not the first.
-bool may_continue_numbering(const FileFacts& file, const Wanted& wanted, int lowest_of_release);
+// Whether the file is the video's beyond doubt. It has to have one of the
+// work's names, or none; be numbered as exactly this episode, or neither
+// numbered nor asked for by one; be of this season, year and kind; and hold the
+// whole text in the wanted language alone. Whatever is left open makes it
+// uncertain: a file for the user to choose. Files that do not state their season
+// count only in an entry that fits, and for a later season only when their
+// release starts at 1, as others may be numbered on from the season before.
+// `lowest_of_release` is the first episode its release has.
+bool certain_for(const FileFacts& file, const Wanted& wanted, int lowest_of_release);
 
 enum class Match {
     // Files for the episode.
@@ -115,8 +144,8 @@ struct Matched {
 // language's fit, the wanted release and the name decide.
 Matched match_files(const QStringList& names, const Wanted& wanted);
 
-// The file to offer first: one that states_all() and whose number and folder
-// leave no doubt. nullopt leaves the choice to the user. Files for the episode
+// The file to offer first: one that is certain and whose folder leaves no
+// doubt. nullopt leaves the choice to the user. Files for the episode
 // in several folders are other seasons or releases, so one is only suggested
 // when its folder alone states the season the video states.
 std::optional<qsizetype> suggested_file(const QStringList& names, const Matched& matched,

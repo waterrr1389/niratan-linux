@@ -18,6 +18,7 @@
 #include <optional>
 
 #include "services/jimaku/jimaku_account.h"
+#include "services/subtitles/subtitle_match.h"
 
 namespace niratan::viewmodels {
 
@@ -80,6 +81,8 @@ class JimakuTitleViewModel : public QObject {
 
     jimaku::Account& account() const { return *account_; }
     const std::optional<jimaku::Entry>& entry() const { return entry_; }
+    // Tells what is wanted about the entry (see subtitles::know_entry).
+    void know_entry(subtitles::Wanted& wanted) const;
     // Of the file downloaded last for this title.
     const QString& release() const { return release_; }
     // The entry and release are the ones to use for this title from now on.
