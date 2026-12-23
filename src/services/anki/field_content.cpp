@@ -150,9 +150,14 @@ template <typename Value> std::string map_handlebars(std::string_view field_cont
 
 // The exact title first, so mappings saved with the title keep working, then
 // the first title in key order whose Yomitan marker name is `name`.
-std::string single_glossary(const Strings& singles, std::string_view name) {
+std::string single_glossary(const Strings& singles, std::string_view name,
+                            const std::vector<TermDictionary>& dictionaries) {
     if (const auto it = singles.find(name); it != singles.end()) {
         return it->second;
+    }
+    // `singles` lacks an installed dictionary without an entry for the word.
+    if (std::ranges::contains(dictionaries, name, &TermDictionary::title)) {
+        return {};
     }
     for (const auto& [title, glossary] : singles) {
         if (yomitan_kebab_case(title) == name) {
@@ -283,7 +288,7 @@ std::string handlebar_value(std::string_view handlebar, const MiningContext& con
                             const std::vector<TermDictionary>& dictionaries,
                             std::string_view fallback) {
     if (const auto single = single_glossary_name(handlebar)) {
-        return apply_strip(single_glossary(singles, single->title), single->strip);
+        return apply_strip(single_glossary(singles, single->title, dictionaries), single->strip);
     }
 
     if (handlebar.size() < 2 || handlebar.front() != kOpen || handlebar.back() != kClose) {

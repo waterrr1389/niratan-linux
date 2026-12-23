@@ -159,6 +159,11 @@ void FieldContentTest::single_glossary_by_yomitan_marker_name() {
     QCOMPARE(render("{single-glossary-oaldpe10-no-dictionary}", {}, {}, oald),
              std::string(R"q(<li data-dictionary="A"><i>(n)</i> x)q"));
     QCOMPARE(render("[{single-glossary-Oaldpe10}]", {}, {}, oald), std::string("[]"));
+
+    // An installed dictionary without an entry for the word is not replaced by
+    // another one with its marker name.
+    const std::vector<TermDictionary> installed = {{"OALDPE10"}, {"oaldpe10"}};
+    QCOMPARE(render("[{single-glossary-oaldpe10}]", {}, {}, oald, installed), std::string("[]"));
 }
 
 // A dictionary update renames the title: exact names take the new title,

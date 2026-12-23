@@ -41,6 +41,7 @@
 //   - {document-title} is the title, or empty.
 //   - {single-glossary-NAME} is the single glossary whose dictionary title is
 //     NAME, else the first, in title order, whose Yomitan marker name is NAME.
+//     An installed dictionary titled NAME without an entry gives empty.
 //     The marker name is Yomitan's getKebabCase of the title (anki-template-
 //     util.js): whitespace and '_' become '-', characters other than letters,
 //     numbers and '-' are dropped, runs of '-' collapse, a leading and a
