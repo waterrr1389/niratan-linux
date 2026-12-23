@@ -13,7 +13,7 @@
 
 #include <algorithm>
 #include <array>
-#include <utility>
+#include <tuple>
 
 namespace niratan::player {
 namespace {
@@ -102,10 +102,14 @@ std::optional<VideoTrack> preferred_embedded_subtitle_track(const QList<VideoTra
     if (language != u"en") {
         return japanese;
     }
-    const auto english = best_of(&is_english_subtitle_track, [](const VideoTrack& track) {
-        return std::pair(subtitle_rank(track), is_for_hard_of_hearing(track));
+    const auto partial = [](const VideoTrack& track) {
+        return is_partial(track) || track.forced ||
+            track.title.contains(QStringLiteral("commentary"), Qt::CaseInsensitive);
+    };
+    const auto english = best_of(&is_english_subtitle_track, [&partial](const VideoTrack& track) {
+        return std::tuple(partial(track), track.is_image, is_for_hard_of_hearing(track));
     });
-    return english && (!japanese || !is_partial(*english)) ? english : japanese;
+    return english && (!japanese || !partial(*english)) ? english : japanese;
 }
 
 bool is_japanese_subtitle_track(const VideoTrack& track) {
@@ -117,8 +121,11 @@ bool is_japanese_subtitle_track(const VideoTrack& track) {
 
 bool is_english_subtitle_track(const VideoTrack& track) {
     static const QStringList names{"en", "eng", "english"};
-    return language_is(track.language, names, QStringLiteral("en-")) ||
-        track.title.contains(QStringLiteral("english"), Qt::CaseInsensitive);
+    if (track.language && !track.language->isEmpty() &&
+        track.language->compare(QStringLiteral("und"), Qt::CaseInsensitive) != 0) {
+        return language_is(track.language, names, QStringLiteral("en-"));
+    }
+    return track.title.contains(QStringLiteral("english"), Qt::CaseInsensitive);
 }
 
 std::optional<QUrl> best_subtitle_sidecar(const QUrl& media_url, const QString& language) {

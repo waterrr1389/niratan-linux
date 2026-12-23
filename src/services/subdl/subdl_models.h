@@ -41,7 +41,7 @@ std::optional<int> parse_account(const QByteArray& reply);
 // The code of an error reply, such as "quota_exceeded"; empty when it has none.
 QString error_code(const QByteArray& reply);
 
-// The same work under the two ways SubDL writes its number, "sd12" and 12.
+// The number of a work, which SubDL writes both as "sd12" and as 12.
 QString entry_number(const QString& id);
 
 // The only entry whose name is the title and whose year fits. A year only one

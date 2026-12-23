@@ -174,31 +174,36 @@ class SubdlSite : public subtitles::AccountSite<Account> {
             account().client().files(listing, context, std::move(callback), patience);
             return;
         }
-        // Packs may lie far down the list, and are asked for first since one of
-        // them can serve the whole season with a single download.
+        // Packs may lie far down the list, and one of them can serve the whole
+        // season with a single download, so they are asked for as well.
         Listing packs = listing;
         packs.episode.reset();
         packs.packs_only = true;
         packs.most_pages = 1;
+        using Files = QList<subtitles::SiteFile>;
         account().client().files(
-            packs, context,
-            [this, listing, context, callback, patience](Answer<QList<subtitles::SiteFile>> first) {
-                if (!first.value) {
+            listing, context,
+            [this, packs, context, callback, patience](Answer<Files> first) {
+                if (!first.value && first.failure != Failure::not_found) {
                     callback(std::move(first));
                     return;
                 }
                 account().client().files(
-                    listing, context,
-                    [found = std::move(*first.value),
-                     callback](Answer<QList<subtitles::SiteFile>> second) {
-                        if (second.value) {
-                            for (const auto& file : found) {
-                                if (std::ranges::find(*second.value, file.address,
-                                                      &subtitles::SiteFile::address) ==
-                                    second.value->end()) {
-                                    second.value->append(file);
+                    packs, context,
+                    [first = std::move(first), callback](Answer<Files> second) {
+                        if (second.failure == Failure::not_found) {
+                            callback(first);
+                            return;
+                        }
+                        if (second.value && first.value) {
+                            Files all = *first.value;
+                            for (const auto& file : std::as_const(*second.value)) {
+                                if (!std::ranges::contains(all, file.address,
+                                                           &subtitles::SiteFile::address)) {
+                                    all.append(file);
                                 }
                             }
+                            second.value = std::move(all);
                         }
                         callback(std::move(second));
                     },

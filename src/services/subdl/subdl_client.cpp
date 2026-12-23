@@ -115,7 +115,40 @@ void Client::find_by_title(const QString& title, QObject* context,
 
 void Client::files(const Listing& listing, QObject* context,
                    Callback<QList<subtitles::SiteFile>> callback, Patience patience) {
-    files_from(listing, 1, {}, context, std::move(callback), patience);
+    const auto in_form = [listing](bool prefixed) {
+        Listing result = listing;
+        result.entry = (prefixed ? QStringLiteral("sd") : QString()) + entry_number(listing.entry);
+        return result;
+    };
+    const bool prefixed = prefixed_ids_.value_or(listing.entry.startsWith(u"sd"));
+    using Files = QList<subtitles::SiteFile>;
+    files_from(
+        in_form(prefixed), 1, {}, context,
+        [this, other = in_form(!prefixed), context, callback = std::move(callback),
+         patience](Answer<Files> first) {
+            const auto of_the_form = [](const Answer<Files>& answer) {
+                return answer.value
+                    ? answer.value->isEmpty()
+                    : answer.failure == Failure::not_found || answer.failure == Failure::unexpected;
+            };
+            if (prefixed_ids_ && first.failure == Failure::not_found) {
+                first = {.value = Files(), .failure = Failure::none};
+            }
+            if (prefixed_ids_ || !of_the_form(first)) {
+                callback(std::move(first));
+                return;
+            }
+            files_from(
+                other, 1, {}, context,
+                [first = std::move(first), of_the_form, callback](Answer<Files> second) {
+                    // An empty list says more than a refusal of the other form.
+                    const bool take_first = of_the_form(second) && !second.value &&
+                        (first.value || second.failure == Failure::not_found);
+                    callback(take_first ? first : std::move(second));
+                },
+                patience);
+        },
+        patience);
 }
 
 void Client::files_from(const Listing& listing, int page, QList<subtitles::SiteFile> found,
@@ -143,7 +176,7 @@ void Client::files_from(const Listing& listing, int page, QList<subtitles::SiteF
         QStringLiteral("/api/v2/subtitles/search"), query, authorization(), context,
         [this, listing, page, found = std::move(found), context, callback = std::move(callback),
          patience](Failure failure, const QByteArray& body) {
-            if (failure == Failure::not_found) {
+            if (failure == Failure::not_found && page > 1) {
                 callback({.value = found, .failure = Failure::none});
                 return;
             }
@@ -151,6 +184,9 @@ void Client::files_from(const Listing& listing, int page, QList<subtitles::SiteF
             if (!answer.value) {
                 callback({.value = std::nullopt, .failure = answer.failure});
                 return;
+            }
+            if (answer.value->listed > 0) {
+                prefixed_ids_ = listing.entry.startsWith(u"sd");
             }
             QList<subtitles::SiteFile> all = found;
             QSet<QString> known;

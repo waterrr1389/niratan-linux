@@ -128,6 +128,7 @@ void MpvItem::refresh_tracks() {
             {QStringLiteral("language"), fields.value(QStringLiteral("lang")).toString()},
             {QStringLiteral("codec"), fields.value(QStringLiteral("codec")).toString()},
             {QStringLiteral("isImage"), fields.value(QStringLiteral("image")).toBool()},
+            {QStringLiteral("isForced"), fields.value(QStringLiteral("forced")).toBool()},
             // mpv marks the secondary track selected too; rows keep the primary.
             {QStringLiteral("isSelected"),
              fields.value(QStringLiteral("selected")).toBool() &&

@@ -52,6 +52,19 @@ constexpr std::array<char16_t, 32> kWindows1252{
     0x2039, 0x0152, 0,      0x017d, 0,      0,      0x2018, 0x2019, 0x201c, 0x201d, 0x2022,
     0x2013, 0x2014, 0x02dc, 0x2122, 0x0161, 0x203a, 0x0153, 0,      0x017e, 0x0178};
 
+// A text that is UTF-8 but for a few damaged characters. It has to hold signs
+// whose bytes, read as Windows-1252, are never written side by side: accented
+// letters ("Ã©") and typographic marks ("â€™") or notes. "É…" is other UTF-8 as well.
+std::optional<QString> decode_damaged_utf8(const QByteArray& bytes) {
+    const QString text = QString::fromUtf8(bytes);
+    const auto lost = text.count(QChar::ReplacementCharacter);
+    const auto signs = std::ranges::count_if(text, [](QChar c) {
+        return between(c, 0xa0, 0xff) || between(c, 0x2000, 0x206f) || between(c, 0x2600, 0x26ff);
+    });
+    // One damaged mark leaves up to three.
+    return lost <= 3 * signs ? std::optional(text) : std::nullopt;
+}
+
 }  // namespace
 
 std::optional<QString> decode_text(const QByteArray& bytes) {
@@ -73,6 +86,9 @@ std::optional<QString> decode_text(const QByteArray& bytes) {
 
 std::optional<QString> decode_english_text(const QByteArray& bytes) {
     if (auto text = decode_unicode(bytes)) {
+        return text;
+    }
+    if (auto text = decode_damaged_utf8(bytes)) {
         return text;
     }
     QString text = QString::fromLatin1(bytes);

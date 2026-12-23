@@ -727,7 +727,8 @@ const QList<EnglishLayout>& english_layouts() {
            "Breaking.Bad.S05.1080p.BluRay.x264-DEMAND:Breaking.Bad.S05E14.srt"}}},
         {"pack of bare numbers",
          bad,
-         {"Breaking Bad - Season 5 (Complete):13.srt", "Breaking Bad - Season 5 (Complete):14.srt"},
+         {"Breaking Bad - Season 5 (Complete):01.srt", "Breaking Bad - Season 5 (Complete):13.srt",
+          "Breaking Bad - Season 5 (Complete):14.srt"},
          {{"Breaking.Bad.S05E14.mkv", "Breaking Bad - Season 5 (Complete):14.srt"}}},
         {"pack of another season",
          bad,
@@ -739,7 +740,9 @@ const QList<EnglishLayout>& english_layouts() {
          {{"Breaking.Bad.S05E14.mkv", "?"}}},
         {"pack of the whole series",
          bad,
-         {"Breaking Bad Complete Series:Season 4/14.srt",
+         {"Breaking Bad Complete Series:Season 4/01.srt",
+          "Breaking Bad Complete Series:Season 5/01.srt",
+          "Breaking Bad Complete Series:Season 4/14.srt",
           "Breaking Bad Complete Series:Season 5/14.srt"},
          {{"Breaking.Bad.S05E14.mkv", "Breaking Bad Complete Series:Season 5/14.srt"}}},
         {"pack of several seasons, files without one",
@@ -756,8 +759,32 @@ const QList<EnglishLayout>& english_layouts() {
          {{"Breaking.Bad.S05E14.mkv", "?"}}},
         {"pack with extras",
          bad,
-         {"Breaking.Bad.S05.BluRay:Extras/14.srt", "Breaking.Bad.S05.BluRay:14.srt"},
+         {"Breaking.Bad.S05.BluRay:01.srt", "Breaking.Bad.S05.BluRay:Extras/14.srt",
+          "Breaking.Bad.S05.BluRay:14.srt"},
          {{"Breaking.Bad.S05E14.mkv", "Breaking.Bad.S05.BluRay:14.srt"}}},
+        {"pack numbered on from the season before",
+         series("Show"),
+         names("Show.S02.WEB:%1.srt", 13, 24),
+         {{"Show.S02E13.mkv", "?Show.S02.WEB:13.srt"}}},
+        {"another pack that starts at 1",
+         series("Show"),
+         names("Show.S02.WEB:%1.srt", 13, 24) + names("Show.S02.BluRay:%1.srt", 1, 12),
+         {{"Show.S02E13.mkv", "?Show.S02.WEB:13.srt"},
+          {"Show.S02E02.mkv", "Show.S02.BluRay:02.srt"}}},
+        {"seasons numbered through in one pack",
+         series("Show"),
+         names("Show Complete Series:Season 1/%1.srt", 1, 12) +
+             names("Show Complete Series:Season 2/%1.srt", 13, 24),
+         {{"Show.S02E13.mkv", "?Show Complete Series:Season 2/13.srt"}}},
+        {"extras do not begin the season",
+         series("Show"),
+         QStringList{"Show.S02.WEB:Extras/01.srt", "Show.S02.WEB:00.srt"} +
+             names("Show.S02.WEB:%1.srt", 13, 24),
+         {{"Show.S02E13.mkv", "?Show.S02.WEB:13.srt"}}},
+        {"later season's pack that states its episodes",
+         series("Show"),
+         names("Show.S02.WEB:Show.S02E%1.srt", 13, 24),
+         {{"Show.S02E13.mkv", "Show.S02.WEB:Show.S02E13.srt"}}},
         {"pack by releases",
          bad,
          {"Breaking.Bad.S05:HDTV/14.srt", "Breaking.Bad.S05:BluRay/14.srt"},
@@ -917,13 +944,57 @@ class SubtitleLayoutsTest : public QObject {
         QVERIFY(!certain("Show.S01E05.WEB.fr", {}, english));
     }
 
+    // A number in front counts only when the site gives the file that episode.
+    void a_number_in_front_of_a_packs_file() {
+        const auto ticked = [](const QString& video, const QString& release, const QString& pattern,
+                               int first, int claimed_from) {
+            QList<SeasonFile> files;
+            for (int number = first; number < first + 12; ++number) {
+                const QString name = pattern.arg(number, 2, 10, QChar(u'0'));
+                SiteClaims claims{.language = "en", .season = {}, .episode = {}};
+                if (claimed_from >= 0) {
+                    claims.episode = claimed_from + number - first;
+                }
+                files.append({.name = name,
+                              .pack = release,
+                              .facts = english_pack_facts(release, name, claims),
+                              .release = release});
+            }
+            const auto asked = english_video("/v/" + video + ".mkv");
+            auto wanted = asked.wanted;
+            know_english_entry(wanted, series(asked.title));
+            const auto planned = plan_season({wanted}, files, {}, "en", {}).videos.first();
+            const bool best = suggested_file(files, match_files(files, wanted), wanted).has_value();
+            return planned.certain && best ? files.at(*planned.file).name : QString();
+        };
+        QCOMPARE(ticked("Show.S01E05", "Show.S01.WEB", "%1 Show.S01.WEB.srt", 1, 1),
+                 "05 Show.S01.WEB.srt");
+        QCOMPARE(ticked("Show.S01E05", "Show.S01.WEB", "%1. Pilot.srt", 1, 1), "05. Pilot.srt");
+        QCOMPARE(ticked("Show.S01E05", "Show.S01.WEB", "%1 Show.S01E%1.srt", 1, 1),
+                 "05 Show.S01E05.srt");
+        // The number belongs to the title.
+        QCOMPARE(ticked("12.Monkeys.S02E12", "12.Monkeys.S02.WEB", "12.Monkeys.S02E%1.srt", 1, 1),
+                 "12.Monkeys.S02E12.srt");
+        for (const auto* pattern : {"%1 Other.S01.srt", "%1 - Signs.srt", "%1 - 06.srt",
+                                    "%1 Show.S02.WEB.srt", "%1 Show.S01E07.srt"}) {
+            QCOMPARE(ticked("Show.S01E05", "Show.S01.WEB", pattern, 1, 1), QString());
+        }
+        // The site says nothing, or something else.
+        QCOMPARE(ticked("Show.S01E05", "Show.S01.WEB", "%1 Show.S01.WEB.srt", 1, -1), QString());
+        QCOMPARE(ticked("Show.S01E05", "Show.S01.WEB", "%1 Show.S01.WEB.srt", 1, 2), QString());
+        // Numbered on from the season before, also when each file repeats the season.
+        QCOMPARE(ticked("Show.S02E13", "Show.S02.WEB", "%1 Show.S02.WEB.srt", 13, 13), QString());
+    }
+
     void machine_translations_are_told_by_their_words() {
-        for (const auto* text : {"AI Translated", "machine-translated from Spanish",
-                                 "Show.S01E05.MACHINE.TRANSLATION", "Translated by ChatGPT"}) {
+        for (const auto* text :
+             {"AI Translated", "machine-translated from Spanish", "Show.S01E05.MACHINE.TRANSLATION",
+              "Translated by ChatGPT", "SUBDL AI", "ترجمه ماشینی"}) {
             QVERIFY2(says_machine_translated(text), text);
         }
-        for (const auto* text : {"Lost.in.Translation.2003", "Ai.no.Corrida.1976",
-                                 "translated by a fan", "The.Machine.S01E05"}) {
+        for (const auto* text :
+             {"Lost.in.Translation.2003", "Ai.no.Corrida.1976", "translated by a fan",
+              "The.Machine.S01E05", "SubDL Aiden", "ترجمه"}) {
             QVERIFY2(!says_machine_translated(text), text);
         }
     }

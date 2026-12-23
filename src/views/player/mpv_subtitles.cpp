@@ -74,7 +74,8 @@ QList<niratan::player::VideoTrack> MpvItem::video_tracks() const {
                        track_text(track, QStringLiteral("codec")), index,
                        track_text(track, QStringLiteral("externalFilename")),
                        track.value(QStringLiteral("isImage")).toBool(),
-                       track.value(QStringLiteral("isSelected")).toBool()});
+                       track.value(QStringLiteral("isSelected")).toBool(),
+                       track.value(QStringLiteral("isForced")).toBool()});
     }
     return result;
 }

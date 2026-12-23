@@ -307,6 +307,27 @@ class SubtitleFilesTest : public QObject {
         QCOMPARE(read("caf\xe9", "ja").problem, Problem::unknown_encoding);
     }
 
+    void a_damaged_byte_leaves_the_rest_readable() {
+        const QByteArray time = "1\n00:00:01,000 --> 00:00:02,000\n";
+        const auto read = [&time](const QByteArray& line) {
+            const auto checked = check_subtitle(time + line, "a.srt", 0, "en");
+            return checked.problem == Problem::none
+                ? QString::fromUtf8(checked.bytes).section(u'\n', 2)
+                : QStringLiteral("refused");
+        };
+        QCOMPARE(read("I don’t know, René\xff.\n"), "I don’t know, René�.\n");
+        QCOMPARE(read("♪ La la ♪ \xff\n"), "♪ La la ♪ �\n");
+        // Cut off within a character, and one that lost its first byte.
+        QCOMPARE(read("I don’t “\xe2\x80"), "I don’t “��");
+        QCOMPARE(read("I don’t know?\x80\x99\n"), "I don’t know?��\n");
+        // Windows-1252 that holds what could be UTF-8.
+        QCOMPARE(read("CAF\xc9\x85 CAF\xc9\x85 I don\x92t\n"), "CAFÉ… CAFÉ… I don’t\n");
+        const QByteArray euc = QByteArray::fromHex("c0b1a4acb8aba4a8a4eb") + "\n";
+        const QByteArray sjis = QByteArray::fromHex("90af82aa8ca982a682e9") + "\n";
+        QCOMPARE(read(euc.repeated(20)), "refused");
+        QCOMPARE(read(sjis.repeated(20)), "refused");
+    }
+
     void a_subtitle_goes_beside_its_video() {
         const Fixture fixture;
         const auto installed = fixture.install(kSrt);

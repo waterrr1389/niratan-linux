@@ -160,8 +160,11 @@ class SubdlTest : public QObject {
         QTest::addColumn<int>("status");
         QTest::addColumn<QByteArray>("body");
         QTest::addColumn<int>("failure");
-        const auto row = [](const char* tag, int status, const QByteArray& body, Failure failure) {
-            QTest::newRow(tag) << status << body << int(failure);
+        QTest::addColumn<int>("requests");
+        // What may be due to the form of the id is asked for in the other one.
+        const auto row = [](const char* tag, int status, const QByteArray& body, Failure failure,
+                            int requests = 1) {
+            QTest::newRow(tag) << status << body << int(failure) << requests;
         };
         row("refused key", 401, R"({"error":{"code":"unauthorized"}})", Failure::unauthorized);
         row("refused key, older form", 403, R"({"status":false,"error":"not_authorized"})",
@@ -174,18 +177,20 @@ class SubdlTest : public QObject {
         row("too fast", 429, R"({"error":"rate_limit"})", Failure::rate_limited);
         row("no word on why", 429, "", Failure::rate_limited);
         row("broken site", 502, "x", Failure::unreachable);
-        row("no list", 200, "<html>", Failure::unexpected);
-        row("error with a good status", 200, R"({"status":false,"error":"x"})",
-            Failure::unexpected);
-        row("nothing readable", 200, R"({"subtitles":[{"foo":1}]})", Failure::unexpected);
-        row("nothing there", 404, R"({"error":"not_found"})", Failure::none);
-        row("empty", 200, R"({"subtitles":[]})", Failure::none);
+        row("no list", 200, "<html>", Failure::unexpected, 2);
+        row("error with a good status", 200, R"({"status":false,"error":"x"})", Failure::unexpected,
+            2);
+        row("nothing readable", 200, R"({"subtitles":[{"foo":1}]})", Failure::unexpected, 2);
+        row("nothing there", 404, R"({"error":"not_found"})", Failure::not_found, 2);
+        row("not understood", 400, R"({"error":"invalid sd_id"})", Failure::not_found, 2);
+        row("empty", 200, R"({"subtitles":[]})", Failure::none, 2);
     }
 
     void failures_are_told_apart() {
         QFETCH(int, status);
         QFETCH(QByteArray, body);
         QFETCH(int, failure);
+        QFETCH(int, requests);
         Fixture fixture;
         fixture.stub.replies.insert(kSubtitles, {body, status, "retry-after: 60\r\n"});
         std::optional<Answer<QList<niratan::subtitles::SiteFile>>> answer;
@@ -194,7 +199,57 @@ class SubdlTest : public QObject {
         QTRY_VERIFY(answer);
         QCOMPARE(int(answer->failure), failure);
         QCOMPARE(answer->value.has_value(), failure == int(Failure::none));
-        QCOMPARE(fixture.stub.count(kSubtitles), 1);
+        QCOMPARE(fixture.stub.count(kSubtitles), requests);
+    }
+
+    // SubDL writes a work's id as "sd12" and as 12; which one the list of files
+    // takes is not known.
+    void a_refused_form_of_the_id_is_no_missing_file_data() {
+        QTest::addColumn<QJsonValue>("given");
+        QTest::addColumn<QString>("taken");
+        QTest::addColumn<int>("status");
+        QTest::addColumn<QByteArray>("refusal");
+        const QByteArray empty = R"({"subtitles":[]})";
+        QTest::newRow("plain, nothing") << QJsonValue(1234) << "sd1234" << 200 << empty;
+        QTest::newRow("plain, error") << QJsonValue(1234) << "sd1234" << 400 << QByteArray("{}");
+        QTest::newRow("prefixed, nothing") << QJsonValue("sd1234") << "1234" << 200 << empty;
+        QTest::newRow("prefixed, unreadable")
+            << QJsonValue("sd1234") << "1234" << 200 << QByteArray(R"({"status":false})");
+    }
+
+    void a_refused_form_of_the_id_is_no_missing_file() {
+        QFETCH(QJsonValue, given);
+        QFETCH(QString, taken);
+        QFETCH(int, status);
+        QFETCH(QByteArray, refusal);
+        Fixture fixture;
+        auto work = breaking_bad(5, 14);
+        work.insert("sd_id", given);
+        fixture.stub.set_works(work, {work});
+        const auto good = fixture.stub.replies.value(kSubtitles);
+        fixture.stub.replies.insert(kSubtitles, {refusal, status});
+        const QString common = "&type=tv&languages=en&unpack=1&subs_per_page=30&season=5";
+        for (const auto* more : {"&episode=14", "&full_season=1"}) {
+            fixture.stub.replies.insert(kSubtitles + "?sd_id=" + taken + common + more, good);
+        }
+        SubtitleSearchViewModel search;
+        fixture.open(search);
+        QTRY_COMPARE(search.state(), "files");
+        QCOMPARE(column(search, "suggested"), QStringList{"true"});
+        QCOMPARE(fixture.stub.count(kSubtitles), 3);
+        // Known by now, the form costs nothing any more.
+        fixture.open(search);
+        QTRY_COMPARE(search.state(), "files");
+        QCOMPARE(fixture.stub.count(kSubtitles), 5);
+    }
+
+    void a_work_no_form_finds_is_said_to_be_gone() {
+        Fixture fixture;
+        fixture.stub.replies.insert(kSubtitles, {R"({"error":"bad_request"})", 400});
+        SubtitleSearchViewModel search;
+        fixture.open(search);
+        QTRY_COMPARE(search.state(), "failed");
+        QVERIFY(!search.message().isEmpty());
     }
 
     void missing_fields_leave_a_file_uncertain() {
@@ -206,6 +261,9 @@ class SubdlTest : public QObject {
             {"n_id":"d","release_name":"Show.S01E05.WEB","lang":"english","ai_translated":true},
             {"n_id":"e","release_name":"Show.S01E05.WEB","lang":"english",
              "comment":"Machine translated"},
+            {"n_id":"i","release_name":"Show.S01E05.WEB","lang":"english","author":"SUBDL AI"},
+            {"n_id":"j","release_name":"Show.S01E05.WEB","lang":"english",
+             "comment":"ترجمه ماشینی"},
             {"n_id":"f","release_name":"Show.S01.WEB","lang":"english","full_season":true},
             {"n_id":"../x","release_name":"Show.S01E05.WEB","lang":"english"},
             {"n_id":"g","release_name":"Show.S01E05.WEB","language":"EN","hi":1,
@@ -428,7 +486,9 @@ class SubdlTest : public QObject {
         search.setSeason(4);
         search.setEpisode(2);
         QTRY_COMPARE(column(search, "name"), QStringList{"Breaking.Bad.S04E02.BluRay.srt"});
-        QVERIFY(fixture.stub.requests.last().raw.contains("season=4&episode=2"));
+        QVERIFY(std::ranges::any_of(fixture.stub.requests, [](const auto& request) {
+            return request.raw.contains("season=4&episode=2");
+        }));
         QCOMPARE(column(search, "suggested"), QStringList{"true"});
     }
 
@@ -552,6 +612,28 @@ class SubdlTest : public QObject {
         QCOMPARE(read_file(fixture.folder + "/Breaking.Bad.S05E04.WEB.en.srt"), kTime + "4\n");
         season.planAgain();
         QCOMPARE(season.ticked_count(), 0);
+    }
+
+    void a_pack_as_the_site_has_it_serves_the_season() {
+        Fixture fixture;
+        const auto videos = fixture.season(3);
+        const QString release = "Breaking.Bad.S05.WEB";
+        fixture.stub.set_works(breaking_bad(5, 1), {breaking_bad()});
+        fixture.stub.set_subtitles({SubdlStub::recorded_pack("pack", release, 3)});
+        std::vector<std::pair<QByteArray, QByteArray>> entries;
+        for (int episode = 0; episode <= 3; ++episode) {
+            entries.emplace_back(SubdlStub::recorded_name(release, episode).toUtf8(),
+                                 kTime + QByteArray::number(episode) + "\n");
+        }
+        fixture.stub.replies.insert(SubdlStub::download_path("pack"), {SubdlStub::zip(entries)});
+        SubtitleSeasonViewModel season;
+        open_season(season, videos);
+        QCOMPARE(season.ticked_count(), 3);
+        season.download();
+        QTRY_COMPARE(season.state(), "finished");
+        QCOMPARE(season.summary(), "3 saved");
+        QCOMPARE(fixture.downloads(), 1);
+        QCOMPARE(read_file(fixture.folder + "/Breaking.Bad.S05E02.WEB.en.srt"), kTime + "2\n");
     }
 
     void a_broken_pack_is_not_paid_for_twice() {

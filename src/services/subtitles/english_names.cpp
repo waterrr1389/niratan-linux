@@ -209,6 +209,37 @@ void add_claims(FileFacts& facts, const SiteClaims& claims) {
         (claims.episode && facts.episodes && !facts.episodes->contains(*claims.episode));
 }
 
+// A file of a pack. Packs often put the episode's number before the name of the
+// whole release, "05 Show.S01.WEB", or before the episode's own title. Such a
+// number counts when the site gives the file the same episode, and the season
+// that follows it says nothing about how it counts.
+FileFacts member_facts(const QString& name, const SiteClaims& claims, const QString& pack_title) {
+    static const QRegularExpression in_front(
+        QStringLiteral(R"(^(\d{1,3})(?:\s*[-._]\s*|\s+)(\D.*)$)"));
+    const Name whole = read(name);
+    const auto match = in_front.match(name);
+    const int number = match.captured(1).toInt();
+    const bool in_title = whole.shaped && whole.facts.episodes && whole.facts.title == pack_title;
+    if (!match.hasMatch() || claims.episode != number || in_title) {
+        return whole.facts;
+    }
+    const Name rest = read(match.captured(2));
+    FileFacts facts = rest.facts;
+    if (!rest.shaped) {
+        // An episode's own title says nothing about the work.
+        facts.title.clear();
+        facts.season.reset();
+        facts.year.clear();
+        // "05 - 06" may be either, or both.
+        facts.unclear = facts.unclear || facts.episodes;
+    }
+    if (!facts.episodes) {
+        facts.episodes = EpisodeRange{number, number};
+        facts.season_around = true;
+    }
+    return facts;
+}
+
 bool is_extras_folder(const QString& folder) {
     static const QRegularExpression extras(
         QStringLiteral(R"(^(?:SPs?|Specials?|Extras?|Bonus|Featurettes?|Trailers?|)"
@@ -356,8 +387,9 @@ FileFacts english_file_facts(const QString& release, const QString& file,
 
 FileFacts english_pack_facts(const QString& release, const QString& file,
                              const SiteClaims& claims) {
-    const Name inside = read(base_name(file));
-    FileFacts facts = inside.facts;
+    const Name pack = read(release);
+    FileFacts facts = member_facts(base_name(file), claims, pack.facts.title);
+    facts.season_around = facts.season_around || !facts.season;
     QStringList folders = file.split(u'/', Qt::SkipEmptyParts);
     folders.removeLast();
     for (auto folder = folders.crbegin(); folder != folders.crend(); ++folder) {
@@ -367,7 +399,7 @@ FileFacts english_pack_facts(const QString& release, const QString& file,
             take_from(facts, read(*folder));
         }
     }
-    take_from(facts, read(release));
+    take_from(facts, pack);
     if (facts.season == 0) {
         facts.extra = QStringLiteral("special");
     }
@@ -381,7 +413,9 @@ bool says_machine_translated(const QString& text) {
     static const QRegularExpression words(
         QStringLiteral(R"((?<![a-z0-9])(?:(?:ai|machine|google|auto(?:matic(?:ally)?)?|chatgpt|)"
                        R"(deepl)[\s._-]*(?:generated|translat\w*)|translated\s+(?:by|with)\s+)"
-                       R"((?:ai|google|chatgpt|deepl)(?![a-z0-9])))"),
+                       R"((?:ai|google|chatgpt|deepl)(?![a-z0-9])|subdl[\s._-]+ai(?![a-z0-9])))"
+                       // SubDL's own note, in Persian.
+                       R"(|ترجمه\s*ماشینی)"),
         kIgnoreCase);
     return words.match(text).hasMatch();
 }

@@ -427,6 +427,19 @@ SeasonFile season_file(const QString& name, const QString& pack) {
     return file;
 }
 
+QString numbering_of(const SeasonFile& file, const QString& release) {
+    return file.facts.season_around
+        ? QStringLiteral("%1/%2/%3/%4")
+              .arg(file.pack, QString::number(file.source),
+                   QString::number(file.facts.season.value_or(0)), file.facts.extra)
+        : release;
+}
+
+bool may_begin(const SeasonFile& file) {
+    // "00" is a notice or a special, after which a count may begin anywhere.
+    return file.facts.episodes && (!file.facts.season_around || file.facts.episodes->first > 0);
+}
+
 QString name_in_pack(const QString& pack, const QString& name) {
     return pack.isEmpty() ? name : pack.left(pack.lastIndexOf(u'.')) + u'/' + name;
 }
@@ -543,6 +556,9 @@ bool certain_for(const FileFacts& file, const Wanted& wanted, int lowest_of_rele
         return false;
     }
     const int season = wanted.season.value_or(1);
+    if (file.season_around && season > 1 && lowest_of_release > 1) {
+        return false;
+    }
     const QString title = title_key(file.title);
     const bool may_be_another = !wanted.shared_titles.isEmpty() &&
         (title.isEmpty() || wanted.shared_titles.contains(title));
@@ -612,10 +628,11 @@ std::optional<qsizetype> suggested_file(const QList<SeasonFile>& files, const Ma
     }
     QHash<QString, int> lowest;
     for (const auto index : text_files(files)) {
-        const FileFacts& file = files.at(index).facts;
-        if (file.episodes) {
-            const int first = file.episodes->first;
-            lowest[file.release] = std::min(lowest.value(file.release, first), first);
+        const SeasonFile& file = files.at(index);
+        if (may_begin(file)) {
+            const int first = file.facts.episodes->first;
+            int& known = *lowest.tryEmplace(numbering_of(file, file.facts.release), first).iterator;
+            known = std::min(known, first);
         }
     }
     // Only the folders of one pack are other seasons or releases of each other.
@@ -639,7 +656,9 @@ std::optional<qsizetype> suggested_file(const QList<SeasonFile>& files, const Ma
     };
     for (const auto index : matched.files) {
         const FileFacts& file = files.at(index).facts;
-        if (certain_for(file, wanted, lowest.value(file.release, 1)) && folder_clear(index)) {
+        if (certain_for(file, wanted,
+                        lowest.value(numbering_of(files.at(index), file.release), 1)) &&
+            folder_clear(index)) {
             return index;
         }
     }

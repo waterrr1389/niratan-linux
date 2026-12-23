@@ -33,7 +33,8 @@
 // ja, jp, jpn, japanese or a ja- prefix case-insensitively, or a title
 // containing 日本語 or case-insensitive japanese. When English is wanted, a
 // track whose language is en, eng, english or begins with en- comes first, or
-// whose title contains english; among those one for the hard of hearing (sdh, cc
+// that states no language and whose title contains english; tracks mpv calls
+// forced and commentaries count as partial there, and one for the hard of hearing (sdh, cc
 // or hearing impaired) comes after any other whole text. Without an English
 // track, or with only a partial one, a Japanese track is taken as before. Candidates rank by a
 // partial-title penalty (sign, song, forced, 看板, 歌詞 substrings,
@@ -82,6 +83,8 @@ struct VideoTrack {
     std::optional<QString> external_filename;
     bool is_image = false;
     bool is_selected = false;
+    // Marked as holding only the lines forced on every viewer.
+    bool forced = false;
 
     bool operator==(const VideoTrack&) const = default;
 };

@@ -85,6 +85,27 @@ class SubtitleDefaultTest : public QObject {
         QCOMPARE(preferred_id({tracks[4]}, kJapanese), std::nullopt);
     }
 
+    void embedded_partialAndForeignTracksAreNoEnglishDefault() {
+        const auto spoken = [](int id, const QString& title, const QString& language,
+                               bool forced = false) {
+            auto result = track(id, title, VideoTrackType::subtitle, language);
+            result.forced = forced;
+            return result;
+        };
+        QCOMPARE(preferred_id({spoken(1, "", "eng", true), spoken(2, "", "eng")}, kEnglish), 2);
+        QCOMPARE(preferred_id({spoken(1, "Commentary", "eng"), spoken(2, "", "eng")}, kEnglish), 2);
+        const auto styled = spoken(3, "Japanese (English styling)", "jpn");
+        QCOMPARE(preferred_id({styled, spoken(4, "", "eng")}, kEnglish), 4);
+        // Only a partial one: a Japanese track is taken as before.
+        QCOMPARE(preferred_id({spoken(1, "", "eng", true), styled}, kEnglish), 3);
+        QCOMPARE(preferred_id({spoken(5, "English", "fre")}, kEnglish), std::nullopt);
+        QCOMPARE(preferred_id({spoken(5, "English", "und")}, kEnglish), 5);
+        // Nothing changes under a Japanese profile.
+        QCOMPARE(preferred_id({spoken(1, "", "jpn", true), spoken(2, "", "jpn")}, kJapanese), 1);
+        QCOMPARE(preferred_id({spoken(1, "Commentary", "jpn"), spoken(2, "", "jpn")}, kJapanese),
+                 1);
+    }
+
     void sidecar_exactStemWinsInExtensionOrder() {
         QTemporaryDir temporary;
         QVERIFY(temporary.isValid());

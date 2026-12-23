@@ -40,9 +40,10 @@ class Planner {
     Planner(const QList<Wanted>& videos, const QList<SeasonFile>& files, const QString& language)
         : videos_(videos), files_(files), language_(language) {
         for (const auto& file : files) {
-            if (file.facts.episodes) {
+            if (may_begin(file)) {
                 const int first = file.facts.episodes->first;
-                lowest_[file.release] = std::min(lowest_.value(file.release, first), first);
+                const QString count = numbering_of(file, file.release);
+                lowest_[count] = std::min(lowest_.value(count, first), first);
             }
         }
         for (const auto& video : videos) {
@@ -60,7 +61,7 @@ class Planner {
     bool certain(qsizetype index, qsizetype video) const {
         const SeasonFile& file = files_.at(index);
         const Wanted& wanted = videos_.at(video);
-        if (!certain_for(file.facts, wanted, lowest_.value(file.release, 1))) {
+        if (!certain_for(file.facts, wanted, lowest_.value(numbering_of(file, file.release), 1))) {
             return false;
         }
         // Folders of one pack that all have the episode are other seasons or

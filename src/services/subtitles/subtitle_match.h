@@ -54,6 +54,10 @@ struct FileFacts {
     // Stated as such, in the name or else in a folder it lies in. A mere number
     // at the end of a title stays part of the title.
     std::optional<int> season;
+    // The season stands apart from the episode's number, as in "Show.S02/13.srt",
+    // so the number may run on from the season before. Only english_names.h
+    // tells this.
+    bool season_around = false;
     // The year in brackets.
     QString year;
     // What sets a file apart from the numbered episodes: "ova", "special",
@@ -101,6 +105,12 @@ struct SeasonFile {
 };
 
 SeasonFile season_file(const QString& name, const QString& pack = {});
+
+// What the files share whose numbers are one count: `release`, and for those
+// with season_around the season of their pack.
+QString numbering_of(const SeasonFile& file, const QString& release);
+// Whether the file's number may be the first one of its count.
+bool may_begin(const SeasonFile& file);
 
 // What a video asks for.
 struct Wanted {

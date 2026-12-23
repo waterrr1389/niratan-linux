@@ -57,6 +57,10 @@ class Client : public remote::SiteClient {
                            Callback<QList<subtitles::Entry>> callback);
     void find_by_title(const QString& title, QObject* context,
                        Callback<QList<subtitles::Entry>> callback);
+    // Which form of a work's id SubDL takes here is not documented. Until one has
+    // brought a list, an answer that may be due to the form is asked for in the
+    // other one too, which costs a search. When neither is understood that is a
+    // failure, not an empty list.
     void files(const Listing& listing, QObject* context,
                Callback<QList<subtitles::SiteFile>> callback, Patience patience = Patience::brief);
     // The zip archive of a subtitle.
@@ -66,6 +70,7 @@ class Client : public remote::SiteClient {
    private:
     void find(const QString& path, const QUrlQuery& query, QObject* context,
               Callback<QList<subtitles::Entry>> callback);
+    // Ends in not_found when SubDL refuses the first page.
     void files_from(const Listing& listing, int page, QList<subtitles::SiteFile> found,
                     QObject* context, Callback<QList<subtitles::SiteFile>> callback,
                     Patience patience);
@@ -80,6 +85,8 @@ class Client : public remote::SiteClient {
     QByteArray authorization() const { return authorization(store_.key_file().key()); }
 
     Store store_;
+    // "sd12" rather than 12; unknown until SubDL has listed files for one.
+    std::optional<bool> prefixed_ids_;
 };
 
 }  // namespace niratan::subdl

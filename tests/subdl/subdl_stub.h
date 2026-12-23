@@ -75,6 +75,30 @@ struct SubdlStub : JimakuStub {
                 {"unpack_files", inside}};
     }
 
+    // A pack as recorded from the real site by another client: a notice comes
+    // first, a file's number stands before its release's name, and only the page
+    // tells the id.
+    static QJsonObject recorded_pack(const QString& id, const QString& release, int episodes) {
+        QJsonArray inside;
+        for (int episode = 0; episode <= episodes; ++episode) {
+            inside.append(QJsonObject{{"name", recorded_name(release, episode)},
+                                      {"language", "EN"},
+                                      {"episode", episode},
+                                      {"format", "srt"}});
+        }
+        return {{"release_name", release}, {"subtitlePage", "/s/info/" + id + "/x"},
+                {"language", "EN"},        {"author", "someone"},
+                {"comment", ""},           {"hi", false},
+                {"full_season", true},     {"episode_from", QJsonValue()},
+                {"episode_end", 0},        {"unpack_files", inside}};
+    }
+
+    static QString recorded_name(const QString& release, int episode) {
+        return QStringLiteral("%1 %2%3.srt")
+            .arg(episode, 2, 10, QChar(u'0'))
+            .arg(release, episode == 0 ? QStringLiteral(" SEASON 1") : QString());
+    }
+
     void set_subtitles(const QJsonArray& list) {
         replies.insert("/api/v2/subtitles/search", {json({{"status", true}, {"subtitles", list}})});
     }
