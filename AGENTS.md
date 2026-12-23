@@ -54,6 +54,7 @@ model, and every view model command reaches the service that does the work.
   to the kit. A click on a control never takes the keyboard
   (`focusPolicy: Qt.TabFocus`), so the player and reader keep their
   shortcuts. Input over other content follows `docs/qml-input.md`.
+- Interface behaviour (deleting, dialogs, motion, errors) follows `docs/ui-rules.md`.
 - Check visual changes with `scripts/screenshot.py` using demo data in
   light and dark themes. See the script for preview options.
 

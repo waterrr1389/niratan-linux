@@ -1,7 +1,8 @@
 # Niratan Linux
 
-A Linux port of [Niratan](https://github.com/W1ght/Niratan), an EPUB reader and
-local video player with dictionary lookup. Licensed under GPL-3.0-or-later.
+An EPUB reader and local video player with dictionary lookup for Linux. It began
+as a port of [Niratan](https://github.com/W1ght/Niratan) and is now developed on
+its own. Licensed under GPL-3.0-or-later.
 
 ## Build
 
