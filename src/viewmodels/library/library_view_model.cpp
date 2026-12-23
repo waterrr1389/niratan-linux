@@ -299,9 +299,8 @@ void LibraryViewModel::show_import_failures() {
     if (failures.isEmpty()) {
         return;
     }
-    state_->error =
-        tr("Failed to import: %1. Check that the files are readable EPUBs and try again.")
-            .arg(failures.join(QStringLiteral(", ")));
+    state_->error = tr("%1\n\nCheck that the files are readable EPUBs and try again.")
+                        .arg(failures.join(u'\n'));
     state_->import_error = true;
     emit errorChanged();
 }

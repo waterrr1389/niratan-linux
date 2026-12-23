@@ -10,8 +10,9 @@
 import QtQuick
 import QtQuick.Layouts
 import Niratan
+import NiratanStyle
 
-ContinuousRectangle {
+Item {
     id: notice
 
     property int count: 0
@@ -42,14 +43,10 @@ ContinuousRectangle {
 
     anchors.horizontalCenter: parent.horizontalCenter
     anchors.bottom: parent.bottom
-    anchors.bottomMargin: Theme.spacingLg
+    anchors.bottomMargin: Theme.spacingXl
     z: 10
     width: Math.min(content.implicitWidth + 2 * Theme.spacingLg, parent.width - 2 * Theme.spacingMd)
     height: content.implicitHeight + 2 * Theme.spacingSm
-    radius: Theme.cardRadius
-    color: Theme.floatingBackground
-    border.width: Theme.cardBorderWidth
-    border.color: Theme.floatingStroke
     visible: notice.shown || reveal.progress > 0
     opacity: Math.min(1, reveal.progress)
     transform: RevealTranslate {
@@ -68,6 +65,11 @@ ContinuousRectangle {
 
     InputShield {}
 
+    // The surface ImportStatus has.
+    FloatingBackground {
+        anchors.fill: parent
+    }
+
     RowLayout {
         id: content
 
@@ -80,7 +82,6 @@ ContinuousRectangle {
             Layout.fillWidth: true
             text: notice.message
             textFormat: Text.PlainText
-            textStyle: Theme.calloutFont
             wrapMode: Text.Wrap
         }
 
@@ -88,7 +89,6 @@ ContinuousRectangle {
             objectName: "undoButton"
             visible: notice.describe !== null
             enabled: notice.shown
-            small: true
             sizeToLabel: true
             text: qsTr("Undo")
             onClicked: notice.undoRequested()

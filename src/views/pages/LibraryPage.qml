@@ -534,10 +534,6 @@ Item {
             title: qsTr("No Books")
             message: qsTr("Import an EPUB using the toolbar button to start reading.")
         }
-
-        PageNotice {
-            id: syncNotice
-        }
     }
 
     // At least one EPUB in the drag makes it a copy; otherwise the drop is
@@ -559,7 +555,17 @@ Item {
         }
     }
 
+    // Above the import's card while that shows.
+    PageNotice {
+        id: syncNotice
+
+        anchors.bottomMargin: Theme.spacingXl
+                              + (importStatus.visible ? importStatus.height + Theme.spacingSm : 0)
+    }
+
     ImportStatus {
+        id: importStatus
+
         objectName: "libraryImportStatus"
         text: library.importProgress
         onCancelRequested: library.cancelImport()
