@@ -20,6 +20,10 @@
 // own. A second test follows the secondary's size and position from the
 // Inspector rows to mpv.
 //
+// A third opens clips one after another in the same window: subtitle and audio
+// delay stay with the clip they were set for, whether or not
+// playback is remembered.
+//
 // mpv renders into the Quick scene graph only through the OpenGL RHI, so main
 // selects it as the application does on a desktop.
 
@@ -105,8 +109,101 @@ class VideoTranslationFlowTest : public QObject {
     Q_OBJECT
 
    private slots:
+    void delays_stay_with_their_video();
     void secondary_subtitle_follows_mpv_and_is_remembered();
 };
+
+void VideoTranslationFlowTest::delays_stay_with_their_video() {
+    const QString root = QString::fromStdString(niratan::storage::data_root().string());
+    const QString folder = QDir(root).filePath(QStringLiteral("Adjusted"));
+    QVERIFY(QDir().mkpath(folder));
+    const QByteArray clip = silent_wav();
+    const QString adjusted = write_media(folder + QStringLiteral("/First 01.mkv"), clip);
+    const QString untouched = write_media(folder + QStringLiteral("/Second 01.mkv"), clip);
+    const QString unremembered = write_media(folder + QStringLiteral("/Third 01.mkv"), clip);
+    QVERIFY(!adjusted.isEmpty() && !untouched.isEmpty() && !unremembered.isEmpty());
+    QVERIFY(!write_media(folder + QStringLiteral("/First 01.srt"), kJapanese).isEmpty());
+
+    QQmlApplicationEngine engine;
+    engine.load(QUrl(QStringLiteral("qrc:/qt/qml/Niratan/src/views/shell/VideoWindow.qml")));
+    QVERIFY(!engine.rootObjects().isEmpty());
+    auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().constFirst());
+    QVERIFY(window != nullptr);
+    const auto open = [window](const QString& path) {
+        return QMetaObject::invokeMethod(
+            window, "openVideo", Q_ARG(QVariant, QVariant(QUrl::fromLocalFile(path))),
+            Q_ARG(QVariant, QVariant(QUrl())), Q_ARG(QVariant, QVariant(false)));
+    };
+    QVERIFY(open(adjusted));
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+    QQuickItem* page = item_named(window->contentItem(), QStringLiteral("videoPlayerPage"));
+    QQuickItem* mpv = find_type(window->contentItem(), QLatin1StringView("MpvItem"));
+    QVERIFY(page != nullptr);
+    QVERIFY(mpv != nullptr);
+    auto* study = page->findChild<PlayerStudyViewModel*>();
+    QVERIFY(study != nullptr);
+    const auto number = [mpv](const char* name) { return mpv_property(mpv, name).toDouble(); };
+
+    QTRY_VERIFY_WITH_TIMEOUT(mpv->property("loaded").toBool(), kLoadTimeoutMs);
+    QVERIFY(mpv->setProperty("paused", true));
+    QTRY_COMPARE(study->transcript().size(), qsizetype(2));
+    QVERIFY(QMetaObject::invokeMethod(mpv, "seek", Q_ARG(qreal, 3.0)));
+    QTRY_VERIFY(!mpv->property("seeking").toBool() && number("time-pos") >= 2.9);
+
+    // Shift+Right moves the cue at 4 s to the current time.
+    page->forceActiveFocus();
+    QTest::keyClick(window, Qt::Key_Right, Qt::ShiftModifier);
+    QTRY_VERIFY(number("sub-delay") < -0.5);
+    const double delay = number("sub-delay");
+    QTest::keyClick(window, Qt::Key_Period, Qt::AltModifier | Qt::ShiftModifier);
+    QTRY_COMPARE(number("audio-delay"), 0.5);
+
+    const auto starts_neutral = [&] {
+        return number("sub-delay") == 0.0 && number("audio-delay") == 0.0;
+    };
+    const auto state = [&] {
+        return QStringLiteral("sub-delay %1, audio-delay %2")
+            .arg(mpv_property(mpv, "sub-delay"), mpv_property(mpv, "audio-delay"))
+            .toUtf8();
+    };
+
+    // A clip without a stored entry starts neutral, and stores nothing of the other's.
+    QVERIFY(open(untouched));
+    QTRY_VERIFY_WITH_TIMEOUT(mpv->property("loaded").toBool(), kLoadTimeoutMs);
+    QVERIFY2(starts_neutral(), state().constData());
+    QCOMPARE(mpv->property("subtitleDelay").toDouble(), 0.0);
+    QVERIFY(QMetaObject::invokeMethod(mpv, "seek", Q_ARG(qreal, 3.0)));
+    QTRY_VERIFY(!mpv->property("seeking").toBool() && number("time-pos") >= 2.9);
+
+    // The adjusted clip gets its own values back; the other one kept none.
+    QVERIFY(open(adjusted));
+    QTRY_VERIFY_WITH_TIMEOUT(mpv->property("loaded").toBool(), kLoadTimeoutMs);
+    QCOMPARE(number("sub-delay"), delay);
+    QCOMPARE(number("audio-delay"), 0.5);
+    const auto stored = niratan::player::PlaybackHistory::at_data_root().state(
+        QFileInfo(untouched).absoluteFilePath());
+    QVERIFY(stored.has_value());
+    QVERIFY(!stored->resume_options.subtitle_delay && !stored->resume_options.audio_delay);
+
+    // A stored entry without adjustments is neutral too.
+    QVERIFY(open(untouched));
+    QTRY_VERIFY_WITH_TIMEOUT(mpv->property("loaded").toBool(), kLoadTimeoutMs);
+    QTRY_VERIFY2(starts_neutral(), state().constData());
+
+    // So is any clip while playback is not remembered.
+    QVERIFY(open(adjusted));
+    QTRY_VERIFY_WITH_TIMEOUT(mpv->property("loaded").toBool(), kLoadTimeoutMs);
+    QCOMPARE(number("sub-delay"), delay);
+    QVERIFY(QMetaObject::invokeMethod(
+        mpv, "changeVideoSetting", Q_ARG(QString, QStringLiteral("videoRememberPlaybackPosition")),
+        Q_ARG(QVariant, false)));
+    QVERIFY(open(unremembered));
+    QTRY_VERIFY_WITH_TIMEOUT(mpv->property("loaded").toBool(), kLoadTimeoutMs);
+    QVERIFY2(starts_neutral(), state().constData());
+    QVERIFY(QMetaObject::invokeMethod(
+        mpv, "changeVideoSetting", Q_ARG(QString, QStringLiteral("videoRememberPlaybackPosition")),
+        Q_ARG(QVariant, true)));
+}
 
 void VideoTranslationFlowTest::secondary_subtitle_follows_mpv_and_is_remembered() {
     const QString root = QString::fromStdString(niratan::storage::data_root().string());
