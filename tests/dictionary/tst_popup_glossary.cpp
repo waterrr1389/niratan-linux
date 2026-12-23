@@ -285,6 +285,15 @@ void PopupGlossaryTest::definitions_follow_the_popup_theme() {
     // The configured background still wins over the stylesheet's default.
     QCOMPARE(values.at(2).toString(), QStringLiteral("#123456"));
     QCOMPARE(values.at(3).toString(), dark ? QStringLiteral("0.5") : QStringLiteral("1"));
+
+    // Open results follow a later change of the theme.
+    config.theme.dark = !dark;
+    const auto opacity = niratan::test::evaluate(
+        page,
+        QString::fromStdString(niratan::dictionary::popup_theme_script(config.theme)) +
+            QStringLiteral(
+                "getComputedStyle(document.querySelector('.glossary-content')).opacity"));
+    QCOMPARE(opacity.toString(), dark ? QStringLiteral("1") : QStringLiteral("0.5"));
 }
 
 int main(int argc, char* argv[]) {

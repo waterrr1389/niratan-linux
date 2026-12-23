@@ -393,14 +393,14 @@ a {
     font-size: 0;
 }
 
-.gloss-image-link[data-appearance="monochrome"] img.gloss-image {
+.gloss-image-link[data-appearance="monochrome"] :is(img, canvas).gloss-image {
     filter: brightness(0);
 }
 
 /* The popup's appearance is the shell's data-niratan-color-scheme, not
    prefers-color-scheme: a profile can be dark on a light desktop. :where()
    adds no specificity, so the shell's own theme colors still win. */
-:where([data-niratan-color-scheme="dark"]) .gloss-image-link[data-appearance="monochrome"] img.gloss-image {
+:where([data-niratan-color-scheme="dark"]) .gloss-image-link[data-appearance="monochrome"] :is(img, canvas).gloss-image {
     filter: brightness(0) invert(1);
 }
 

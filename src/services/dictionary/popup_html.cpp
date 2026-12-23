@@ -78,7 +78,7 @@ std::string popup_theme_script(const PopupTheme& theme) {
     return std::string("{ const style = document.getElementById('popup-theme');\n") +
         "if (style) { style.textContent = '" + theme_css(theme) +
         "';\ndocument.documentElement.dataset.niratanColorScheme = '" + color_scheme(theme) +
-        "'; } }\n";
+        "';\nwindow.hoshiPopupThemeChanged?.(); } }\n";
 }
 
 std::string popup_shell_html(const QJsonArray& entries, const QJsonObject& dictionary_styles,

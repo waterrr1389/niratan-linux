@@ -468,7 +468,7 @@ function createDefinitionImage(data, dictionary, exporting = false) {
         const imageUrl = dictionaryMediaUrl(dictionary, path);
         if (shouldRenderDefinitionImageToCanvas(path, appearance, usedWidth, invAspectRatio)) {
             imageContainer.appendChild(createDefinitionImageCanvas(imageUrl, nodeData?.alt || title || '', (canvas, sourceImage) => {
-                renderDefinitionImageToCanvas(canvas, sourceImage, usedWidth, invAspectRatio, appearance);
+                renderDefinitionImageToCanvas(canvas, sourceImage, usedWidth, invAspectRatio);
             }));
         } else {
             const img = document.createElement('img');
@@ -535,7 +535,7 @@ function createDefinitionImageCanvas(imageUrl, alt, onLoad) {
     return canvas;
 }
 
-function renderDefinitionImageToCanvas(canvas, image, usedWidth, invAspectRatio, appearance) {
+function renderDefinitionImageToCanvas(canvas, image, usedWidth, invAspectRatio) {
     const emSize = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
     const scaleFactor = Math.ceil(window.devicePixelRatio * 2);
     const pixelWidth = Math.round(usedWidth * emSize * scaleFactor);
@@ -559,13 +559,5 @@ function renderDefinitionImageToCanvas(canvas, image, usedWidth, invAspectRatio,
 
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
-
-    if (appearance === 'monochrome') {
-        context.globalCompositeOperation = 'source-in';
-        const dark = document.documentElement.dataset.niratanColorScheme === 'dark';
-        context.fillStyle = dark ? '#ffffff' : '#000000';
-        context.fillRect(0, 0, canvas.width, canvas.height);
-        context.globalCompositeOperation = 'source-over';
-    }
 }
 

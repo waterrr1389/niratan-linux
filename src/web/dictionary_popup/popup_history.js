@@ -227,6 +227,7 @@ function snapshot() {
 function restore(s) {
     const container = document.getElementById('entries-container');
     container.replaceChildren(...s.nodes);
+    window.hoshiPopupThemeChanged(container);
     window.lookupEntries = s.lookupEntries;
     window.entryCount = s.entryCount;
     currentDictionaryEntryIndex = s.currentDictionaryEntryIndex || 0;

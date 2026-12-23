@@ -64,6 +64,21 @@ function followPopupTheme(css) {
         (scheme.toLowerCase() === 'dark') === dark ? '(min-width: 0px)' : '(max-width: -1px)');
 }
 
+// Keeps the source, so an open document can follow a later theme.
+function setThemedCss(style, css) {
+    style.themedCss = css;
+    style.textContent = followPopupTheme(css);
+}
+
+// Called after the document's theme changed, and for nodes kept through a change.
+window.hoshiPopupThemeChanged = function(root = document) {
+    root.querySelectorAll('style').forEach(style => {
+        if (style.themedCss !== undefined) {
+            style.textContent = followPopupTheme(style.themedCss);
+        }
+    });
+};
+
 function createGlossarySection(dictName, contents, isFirst, entryIdx) {
     const details = el('details', { className: 'glossary-group' });
     const collapsed = window.collapseMode === 'Collapse All'
@@ -97,16 +112,16 @@ function createGlossarySection(dictName, contents, isFirst, entryIdx) {
     const dictWrapper = document.createElement('div');
     dictWrapper.setAttribute('data-dictionary', dictName);
 
-    const dictStyle = followPopupTheme(window.dictionaryStyles?.[dictName] ?? '');
-    dictWrapper.appendChild(el('style', {
-        textContent: `
-            :where(div)[data-dictionary="${dictName}"] {
-                color: #000;
-                :where([data-niratan-color-scheme="dark"]) & { color: #fff; }
-                ${dictStyle}
-            }
-        `.trim()
-    }));
+    const dictStyle = window.dictionaryStyles?.[dictName] ?? '';
+    const style = document.createElement('style');
+    setThemedCss(style, `
+        :where(div)[data-dictionary="${dictName}"] {
+            color: #000;
+            :where([data-niratan-color-scheme="dark"]) & { color: #fff; }
+            ${dictStyle}
+        }
+    `.trim());
+    dictWrapper.appendChild(style);
 
     const termTags = [...new Set(parseTags(contents[0]?.termTags))];
     const renderContent = (parent, content) => {
@@ -170,7 +185,7 @@ function applyCustomCSS() {
 
     const customStyle = document.createElement('style');
     customStyle.id = 'popup-custom-css';
-    customStyle.textContent = followPopupTheme(window.customCSS);
+    setThemedCss(customStyle, window.customCSS);
     document.body.appendChild(customStyle);
 }
 
