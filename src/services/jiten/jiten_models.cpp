@@ -38,14 +38,17 @@ Deck parse_deck(const QJsonObject& object) {
             .difficulty = std::clamp(object.value("difficulty").toInt(), 0, 4)};
 }
 
-// "監[かん]視[し]する" is 監視する, read かんしする.
+// "監[かん]視[し]する" is 監視する, read かんしする. A reading also follows
+// letters (Ｔ[ティー]シャツ), a counter's kana (１[いっ]カ[か]月[げつ]) and kanji
+// with their kana (候ふ[そうろう]). The kana are given as a range because the
+// script properties also match marks such as 〃.
 void split_reading(const QString& annotated, Word& word) {
-    static const QRegularExpression ruby(
-        QStringLiteral(R"(([\p{Han}々〆ヶ0-9０-９]+)\[([^\]]*)\])"),
-        QRegularExpression::UseUnicodePropertiesOption);
-    word.text = QString(annotated).replace(ruby, QStringLiteral("\\1"));
+    static const QRegularExpression note(QStringLiteral(R"(\[[^\]]*\])"));
+    static const QRegularExpression ruby(QStringLiteral(
+        R"((?:(?:[^\x{3001}\x{3040}-\x{30FF}\[\]]|[ヵヶ])+[\x{3040}-\x{30FF}]*|[カケ])\[([^\]]*)\])"));
+    word.text = QString(annotated).remove(note);
     if (word.text != annotated) {
-        word.reading = QString(annotated).replace(ruby, QStringLiteral("\\2"));
+        word.reading = QString(annotated).replace(ruby, QStringLiteral("\\1"));
     }
 }
 

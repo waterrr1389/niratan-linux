@@ -238,6 +238,20 @@ class JitenRepliesTest : public QObject {
         QCOMPARE(words_to_learn(*words, 10).last().text, QStringLiteral("珍語"));
     }
 
+    // Jiten annotates letters, the ヵ of a counter and marks as it does kanji.
+    void a_reading_also_follows_what_is_not_kanji() {
+        const auto words = parse_words(QJsonDocument::fromJson(R"({"data":{"words":[
+            {"mainReading":{"text":"Ｔ[ティー]シャツ"},"definitions":[]},
+            {"mainReading":{"text":"一[いっ]ヵ[か]月[げつ]"},"definitions":[]},
+            {"mainReading":{"text":"〃[おなじ]"},"definitions":[]}]}})"));
+        QVERIFY(words.has_value());
+        QStringList read;
+        for (const auto& word : *words) {
+            read.append(word.text + u'/' + word.reading);
+        }
+        QCOMPARE(read, (QStringList{"Ｔシャツ/ティーシャツ", "一ヵ月/いっかげつ", "〃/おなじ"}));
+    }
+
     // Ordinary words often have one sense that is a suffix, counter or auxiliary.
     void only_words_that_never_teach_anything_are_left_out() {
         const auto reply = QJsonDocument::fromJson(R"({"data":{"words":[
