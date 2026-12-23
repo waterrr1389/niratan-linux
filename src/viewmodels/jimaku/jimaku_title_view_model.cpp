@@ -59,10 +59,16 @@ QString JimakuTitleViewModel::page_url() const {
     return entry_ ? jimaku::Client::page_url(entry_->id) : QString();
 }
 
-void JimakuTitleViewModel::find_title(const QString& guessed) {
+QString JimakuTitleViewModel::memory_key() const {
+    return year_.isEmpty() || guessed_.isEmpty() ? guessed_
+                                                 : guessed_ + QStringLiteral(" (%1)").arg(year_);
+}
+
+void JimakuTitleViewModel::find_title(const QString& guessed, const QString& year) {
     guessed_ = guessed;
+    year_ = year;
     query_ = guessed;
-    if (const auto remembered = account_->store().remembered(guessed_)) {
+    if (const auto remembered = account_->store().remembered(memory_key())) {
         release_ = remembered->release;
     }
     retry();
@@ -70,6 +76,7 @@ void JimakuTitleViewModel::find_title(const QString& guessed) {
 
 void JimakuTitleViewModel::forget_title() {
     guessed_.clear();
+    year_.clear();
     release_.clear();
     query_.clear();
     searching_ = false;
@@ -98,7 +105,7 @@ void JimakuTitleViewModel::know_entry(subtitles::Wanted& wanted) const {
 
 void JimakuTitleViewModel::remember(const QString& release) {
     release_ = release;
-    account_->store().remember(guessed_, {.entry = entry_->id, .release = release_});
+    account_->store().remember(memory_key(), {.entry = entry_->id, .release = release_});
 }
 
 void JimakuTitleViewModel::retry() {
@@ -109,7 +116,7 @@ void JimakuTitleViewModel::retry() {
         search(query_);
     } else if (entry_) {
         load_files();
-    } else if (const auto remembered = account_->store().remembered(guessed_)) {
+    } else if (const auto remembered = account_->store().remembered(memory_key())) {
         set_state(QStringLiteral("loading"));
         account_->client().entry(remembered->entry, context(), [this](const Answer<Entry>& answer) {
             if (answer.value) {
@@ -138,7 +145,8 @@ void JimakuTitleViewModel::find() {
             return;
         }
         candidates_ = std::move(*answer.value);
-        const auto named = searching_ ? std::nullopt : jimaku::entry_named(candidates_, guessed_);
+        const auto named =
+            searching_ ? std::nullopt : jimaku::entry_named(candidates_, guessed_, year_);
         if (named) {
             show_entry(candidates_.at(*named));
         } else {

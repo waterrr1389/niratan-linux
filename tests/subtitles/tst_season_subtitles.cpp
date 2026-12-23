@@ -195,11 +195,11 @@ class SeasonSubtitlesTest : public QObject {
     }
 
     void folders_of_a_pack_need_a_stated_season() {
-        const auto seasons = files({"Season 1/01.ja.srt", "Season 2/01.ja.srt"}, "a.zip");
+        const auto seasons = files({"Season 1/01.ja.srt", "Season 2/01.ja.srt"}, "Show.zip");
         const auto second = plan(episodes({1}, 2), seasons);
         QCOMPARE(chosen(second, seasons), QStringList{"Season 2/01.ja.srt"});
         QVERIFY(second.videos[0].certain);
-        const auto groups = files({"A/01.ja.srt", "B/01.ja.srt"}, "a.zip");
+        const auto groups = files({"A/01.ja.srt", "B/01.ja.srt"}, "Show.zip");
         QVERIFY(!plan(episodes({1}, 1), groups).videos[0].certain);
     }
 

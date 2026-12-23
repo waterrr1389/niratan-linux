@@ -259,6 +259,66 @@ class JimakuSeasonTest : public QObject {
         QCOMPARE(fixture.season.rows()->rows().at(0).file, "Shirokuma Cafe - 01.ja.srt");
     }
 
+    // The same title from two years, with an entry each.
+    void a_year_decides_between_two_series() {
+        Fixture fixture(0);
+        const auto open = [&](const QString& name) {
+            const QString video = fixture.folder + u'/' + name;
+            QVERIFY(write_file(video, "video"));
+            fixture.season.open({video});
+            QTRY_VERIFY(fixture.season.state() == "choosing" || fixture.season.state() == "files");
+        };
+        const auto entries = [&](const QByteArray& list) {
+            fixture.stub.replies.insert("/api/entries/search?query=Urusei Yatsura&anime=true",
+                                        {"[" + list + "]"});
+        };
+        const QByteArray old = R"({"id":7,"name":"Urusei Yatsura","flags":{"anime":true}})";
+        const QByteArray recent =
+            R"J({"id":8,"name":"Urusei Yatsura (2022)","flags":{"anime":true}})J";
+        fixture.set_files("Urusei Yatsura - %1.ja.srt", 1, 1);
+        fixture.stub.replies.insert("/api/entries/7", {old});
+        fixture.stub.replies.insert("/api/entries/8", {recent});
+        fixture.stub.replies.insert("/api/entries/8/files", {"[]"});
+
+        // Only the old one is there: the year does not fit, so the user is asked.
+        entries(old);
+        open("Urusei Yatsura (2022) - 01.mkv");
+        QCOMPARE(fixture.season.state(), "choosing");
+        // Without a year it is taken as before.
+        open("Urusei Yatsura - 01.mkv");
+        QCOMPARE(fixture.season.state(), "files");
+        QCOMPARE(fixture.season.ticked_count(), 1);
+
+        entries(old + "," + recent);
+        open("Urusei Yatsura (2022) - 01.mkv");
+        QCOMPARE(fixture.season.title(), "Urusei Yatsura (2022)");
+        open("Urusei Yatsura - 01.mkv");
+        QCOMPARE(fixture.season.state(), "choosing");
+        fixture.season.chooseEntry(0);
+        QTRY_COMPARE(fixture.season.state(), "files");
+        // That choice holds for the title without a year, and for it alone.
+        open("Urusei Yatsura - 01.mkv");
+        QCOMPARE(fixture.season.title(), "Urusei Yatsura");
+        open("Urusei.Yatsura.2022.S01E01.mkv");
+        QCOMPARE(fixture.season.title(), "Urusei Yatsura (2022)");
+        // A lone entry of some year is not taken for a video that states none.
+        entries(recent);
+        open("Urusei Yatsura (1981) - 01.mkv");
+        QCOMPARE(fixture.season.state(), "choosing");
+        // Picking the wrong year by hand ticks nothing.
+        fixture.stub.replies.insert(
+            "/api/entries/8/files",
+            {"[" + fixture.stub.file("Urusei Yatsura S01E01.ja.srt") + "]"});
+        fixture.season.chooseEntry(0);
+        QTRY_COMPARE(fixture.season.state(), "files");
+        QCOMPARE(fixture.season.ticked_count(), 0);
+
+        const QString both = fixture.folder + "/Urusei Yatsura ";
+        fixture.season.open({both + "(1981) - 01.mkv", both + "(2022) - 01.mkv"});
+        QCOMPARE(fixture.season.seasons(),
+                 (QStringList{"Urusei Yatsura (1981)", "Urusei Yatsura (2022)"}));
+    }
+
     void a_wait_ends_with_what_waits() {
         Fixture fixture(3);
         fixture.set_files("Shirokuma Cafe - %1.ja.srt", 1, 1, {"Shirokuma Cafe (01-03).zip"});

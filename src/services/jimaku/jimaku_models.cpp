@@ -85,22 +85,31 @@ QList<Search> searches_for(const QString& title) {
     return searches;
 }
 
-std::optional<qsizetype> entry_named(const QList<Entry>& entries, const QString& title) {
+std::optional<qsizetype> entry_named(const QList<Entry>& entries, const QString& title,
+                                     const QString& year) {
     const QString wanted = subtitles::title_key(title);
-    std::optional<qsizetype> found;
+    QList<qsizetype> named;
+    QList<qsizetype> of_year;
     for (qsizetype index = 0; index < entries.size() && !wanted.isEmpty(); ++index) {
         const Entry& entry = entries.at(index);
-        const bool named = std::ranges::any_of(
-            QStringList{entry.name, entry.english_name, entry.japanese_name},
-            [&wanted](const QString& name) { return subtitles::title_key(name) == wanted; });
-        if (named && found) {
-            return std::nullopt;
+        const QStringList names{entry.name, entry.english_name, entry.japanese_name};
+        if (std::ranges::none_of(names, [&wanted](const QString& name) {
+                return subtitles::title_key(subtitles::without_year(name)) == wanted;
+            })) {
+            continue;
         }
-        if (named) {
-            found = index;
+        named.append(index);
+        const bool dated = std::ranges::any_of(names, [&year](const QString& name) {
+            return year.isEmpty() ? subtitles::without_year(name) != name.simplified()
+                                  : subtitles::year_of(u' ' + name) == year;
+        });
+        if (dated != year.isEmpty()) {
+            of_year.append(index);
         }
     }
-    return found;
+    // Without a year of its own the title may mean any of them.
+    const auto& fitting = year.isEmpty() && named.size() > 1 ? named : of_year;
+    return fitting.size() == 1 ? std::optional(fitting.first()) : std::nullopt;
 }
 
 }  // namespace niratan::jimaku

@@ -97,11 +97,11 @@ const QList<Layout>& layouts() {
         {"OVA against creditless", show, {"Show NCED 02.ja.srt"}, {{"Show OVA 02.mkv", ""}}},
         {"folders of a pack",
          {"Show 2nd Season"},
-         {"a.zip:Season 1/01.ja.srt", "a.zip:Season 2/01.ja.srt"},
-         {{"Show S2 - 01.mkv", "a.zip:Season 2/01.ja.srt"}}},
+         {"Show.zip:Season 1/01.ja.srt", "Show.zip:Season 2/01.ja.srt"},
+         {{"Show S2 - 01.mkv", "Show.zip:Season 2/01.ja.srt"}}},
         {"folders of a pack, season not stated",
          show,
-         {"a.zip:Season 1/01.ja.srt", "a.zip:Season 2/01.ja.srt"},
+         {"Show.zip:Season 1/01.ja.srt", "Show.zip:Season 2/01.ja.srt"},
          {{"Show - 01.mkv", "?"}}},
         {"numbered on from the season before",
          {"Show 2nd Season"},
@@ -393,6 +393,114 @@ const QList<Layout>& layouts() {
          {"a.zip:Show S1/01.ja.srt"},
          {{"Show S2 - 01.mkv", ""}}},
         {"no number in the video", show, {"Show - 01.ja.srt"}, {{"Show Opening.mkv", "?"}}},
+
+        // --- the third review: what the pack calls itself
+        {"pack of another season by its name",
+         show,
+         {"Show S2 (01-12).zip:01.ja.srt"},
+         {{"Show - 01.mkv", ""}}},
+        {"pack of OVAs by its name",
+         show,
+         {"Show OVA.zip:Show - 01.ja.srt"},
+         {{"Show - 01.mkv", "?"}}},
+        {"pack of OVAs, number alone", show, {"Show OVA.zip:01.ja.srt"}, {{"Show - 01.mkv", "?"}}},
+        {"pack of OVAs with a folder",
+         show,
+         {"Show OVA.zip:Show/01.ja.srt"},
+         {{"Show - 01.mkv", "?"}}},
+        {"pack of another show", show, {"Other Show.zip:01.ja.srt"}, {{"Show - 01.mkv", "?"}}},
+        {"pack of a later part", show, {"Show II.zip:Show/01.ja.srt"}, {{"Show - 01.mkv", "?"}}},
+        {"pack of the season by its name",
+         {"Show 2nd Season"},
+         {"Show S2 (01-12).zip:01.ja.srt"},
+         {{"Show S2 - 01.mkv", "Show S2 (01-12).zip:01.ja.srt"}}},
+        {"pack of films", show, {"Show.zip:Movies/Show - 01.ja.srt"}, {{"Show - 01.mkv", "?"}}},
+
+        // --- folders that call themselves more than the title
+        {"folder of a later part",
+         show,
+         {"Show - 05.ja.srt"},
+         {{"Show II/Show - 05.mkv", "?Show - 05.ja.srt"}}},
+        {"folder of a later part above a season",
+         show,
+         {"Show - 05.ja.srt"},
+         {{"Show II/Season 1/Show - 05.mkv", "?Show - 05.ja.srt"}}},
+        {"folder with a number",
+         show,
+         {"Show - 05.ja.srt"},
+         {{"Show 2/Show - 05.mkv", "?Show - 05.ja.srt"}}},
+        {"folder that is a number", show, {"Show - 05.ja.srt"}, {{"Show/2/Show - 05.mkv", "?"}}},
+        {"folder of OVAs", show, {"Show - 05.ja.srt"}, {{"Show OVA/Show - 05.mkv", "?"}}},
+        {"folder of a bonus", show, {"Show - 05.ja.srt"}, {{"Show/Bonus/Show - 05.mkv", "?"}}},
+        {"folder of films", show, {"Show - 05.ja.srt"}, {{"Show/Movies/Show - 05.mkv", "?"}}},
+        {"folder of the title that is a number",
+         {"86"},
+         {"86 - 05.ja.srt"},
+         {{"86/86 - 05.mkv", "86 - 05.ja.srt"}}},
+        {"folder with details",
+         show,
+         {"Show - 05.ja.srt"},
+         {{"[A] Show (01-12) [BD 1080p]/Show - 05.mkv", "Show - 05.ja.srt"}}},
+
+        // --- two numbers side by side
+        {"season and episode without a dash",
+         takagi,
+         {"Karakai Jouzu no Takagi-san - 02.ja.srt", "Karakai Jouzu no Takagi-san - 05.ja.srt"},
+         {{"Karakai Jouzu no Takagi-san 2 05.mkv", "?"}}},
+        {"title's number and episode",
+         {"Mob Psycho 100"},
+         {"Mob Psycho 100 - 01.ja.srt", "Mob Psycho 100 - 05.ja.srt"},
+         {{"Mob Psycho 100 05.mkv", "?"}}},
+        {"title's number and episode, second version",
+         {"Mob Psycho 100"},
+         {"Mob Psycho 100 - 01.ja.srt", "Mob Psycho 100 - 05.ja.srt"},
+         {{"Mob Psycho 100 05v2.mkv", "?"}}},
+        {"title's number and episode, dots",
+         {"Mob Psycho 100"},
+         {"Mob Psycho 100 - 05.ja.srt"},
+         {{"Mob.Psycho.100.05.1080p.mkv", "?"}}},
+        {"title's number and episode in both",
+         {"Mob Psycho 100"},
+         {"Mob Psycho 100 01.ja.srt", "Mob Psycho 100 05.ja.srt"},
+         {{"Mob Psycho 100 05.mkv", "?"}}},
+        {"two numbers in the file",
+         {"Mob Psycho 100"},
+         {"Mob Psycho 100 05.ja.srt"},
+         {{"Mob Psycho 100 - 05.mkv", "?"}}},
+
+        // --- what follows the number
+        {"tags after the number",
+         show,
+         {"Show - 05 [OVA].ja.srt", "Show - 05 SP.ja.srt", "Show - 05 Signs.ja.srt",
+          "Show 第05話 予告.ja.srt", "Show - 05 [Commentary].ja.srt"},
+         {{"Show - 05.mkv", "?"}}},
+        {"two episodes joined",
+         show,
+         {"Show.S01E05E06.ja.srt", "Show.S01E05+06.ja.srt", "Show.S01E05a.ja.srt",
+          "Show.S01E05 & 06.ja.srt"},
+         {{"Show.S01E05.mkv", "?"}}},
+        {"two episodes joined in the video",
+         show,
+         {"Show.S01E05.ja.srt"},
+         {{"Show.S01E05E06.mkv", "?"}}},
+
+        // --- the season only the entry knows
+        {"later part whose entry states the season",
+         {"Show II", "Show Season 2"},
+         {"Show.S01E01.ja.srt", "Show.S02E01.ja.srt"},
+         {{"Show II - 01.mkv", "Show.S02E01.ja.srt"}}},
+        {"later part, first season's files",
+         {"Show II", "Show Season 2"},
+         {"Show.S01E01.ja.srt"},
+         {{"Show II - 01.mkv", ""}}},
+        {"part two is no season",
+         {"Show Part 2", "Show"},
+         {"Show.S02E01.ja.srt"},
+         {{"Show Part 2 - 01.mkv", ""}}},
+        {"year without brackets",
+         {"Fruits Basket"},
+         {"Fruits.Basket.2001.S01E05.ja.srt"},
+         {{"Fruits Basket (2019) - 05.mkv", "?Fruits.Basket.2001.S01E05.ja.srt"}}},
         {"a whole season", show, names("[A] Show - %1 [1080p].ja.ass", 1, 26),
          numbered("[B] Show - %1 (BD 1080p).mkv", "[A] Show - %1 [1080p].ja.ass", 1, 26)},
     };
@@ -426,7 +534,8 @@ class SubtitleLayoutsTest : public QObject {
             const auto pack = name.contains(u':') ? name.section(u':', 0, 0) : QString();
             const auto file = pack.isEmpty() ? name : name.section(u':', 1);
             files.append(season_file(file, pack));
-            by_pack[pack].append(file);
+            // The panel puts the pack's name before its files' names.
+            by_pack[pack].append(pack.isEmpty() ? file : pack.chopped(4) + u'/' + file);
         }
         QMap<QString, QList<Case>> groups;
         for (const auto& video : layout.videos) {
@@ -466,13 +575,17 @@ class SubtitleLayoutsTest : public QObject {
                 for (const auto& [pack, in_pack] : by_pack.asKeyValueRange()) {
                     const auto best = suggested_file(
                         in_pack, match_files(in_pack, wanted.at(video)), wanted.at(video));
-                    const QString name = best
-                        ? (pack.isEmpty() ? QString() : pack + u':') + in_pack.at(*best)
-                        : QString();
-                    QVERIFY2(name.isEmpty() || name == certain,
-                             message("best match", name).constData());
-                    QVERIFY2(certain.isEmpty() || !name.isEmpty() || by_pack.size() > 1,
-                             message("best match", name).constData());
+                    QString shown;
+                    if (best) {
+                        shown = in_pack.at(*best);
+                        if (!pack.isEmpty()) {
+                            shown = pack + u':' + shown.mid(pack.size() - 3);
+                        }
+                    }
+                    QVERIFY2(shown.isEmpty() || shown == certain,
+                             message("best match", shown).constData());
+                    QVERIFY2(certain.isEmpty() || !shown.isEmpty() || by_pack.size() > 1,
+                             message("best match", shown).constData());
                 }
             }
         }

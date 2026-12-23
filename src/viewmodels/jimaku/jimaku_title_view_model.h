@@ -69,8 +69,9 @@ class JimakuTitleViewModel : public QObject {
     // Every request made so far has ended.
     virtual void requests_ended() {}
 
-    // Looks for a title guessed from a name, or forgets everything about it.
-    void find_title(const QString& guessed);
+    // Looks for a title guessed from a name, or forgets everything about it. The
+    // year the name states, if any, tells apart works of the same title.
+    void find_title(const QString& guessed, const QString& year);
     void forget_title();
 
     // Ends every request made with context() so far.
@@ -89,6 +90,8 @@ class JimakuTitleViewModel : public QObject {
     void remember(const QString& release);
 
    private:
+    // What the user's choice is remembered by. Without a year it is the title.
+    QString memory_key() const;
     void find();
     void show_entry(const jimaku::Entry& entry);
 
@@ -96,6 +99,7 @@ class JimakuTitleViewModel : public QObject {
     // What the running requests belong to.
     std::unique_ptr<QObject> context_;
     QString guessed_;
+    QString year_;
     QString release_;
     QString state_ = QStringLiteral("idle");
     QString message_;

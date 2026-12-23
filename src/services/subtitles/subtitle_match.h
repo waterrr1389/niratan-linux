@@ -64,6 +64,12 @@ struct FileFacts {
     QStringList languages;
     // Only signs, songs or the lines forced on every viewer.
     bool partial = false;
+    // Words such as "pv" or "commentary" that make it something else than the
+    // episode's whole text.
+    QString tags;
+    // The name can be read in more than one way, or a folder it lies in calls
+    // itself more than the title: "Title 2 05", "S01E05E06", "Title II/05".
+    bool unclear = false;
     // What tells one release of a work from another: the group in front, or
     // what follows the source ("webrip.netflix.ja[cc]").
     QString release;
@@ -73,6 +79,10 @@ struct FileFacts {
 
 FileFacts facts_of(const QString& name);
 
+// What to read a file of a pack by: what the pack calls itself holds for all
+// that is in it, as a folder's name does. Without a pack, the name itself.
+QString name_in_pack(const QString& pack, const QString& name);
+
 // What a video asks for.
 struct Wanted {
     std::optional<int> episode;
@@ -81,6 +91,8 @@ struct Wanted {
     // As in FileFacts.
     QString year;
     QString extra;
+    QString tags;
+    bool unclear = false;
     // The title_key() of every name the work is known by, without its season:
     // the video's own title, and the entry's names once know_entry() has them.
     QStringList titles;
@@ -100,17 +112,24 @@ QString season_title(const QString& video_path);
 
 // Takes in the names of the entry the user confirmed or whose name is the
 // title. An entry that calls itself a later part without saying which season
-// that is never fits, unless its name is the video's title.
+// that is never fits, unless its name is the video's title; then the season
+// it states is the video's. An entry of another year makes everything unclear.
 void know_entry(Wanted& wanted, const QStringList& entry_names);
 
 bool of_another_season(const FileFacts& file, const Wanted& wanted);
+
+// Without a year in brackets, by which names on a site tell two works apart.
+QString without_year(const QString& title);
+// The year a video's path or a file's name states; empty when it states none.
+QString year_of(const QString& path);
 
 // How well the file's language fits, lower being better: the wanted one alone,
 // beside others, not stated, and another.
 enum class LanguageFit { alone, among_others, not_stated, another };
 LanguageFit language_fit(const FileFacts& file, const QString& language);
 
-// Whether the file is the video's beyond doubt. It has to have one of the
+// Whether the file is the video's beyond doubt. Neither name may be unclear,
+// nor say something else than the other in its tags. It has to have one of the
 // work's names, or none; be numbered as exactly this episode, or neither
 // numbered nor asked for by one; be of this season, year and kind; and hold the
 // whole text in the wanted language alone. Whatever is left open makes it

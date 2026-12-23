@@ -116,6 +116,20 @@ class JimakuTest : public QObject {
         QCOMPARE(entry_named(*entries + *entries, "Takagi-san"), std::nullopt);
     }
 
+    void a_year_is_no_part_of_the_name_but_has_to_fit() {
+        const auto entries = parse_entries(R"J([{"id":1,"name":"Fruits Basket"},
+            {"id":2,"name":"Fruits Basket (2019)"},{"id":3,"name":"Show (2020)"},
+            {"id":4,"name":"Air"}])J");
+        QVERIFY(entries);
+        QCOMPARE(entry_named(*entries, "Fruits Basket"), std::nullopt);
+        QCOMPARE(entry_named(*entries, "Fruits Basket", "2019"), 1);
+        QCOMPARE(entry_named(*entries, "Fruits Basket", "2001"), std::nullopt);
+        QCOMPARE(entry_named(*entries, "Show"), std::nullopt);
+        QCOMPARE(entry_named(*entries, "Show", "2020"), 2);
+        QCOMPARE(entry_named(*entries, "Air"), 3);
+        QCOMPARE(entry_named(*entries, "Air", "2005"), std::nullopt);
+    }
+
     void a_broken_reply_is_not_an_empty_one() {
         QCOMPARE(parse_entries("[]"), QList<Entry>());
         QCOMPARE(parse_files("[]"), QList<RemoteFile>());
@@ -404,6 +418,30 @@ class JimakuTest : public QObject {
         search.download(0);
         QTRY_VERIFY(!search.download_error().isEmpty());
         QCOMPARE(installed.size(), 1);
+    }
+
+    // What a pack calls itself is no guess to save by.
+    void a_doubtful_pack_is_shown_and_never_saved_by_itself() {
+        for (const auto* name :
+             {"Shirokuma Cafe S2.zip", "Shirokuma Cafe OVA.zip", "Other Show.zip"}) {
+            Fixture fixture;
+            fixture.stub.set_files({name}, {});
+            fixture.stub.replies.insert("/entry/7/download/" + QString::fromLatin1(name),
+                                        {pack_of({{"05.ja.srt", std::string_view(kSrt)}})});
+            JimakuSearchViewModel search;
+            QSignalSpy installed(&search, &JimakuSearchViewModel::installed);
+            fixture.open(search);
+            QTRY_COMPARE(search.files().size(), 1);
+            search.download(0);
+            QTRY_VERIFY(!search.pack().isEmpty());
+            QCOMPARE(shown(search), QStringList{"05.ja.srt"});
+            QVERIFY(suggested(search).isEmpty());
+            QVERIFY(installed.isEmpty());
+            QVERIFY(fixture.saved().isEmpty());
+            // The user may still take it.
+            search.download(0);
+            QCOMPARE(installed.size(), 1);
+        }
     }
 
     void a_wrong_file_is_refused_and_leaves_nothing() {

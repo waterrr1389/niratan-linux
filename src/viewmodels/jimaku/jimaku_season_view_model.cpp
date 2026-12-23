@@ -44,7 +44,9 @@ JimakuSeasonViewModel::~JimakuSeasonViewModel() {
 QStringList JimakuSeasonViewModel::seasons() const {
     QStringList titles;
     for (const auto& season : seasons_) {
-        titles.append(season.title.isEmpty() ? tr("Unknown Title") : season.title);
+        const QString title = season.title.isEmpty() ? tr("Unknown Title") : season.title;
+        titles.append(season.year.isEmpty() ? title
+                                            : title + QStringLiteral(" (%1)").arg(season.year));
     }
     return titles;
 }
@@ -60,12 +62,16 @@ void JimakuSeasonViewModel::open(const QStringList& paths) {
         QSet<QString>(paths.begin(), paths.end()));
     for (const auto& path : paths) {
         const QString title = subtitles::season_title(path);
-        auto season = std::ranges::find(seasons_, title, &Season::title);
+        const auto wanted = subtitles::wanted_for(path, kJimakuLanguage);
+        auto season = std::ranges::find_if(seasons_, [&](const Season& known) {
+            return known.title == title && known.year == wanted.year;
+        });
         if (season == seasons_.end()) {
-            season = seasons_.insert(seasons_.end(), Season{.title = title, .videos = {}});
+            season = seasons_.insert(seasons_.end(),
+                                     Season{.title = title, .year = wanted.year, .videos = {}});
         }
         season->videos.append({.path = path,
-                               .wanted = subtitles::wanted_for(path, kJimakuLanguage),
+                               .wanted = wanted,
                                .duration = states.value(path).duration.value_or(0),
                                .existing = {},
                                .missing = !QFileInfo(path).isFile()});
@@ -102,7 +108,7 @@ void JimakuSeasonViewModel::chooseSeason(int index) {
     season_ = index;
     entry_replaced();
     look_for_existing();
-    find_title(seasons_.at(index).title);
+    find_title(seasons_.at(index).title, seasons_.at(index).year);
 }
 
 void JimakuSeasonViewModel::look_for_existing() {

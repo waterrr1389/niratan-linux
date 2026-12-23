@@ -46,7 +46,7 @@ void JimakuSearchViewModel::open(const QUrl& video, double duration) {
     video_ = video;
     duration_ = duration;
     wanted_ = subtitles::wanted_for(video.toLocalFile(), kJimakuLanguage);
-    find_title(subtitles::season_title(video.toLocalFile()));
+    find_title(subtitles::season_title(video.toLocalFile()), wanted_.year);
 }
 
 void JimakuSearchViewModel::close() {
@@ -159,7 +159,10 @@ subtitles::Wanted JimakuSearchViewModel::wanted() const {
 }
 
 void JimakuSearchViewModel::build_rows() {
-    const QStringList all = names();
+    QStringList all = names();
+    for (auto& name : all) {
+        name = subtitles::name_in_pack(pack_name_, name);
+    }
     const auto want = wanted();
     auto any_episode = want;
     any_episode.episode.reset();
@@ -295,15 +298,14 @@ void JimakuSearchViewModel::open_pack(const QString& name, const QByteArray& byt
         end_download(tr("The pack could not be opened."));
         return;
     }
-    const auto want = wanted();
-    const auto matched = subtitles::match_files(archive->names(), want);
-    const auto suggested = subtitles::suggested_file(archive->names(), matched, want);
     pack_files_ = std::move(archive);
     pack_name_ = name;
     show_all_ = false;
     build_rows();
-    if (suggested) {
-        save_from_pack(*suggested);
+    // Only what is certain is saved without another click.
+    const auto suggested = std::ranges::find(rows_, true, &Row::suggested);
+    if (suggested != rows_.end()) {
+        save_from_pack(suggested->file);
     }
 }
 

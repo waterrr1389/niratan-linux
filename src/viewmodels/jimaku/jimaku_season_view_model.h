@@ -106,6 +106,8 @@ class JimakuSeasonViewModel : public JimakuTitleViewModel {
     };
     struct Season {
         QString title;
+        // Tells apart works of the same title.
+        QString year;
         QList<Video> videos;
     };
     // The user's word on a video, about the file it was given for.

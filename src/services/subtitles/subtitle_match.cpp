@@ -181,7 +181,8 @@ std::optional<int> season_of(const QString& path) {
 // The number a title ends in when it may well be a season's: "Title 2". Larger
 // ones are mostly the title's own, as in "Persona 5".
 std::optional<int> number_at_end(const QString& title) {
-    static const QRegularExpression number(QStringLiteral(R"(\s([2-4])$)"));
+    static const QRegularExpression number(
+        QStringLiteral(R"((?<!Part|Cour|Movie|Film|Vol\.)\s([2-4])$)"), kIgnoreCase);
     const auto match = number.match(title);
     return match.hasMatch() ? std::optional(match.captured(1).toInt()) : std::nullopt;
 }
@@ -191,9 +192,71 @@ QString without_season(const QString& title, std::optional<int> season) {
     return season && title.endsWith(number) ? title.chopped(number.size()) : title;
 }
 
-QString year_of(const QString& path) {
-    static const QRegularExpression year(QStringLiteral(R"([\[(]((?:19|20)\d\d)[\])])"));
-    return year.match(path.section(u'/', -2)).captured(1);
+QString tags_of(const QString& path) {
+    static const QRegularExpression words(
+        QStringLiteral(R"((?<![\p{L}\p{N}])(OVA|OAD|SP|Specials?|PV|CM|OP|ED|NCOP|NCED|Previews?|)"
+                       R"(Commentary|Menu|Signs?|Songs?|Lyrics|Karaoke|Forced)(?![\p{L}])|)"
+                       R"((予告|コメンタリー|特典|総集編|歌詞|看板))"),
+        kIgnoreCase | QRegularExpression::UseUnicodePropertiesOption);
+    QStringList found;
+    for (const auto& match : words.globalMatch(path)) {
+        found.append(match.captured().toLower());
+    }
+    found.sort();
+    found.removeDuplicates();
+    return found.join(u' ');
+}
+
+// Two numbers side by side, of which either may be the episode, or a number
+// that stands for more or less than one episode.
+bool number_unclear(QString stem) {
+    static const QRegularExpression marked(QStringLiteral(R"((?<![a-z])E\d|第\d+[話回])"),
+                                           kIgnoreCase);
+    static const QRegularExpression two(
+        QStringLiteral(R"((?:^|[\s_])\d{1,3}[\s_]+\d{1,4}(?:v\d)?(?!\w))"), kIgnoreCase);
+    static const QRegularExpression joined(
+        QStringLiteral(R"((?<![a-z])E\d+(?:[\s+&,._-]*E\d|[a-u](?![a-z]))|\d\s*[+&＋＆]\s*\d)"),
+        kIgnoreCase);
+    if (joined.match(stem).hasMatch()) {
+        return true;
+    }
+    if (!stem.contains(u' ')) {
+        stem.replace(u'.', u' ');
+    }
+    return !marked.match(stem).hasMatch() && two.match(stem).hasMatch();
+}
+
+// Whether a folder calls itself more than the title it should be of.
+bool folder_unclear(const QString& folder, const QString& title) {
+    static const QRegularExpression other(
+        QStringLiteral(R"(^(?:\d{1,2}|Bonus|Movies?|Films?|映画|劇場版)$)"), kIgnoreCase);
+    const QString own = title_key(title);
+    const QString named = title_key(without_season(
+        jiten::media_title(folder + QStringLiteral("/01.srt")).title, stated_season(folder)));
+    if (!own.isEmpty() && (named == own || title_key(folder) == own)) {
+        return false;
+    }
+    return other.match(folder).hasMatch() || (!own.isEmpty() && named.startsWith(own));
+}
+
+// The folder directly above, and one more when that only names a season.
+QStringList folders_near(const QString& path) {
+    static const QRegularExpression season(QStringLiteral(R"(^(?:S|Season\s*)\d+$)"), kIgnoreCase);
+    QStringList result;
+    const QString direct = path.section(u'/', -2, -2);
+    if (!direct.isEmpty()) {
+        result.append(direct);
+        const QString above = path.section(u'/', -3, -3);
+        if (season.match(direct).hasMatch() && !above.isEmpty()) {
+            result.append(above);
+        }
+    }
+    return result;
+}
+
+bool any_unclear(const QStringList& folders, const QString& title) {
+    return std::ranges::any_of(
+        folders, [&title](const QString& folder) { return folder_unclear(folder, title); });
 }
 
 // Only what stands apart from the title counts: a show may be about songs.
@@ -299,6 +362,29 @@ QString title_key(const QString& title) {
     return result.toCaseFolded().remove(ignored);
 }
 
+QString without_year(const QString& title) {
+    static const QRegularExpression year(QStringLiteral(R"(\s*[\[(](?:19|20)\d\d[)\]])"));
+    return QString(title).remove(year).simplified();
+}
+
+QString year_of(const QString& path) {
+    // In a file's name it may stand between dots; a folder "Anime 2023" only
+    // sorts what is in it.
+    static const QRegularExpression in_name(
+        QStringLiteral(R"([\s._(\[]((?:19|20)\d\d)(?=[\s._)\]]|$))"));
+    static const QRegularExpression in_folder(QStringLiteral(R"([\[(]((?:19|20)\d\d)[\])])"));
+    const QString year = in_name.match(path.section(u'/', -1)).captured(1);
+    if (!year.isEmpty()) {
+        return year;
+    }
+    for (const auto& folder : folders_near(path)) {
+        if (const auto match = in_folder.match(folder); match.hasMatch()) {
+            return match.captured(1);
+        }
+    }
+    return {};
+}
+
 FileFacts facts_of(const QString& name) {
     const QString folder = name.left(name.lastIndexOf(u'/') + 1);
     const QString file = name.mid(folder.size());
@@ -310,13 +396,21 @@ FileFacts facts_of(const QString& name) {
         .title = without_season(title, season),
         .episodes = episodes_of(file),
         .season = season,
-        .year = year_of(name),
+        .year = year_of(folder + stem),
         .extra = extra_of(folder + stem),
         .languages = languages_of(file),
         .partial = is_partial(without_extension(file)),
+        .tags = tags_of(folder + stem),
+        // Every folder is one of the pack's.
+        .unclear = number_unclear(stem) ||
+            any_unclear(folder.split(u'/', Qt::SkipEmptyParts), without_season(title, season)),
         .release = release_of(file),
         .folder = folder,
     };
+}
+
+QString name_in_pack(const QString& pack, const QString& name) {
+    return pack.isEmpty() ? name : pack.left(pack.lastIndexOf(u'.')) + u'/' + name;
 }
 
 Wanted wanted_for(const QString& video_path, const QString& language) {
@@ -333,6 +427,9 @@ Wanted wanted_for(const QString& video_path, const QString& language) {
         .season = season,
         .year = year_of(path),
         .extra = extra_of(path),
+        .tags = tags_of(path.section(u'/', -2)),
+        .unclear = number_unclear(path.section(u'/', -1)) ||
+            any_unclear(folders_near(path), without_season(video.title, season)),
         .titles = {title_key(without_season(video.title, season))},
         .entry_fits = false,
         .language = language,
@@ -355,12 +452,17 @@ void know_entry(Wanted& wanted, const QStringList& entry_names) {
                        R"(Cour\s*\d|Final)\b|第[2-9二三四五六七八九]\s*(?:部|クール)|後編|完結)"),
         kIgnoreCase);
     const QString own = wanted.titles.value(0);
-    const int season = wanted.season.value_or(1);
+    int season = wanted.season.value_or(1);
     const QString own_with_season = season > 1 ? own + QString::number(season) : own;
     bool named = false;
     bool later = false;
     QList<int> seasons;
-    for (const auto& name : entry_names) {
+    QStringList years;
+    for (const auto& dated : entry_names) {
+        const QString name = without_year(dated);
+        if (const QString year = year_of(u' ' + dated); !year.isEmpty() && name != dated) {
+            years.append(year);
+        }
         const QString title =
             jiten::with_plain_season(name.normalized(QString::NormalizationForm_KC).simplified());
         auto stated = stated_season(name);
@@ -379,6 +481,14 @@ void know_entry(Wanted& wanted, const QStringList& entry_names) {
         if (!base.isEmpty() && !wanted.titles.contains(base)) {
             wanted.titles.append(base);
         }
+    }
+    if (named && !wanted.season && !seasons.isEmpty() &&
+        std::ranges::count(seasons, seasons.first()) == seasons.size()) {
+        season = seasons.first();
+        wanted.season = season;
+    }
+    if (!wanted.year.isEmpty() && !years.isEmpty() && !years.contains(wanted.year)) {
+        wanted.unclear = true;
     }
     const bool same_season = seasons.isEmpty()
         ? season == 1
@@ -404,6 +514,9 @@ bool certain_for(const FileFacts& file, const Wanted& wanted, int lowest_of_rele
     const bool right_episode = wanted.episode
         ? file.episodes && file.episodes->single() && file.episodes->first == *wanted.episode
         : !file.episodes;
+    if (file.unclear || wanted.unclear || file.tags != wanted.tags) {
+        return false;
+    }
     if (!right_episode || file.extra != wanted.extra || file.partial ||
         of_another_season(file, wanted) ||
         language_fit(file, wanted.language) != LanguageFit::alone ||

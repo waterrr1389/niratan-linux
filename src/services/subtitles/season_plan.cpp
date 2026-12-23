@@ -141,8 +141,12 @@ class Planner {
 }  // namespace
 
 SeasonFile season_file(const QString& name, const QString& pack) {
-    SeasonFile file{.name = name, .pack = pack, .facts = facts_of(name), .release = {}};
+    SeasonFile file{
+        .name = name, .pack = pack, .facts = facts_of(name_in_pack(pack, name)), .release = {}};
     file.release = pack.isEmpty() ? file.facts.release : pack;
+    if (!pack.isEmpty()) {
+        file.facts.folder = name.left(name.lastIndexOf(u'/') + 1);
+    }
     return file;
 }
 
