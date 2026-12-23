@@ -7,6 +7,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Niratan
+import "../components/stored_color.js" as StoredColor
 
 PanelScaffold {
     objectName: "settings-sasayaki"
@@ -15,16 +16,12 @@ PanelScaffold {
         id: settings
     }
 
-    // The store keeps #RRGGBBAA; Qt parses #AARRGGBB.
     component ColorRow: FormColorRow {
         required property string hex
         signal hexPicked(string hex)
 
-        color: hex.length === 9 ? "#" + hex.slice(7) + hex.slice(1, 7) : hex
-        onPicked: color => {
-            const rgba = [color.r, color.g, color.b, color.a]
-            hexPicked("#" + rgba.map(channel => Math.round(channel * 255).toString(16).padStart(2, "0")).join(""))
-        }
+        color: StoredColor.toColor(hex)
+        onPicked: color => hexPicked(StoredColor.fromColor(color))
     }
 
     FormSection {

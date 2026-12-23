@@ -8,6 +8,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import Niratan
+import "../components/stored_color.js" as StoredColor
 
 VideoInspectorSection {
     id: appearance
@@ -17,18 +18,6 @@ VideoInspectorSection {
     readonly property var families: FontFamilies.sorted
     readonly property var edgeKeys: ["off", "softShadow", "clearOutline", "highContrast"]
 
-    // A stored "#RRGGBB" or "#RRGGBBAA" as a colour, and a colour back as "#RRGGBBAA".
-    function storedColor(key) {
-        const hex = String(settings[key])
-        if (hex.length === 9)
-            return "#" + hex.slice(7) + hex.slice(1, 7)
-        return hex.length === 7 ? hex : Theme.textPrimary
-    }
-    function hexColor(value) {
-        return "#" + [value.r, value.g, value.b, value.a].map(function (channel) {
-            return Math.round(channel * 255).toString(16).padStart(2, "0").toUpperCase()
-        }).join("")
-    }
     function write(key, value) {
         engine.changeVideoSetting(key, value)
     }
@@ -56,8 +45,8 @@ VideoInspectorSection {
 
         required property string settingKey
 
-        color: appearance.storedColor(settingKey)
-        onPicked: value => appearance.write(settingKey, appearance.hexColor(value))
+        color: StoredColor.toColor(appearance.settings[settingKey])
+        onPicked: value => appearance.write(settingKey, StoredColor.fromColor(value))
     }
 
     sectionTitle: qsTr("Subtitle Appearance")

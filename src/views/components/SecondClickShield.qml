@@ -6,6 +6,7 @@
 // interval; the wheel passes.
 //
 // Declare it in the surface's page, above the surface; it fills its parent.
+// ChromeWindow has one for every dialog.
 import QtQuick
 
 Item {
