@@ -298,20 +298,14 @@ Item {
             }
         }
 
-        Popup {
+        CoverSizePopup {
             id: coverSizePopup
 
             parent: coverSizeButton
             x: (coverSizeButton.width - width) / 2
             y: coverSizeButton.height + Theme.popoverOffset
-            // Kept inside the window, as a popover shifts away from the edge.
-            margins: Theme.spacingSm
-            padding: Theme.popoverPadding
-
-            contentItem: CoverSizeSlider {
-                value: library.coverWidth
-                onMoved: function (value) { library.coverWidth = value }
-            }
+            value: library.coverWidth
+            onMoved: value => library.coverWidth = value
         }
 
         GridView {

@@ -7,8 +7,9 @@
 // `rejectText` adds a cancel button that calls reject(). With `hasField` a
 // text field is shown; `fieldName` is its object name and `fieldText` its
 // text; `selectFieldOnOpen` selects it on open, so typing replaces it.
-// Return in the field accepts; an alert without a field has no default
-// action. Escape rejects (or closes an alert without cancel).
+// Return accepts from the field and from the default button once the keyboard
+// is on it, never from a destructive one. Escape rejects (or closes an alert
+// without cancel).
 
 import QtQuick
 import QtQuick.Controls
@@ -27,6 +28,22 @@ Dialog {
     property alias fieldText: field.text
     property alias fieldName: field.objectName
     property alias fieldPlaceholder: field.placeholderText
+
+    // Whether the alert still takes an answer. Its buttons stay on screen while
+    // it fades out, and a second click there must not answer again.
+    property bool answerable: false
+    onAboutToShow: alert.answerable = true
+    onAboutToHide: alert.answerable = false
+
+    function acceptOnce(): void {
+        if (alert.answerable)
+            alert.accept()
+    }
+
+    function rejectOnce(): void {
+        if (alert.answerable)
+            alert.reject()
+    }
 
     parent: Overlay.overlay
     anchors.centerIn: parent
@@ -47,21 +64,13 @@ Dialog {
         }
     }
 
-    background: ContinuousRectangle {
-        radius: Theme.cardRadius
-        color: Theme.cardBackground
-        border.width: Theme.hairlineWidth
-        border.color: Theme.cardStroke
-    }
+    background: DialogCard {}
 
     header: null
     footer: null
 
     contentItem: Column {
         spacing: Theme.alertSpacing
-
-        Keys.onReturnPressed: alert.accept()
-        Keys.onEnterPressed: alert.accept()
 
         StyledLabel {
             width: parent.width
@@ -75,6 +84,7 @@ Dialog {
             width: parent.width
             visible: alert.message !== ""
             text: alert.message
+            textFormat: Text.PlainText
             textStyle: Theme.footnoteFont
             secondary: true
             wrapMode: Text.Wrap
@@ -91,7 +101,7 @@ Dialog {
             font.pixelSize: Theme.bodyFont.pixelSize
             color: Theme.textPrimary
             placeholderTextColor: Theme.textTertiary
-            onAccepted: alert.accept()
+            onAccepted: alert.acceptOnce()
 
             background: ContinuousRectangle {
                 radius: Theme.controlRadius
@@ -109,7 +119,7 @@ Dialog {
                 visible: alert.rejectText !== ""
                 text: alert.rejectText
                 sizeToLabel: true
-                onClicked: alert.reject()
+                onClicked: alert.rejectOnce()
             }
 
             FormButton {
@@ -117,7 +127,10 @@ Dialog {
                 sizeToLabel: true
                 prominent: !alert.acceptDestructive
                 destructive: alert.acceptDestructive
-                onClicked: alert.accept()
+                onClicked: alert.acceptOnce()
+                Keys.enabled: !alert.acceptDestructive
+                Keys.onReturnPressed: alert.acceptOnce()
+                Keys.onEnterPressed: alert.acceptOnce()
             }
         }
     }

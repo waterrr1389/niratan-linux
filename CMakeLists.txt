@@ -527,7 +527,9 @@ qt_add_qml_module(niratan_app
         src/views/components/CardLift.qml
         src/views/components/CheckBadge.qml
         src/views/components/ChromeButton.qml
+        src/views/components/CoverSizePopup.qml
         src/views/components/CrossfadeIcon.qml
+        src/views/components/DialogCard.qml
         src/views/components/FormChoiceRow.qml
         src/views/components/GlyphButton.qml
         src/views/components/WindowButton.qml
