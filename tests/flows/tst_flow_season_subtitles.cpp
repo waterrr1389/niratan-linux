@@ -12,6 +12,7 @@
 #include "mpv_media.h"
 
 #include "../subdl/subdl_stub.h"
+#include "../support/click_ready.h"
 #include "../support/qml_test_app.h"
 #include "../support/quick_items.h"
 #include "../support/shell_windows.h"
@@ -45,7 +46,7 @@ constexpr int kLoadTimeoutMs = 15000;
 constexpr int kVideoSection = 3;
 
 void click(QQuickItem* item, Qt::MouseButton button = Qt::LeftButton) {
-    QVERIFY(item != nullptr);
+    QVERIFY(niratan::test::wait_until_clickable(item));
     QTest::mouseClick(item->window(), button, Qt::NoModifier,
                       item->mapToScene(item->boundingRect().center()).toPoint());
 }
@@ -120,10 +121,8 @@ void SeasonSubtitlesFlowTest::a_season_is_downloaded_from_the_library() {
 
     window->requestActivate();
     QVERIFY(QTest::qWaitForWindowActive(window));
-    QTest::qWait(500);
     click(shown_item_named(window->contentItem(), "videoCard"), Qt::RightButton);
     QTRY_VERIFY(shown_item_named(window->contentItem(), "seasonSubtitlesItem"));
-    QTest::qWait(300);
     click(shown_item_named(window->contentItem(), "seasonSubtitlesItem"));
 
     const auto ticks = [window] {
@@ -135,10 +134,10 @@ void SeasonSubtitlesFlowTest::a_season_is_downloaded_from_the_library() {
     };
     QTRY_COMPARE(ticks(), (QList{true, true, true}));
     QCOMPARE(QDir(folder).entryList({"*.srt"}), QStringList());
-    QTest::qWait(400);
 
     // The keyboard stays on the box it changes.
     QQuickItem* third = items_named(window->contentItem(), "seasonTick").at(2);
+    QVERIFY(niratan::test::wait_until_clickable(third));
     for (int tabs = 0; tabs < 20 && !third->hasActiveFocus(); ++tabs) {
         QTest::keyClick(window, Qt::Key_Tab);
     }
@@ -185,16 +184,13 @@ void SeasonSubtitlesFlowTest::a_season_is_downloaded_from_the_library() {
         window->requestActivate();
         QVERIFY(QTest::qWaitForWindowActive(window));
         QTRY_VERIFY(shown_item_named(window->contentItem(), "videoCard"));
-        QTest::qWait(500);
         click(shown_item_named(window->contentItem(), "videoCard"), Qt::RightButton);
         QTRY_VERIFY(shown_item_named(window->contentItem(), "seasonSubtitlesItem"));
-        QTest::qWait(300);
         click(shown_item_named(window->contentItem(), "seasonSubtitlesItem"));
     };
     open_panel();
     QTRY_VERIFY(shown_item_named(window->contentItem(), "subtitleSearchAction"));
     QCOMPARE(shown_item_named(window->contentItem(), "subtitleSites")->property("currentIndex"), 1);
-    QTest::qWait(400);
 
     // The switch above goes to Jimaku and back.
     const auto sites = [window] {
@@ -204,11 +200,9 @@ void SeasonSubtitlesFlowTest::a_season_is_downloaded_from_the_library() {
     QTRY_COMPARE(ticks().size(), 3);
     click(sites().at(1));
     QTRY_VERIFY(shown_item_named(window->contentItem(), "subtitleSearchAction"));
-    QTest::qWait(400);
 
     click(shown_item_named(window->contentItem(), "subtitleSearchAction"));
     QTRY_VERIFY(shown_item_named(window->contentItem(), "subdlKeyField"));
-    QTest::qWait(500);
     click(shown_item_named(window->contentItem(), "subdlKeyField"));
     for (const char letter : QByteArray("valid")) {
         QTest::keyClick(window, letter);
@@ -223,7 +217,6 @@ void SeasonSubtitlesFlowTest::a_season_is_downloaded_from_the_library() {
     // These names state no season, so nothing is ticked before the user does;
     // the third video has no file.
     QTRY_COMPARE(ticks(), (QList{false, false, false}));
-    QTest::qWait(400);
     click(shown_item_named(window->contentItem(), "seasonTickAll"));
     QCOMPARE(ticks(), (QList{true, true, false}));
     click(shown_item_named(window->contentItem(), "seasonDownload"));

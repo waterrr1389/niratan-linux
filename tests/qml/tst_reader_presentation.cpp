@@ -69,7 +69,6 @@
 #include <QQuickWindow>
 #include <QScopeGuard>
 #include <QSignalSpy>
-#include <QStyleHints>
 #include <QUrl>
 #include <QUrlQuery>
 #include <QUuid>
@@ -95,6 +94,7 @@
 #include "data_root.h"
 #include "epub_fixture.h"
 #include "yomitan_fixture.h"
+#include "../support/click_ready.h"
 #include "../support/quick_items.h"
 #include "../support/reader_import.h"
 #include "../support/qml_test_app.h"
@@ -743,7 +743,7 @@ void ReaderPresentationTest::go_to_highlight_jumps_and_deletes() {
     QCOMPARE(reader_->chapter_index(), 1);
 
     // Not as the second click of a double click where the panel was closed.
-    QTest::qWait(QGuiApplication::styleHints()->mouseDoubleClickInterval());
+    QTRY_VERIFY(niratan::test::click_shield_idle(window_->contentItem()));
     QVERIFY(open_tool("readerGoToButton", "goTo"));
     panel = open_panel("readerLeadingPanel");
     QVERIFY(panel != nullptr);

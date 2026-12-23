@@ -13,7 +13,9 @@
 #include <QQuickItem>
 #include <QQuickStyle>
 #include <QQuickWindow>
+#include <QScopeGuard>
 #include <QStringList>
+#include <QStyleHints>
 #include <QTest>
 #include <QtWebEngineQuick/QtWebEngineQuick>
 
@@ -32,6 +34,7 @@
 #include "viewmodels/reader/reader_view_model.h"
 #include "views/dictionary/audio_scheme_handler.h"
 #include "views/reader/reader_scheme_handler.h"
+#include "../support/click_ready.h"
 #include "../support/quick_items.h"
 #include "../support/qml_test_app.h"
 
@@ -92,6 +95,7 @@ bool inside(QQuickWindow* window, QQuickItem* item) {
 }
 
 void click(QQuickWindow* window, QQuickItem* item, Qt::MouseButton button = Qt::LeftButton) {
+    QVERIFY(niratan::test::wait_until_clickable(item));
     QTest::mouseClick(window, button, Qt::NoModifier, center(item));
 }
 
@@ -264,8 +268,16 @@ void SettingsAnkiQueueTest::a_double_click_on_remove_drops_one_card() {
     QQuickItem* page = open_queue_page();
     QVERIFY(page);
 
+    // However long the rows take to move up, the second click is still part of
+    // the double click.
+    QStyleHints* hints = QGuiApplication::styleHints();
+    const auto restore = qScopeGuard([hints, interval = hints->mouseDoubleClickInterval()] {
+        hints->setMouseDoubleClickInterval(interval);
+    });
+    hints->setMouseDoubleClickInterval(60000);
+
     auto* remove = visual_item(page, QStringLiteral("ankiQueuedRemove"));
-    QVERIFY(shown(remove));
+    QVERIFY(niratan::test::wait_until_clickable(remove));
     const QPoint place = center(remove);
     QTest::mouseClick(window_, Qt::LeftButton, Qt::NoModifier, place);
     QTRY_COMPARE(stored_words(), QStringList{"second"});
