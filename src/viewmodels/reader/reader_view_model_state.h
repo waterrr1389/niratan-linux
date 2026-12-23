@@ -82,6 +82,8 @@ struct ReaderViewModel::State {
     std::vector<books::Highlight> highlights;
     books::BookMetadata book;
     bool has_book = false;
+    std::optional<int> opening;
+    int open_requests = 0;
 
     // The store must outlive the tracker that borrows it.
     std::unique_ptr<reader::BookStatisticsStore> statistics_store;

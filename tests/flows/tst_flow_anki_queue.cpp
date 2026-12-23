@@ -50,6 +50,7 @@
 #include "services/profiles/profile_repository.h"
 #include "services/storage/app_paths.h"
 #include "../support/page_script.h"
+#include "../support/reader_import.h"
 #include "../support/mining_bridge.h"
 #include "../support/file_io.h"
 #include "../reader/reader_book_fixture.h"
@@ -213,7 +214,7 @@ void FlowAnkiQueueTest::mine_offline_then_send_when_anki_is_back() {
 
     ReaderViewModel* reader = ReaderViewModel::instance(0);
     const QUrl source = QUrl::fromLocalFile(QString::fromStdString(epub.string()));
-    QVERIFY(reader->importAndOpen(source));
+    QVERIFY(niratan::test::import_and_open(*reader, source));
     const QString folder = reader->book_folder();
     QVERIFY(!folder.isEmpty());
     reader->closeBook();

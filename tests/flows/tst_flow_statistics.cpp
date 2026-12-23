@@ -36,6 +36,7 @@
 #include "services/statistics/statistics_storage.h"
 #include "services/storage/app_paths.h"
 #include "../support/statistics_settings.h"
+#include "../support/reader_import.h"
 #include "../reader/reader_book_fixture.h"
 
 using niratan::viewmodels::ReaderViewModel;
@@ -145,7 +146,7 @@ void FlowStatisticsTest::reports_the_reading_session() {
                                       kFirstChapter.toStdString(), kSecondChapter.toStdString()));
 
     const qint64 opened_before = now_ms();
-    QVERIFY(reader_->importAndOpen(QUrl::fromLocalFile(source)));
+    QVERIFY(niratan::test::import_and_open(*reader_, QUrl::fromLocalFile(source)));
     const qint64 opened_after = now_ms();
     const QString folder = reader_->book_folder();
     QVERIFY(!folder.isEmpty());
@@ -323,7 +324,7 @@ void FlowStatisticsTest::statistics_settings_gate_tracking() {
     QVERIFY(
         niratan::test::write_epub(source.toStdString(), "設定の本", "かきくけこ", "さしすせそ"));
 
-    QVERIFY(reader_->importAndOpen(QUrl::fromLocalFile(source)));
+    QVERIFY(niratan::test::import_and_open(*reader_, QUrl::fromLocalFile(source)));
     const QString folder = reader_->book_folder();
     QVERIFY(!folder.isEmpty());
     reader_->setReaderActive(true);
@@ -361,7 +362,7 @@ void FlowStatisticsTest::hidden_reader_page_pauses_tracking() {
     QVERIFY(niratan::test::write_epub(source.toStdString(), "停止の本", kFirstChapter.toStdString(),
                                       kSecondChapter.toStdString()));
 
-    QVERIFY(reader_->importAndOpen(QUrl::fromLocalFile(source)));
+    QVERIFY(niratan::test::import_and_open(*reader_, QUrl::fromLocalFile(source)));
     reader_->setReaderActive(true);
     complete_restore(*reader_);
     QVERIFY(!reader_->restoring());

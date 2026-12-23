@@ -82,6 +82,8 @@ class ReaderViewModel : public QObject {
     Q_PROPERTY(int searchState READ search_state NOTIFY searchChanged)
     Q_PROPERTY(QVariantList highlights READ highlights NOTIFY highlightsChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
+    // An importAndOpen is under way and its book will still open.
+    Q_PROPERTY(bool importing READ importing NOTIFY importingChanged)
     Q_PROPERTY(bool hasBook READ has_book NOTIFY bookChanged)
     Q_PROPERTY(bool dark READ dark WRITE setDark NOTIFY paletteChanged)
     Q_PROPERTY(QColor pageBackground READ page_background NOTIFY paletteChanged)
@@ -196,6 +198,7 @@ class ReaderViewModel : public QObject {
                                   const QVariant& creation);
     Q_INVOKABLE void removeHighlight(const QString& id);
     QString error() const;
+    bool importing() const;
     bool has_book() const;
 
     // The system appearance is the fallback for the independent page palette.
@@ -247,8 +250,10 @@ class ReaderViewModel : public QObject {
     // input.
     Q_INVOKABLE bool jumpToDisplayCount(const QString& input);
 
-    // Imports the EPUB into Books and opens it. The title names the folder.
-    Q_INVOKABLE bool importAndOpen(const QUrl& file);
+    // Imports the EPUB in the background and opens it when it is in the
+    // library, unless another book was opened or the reader closed meanwhile.
+    // A failure is in error.
+    Q_INVOKABLE void importAndOpen(const QUrl& file);
     // Opens an already imported book folder.
     Q_INVOKABLE bool openBook(const QString& folder);
     Q_INVOKABLE void closeBook();
@@ -326,6 +331,7 @@ class ReaderViewModel : public QObject {
     void chapterUrlChanged();
     void restoreStateChanged();
     void errorChanged();
+    void importingChanged();
     void settingsChanged();
     void paletteChanged();
     void statisticsChanged();
@@ -366,6 +372,8 @@ class ReaderViewModel : public QObject {
     struct State;
     std::unique_ptr<State> state_;
 
+    // The importAndOpen request whose book will open, or none.
+    void set_opening(std::optional<int> request);
     void handle_text_selected(const QJsonObject& data);
     void load_chapter(int index, double progress, const QString& fragment = {},
                       bool report_restored_page = false);

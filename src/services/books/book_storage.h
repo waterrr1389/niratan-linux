@@ -173,4 +173,30 @@ class BookStorage {
     std::filesystem::path books_directory_;
 };
 
+// Whether a book folder holds only what an import cut off halfway left before
+// folders were filled under a name of their own: at most an EPUB and a cover,
+// without the metadata every book has. Anything else in it is the user's.
+bool is_cut_off_import(const std::filesystem::path& folder);
+
+// A book being put together under a name of its own in the books directory;
+// removed with this object unless it was published.
+class UnfinishedBook {
+   public:
+    explicit UnfinishedBook(const BookStorage& library);
+    ~UnfinishedBook();
+    UnfinishedBook(const UnfinishedBook&) = delete;
+    UnfinishedBook& operator=(const UnfinishedBook&) = delete;
+
+    // Where the EPUB and the cover go. Without room on the disk it does not
+    // exist and writing there fails.
+    const std::filesystem::path& path() const;
+    // Adds the metadata and gives the folder the book's name, in place of a
+    // cut-off import. Returns why it failed, or nothing.
+    std::string publish(const BookMetadata& book, const BookInfo& info) const;
+
+   private:
+    const BookStorage& library_;
+    std::filesystem::path path_;
+};
+
 }  // namespace niratan::books

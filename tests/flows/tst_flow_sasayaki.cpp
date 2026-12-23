@@ -44,6 +44,7 @@
 #include "services/books/book_storage.h"
 #include "services/storage/app_paths.h"
 #include "../support/page_script.h"
+#include "../support/reader_import.h"
 #include "../support/file_io.h"
 
 using niratan::books::BookStorage;
@@ -138,7 +139,8 @@ void SasayakiFlowTest::open_matched_book(const std::string& stem, const std::str
     const auto epub = data_root / (stem + ".epub");
     QVERIFY(niratan::test::write_epub(epub, title, kFirstChapter.toStdString(),
                                       kSecondChapter.toStdString()));
-    QVERIFY(reader_->importAndOpen(QUrl::fromLocalFile(QString::fromStdString(epub.string()))));
+    QVERIFY(niratan::test::import_and_open(
+        *reader_, QUrl::fromLocalFile(QString::fromStdString(epub.string()))));
     QVERIFY(!reader_->book_folder().isEmpty());
     QCOMPARE(reader_->chapter_index(), 0);
 
