@@ -15,7 +15,7 @@
 #include <filesystem>
 #include <optional>
 
-#include "services/remote/key_file.h"
+#include "services/remote/site_store.h"
 
 namespace niratan::jimaku {
 
@@ -27,25 +27,14 @@ struct Remembered {
     bool operator==(const Remembered&) const = default;
 };
 
-class Store {
+class Store : public remote::SiteStore {
    public:
     static Store at_data_root();
 
     explicit Store(const std::filesystem::path& data_root);
 
-    const std::filesystem::path& data_root() const { return data_root_; }
-
-    remote::KeyFile& key_file() { return key_file_; }
-    const remote::KeyFile& key_file() const { return key_file_; }
-
     std::optional<Remembered> remembered(const QString& title) const;
     void remember(const QString& title, const Remembered& remembered);
-
-   private:
-    std::filesystem::path titles_file() const;
-
-    std::filesystem::path data_root_;
-    remote::KeyFile key_file_;
 };
 
 }  // namespace niratan::jimaku

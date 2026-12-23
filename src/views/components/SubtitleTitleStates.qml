@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Finding a title on Jimaku (JimakuTitleViewModel): its search, the titles
+// Finding a title on a subtitle site (SubtitleTitleViewModel): its search, the titles
 // found, and what to do when there is no key or no answer. A message left
 // after saving, in the state "saved", is shown here too.
 
@@ -10,7 +10,7 @@ import Niratan
 Item {
     id: titleSearch
 
-    // A JimakuTitleViewModel, or a stand-in with its properties.
+    // A SubtitleTitleViewModel, or a stand-in with its properties.
     required property var search
 
     signal settingsRequested()
@@ -40,7 +40,7 @@ Item {
                  || titleSearch.search.state === "saved"
         messageName: "subtitleSearchMessage"
         text: titleSearch.search.message.length > 0 ? titleSearch.search.message
-            : qsTr("Connect your free Jimaku account in Settings to find Japanese subtitles.")
+            : titleSearch.search.keyHint
 
         FormButton {
             objectName: "subtitleSearchChangeTitle"
@@ -75,10 +75,8 @@ Item {
         query: titleSearch.search.query
         candidates: titleSearch.search.candidates
         canCancel: titleSearch.search.canCancel
-        placeholderText: qsTr("Title on Jimaku")
-        emptyText: titleSearch.search.query.length > 0
-            ? qsTr("Jimaku has nothing by this title. Try its Japanese title or a shorter one.")
-            : qsTr("The file's name does not say what this is. Search for its title.")
+        placeholderText: qsTr("Title on %1").arg(titleSearch.search.siteName)
+        emptyText: titleSearch.search.chooserHint
         onSearched: text => titleSearch.search.search(text)
         onCanceled: titleSearch.search.cancelSearch()
         onChosen: index => titleSearch.search.chooseEntry(index)

@@ -15,6 +15,7 @@
 
 #include "services/jimaku/jimaku_account.h"
 #include "services/jiten/jiten_account.h"
+#include "services/subdl/subdl_account.h"
 #include "viewmodels/anki/anki_queue_backend.h"
 #include "viewmodels/reader/reader_view_model.h"
 #include "viewmodels/sync/sync_settings_view_model.h"
@@ -109,6 +110,7 @@ int main(int argc, char* argv[]) {
     // An API key being checked is saved even when its page has been left.
     const auto jiten_account = niratan::jiten::Account::shared();
     const auto jimaku_account = niratan::jimaku::Account::shared();
+    const auto subdl_account = niratan::subdl::Account::shared();
     // MainWindow sets up the web profile after its first frame, so the
     // bookshelf shows before Chromium starts. The preview sheets hold web
     // views from their first frame and need it now.

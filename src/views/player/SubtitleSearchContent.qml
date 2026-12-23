@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The states of a subtitle search on Jimaku (JimakuSearchViewModel): choosing
+// The states of a subtitle search online (SubtitleSearchViewModel): choosing
 // the title, then one of its files.
 
 pragma ComponentBehavior: Bound
@@ -11,7 +11,7 @@ import Niratan
 Item {
     id: found
 
-    // A JimakuSearchViewModel, or a stand-in with its properties.
+    // A SubtitleSearchViewModel, or a stand-in with its properties.
     required property var search
 
     signal settingsRequested()
@@ -21,9 +21,24 @@ Item {
         titleStates.reset()
     }
 
-    JimakuTitleStates {
+    SubtitleSitePicker {
+        id: sitePicker
+
+        width: parent.width
+        search: found.search
+    }
+
+    Item {
+        id: body
+
+        anchors.fill: parent
+        anchors.topMargin: sitePicker.height
+    }
+
+    SubtitleTitleStates {
         id: titleStates
 
+        parent: body
         anchors.fill: parent
         search: found.search
         onSettingsRequested: found.settingsRequested()
@@ -31,6 +46,7 @@ Item {
     }
 
     FadingScaffold {
+        parent: body
         objectName: "subtitleSearchFiles"
         shown: found.search.state === "files"
 
@@ -44,6 +60,19 @@ Item {
                 onClicked: found.search.search(found.search.query)
             }
 
+            FormStepperRow {
+                objectName: "subtitleSearchSeason"
+                visible: found.search.hasSeasons
+                label: qsTr("Season")
+                value: found.search.season
+                from: 0
+                to: 99
+                valueText: found.search.season === 0 ? qsTr("Specials") : found.search.season
+                editable: true
+                onStepped: value => found.search.setSeason(value)
+            }
+
+            FormDivider { visible: found.search.hasSeasons }
             FormStepperRow {
                 objectName: "subtitleSearchEpisode"
                 visible: !found.search.movie
@@ -67,8 +96,8 @@ Item {
 
         FormSection {
             title: found.search.pack.length > 0 ? found.search.pack : qsTr("Files")
-            footer: qsTr("See this title on <a href=\"%1\">Jimaku</a>. Files that cannot be opened here can be downloaded there.")
-                .arg(found.search.pageUrl)
+            footer: qsTr("See this title on <a href=\"%1\">%2</a>. Files that cannot be opened here can be downloaded there.")
+                .arg(found.search.pageUrl).arg(found.search.siteName)
 
             headerAccessory: LinkButton {
                 objectName: "subtitleSearchLeavePack"

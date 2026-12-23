@@ -31,7 +31,8 @@ RowLayout {
         case 7: return wordAudio
         case 8: return videoSettings
         case 9: return jimaku
-        case 10: return syncSettings
+        case 10: return subdl
+        case 11: return syncSettings
         default: return null
         }
     }
@@ -60,6 +61,7 @@ RowLayout {
     readonly property int jitenSection: 4
     readonly property int statisticsSection: 5
     readonly property int jimakuSection: 9
+    readonly property int subdlSection: 10
 
     // Opens on `section` when given, else on Appearance.
     function enter(section) {
@@ -147,5 +149,6 @@ RowLayout {
         }
     }
     Component { id: jimaku; JimakuSettings {} }
+    Component { id: subdl; SubdlSettings {} }
     Component { id: syncSettings; SyncSettings {} }
 }

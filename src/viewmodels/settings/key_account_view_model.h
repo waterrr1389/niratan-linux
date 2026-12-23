@@ -9,6 +9,7 @@
 #include <QString>
 #include <QtQml/qqmlregistration.h>
 
+#include <functional>
 #include <memory>
 
 #include "services/remote/key_account.h"
@@ -26,7 +27,7 @@ class KeyAccountViewModel : public QObject {
 
    public:
     // What to tell the user about a failure; empty for none.
-    using FailureText = QString (*)(remote::Failure);
+    using FailureText = std::function<QString(remote::Failure)>;
 
     bool connected() const { return account_->connected(); }
     bool busy() const { return account_->busy(); }
@@ -43,6 +44,8 @@ class KeyAccountViewModel : public QObject {
    protected:
     KeyAccountViewModel(std::shared_ptr<remote::KeyAccount> account, FailureText failure_text,
                         QObject* parent);
+
+    const remote::KeyAccount& account() const { return *account_; }
 
    private:
     std::shared_ptr<remote::KeyAccount> account_;

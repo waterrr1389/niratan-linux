@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The subtitles of a season (JimakuSeasonViewModel): which file each video is
+// The subtitles of a season (SubtitleSeasonViewModel): which file each video is
 // to get, then what became of it.
 
 pragma ComponentBehavior: Bound
@@ -12,7 +12,7 @@ import Niratan
 Item {
     id: view
 
-    // A JimakuSeasonViewModel, or a stand-in with its properties.
+    // A SubtitleSeasonViewModel, or a stand-in with its properties.
     required property var season
 
     readonly property bool planning: view.season.state === "files"
@@ -26,9 +26,25 @@ Item {
         titleStates.reset()
     }
 
-    JimakuTitleStates {
+    SubtitleSitePicker {
+        id: sitePicker
+
+        width: parent.width
+        visible: !view.running && !view.finished
+        search: view.season
+    }
+
+    Item {
+        id: body
+
+        anchors.fill: parent
+        anchors.topMargin: sitePicker.height
+    }
+
+    SubtitleTitleStates {
         id: titleStates
 
+        parent: body
         anchors.fill: parent
         search: view.season
         onSettingsRequested: view.settingsRequested()
@@ -38,6 +54,7 @@ Item {
     FadingScaffold {
         id: list
 
+        parent: body
         objectName: "seasonSubtitles"
         shown: view.planning || view.running || view.finished
 
@@ -54,7 +71,7 @@ Item {
             footer: view.running
                 ? qsTr("Closing this window stops the download. What is saved by then stays.")
                 : view.planning
-                ? qsTr("Subtitles are saved next to the videos. No file is replaced. See this title on <a href=\"%1\">Jimaku</a>.").arg(view.season.pageUrl)
+                ? qsTr("Subtitles are saved next to the videos. No file is replaced. See this title on <a href=\"%1\">%2</a>.").arg(view.season.pageUrl).arg(view.season.siteName)
                 : ""
 
             FormPickerRow {
@@ -92,7 +109,7 @@ Item {
 
             FormRow {
                 objectName: "seasonNotice"
-                visible: view.planning && view.season.notice.length > 0
+                visible: !view.running && view.season.notice.length > 0
                 label: view.season.notice
                 glyph: "exclamationmark.triangle"
                 glyphColor: Theme.popupDanger
@@ -112,12 +129,13 @@ Item {
                 }
             }
 
+            FormDivider { visible: view.finished && view.season.notice.length > 0 }
             FormRow {
                 objectName: "seasonSummary"
                 visible: view.finished
                 label: view.season.summary
-                glyph: view.season.failedCount > 0 ? "exclamationmark.triangle" : "checkmark.circle"
-                glyphColor: view.season.failedCount > 0 ? Theme.popupDanger : Theme.accent
+                glyph: view.season.failedCount > 0 || view.season.stopped ? "exclamationmark.triangle" : "checkmark.circle"
+                glyphColor: view.season.failedCount > 0 || view.season.stopped ? Theme.popupDanger : Theme.accent
             }
 
             FormButtonRow {
@@ -155,9 +173,9 @@ Item {
 
                 FormButton {
                     objectName: "seasonRetry"
-                    visible: view.finished && view.season.failedCount > 0
-                    text: qsTr("Try Failed Again")
-                    onClicked: view.season.retryFailed()
+                    visible: view.finished && (view.season.failedCount > 0 || view.season.stopped)
+                    text: view.season.stopped ? qsTr("Continue") : qsTr("Try Failed Again")
+                    onClicked: view.season.continueDownload()
                 }
 
                 FormButton {

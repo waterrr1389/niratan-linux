@@ -224,12 +224,16 @@ qt_add_library(niratan_core ${niratan_library_type}
     src/services/player/video_mining_store.cpp
     src/services/player/video_settings.cpp
     src/services/player/video_study_search.cpp
-    src/services/jimaku/jimaku_account.cpp
-    src/services/jimaku/jimaku_account.h
     src/services/jimaku/jimaku_client.cpp
     src/services/jimaku/jimaku_client.h
     src/services/jimaku/jimaku_models.cpp
+    src/services/jimaku/jimaku_site.cpp
     src/services/jimaku/jimaku_store.cpp
+    src/services/subdl/subdl_client.cpp
+    src/services/subdl/subdl_client.h
+    src/services/subdl/subdl_models.cpp
+    src/services/subdl/subdl_site.cpp
+    src/services/subdl/subdl_store.cpp
     src/services/jiten/book_title.cpp
     src/services/jiten/jiten_account.cpp
     src/services/jiten/jiten_account.h
@@ -242,6 +246,9 @@ qt_add_library(niratan_core ${niratan_library_type}
     src/services/remote/key_account.cpp
     src/services/remote/key_account.h
     src/services/remote/key_file.cpp
+    src/services/remote/site_client.cpp
+    src/services/remote/site_client.h
+    src/services/remote/site_store.cpp
     src/services/settings/dictionary_settings_watch.cpp
     src/services/settings/dictionary_settings_watch.h
     src/services/settings/global_settings.cpp
@@ -250,12 +257,14 @@ qt_add_library(niratan_core ${niratan_library_type}
     src/services/storage/json_file.cpp
     src/services/subtitles/download_run.cpp
     src/services/subtitles/download_run.h
+    src/services/subtitles/english_names.cpp
     src/services/subtitles/existing_subtitle.cpp
     src/services/subtitles/season_plan.cpp
     src/services/subtitles/sidecar_name.cpp
     src/services/subtitles/subtitle_archive.cpp
     src/services/subtitles/subtitle_install.cpp
     src/services/subtitles/subtitle_match.cpp
+    src/services/subtitles/subtitle_site.h
     src/services/subtitles/text_encoding.cpp
     src/services/video/library_catalog.cpp
     src/services/video/library_catalog.h
@@ -325,17 +334,19 @@ qt_add_library(niratan_app ${niratan_library_type}
     src/viewmodels/dictionary/dictionary_settings_view_model_catalog.cpp
     src/viewmodels/dictionary/dictionary_settings_view_model_operations.cpp
     src/viewmodels/dictionary/dictionary_settings_view_model_catalog.h
-    src/viewmodels/jimaku/jimaku_account_view_model.cpp
-    src/viewmodels/jimaku/jimaku_account_view_model.h
-    src/viewmodels/jimaku/jimaku_search_view_model.cpp
-    src/viewmodels/jimaku/jimaku_search_view_model.h
-    src/viewmodels/jimaku/jimaku_season_view_model.cpp
-    src/viewmodels/jimaku/jimaku_season_view_model.h
-    src/viewmodels/jimaku/season_rows_model.cpp
-    src/viewmodels/jimaku/season_rows_model.h
-    src/viewmodels/jimaku/jimaku_title_view_model.cpp
-    src/viewmodels/jimaku/jimaku_title_view_model.h
-    src/viewmodels/jimaku/subtitle_texts.cpp
+    src/viewmodels/subtitles/jimaku_account_view_model.cpp
+    src/viewmodels/subtitles/jimaku_account_view_model.h
+    src/viewmodels/subtitles/subdl_account_view_model.cpp
+    src/viewmodels/subtitles/subdl_account_view_model.h
+    src/viewmodels/subtitles/subtitle_search_view_model.cpp
+    src/viewmodels/subtitles/subtitle_search_view_model.h
+    src/viewmodels/subtitles/subtitle_season_view_model.cpp
+    src/viewmodels/subtitles/subtitle_season_view_model.h
+    src/viewmodels/subtitles/season_rows_model.cpp
+    src/viewmodels/subtitles/season_rows_model.h
+    src/viewmodels/subtitles/subtitle_title_view_model.cpp
+    src/viewmodels/subtitles/subtitle_title_view_model.h
+    src/viewmodels/subtitles/subtitle_texts.cpp
     src/viewmodels/jiten/jiten_account_view_model.cpp
     src/viewmodels/jiten/jiten_account_view_model.h
     src/viewmodels/jiten/jiten_words_view_model.cpp
@@ -557,7 +568,8 @@ qt_add_qml_module(niratan_app
         src/views/components/InspectorListRow.qml
         src/views/components/ListSectionHeader.qml
         src/views/components/FadingScaffold.qml
-        src/views/components/JimakuTitleStates.qml
+        src/views/components/SubtitleSitePicker.qml
+        src/views/components/SubtitleTitleStates.qml
         src/views/components/ListStatus.qml
         src/views/components/ModalSheet.qml
         src/views/components/SheetMessage.qml
@@ -748,6 +760,7 @@ qt_add_qml_module(niratan_app
         src/views/settings/SyncSettings.qml
         src/views/settings/ApiKeySection.qml
         src/views/settings/JimakuSettings.qml
+        src/views/settings/SubdlSettings.qml
         src/views/settings/JitenSettings.qml
         src/views/settings/VideoSettings.qml
         src/views/reader/SasayakiChaptersTab.qml
@@ -808,7 +821,7 @@ qt_add_qml_module(niratan_app
         src/views/player/VideoInspectorSubtitleAppearance.qml
         src/views/player/VideoInspectorSpeedSection.qml
         src/views/player/VideoInspectorTrackSection.qml
-        src/views/player/JimakuSearchContent.qml
+        src/views/player/SubtitleSearchContent.qml
         src/views/player/SubtitleSearchPanel.qml
         src/views/player/VideoSpeedPanel.qml
         src/views/player/VideoVolumeControl.qml
@@ -843,6 +856,7 @@ qt_add_qml_module(niratan_app
         src/views/pages/ReaderPage.qml
         src/views/theme/ControlKitSheet.qml
         src/views/theme/LookupToastSheet.qml
+        src/views/theme/DemoSubtitleTitle.qml
         src/views/theme/SeasonSubtitlesSheet.qml
         src/views/theme/SubtitleSearchSheet.qml
         src/views/theme/PlayerChromeSheet.qml
@@ -878,7 +892,7 @@ target_include_directories(niratan_app PUBLIC src/views/theme src/viewmodels/dic
     src/views/dictionary src/views/shell src/views/motion src/views/components
     src/viewmodels/profiles src/viewmodels/sasayaki src/viewmodels/statistics
     src/viewmodels/player src/viewmodels/settings src/viewmodels/sync src/viewmodels/video
-    src/viewmodels/home src/viewmodels/jiten src/viewmodels/jimaku)
+    src/viewmodels/home src/viewmodels/jiten src/viewmodels/subtitles)
 target_compile_options(niratan_app PRIVATE -Wall -Wextra -Wpedantic -Werror)
 
 # The Niratan control style: every Qt Quick control drawn after its macOS

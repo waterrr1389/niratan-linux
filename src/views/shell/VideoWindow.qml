@@ -35,7 +35,7 @@ ChromeWindow {
     roundCorners: false
 
     signal videoClosed()
-    signal jimakuSettingsRequested()
+    signal subtitleSettingsRequested(string section)
 
     // The player's session flag, forwarded to the library page so poster
     // generation pauses while this window has a video loaded.
@@ -249,7 +249,7 @@ ChromeWindow {
         objectName: "videoPlayerPage"
         anchors.fill: parent
         windowButtonsHovered: windowButtons.buttonsHovered
-        onJimakuSettingsRequested: videoWindow.jimakuSettingsRequested()
+        onSubtitleSettingsRequested: section => videoWindow.subtitleSettingsRequested(section)
         onVideoLoaded: Qt.callLater(videoWindow.applyVideoAspectFit)
     }
 

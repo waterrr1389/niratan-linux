@@ -12,14 +12,9 @@ Rectangle {
 
     color: Theme.windowBackground
 
-    component DemoSearch: QtObject {
-        property string state: "files"
-        property string message
-        property string query: "Shirokuma Cafe"
-        property var candidates: []
-        property bool canCancel: false
-        property string title: "Shirokuma Cafe"
-        property string pageUrl: "https://jimaku.cc"
+    component DemoSearch: DemoSubtitleTitle {
+        property bool hasSeasons: false
+        property int season: 1
         property int episode: 5
         property bool movie: false
         property bool showAll: false
@@ -29,16 +24,11 @@ Rectangle {
         property int downloadingRow: -1
         property string downloadError
 
-        signal changed()
-
-        function search(text: string): void {}
-        function cancelSearch(): void {}
-        function chooseEntry(index: int): void {}
+        function setSeason(season: int): void {}
         function setEpisode(episode: int): void {}
         function setShowAll(all: bool): void { showAll = all }
         function leavePack(): void {}
         function download(row: int): void {}
-        function retry(): void {}
     }
 
     component DemoAccount: QtObject {
@@ -81,7 +71,7 @@ Rectangle {
             radius: Theme.dialogRadius
             contentInset: Theme.formPaddingHorizontal
 
-            JimakuSearchContent {
+            SubtitleSearchContent {
                 anchors.fill: parent
                 search: panel.search
             }
@@ -136,6 +126,21 @@ Rectangle {
         }
         Panel {
             search: DemoSearch {
+                siteIndex: 1
+                title: "Breaking Bad (2008)"
+                hasSeasons: true
+                season: 5
+                episode: 14
+                files: [
+                    { name: "Breaking.Bad.S05E14.1080p.BluRay.x264-DEMAND.srt", detail: "Best match · English · 38 KB", kind: "file", suggested: true },
+                    { name: "Breaking.Bad.S05E14.Ozymandias.srt", detail: "English · From Breaking.Bad.S05.1080p.BluRay.x264-DEMAND", kind: "file", suggested: false },
+                    { name: "Breaking.Bad.S05E14.720p.WEB-DL.SDH.srt", detail: "English · For the hard of hearing · 44 KB", kind: "file", suggested: false },
+                    { name: "Breaking.Bad.S05E14.Forced.srt", detail: "English · Only some lines · 1 KB", kind: "file", suggested: false }
+                ]
+            }
+        }
+        Panel {
+            search: DemoSearch {
                 state: "failed"
                 message: "Jimaku could not be reached."
             }
@@ -159,6 +164,7 @@ Rectangle {
                 account: DemoAccount { connected: true }
                 namePrefix: "demo"
                 connectedHint: "What it is for."
+                connectedDetail: "47 downloads left today"
             }
         }
     }

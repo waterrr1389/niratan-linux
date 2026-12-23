@@ -30,6 +30,11 @@ struct Fetched {
     std::optional<QByteArray> bytes;
     // What to tell the user when there are none.
     QString error;
+    // No other job can succeed either, as when a day's downloads are used up.
+    // The run ends; this job and those behind it are canceled.
+    bool stop = false;
+    // The file's name when it is another than the job's.
+    QString name = {};
 };
 
 struct DownloadJob {
@@ -75,6 +80,7 @@ class DownloadRun : public QObject {
 
    private:
     void next();
+    void end();
     void finish_job(const Fetched& fetched);
     void set_state(int index, JobResult::State state);
 

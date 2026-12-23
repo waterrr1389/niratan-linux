@@ -75,6 +75,10 @@ struct FileFacts {
     QString release;
     // Ends in "/" unless it is empty.
     QString folder;
+    // Files that are only taken for want of a better one: 1 for the hard of
+    // hearing, 2 for what is less than the whole text. Only what a site for
+    // whole series says tells this (see english_names.h); 0 otherwise.
+    int lesser = 0;
 };
 
 FileFacts facts_of(const QString& name);
@@ -82,6 +86,21 @@ FileFacts facts_of(const QString& name);
 // What to read a file of a pack by: what the pack calls itself holds for all
 // that is in it, as a folder's name does. Without a pack, the name itself.
 QString name_in_pack(const QString& pack, const QString& name);
+
+// A text subtitle to choose, for one video or for one of a season.
+struct SeasonFile {
+    // With the folders it lies in, in a pack.
+    QString name;
+    // The pack it lies in; empty for a file of its own.
+    QString pack;
+    FileFacts facts;
+    // The pack, or what the name tells.
+    QString release;
+    // Which of the site's downloads holds it.
+    qsizetype source = -1;
+};
+
+SeasonFile season_file(const QString& name, const QString& pack = {});
 
 // What a video asks for.
 struct Wanted {
@@ -98,9 +117,13 @@ struct Wanted {
     QStringList titles;
     // The entry in use is of the video's season, so its files need not say so.
     bool entry_fits = false;
+    // Those of `titles` that another work goes by as well. A file that has one of
+    // these, or none, has to state the year.
+    QStringList shared_titles;
     // A two-letter code.
     QString language;
-    // The release chosen before, which comes first among equals.
+    // The release chosen before, or the video's own, which comes first among
+    // equals.
     QString release;
 };
 
@@ -161,12 +184,15 @@ struct Matched {
 // Only text files take part. Those of another season or kind come last, then
 // those that cover several episodes; after that the season stated, the
 // language's fit, the wanted release and the name decide.
+Matched match_files(const QList<SeasonFile>& files, const Wanted& wanted);
 Matched match_files(const QStringList& names, const Wanted& wanted);
 
 // The file to offer first: one that is certain and whose folder leaves no
 // doubt. nullopt leaves the choice to the user. Files for the episode
 // in several folders are other seasons or releases, so one is only suggested
 // when its folder alone states the season the video states.
+std::optional<qsizetype> suggested_file(const QList<SeasonFile>& files, const Matched& matched,
+                                        const Wanted& wanted);
 std::optional<qsizetype> suggested_file(const QStringList& names, const Matched& matched,
                                         const Wanted& wanted);
 

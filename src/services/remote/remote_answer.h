@@ -19,8 +19,12 @@ enum class Failure {
     none,
     // The key is missing, wrong or was replaced.
     unauthorized,
-    // Too many requests, or too much in one day.
+    // Too many requests for now.
     rate_limited,
+    // All that the account is allowed in a day; asking again soon is no use.
+    quota_used_up,
+    // The site wants a paid plan for this.
+    needs_payment,
     // What was asked for is not there, or no longer.
     not_found,
     // More bytes than the client takes.

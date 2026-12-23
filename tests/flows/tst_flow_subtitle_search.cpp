@@ -164,7 +164,7 @@ void SubtitleSearchFlowTest::a_downloaded_subtitle_is_selected_and_stays() {
     // Without a key the panel leads to Settings.
     QVERIFY(account->store().key_file().clear());
     QTRY_VERIFY_WITH_TIMEOUT(mpv->property("loaded").toBool(), kLoadTimeoutMs);
-    QSignalSpy settings_asked(window, SIGNAL(jimakuSettingsRequested()));
+    QSignalSpy settings_asked(window, SIGNAL(subtitleSettingsRequested(QString)));
     QVERIFY(QMetaObject::invokeMethod(item_named(page, "videoInspectorPanel"),
                                       "findSubtitlesRequested"));
     QTRY_VERIFY(shown_item_named(window->contentItem(), "subtitleSearchAction"));

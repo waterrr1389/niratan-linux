@@ -9,9 +9,11 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QRegularExpression>
 
 #include <algorithm>
 #include <array>
+#include <utility>
 
 namespace niratan::player {
 namespace {
@@ -31,26 +33,32 @@ int extension_priority(const QString& extension) {
         : int(std::distance(kSidecarExtensions.begin(), found));
 }
 
-bool language_is_japanese(const std::optional<QString>& language) {
+bool language_is(const std::optional<QString>& language, const QStringList& names,
+                 const QString& prefix) {
     if (!language) {
         return false;
     }
     const QString lower = language->toLower();
-    const std::array languages{QStringLiteral("ja"), QStringLiteral("jp"), QStringLiteral("jpn"),
-                               QStringLiteral("japanese")};
-    return std::ranges::any_of(languages,
-                               [&lower](const QString& value) { return lower == value; }) ||
-        lower.startsWith(QStringLiteral("ja-"));
+    return names.contains(lower) || lower.startsWith(prefix);
 }
 
-int subtitle_rank(const VideoTrack& track) {
+bool is_for_hard_of_hearing(const VideoTrack& track) {
+    static const QRegularExpression words(QStringLiteral(R"(\b(?:sdh|cc|hearing[\s-]?impaired)\b)"),
+                                          QRegularExpression::CaseInsensitiveOption);
+    return words.match(track.title).hasMatch();
+}
+
+bool is_partial(const VideoTrack& track) {
     const QString title = track.title.toLower();
     const std::array partial_titles{QStringLiteral("sign"), QStringLiteral("song"),
                                     QStringLiteral("forced"), QStringLiteral("看板"),
                                     QStringLiteral("歌詞")};
-    const bool partial = std::ranges::any_of(
-        partial_titles, [&title](const QString& value) { return title.contains(value); });
-    return (partial ? 2 : 0) + (track.is_image ? 1 : 0);
+    return std::ranges::any_of(partial_titles,
+                               [&title](const QString& value) { return title.contains(value); });
+}
+
+int subtitle_rank(const VideoTrack& track) {
+    return (is_partial(track) ? 2 : 0) + (track.is_image ? 1 : 0);
 }
 
 QString cleaned_path(const QString& path) {
@@ -78,32 +86,39 @@ QList<SubtitleTrackIdentity> embedded_identities(const QList<VideoTrack>& tracks
 
 }  // namespace
 
-std::optional<VideoTrack> preferred_embedded_subtitle_track(const QList<VideoTrack>& tracks) {
-    const auto eligible = [](const VideoTrack& track) {
-        return track.type == VideoTrackType::subtitle && !track.external_filename.has_value() &&
-            is_japanese_subtitle_track(track);
-    };
-    const auto best =
-        std::ranges::find_if(tracks, [&tracks, &eligible](const VideoTrack& candidate) {
-            if (!eligible(candidate)) {
-                return false;
+std::optional<VideoTrack> preferred_embedded_subtitle_track(const QList<VideoTrack>& tracks,
+                                                            const QString& language) {
+    const auto best_of = [&tracks](auto speaks, auto rank) -> std::optional<VideoTrack> {
+        std::optional<VideoTrack> best;
+        for (const auto& track : tracks) {
+            if (track.type == VideoTrackType::subtitle && !track.external_filename.has_value() &&
+                speaks(track) && (!best || rank(track) < rank(*best))) {
+                best = track;
             }
-            return std::ranges::none_of(tracks, [&candidate, &eligible](const VideoTrack& other) {
-                return eligible(other) && subtitle_rank(other) < subtitle_rank(candidate);
-            });
-        });
-    if (best == tracks.end()) {
-        return std::nullopt;
+        }
+        return best;
+    };
+    const auto japanese = best_of(&is_japanese_subtitle_track, &subtitle_rank);
+    if (language != u"en") {
+        return japanese;
     }
-    return *best;
+    const auto english = best_of(&is_english_subtitle_track, [](const VideoTrack& track) {
+        return std::pair(subtitle_rank(track), is_for_hard_of_hearing(track));
+    });
+    return english && (!japanese || !is_partial(*english)) ? english : japanese;
 }
 
 bool is_japanese_subtitle_track(const VideoTrack& track) {
-    if (language_is_japanese(track.language)) {
-        return true;
-    }
+    static const QStringList names{"ja", "jp", "jpn", "japanese"};
     const QString title = track.title.toLower();
-    return title.contains(QStringLiteral("日本語")) || title.contains(QStringLiteral("japanese"));
+    return language_is(track.language, names, QStringLiteral("ja-")) ||
+        title.contains(QStringLiteral("日本語")) || title.contains(QStringLiteral("japanese"));
+}
+
+bool is_english_subtitle_track(const VideoTrack& track) {
+    static const QStringList names{"en", "eng", "english"};
+    return language_is(track.language, names, QStringLiteral("en-")) ||
+        track.title.contains(QStringLiteral("english"), Qt::CaseInsensitive);
 }
 
 std::optional<QUrl> best_subtitle_sidecar(const QUrl& media_url, const QString& language) {
@@ -225,7 +240,7 @@ void EmbeddedSubtitleDefault::invalidate() {
 
 std::optional<EmbeddedSubtitleActivation>
 EmbeddedSubtitleDefault::apply_if_ready(bool is_loaded, const QList<VideoTrack>& tracks,
-                                        bool has_primary_document) {
+                                        bool has_primary_document, const QString& language) {
     if (!awaiting_ || !is_loaded) {
         return std::nullopt;
     }
@@ -235,7 +250,7 @@ EmbeddedSubtitleDefault::apply_if_ready(bool is_loaded, const QList<VideoTrack>&
         })) {
         return std::nullopt;
     }
-    const auto preferred = preferred_embedded_subtitle_track(tracks);
+    const auto preferred = preferred_embedded_subtitle_track(tracks, language);
     if (!preferred) {
         return std::nullopt;
     }

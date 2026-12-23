@@ -5,6 +5,7 @@
 #include <QStringDecoder>
 
 #include <algorithm>
+#include <array>
 
 namespace niratan::subtitles {
 namespace {
@@ -40,14 +41,25 @@ bool reads_as_japanese(const QString& text) {
     return half_width == 0 || half_width < full_width;
 }
 
+std::optional<QString> decode_unicode(const QByteArray& bytes) {
+    const bool utf16 = bytes.startsWith("\xff\xfe") || bytes.startsWith("\xfe\xff");
+    return decoded(QStringDecoder(utf16 ? QStringDecoder::Utf16 : QStringDecoder::Utf8), bytes);
+}
+
+// What Windows-1252 has where Latin-1 has control characters; 0 is unused.
+constexpr std::array<char16_t, 32> kWindows1252{
+    0x20ac, 0,      0x201a, 0x0192, 0x201e, 0x2026, 0x2020, 0x2021, 0x02c6, 0x2030, 0x0160,
+    0x2039, 0x0152, 0,      0x017d, 0,      0,      0x2018, 0x2019, 0x201c, 0x201d, 0x2022,
+    0x2013, 0x2014, 0x02dc, 0x2122, 0x0161, 0x203a, 0x0153, 0,      0x017e, 0x0178};
+
 }  // namespace
 
 std::optional<QString> decode_text(const QByteArray& bytes) {
-    if (bytes.startsWith("\xff\xfe") || bytes.startsWith("\xfe\xff")) {
-        return decoded(QStringDecoder(QStringDecoder::Utf16), bytes);
-    }
-    if (auto text = decoded(QStringDecoder(QStringDecoder::Utf8), bytes)) {
+    if (auto text = decode_unicode(bytes)) {
         return text;
+    }
+    if (bytes.startsWith("\xff\xfe") || bytes.startsWith("\xfe\xff")) {
+        return std::nullopt;
     }
     // The Windows variant, which most such files are written in.
     for (const char* name : {"windows-31j", "Shift_JIS"}) {
@@ -57,6 +69,27 @@ std::optional<QString> decode_text(const QByteArray& bytes) {
         }
     }
     return std::nullopt;
+}
+
+std::optional<QString> decode_english_text(const QByteArray& bytes) {
+    if (auto text = decode_unicode(bytes)) {
+        return text;
+    }
+    QString text = QString::fromLatin1(bytes);
+    qsizetype foreign = 0;
+    qsizetype letters = 0;
+    for (QChar& c : text) {
+        if (c >= u'\u0080' && c <= u'\u009f') {
+            c = kWindows1252[c.unicode() - 0x80];
+        }
+        if (c < u' ' && c != u'\n' && c != u'\r' && c != u'\t') {
+            return std::nullopt;
+        }
+        letters += c.isLetter() ? 1 : 0;
+        foreign += c.unicode() > 0x7f && c.isLetter() ? 1 : 0;
+    }
+    // A few names are nothing, however short the text.
+    return foreign <= 3 + letters / 20 ? std::optional(text) : std::nullopt;
 }
 
 }  // namespace niratan::subtitles

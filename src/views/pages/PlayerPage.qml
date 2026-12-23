@@ -77,7 +77,7 @@ Item {
                                                            maximumWidth)
     }
     signal videoLoaded()
-    signal jimakuSettingsRequested()
+    signal subtitleSettingsRequested(string section)
     // The timeline preview suspends auto-hide.
     readonly property bool timelinePreviewActive: controlBar.timelinePreviewActive
     readonly property bool fullScreen: fullScreenState.active
@@ -758,7 +758,7 @@ Item {
         id: subtitleSearch
 
         onClosed: page.forceActiveFocus()
-        onSettingsRequested: page.jimakuSettingsRequested()
+        onSettingsRequested: section => page.subtitleSettingsRequested(section)
         onInstalled: subtitle => {
             if (page.loadSubtitle(subtitle))
                 page.showOSD(qsTr("Subtitles Added"), "")

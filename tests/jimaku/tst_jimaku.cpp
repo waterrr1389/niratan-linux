@@ -3,8 +3,8 @@
 // Jimaku's client, account and search against a local stand-in.
 
 #include "jimaku_stub.h"
-#include "viewmodels/jimaku/jimaku_account_view_model.h"
-#include "viewmodels/jimaku/jimaku_search_view_model.h"
+#include "viewmodels/subtitles/jimaku_account_view_model.h"
+#include "viewmodels/subtitles/subtitle_search_view_model.h"
 #include "../support/file_io.h"
 #include "../support/zip_archive.h"
 #include "../viewmodels/data_root.h"
@@ -17,6 +17,7 @@
 
 #include <vector>
 
+#include "services/jimaku/jimaku_account.h"
 #include "services/storage/app_roots.h"
 
 using namespace niratan::jimaku;
@@ -24,7 +25,7 @@ using niratan::test::JimakuStub;
 using niratan::test::read_file;
 using niratan::test::TempDataRoot;
 using niratan::viewmodels::JimakuAccountViewModel;
-using niratan::viewmodels::JimakuSearchViewModel;
+using niratan::viewmodels::SubtitleSearchViewModel;
 
 namespace {
 
@@ -56,14 +57,14 @@ struct Fixture {
                             {"[" + stub.file("Shirokuma Cafe - 05.ja.srt") + "]"});
     }
 
-    void open(JimakuSearchViewModel& search, double duration = 0) const {
+    void open(SubtitleSearchViewModel& search, double duration = 0) const {
         search.open(QUrl::fromLocalFile(video), duration);
     }
 
     QStringList saved() const { return QDir(folder).entryList(QDir::Files | QDir::Hidden); }
 };
 
-QStringList shown(const JimakuSearchViewModel& search) {
+QStringList shown(const SubtitleSearchViewModel& search) {
     QStringList names;
     for (const auto& row : search.files()) {
         names.append(row.toMap().value("name").toString());
@@ -71,7 +72,7 @@ QStringList shown(const JimakuSearchViewModel& search) {
     return names;
 }
 
-QStringList suggested(const JimakuSearchViewModel& search) {
+QStringList suggested(const SubtitleSearchViewModel& search) {
     QStringList names;
     for (const auto& row : search.files()) {
         if (row.toMap().value("suggested").toBool()) {
@@ -249,7 +250,7 @@ class JimakuTest : public QObject {
         Fixture fixture;
         fixture.stub.replies.insert(kSearch + "?query=Shirokuma Cafe&anime=false",
                                     {R"([{"id":8,"name":"Shirokuma Cafe","flags":{}}])"});
-        JimakuSearchViewModel search;
+        SubtitleSearchViewModel search;
         fixture.open(search);
         QTRY_COMPARE(search.state(), "choosing");
         QCOMPARE(search.candidates().size(), 2);
@@ -321,8 +322,8 @@ class JimakuTest : public QObject {
 
     void the_episode_is_found_and_saved_beside_the_video() {
         Fixture fixture;
-        JimakuSearchViewModel search;
-        QSignalSpy installed(&search, &JimakuSearchViewModel::installed);
+        SubtitleSearchViewModel search;
+        QSignalSpy installed(&search, &SubtitleSearchViewModel::installed);
         fixture.open(search, 2);
         QTRY_COMPARE(search.state(), "files");
         QCOMPARE(search.title(), "Shirokuma Cafe");
@@ -352,7 +353,7 @@ class JimakuTest : public QObject {
         fixture.stub.replies.insert(
             kAnimeSearch,
             {R"([{"id":7,"name":"Shirokuma Cafe 2nd Season","flags":{"anime":true}}])"});
-        JimakuSearchViewModel search;
+        SubtitleSearchViewModel search;
         fixture.open(search);
         QTRY_COMPARE(search.state(), "choosing");
         QCOMPARE(search.candidates().size(), 1);
@@ -372,7 +373,7 @@ class JimakuTest : public QObject {
         fixture.stub.replies.insert(kFiles + "?episode=5",
                                     {"[" + fixture.stub.file("Shirokuma Cafe - 17.ja.srt") + "]"});
         fixture.stub.replies.insert(kFiles + "?episode=9", {"[]"});
-        JimakuSearchViewModel search;
+        SubtitleSearchViewModel search;
         fixture.open(search);
         QTRY_COMPARE(shown(search), QStringList{"Shirokuma Cafe - 17.ja.srt"});
         QVERIFY(suggested(search).isEmpty());
@@ -393,8 +394,8 @@ class JimakuTest : public QObject {
             pack,
             {pack_of({{"Shirokuma Cafe/04.ja.srt", "x"},
                       {"Shirokuma Cafe/05.ja.srt", std::string_view(kSrt)}})});
-        JimakuSearchViewModel search;
-        QSignalSpy installed(&search, &JimakuSearchViewModel::installed);
+        SubtitleSearchViewModel search;
+        QSignalSpy installed(&search, &SubtitleSearchViewModel::installed);
         fixture.open(search);
         QTRY_COMPARE(search.files().size(), 2);
         search.download(1);
@@ -428,8 +429,8 @@ class JimakuTest : public QObject {
             fixture.stub.set_files({name}, {});
             fixture.stub.replies.insert("/entry/7/download/" + QString::fromLatin1(name),
                                         {pack_of({{"05.ja.srt", std::string_view(kSrt)}})});
-            JimakuSearchViewModel search;
-            QSignalSpy installed(&search, &JimakuSearchViewModel::installed);
+            SubtitleSearchViewModel search;
+            QSignalSpy installed(&search, &SubtitleSearchViewModel::installed);
             fixture.open(search);
             QTRY_COMPARE(search.files().size(), 1);
             search.download(0);
@@ -447,8 +448,8 @@ class JimakuTest : public QObject {
     void a_wrong_file_is_refused_and_leaves_nothing() {
         Fixture fixture;
         fixture.stub.set_files({"Shirokuma Cafe - 05.ja.srt"}, "<html>Please log in</html>");
-        JimakuSearchViewModel search;
-        QSignalSpy installed(&search, &JimakuSearchViewModel::installed);
+        SubtitleSearchViewModel search;
+        QSignalSpy installed(&search, &SubtitleSearchViewModel::installed);
         fixture.open(search);
         QTRY_COMPARE(search.files().size(), 1);
         search.download(0);
@@ -460,8 +461,8 @@ class JimakuTest : public QObject {
     void a_late_answer_never_reaches_another_video() {
         Fixture fixture;
         fixture.stub.held = QStringLiteral("/entry/7/download/Shirokuma Cafe - 05.ja.srt");
-        JimakuSearchViewModel search;
-        QSignalSpy installed(&search, &JimakuSearchViewModel::installed);
+        SubtitleSearchViewModel search;
+        QSignalSpy installed(&search, &SubtitleSearchViewModel::installed);
         fixture.open(search);
         QTRY_COMPARE(search.state(), "files");
         search.download(0);
@@ -476,7 +477,7 @@ class JimakuTest : public QObject {
 
     void a_missing_or_refused_key_leads_to_settings() {
         Fixture fixture({});
-        JimakuSearchViewModel search;
+        SubtitleSearchViewModel search;
         fixture.open(search);
         QCOMPARE(search.state(), "needsKey");
         QVERIFY(fixture.stub.requests.isEmpty());

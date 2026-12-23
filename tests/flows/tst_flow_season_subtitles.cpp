@@ -4,18 +4,21 @@
 // stand-in for Jimaku, while the player has the first video open. The menu of
 // a video opens the plan, the keyboard changes a tick, and the download saves
 // a file beside each ticked video. The open video keeps its position and shows
-// the new subtitle when it is opened again.
+// the new subtitle when it is opened again. With an English profile the same
+// menu asks SubDL: without a key the panel leads to its settings, and once a key
+// is entered there it saves English subtitles.
 
 #include "data_root.h"
 #include "mpv_media.h"
 
-#include "../jimaku/jimaku_stub.h"
+#include "../subdl/subdl_stub.h"
 #include "../support/qml_test_app.h"
 #include "../support/quick_items.h"
 #include "../support/shell_windows.h"
 #include "services/jimaku/jimaku_account.h"
 #include "services/player/playback_history.h"
 #include "services/storage/app_roots.h"
+#include "services/subdl/subdl_account.h"
 #include "services/video/library_catalog.h"
 
 #include <QDir>
@@ -58,6 +61,8 @@ class SeasonSubtitlesFlowTest : public QObject {
 
 void SeasonSubtitlesFlowTest::a_season_is_downloaded_from_the_library() {
     niratan::test::JimakuStub stub;
+    niratan::test::SubdlStub subdl;
+    const auto subdl_account = niratan::subdl::Account::shared(subdl.url());
     const auto account = Account::shared(stub.url());
     QVERIFY(account->store().key_file().save("valid"));
     stub.replies.insert("/api/entries/search", {"[]"});
@@ -163,6 +168,68 @@ void SeasonSubtitlesFlowTest::a_season_is_downloaded_from_the_library() {
     QTRY_VERIFY_WITH_TIMEOUT(mpv->property("loaded").toBool(), kLoadTimeoutMs);
     QTRY_VERIFY(!sub_track_id(mpv, "/Shirokuma Cafe - 01.ja.srt").isEmpty());
     QTRY_COMPARE(mpv_property(mpv, "sid"), sub_track_id(mpv, "/Shirokuma Cafe - 01.ja.srt"));
+
+    // An English profile.
+    const auto work = niratan::test::SubdlStub::work(7, "Shirokuma Cafe", 2012);
+    subdl.replies.insert("/api/v2/me", {R"({"usage":{"downloads":{"remaining":50}}})"});
+    subdl.set_works(work, {work});
+    subdl.set_subtitles({niratan::test::SubdlStub::subtitle("a", "Shirokuma.Cafe.S01E01.WEB"),
+                         niratan::test::SubdlStub::subtitle("b", "Shirokuma.Cafe.S01E02.WEB")});
+    for (const auto* id : {"a", "b"}) {
+        subdl.replies.insert(niratan::test::SubdlStub::download_path(id),
+                             {niratan::test::SubdlStub::zip(
+                                 {{"x.srt", "1\n00:00:00,000 --> 00:00:09,000\nHello\n"}})});
+    }
+    QVERIFY(niratan::test::use_profile(niratan::profiles::ContentLanguage::english));
+    const auto open_panel = [window] {
+        window->requestActivate();
+        QVERIFY(QTest::qWaitForWindowActive(window));
+        QTRY_VERIFY(shown_item_named(window->contentItem(), "videoCard"));
+        QTest::qWait(500);
+        click(shown_item_named(window->contentItem(), "videoCard"), Qt::RightButton);
+        QTRY_VERIFY(shown_item_named(window->contentItem(), "seasonSubtitlesItem"));
+        QTest::qWait(300);
+        click(shown_item_named(window->contentItem(), "seasonSubtitlesItem"));
+    };
+    open_panel();
+    QTRY_VERIFY(shown_item_named(window->contentItem(), "subtitleSearchAction"));
+    QCOMPARE(shown_item_named(window->contentItem(), "subtitleSites")->property("currentIndex"), 1);
+    QTest::qWait(400);
+
+    // The switch above goes to Jimaku and back.
+    const auto sites = [window] {
+        return items_named(shown_item_named(window->contentItem(), "subtitleSites"), "segment");
+    };
+    click(sites().at(0));
+    QTRY_COMPARE(ticks().size(), 3);
+    click(sites().at(1));
+    QTRY_VERIFY(shown_item_named(window->contentItem(), "subtitleSearchAction"));
+    QTest::qWait(400);
+
+    click(shown_item_named(window->contentItem(), "subtitleSearchAction"));
+    QTRY_VERIFY(shown_item_named(window->contentItem(), "subdlKeyField"));
+    QTest::qWait(500);
+    click(shown_item_named(window->contentItem(), "subdlKeyField"));
+    for (const char letter : QByteArray("valid")) {
+        QTest::keyClick(window, letter);
+    }
+    click(shown_item_named(window->contentItem(), "subdlConnectButton"));
+    QTRY_VERIFY(shown_item_named(window->contentItem(), "subdlDisconnectButton"));
+    QCOMPARE(subdl_account->store().key_file().key(), "valid");
+
+    QVERIFY(window->setProperty("sectionIndex", kVideoSection));
+    open_panel();
+    QTRY_VERIFY(shown_item_named(window->contentItem(), "seasonTickAll"));
+    // These names state no season, so nothing is ticked before the user does;
+    // the third video has no file.
+    QTRY_COMPARE(ticks(), (QList{false, false, false}));
+    QTest::qWait(400);
+    click(shown_item_named(window->contentItem(), "seasonTickAll"));
+    QCOMPARE(ticks(), (QList{true, true, false}));
+    click(shown_item_named(window->contentItem(), "seasonDownload"));
+    QTRY_VERIFY(shown_item_named(window->contentItem(), "seasonDone"));
+    QCOMPARE(QDir(folder).entryList({"*.en.srt"}),
+             (QStringList{"Shirokuma Cafe - 01.en.srt", "Shirokuma Cafe - 02.en.srt"}));
 }
 
 int main(int argc, char* argv[]) {

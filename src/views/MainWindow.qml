@@ -380,8 +380,8 @@ ChromeWindow {
         sourceComponent: Component {
             VideoWindow {
                 ownerWindow: window
-                onJimakuSettingsRequested: {
-                    window.showSettings("jimakuSection")
+                onSubtitleSettingsRequested: section => {
+                    window.showSettings(section)
                     window.raise()
                     window.requestActivate()
                 }
@@ -468,7 +468,7 @@ ChromeWindow {
                 window.requireVideoWindow()?.openVideo(url, subtitleUrl, fromBeginning)
             }
             onJitenSettingsRequested: window.showSettings("jitenSection")
-            onJimakuSettingsRequested: window.showSettings("jimakuSection")
+            onSubtitleSettingsRequested: section => window.showSettings(section)
         }
     }
 

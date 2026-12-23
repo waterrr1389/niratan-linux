@@ -19,8 +19,8 @@ Item {
     signal videoOpened(url videoUrl, url subtitleUrl, bool fromBeginning)
     // Settings on the form that holds the Jiten account.
     signal jitenSettingsRequested()
-    // And on the one that holds the Jimaku account.
-    signal jimakuSettingsRequested()
+    // And on the one that holds a subtitle site's account.
+    signal subtitleSettingsRequested(string section)
 
     // The width the page comes to rest at while the window's sidebar moves; it
     // decides whether the mode column shows.
@@ -131,7 +131,7 @@ Item {
     SeasonSubtitlesPanel {
         id: seasonPanel
 
-        onSettingsRequested: page.jimakuSettingsRequested()
+        onSettingsRequested: section => page.subtitleSettingsRequested(section)
     }
 
     // As the window's sidebar column: the mode column keeps its full width and

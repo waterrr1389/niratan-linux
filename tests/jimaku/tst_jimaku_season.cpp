@@ -4,7 +4,7 @@
 // planned, that nothing is written before the download, and the run itself.
 
 #include "jimaku_stub.h"
-#include "viewmodels/jimaku/jimaku_season_view_model.h"
+#include "viewmodels/subtitles/subtitle_season_view_model.h"
 #include "../support/file_io.h"
 #include "../support/zip_archive.h"
 #include "../viewmodels/data_root.h"
@@ -15,6 +15,7 @@
 
 #include <vector>
 
+#include "services/jimaku/jimaku_account.h"
 #include "services/player/playback_history.h"
 
 using namespace niratan::jimaku;
@@ -24,8 +25,8 @@ using niratan::test::JimakuStub;
 using niratan::test::read_file;
 using niratan::test::TempDataRoot;
 using niratan::test::write_file;
-using niratan::viewmodels::JimakuSeasonViewModel;
 using niratan::viewmodels::SeasonRow;
+using niratan::viewmodels::SubtitleSeasonViewModel;
 using Progress = SeasonRow::Progress;
 
 namespace {
@@ -50,7 +51,7 @@ struct Fixture {
     std::shared_ptr<Account> account = Account::shared(stub.url());
     QString folder = data.path() + "/Shirokuma Cafe";
     QStringList videos;
-    JimakuSeasonViewModel season;
+    SubtitleSeasonViewModel season;
 
     explicit Fixture(int count, const char* pattern = "Shirokuma Cafe - %1.mkv") {
         QDir().mkpath(folder);
@@ -141,7 +142,7 @@ class JimakuSeasonTest : public QObject {
                  "]"});
         }
         bool waited = false;
-        connect(&fixture.season, &JimakuSeasonViewModel::activityChanged, this,
+        connect(&fixture.season, &SubtitleSeasonViewModel::activityChanged, this,
                 [&] { waited = waited || fixture.season.activity().startsWith("Waiting"); });
         fixture.open();
         QVERIFY(waited);
@@ -203,7 +204,7 @@ class JimakuSeasonTest : public QObject {
         QCOMPARE(fixture.files().size(), 2);
 
         fixture.stub.replies.insert(second, {kSrt});
-        fixture.season.retryFailed();
+        fixture.season.continueDownload();
         QTRY_COMPARE(fixture.season.state(), "finished");
         QCOMPARE(fixture.saved(), 3);
         QCOMPARE(fixture.stub.count(kDownloads + "Shirokuma Cafe - 01.ja.srt"), 1);
@@ -324,7 +325,7 @@ class JimakuSeasonTest : public QObject {
         fixture.set_files("Shirokuma Cafe - %1.ja.srt", 1, 1, {"Shirokuma Cafe (01-03).zip"});
         fixture.stub.replies.insert(kDownloads + "Shirokuma Cafe (01-03).zip",
                                     {"{}", 429, "retry-after: 60\r\n"});
-        auto season = std::make_unique<JimakuSeasonViewModel>();
+        auto season = std::make_unique<SubtitleSeasonViewModel>();
         season->open(fixture.videos);
         QTRY_VERIFY(season->activity().startsWith("Waiting"));
         season.reset();
@@ -336,7 +337,7 @@ class JimakuSeasonTest : public QObject {
         fixture.set_files("Shirokuma Cafe - %1.ja.srt", 1, 3);
         fixture.stub.replies.insert(kDownloads + "Shirokuma Cafe - 01.ja.srt",
                                     {"{}", 429, "retry-after: 60\r\n"});
-        auto season = std::make_unique<JimakuSeasonViewModel>();
+        auto season = std::make_unique<SubtitleSeasonViewModel>();
         season->open(fixture.videos);
         QTRY_COMPARE(season->state(), "files");
         season->download();
@@ -350,7 +351,7 @@ class JimakuSeasonTest : public QObject {
         Fixture fixture(26);
         fixture.set_files("Shirokuma Cafe - %1.ja.srt", 1, 26);
         fixture.open();
-        const QSignalSpy planned(&fixture.season, &JimakuSeasonViewModel::planChanged);
+        const QSignalSpy planned(&fixture.season, &SubtitleSeasonViewModel::planChanged);
         fixture.season.tickAll(false);
         QCOMPARE(fixture.season.ticked_count(), 0);
         QCOMPARE(planned.size(), 1);

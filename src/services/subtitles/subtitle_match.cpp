@@ -268,14 +268,22 @@ bool is_partial(const QString& stem) {
     return words.match(stem).hasMatch();
 }
 
-QList<qsizetype> text_files(const QStringList& names) {
+QList<qsizetype> text_files(const QList<SeasonFile>& files) {
     QList<qsizetype> result;
-    for (qsizetype index = 0; index < names.size(); ++index) {
-        if (kind_of(names.at(index)) == FileKind::text) {
+    for (qsizetype index = 0; index < files.size(); ++index) {
+        if (kind_of(files.at(index).name) == FileKind::text) {
             result.append(index);
         }
     }
     return result;
+}
+
+QList<SeasonFile> files_of(const QStringList& names) {
+    QList<SeasonFile> files;
+    for (const auto& name : names) {
+        files.append({.name = name, .pack = {}, .facts = facts_of(name), .release = {}});
+    }
+    return files;
 }
 
 std::optional<EpisodeRange> episodes_of(const QString& name) {
@@ -409,6 +417,16 @@ FileFacts facts_of(const QString& name) {
     };
 }
 
+SeasonFile season_file(const QString& name, const QString& pack) {
+    SeasonFile file{
+        .name = name, .pack = pack, .facts = facts_of(name_in_pack(pack, name)), .release = {}};
+    file.release = pack.isEmpty() ? file.facts.release : pack;
+    if (!pack.isEmpty()) {
+        file.facts.folder = name.left(name.lastIndexOf(u'/') + 1);
+    }
+    return file;
+}
+
 QString name_in_pack(const QString& pack, const QString& name) {
     return pack.isEmpty() ? name : pack.left(pack.lastIndexOf(u'.')) + u'/' + name;
 }
@@ -432,6 +450,7 @@ Wanted wanted_for(const QString& video_path, const QString& language) {
             any_unclear(folders_near(path), without_season(video.title, season)),
         .titles = {title_key(without_season(video.title, season))},
         .entry_fits = false,
+        .shared_titles = {},
         .language = language,
         .release = {},
     };
@@ -525,6 +544,11 @@ bool certain_for(const FileFacts& file, const Wanted& wanted, int lowest_of_rele
     }
     const int season = wanted.season.value_or(1);
     const QString title = title_key(file.title);
+    const bool may_be_another = !wanted.shared_titles.isEmpty() &&
+        (title.isEmpty() || wanted.shared_titles.contains(title));
+    if (may_be_another && (file.year.isEmpty() || file.year != wanted.year)) {
+        return false;
+    }
     // "Title 2 - 05" of the second season states it in its title.
     const bool titled_with_season =
         season > 1 && std::ranges::any_of(wanted.titles, [&](const QString& known) {
@@ -537,31 +561,30 @@ bool certain_for(const FileFacts& file, const Wanted& wanted, int lowest_of_rele
         (wanted.entry_fits && (season == 1 || lowest_of_release <= 1));
 }
 
-Matched match_files(const QStringList& names, const Wanted& wanted) {
-    const auto text = text_files(names);
+Matched match_files(const QList<SeasonFile>& files, const Wanted& wanted) {
+    const auto text = text_files(files);
     if (text.isEmpty()) {
         return {};
     }
-    QHash<qsizetype, FileFacts> facts;
-    bool numbered = false;
-    for (const auto index : text) {
-        facts.insert(index, facts_of(names.at(index)));
-        numbered = numbered || facts[index].episodes.has_value();
-    }
+    const auto facts = [&files](qsizetype index) -> const FileFacts& {
+        return files.at(index).facts;
+    };
+    const bool numbered = std::ranges::any_of(
+        text, [&facts](qsizetype index) { return facts(index).episodes.has_value(); });
     Matched result{Match::all, text};
     if (wanted.episode && numbered) {
         result.match = Match::exact;
         result.files.removeIf([&](qsizetype index) {
-            return !facts[index].episodes || !facts[index].episodes->contains(*wanted.episode);
+            return !facts(index).episodes || !facts(index).episodes->contains(*wanted.episode);
         });
         if (result.files.isEmpty()) {
             return {Match::conflict, {}};
         }
     }
     const auto rank = [&](qsizetype index) {
-        const FileFacts& file = facts[index];
+        const FileFacts& file = facts(index);
         return std::tuple(of_another_season(file, wanted) || file.extra != wanted.extra,
-                          wanted.episode && file.episodes && !file.episodes->single(),
+                          wanted.episode && file.episodes && !file.episodes->single(), file.lesser,
                           wanted.season && !file.season, language_fit(file, wanted.language),
                           wanted.release.isEmpty() || file.release != wanted.release);
     };
@@ -571,54 +594,68 @@ Matched match_files(const QStringList& names, const Wanted& wanted) {
     std::ranges::stable_sort(result.files, [&](qsizetype left, qsizetype right) {
         const auto left_rank = rank(left);
         const auto right_rank = rank(right);
-        return left_rank != right_rank ? left_rank < right_rank
-                                       : collator.compare(names.at(left), names.at(right)) < 0;
+        return left_rank != right_rank
+            ? left_rank < right_rank
+            : collator.compare(files.at(left).name, files.at(right).name) < 0;
     });
     return result;
 }
 
-std::optional<qsizetype> suggested_file(const QStringList& names, const Matched& matched,
+Matched match_files(const QStringList& names, const Wanted& wanted) {
+    return match_files(files_of(names), wanted);
+}
+
+std::optional<qsizetype> suggested_file(const QList<SeasonFile>& files, const Matched& matched,
                                         const Wanted& wanted) {
     if (matched.match != Match::exact && (matched.match != Match::all || wanted.episode)) {
         return std::nullopt;
     }
     QHash<QString, int> lowest;
-    for (const auto index : text_files(names)) {
-        const auto file = facts_of(names.at(index));
+    for (const auto index : text_files(files)) {
+        const FileFacts& file = files.at(index).facts;
         if (file.episodes) {
             const int first = file.episodes->first;
             lowest[file.release] = std::min(lowest.value(file.release, first), first);
         }
     }
-    QStringList folders;
-    QStringList folders_of_season;
-    std::optional<qsizetype> found;
+    // Only the folders of one pack are other seasons or releases of each other.
+    const auto folder_clear = [&](qsizetype chosen) {
+        QStringList folders;
+        QStringList folders_of_season;
+        for (const auto index : matched.files) {
+            const FileFacts& file = files.at(index).facts;
+            if (files.at(index).pack != files.at(chosen).pack || file.extra != wanted.extra) {
+                continue;
+            }
+            folders.append(file.folder);
+            if (wanted.season && file.season == wanted.season) {
+                folders_of_season.append(file.folder);
+            }
+        }
+        folders.removeDuplicates();
+        folders_of_season.removeDuplicates();
+        return folders.size() <= 1 ||
+            folders_of_season == QStringList{files.at(chosen).facts.folder};
+    };
     for (const auto index : matched.files) {
-        const auto file = facts_of(names.at(index));
-        if (file.extra != wanted.extra) {
-            continue;
-        }
-        folders.append(file.folder);
-        if (wanted.season && file.season == wanted.season) {
-            folders_of_season.append(file.folder);
-        }
-        if (!found && certain_for(file, wanted, lowest.value(file.release, 1))) {
-            found = index;
+        const FileFacts& file = files.at(index).facts;
+        if (certain_for(file, wanted, lowest.value(file.release, 1)) && folder_clear(index)) {
+            return index;
         }
     }
-    folders.removeDuplicates();
-    folders_of_season.removeDuplicates();
-    if (found && folders.size() > 1 &&
-        folders_of_season != QStringList{facts_of(names.at(*found)).folder}) {
-        return std::nullopt;
-    }
-    return found;
+    return std::nullopt;
+}
+
+std::optional<qsizetype> suggested_file(const QStringList& names, const Matched& matched,
+                                        const Wanted& wanted) {
+    return suggested_file(files_of(names), matched, wanted);
 }
 
 bool numbering_unclear(const QStringList& names) {
     QMap<QString, int> lowest;
-    for (const auto index : text_files(names)) {
-        const auto file = facts_of(names.at(index));
+    const auto files = files_of(names);
+    for (const auto index : text_files(files)) {
+        const FileFacts& file = files.at(index).facts;
         if (!file.extra.isEmpty()) {
             continue;
         }
