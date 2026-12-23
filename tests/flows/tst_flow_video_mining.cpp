@@ -308,7 +308,7 @@ void FlowVideoMiningTest::open_lookup_and_add_the_card() {
     const LibraryFixture fixture = make_library(QStringLiteral("Library Lookup"));
     VideoLibraryViewModel library;
     library.setDisplayMode(QStringLiteral("all"));
-    library.addFolders({fixture.source});
+    library.addFolders({QUrl::fromLocalFile(fixture.source)});
     QTRY_VERIFY(!library.sections().isEmpty());
     library.bindSubtitle(fixture.video, fixture.subtitle);
     video_path_ = library.openUrl(fixture.video).toLocalFile();

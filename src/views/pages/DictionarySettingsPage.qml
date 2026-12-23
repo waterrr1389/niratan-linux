@@ -125,37 +125,24 @@ PanelScaffold {
         onConfirmed: selected => library.updateDictionaries(selected)
     }
 
-    Dialog {
+    AlertDialog {
         id: noUpdatesAlert
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        modal: true
         objectName: "noDictionaryUpdatesAlert"
         title: qsTr("No Dictionary Updates")
-        standardButtons: Dialog.Ok
-        Label { text: qsTr("All dictionaries are already up to date.") }
+        message: qsTr("All dictionaries are already up to date.")
     }
 
-    Dialog {
+    AlertDialog {
         id: errorAlert
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: Math.min(Theme.dialogWidth, parent ? parent.width : Theme.dialogWidth)
-        modal: true
         objectName: "dictionaryErrorAlert"
         title: qsTr("Dictionary Error")
-        standardButtons: Dialog.Ok
+        message: library.error
         onClosed: {
             if (library.updateCandidates.length > 0 && library.error !== "" &&
                     page.offerUpdatesAfterError) {
                 page.offerUpdatesAfterError = false
                 updatesDialog.open()
             }
-        }
-        Label {
-            width: errorAlert.availableWidth
-            text: library.error
-            wrapMode: Text.Wrap
         }
     }
     property bool offerUpdatesAfterError: false
@@ -172,6 +159,7 @@ PanelScaffold {
         contentItem: ListView {
             id: collapseList
             clip: true
+            acceptedButtons: Qt.NoButton
             implicitHeight: Math.min(Theme.dialogEditorHeight,
                                      (headerItem ? headerItem.height : 0) + count * Theme.rowMinHeight)
             model: library.termDictionaryTitles
@@ -218,11 +206,8 @@ PanelScaffold {
         }
     }
 
-    StyledLabel {
-        visible: preferences.error.length > 0
+    FormError {
         text: preferences.error
-        color: Theme.popupDanger
-        wrapMode: Text.Wrap
     }
     StyledLabel {
         objectName: "dictionaryBusyStatus"

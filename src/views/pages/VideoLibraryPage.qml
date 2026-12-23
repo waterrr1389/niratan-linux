@@ -58,19 +58,8 @@ Item {
     }
 
     function revealItem(row) {
-        if (!row || !row.path)
-            return
-        var path = row.path.substring(0, row.path.lastIndexOf("/"))
-        if (path.length > 0)
-            Qt.openUrlExternally("file://" + encodeURI(path))
-    }
-
-    // FolderDialog returns a URL; the stored source path is a local path.
-    function folderPath(url) {
-        var text = String(url)
-        if (text.indexOf("file://") === 0)
-            text = text.substring("file://".length)
-        return decodeURIComponent(text)
+        if (row && row.path)
+            Qt.openUrlExternally(video.folderUrl(row.path))
     }
 
     // Re-reads the playback history after the player closes.
@@ -94,15 +83,6 @@ Item {
         onVideoClosed: page.refreshPlayback()
     }
 
-    Connections {
-        target: video
-
-        function onErrorMessageChanged() {
-            if (video.errorMessage.length > 0)
-                dialogs.showError(video.errorMessage)
-        }
-    }
-
     VideoLibraryDialogs {
         id: dialogs
 
@@ -110,16 +90,6 @@ Item {
         height: page.height
         z: 20
         model: video
-        onFoldersChosen: function (folders) {
-            var paths = []
-            for (let i = 0; i < folders.length; ++i) {
-                let path = page.folderPath(folders[i])
-                if (path.length > 0)
-                    paths.push(path)
-            }
-            if (paths.length > 0)
-                video.addFolders(paths)
-        }
     }
 
     JitenWordsPanel {

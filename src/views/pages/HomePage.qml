@@ -86,6 +86,10 @@ Item {
         model: library
     }
 
+    VideoErrorAlert {
+        model: video
+    }
+
     // The toolbar row.
     Item {
         id: toolbar
@@ -110,6 +114,7 @@ Item {
         contentWidth: width
         contentHeight: content.height
         boundsBehavior: Flickable.StopAtBounds
+        acceptedButtons: Qt.NoButton
 
         ScrollBar.vertical: ScrollBar {}
 

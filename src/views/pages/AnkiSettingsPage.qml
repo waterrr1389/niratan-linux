@@ -259,15 +259,30 @@ PanelScaffold {
         }
     }
 
-    AnkiSettingsAlerts {
-        id: alerts
+    AlertDialog {
+        id: fetchAlert
 
-        parent: page
-        anchors.fill: parent
-        errorText: settings.errorMessage
-        onFetchRequested: settings.fetchMetadata()
-        onDefaultsRequested: settings.applyDefaults()
-        onErrorDismissed: settings.dismissError()
+        title: qsTr("Fetch from Anki?")
+        message: qsTr("This will refresh decks and models while preserving mappings for fields that still exist.")
+        rejectText: qsTr("Cancel")
+        onAccepted: settings.fetchMetadata()
+    }
+
+    AlertDialog {
+        id: defaultsAlert
+
+        title: qsTr("Apply defaults?")
+        message: qsTr("This replaces mappings for fields defined by the selected note type. Other fields are preserved.")
+        acceptText: qsTr("Apply")
+        rejectText: qsTr("Cancel")
+        onAccepted: settings.applyDefaults()
+    }
+
+    AlertDialog {
+        title: qsTr("Error")
+        message: settings.errorMessage
+        visible: message !== ""
+        onClosed: settings.dismissError()
     }
 
     Component {
@@ -283,7 +298,7 @@ PanelScaffold {
                 FormButtonRow {
                     FormButton {
                         text: qsTr("Fetch decks and models from AnkiConnect")
-                        onClicked: alerts.openFetch()
+                        onClicked: fetchAlert.open()
                     }
                 }
             }
@@ -384,7 +399,7 @@ PanelScaffold {
 
                 FormButton {
                     text: qsTr("Apply Defaults")
-                    onClicked: alerts.openDefaults()
+                    onClicked: defaultsAlert.open()
                 }
             }
 

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Full-text search in spine order: matches never cross spine boundaries, and
-// snippet offsets are separate from readable-character offsets. Counts are in
-// Unicode scalars, as elsewhere in the reader; snippet offsets address UTF-16
+// snippet offsets are separate from readable-character offsets. The latter
+// count what the reader counts (is_countable); snippet offsets address UTF-16
 // for Qt.
 //
 // The deepest contents entry naming a spine labels it, so a nested book shows

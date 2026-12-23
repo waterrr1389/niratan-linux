@@ -5,6 +5,8 @@
 #include "dictionary_settings_view_model.h"
 #include "dictionary_settings_view_model_catalog.h"
 
+#include <QPointer>
+
 #include <functional>
 #include <set>
 #include <string>
@@ -51,7 +53,10 @@ struct DictionarySettingsViewModel::State {
     void finish(DictionarySettingsViewModel& model, QString failure);
     void downloadNext(DictionarySettingsViewModel& model,
                       std::vector<dictionary::DictionaryRecommendation> remaining,
-                      std::set<std::string> imported);
+                      std::set<std::string> imported, QStringList failed);
+    // Goes on without the model once its page is left.
+    static void importNext(QPointer<DictionarySettingsViewModel> model, QVariantList remaining,
+                           std::set<std::string> imported, QStringList failed);
     void checkNext(DictionarySettingsViewModel& model, std::vector<Update> remaining,
                    std::vector<Update> found, QStringList failed);
     void updateNext(DictionarySettingsViewModel& model, std::vector<Update> remaining,

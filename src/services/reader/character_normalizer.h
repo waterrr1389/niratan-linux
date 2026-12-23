@@ -27,6 +27,9 @@
 
 namespace niratan::reader {
 
+// Whether the reader counts the character; saved positions depend on it.
+bool is_countable(char32_t code_point);
+
 std::string filtered_text(std::string_view markup);
 
 int readable_character_count(std::string_view markup);

@@ -22,13 +22,13 @@
 // the selected list, then saves. A copy under another type stays installed and
 // stays in the active profile's config.
 //
-// importFiles imports local zips synchronously through DictionaryStore and
-// keeps one message for the failures; when at least one file imports, every
-// imported title is enabled in all four lists and the config is saved once.
-// downloadRecommendations, checkForUpdates and updateDictionaries run
-// asynchronously; an update that changes a title carries it into every profile
-// (rename_in_profiles). isImporting, isUpdating and isCheckingUpdates gate the
-// action buttons, and currentImport carries the status line. lastUpdate reads
+// importFiles, downloadRecommendations, checkForUpdates and updateDictionaries
+// run asynchronously. The first two take their dictionaries in turn, go on past
+// a failure and name every failure in one message at the end; when at least one
+// imports, every imported title is enabled in all four lists and the config is
+// saved once. importFiles finishes even when the model is destroyed. An update that changes a title
+// carries it into every profile (rename_in_profiles). isImporting, isUpdating and isCheckingUpdates
+// gate the action buttons, and currentImport carries the status line. lastUpdate reads
 // lastDictionaryUpdate from settings.json. A dictionary row shows its
 // directory name only: the list carries no revision caption. Reordering is a
 // drag on the row handle, and the row menu keeps Move Up and Move Down for the

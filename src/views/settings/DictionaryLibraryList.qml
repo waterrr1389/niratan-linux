@@ -1,7 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// One area over the list tracks the reorder drag, because every move rebuilds
-// the rows; a press outside a handle passes through to the row's controls.
 
 pragma ComponentBehavior: Bound
 
@@ -33,99 +30,24 @@ Item {
         }
     }
 
-    MouseArea {
-        id: reorder
+    ReorderArea {
+        rows: rowsRepeater
+        flickable: list.flickable
+        onMoved: (source, target) => list.libraryModel.move(source, target)
+    }
 
-        property string source
-        property string target
-        property bool dragging: false
-        // Scene points, so a wheel scroll under a still pointer
-        // retargets the drag.
-        property point start
-        property point pointer
+    AlertDialog {
+        id: deleteAlert
 
-        anchors.fill: parent
-        preventStealing: true
-        cursorShape: reorder.dragging ? Qt.ClosedHandCursor : undefined
+        property string dictionaryTitle
 
-        // The row under a point of the list, if the point is visible.
-        function rowAt(x, y) {
-            if (!reorder.contains(Qt.point(x, y))
-                    || !list.flickable.contains(reorder.mapToItem(list.flickable, x, y)))
-                return null
-            for (let index = 0; index < rowsRepeater.count; ++index) {
-                const row = rowsRepeater.itemAt(index)
-                if (row && y >= row.y && y < row.y + row.height)
-                    return row
-            }
-            return null
-        }
-
-        // Once past the drag distance, entering another row moves the dragged
-        // dictionary onto it.
-        function track() {
-            if (!reorder.dragging)
-                return
-            const local = reorder.mapFromItem(null, reorder.pointer.x, reorder.pointer.y)
-            const row = reorder.rowAt(local.x, local.y)
-            if (!row)
-                return
-            const title = row.modelData.title
-            if (title === reorder.source || title === reorder.target)
-                return
-            list.libraryModel.move(reorder.source, title)
-            reorder.target = title
-        }
-
-        function follow(mouse) {
-            reorder.pointer = reorder.mapToItem(null, mouse.x, mouse.y)
-            if (!reorder.dragging && Math.hypot(reorder.pointer.x - reorder.start.x,
-                                                reorder.pointer.y - reorder.start.y)
-                    >= Application.styleHints.startDragDistance)
-                reorder.dragging = true
-            reorder.track()
-        }
-
-        function finish() {
-            reorder.source = ""
-            reorder.target = ""
-            reorder.dragging = false
-        }
-
-        onPressed: mouse => {
-            const row = reorder.rowAt(mouse.x, mouse.y)
-            const handle = row ? row.handle : null
-            const local = handle ? reorder.mapToItem(handle, mouse.x, mouse.y) : null
-            if (!local || !handle.contains(local)) {
-                mouse.accepted = false
-                return
-            }
-            reorder.source = row.modelData.title
-            reorder.target = ""
-            reorder.dragging = false
-            reorder.pointer = reorder.mapToItem(null, mouse.x, mouse.y)
-            reorder.start = reorder.pointer
-        }
-        onPositionChanged: mouse => {
-            if (reorder.source !== "")
-                reorder.follow(mouse)
-        }
-        // The release point counts once more.
-        onReleased: mouse => {
-            if (reorder.source !== "")
-                reorder.follow(mouse)
-            reorder.finish()
-        }
-        onCanceled: reorder.finish()
-
-        Connections {
-            target: list.flickable
-            enabled: reorder.dragging
-
-            function onContentYChanged() {
-                reorder.track()
-            }
-        }
+        objectName: "dictionaryDeleteAlert"
+        title: qsTr("Delete Dictionary")
+        message: qsTr("Delete \"%1\"? This cannot be undone.").arg(deleteAlert.dictionaryTitle)
+        acceptText: qsTr("Delete")
+        acceptDestructive: true
+        rejectText: qsTr("Cancel")
+        onAccepted: list.libraryModel.remove(deleteAlert.dictionaryTitle)
     }
 
     Component {
@@ -136,7 +58,8 @@ Item {
 
             required property var modelData
             required property int index
-            readonly property Item handle: handleArea
+            readonly property string reorderKey: modelData.title
+            readonly property Item reorderHandle: handleArea
 
             width: rowsColumn.width
             height: entryColumn.height
@@ -208,7 +131,10 @@ Item {
 
                                 MenuItem {
                                     text: qsTr("Delete")
-                                    onTriggered: list.libraryModel.remove(entry.modelData.title)
+                                    onTriggered: {
+                                        deleteAlert.dictionaryTitle = entry.modelData.title
+                                        deleteAlert.open()
+                                    }
                                 }
                             }
                         }

@@ -7,9 +7,9 @@
 // `rejectText` adds a cancel button that calls reject(). With `hasField` a
 // text field is shown; `fieldName` is its object name and `fieldText` its
 // text; `selectFieldOnOpen` selects it on open, so typing replaces it.
-// Return accepts from the field and from the default button once the keyboard
-// is on it, never from a destructive one. Escape rejects (or closes an alert
-// without cancel).
+// Return accepts from the field and answers with the button the keyboard is on,
+// never with a destructive one. Escape rejects (or closes an alert without
+// cancel).
 
 import QtQuick
 import QtQuick.Controls
@@ -120,6 +120,8 @@ Dialog {
                 text: alert.rejectText
                 sizeToLabel: true
                 onClicked: alert.rejectOnce()
+                Keys.onReturnPressed: alert.rejectOnce()
+                Keys.onEnterPressed: alert.rejectOnce()
             }
 
             FormButton {

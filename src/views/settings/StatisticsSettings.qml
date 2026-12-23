@@ -21,12 +21,8 @@ PanelScaffold {
         textFromValue: (value, locale) => value.toLocaleString(locale, "f", 0).padStart(2, "0")
     }
 
-    StyledLabel {
-        visible: settings.error.length > 0
+    FormError {
         text: settings.error
-        textStyle: Theme.footnoteFont
-        wrapMode: Text.Wrap
-        color: Theme.popupDanger
     }
 
     FormSection {

@@ -17,6 +17,7 @@ Flickable {
     contentHeight: rowColumn.implicitHeight + Theme.spacingSm
     clip: true
     boundsBehavior: Flickable.StopAtBounds
+    acceptedButtons: Qt.NoButton
 
     ScrollBar.vertical: ScrollBar {}
 

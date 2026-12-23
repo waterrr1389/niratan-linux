@@ -7,9 +7,8 @@
 #include <QLocale>
 
 namespace niratan::video {
-namespace {
 
-QStringList media_extensions() {
+QStringList supported_extensions() {
     return {QStringLiteral("mkv"),  QStringLiteral("webm"), QStringLiteral("avi"),
             QStringLiteral("m4v"),  QStringLiteral("mp4"),  QStringLiteral("mov"),
             QStringLiteral("qt"),   QStringLiteral("mpg"),  QStringLiteral("mpeg"),
@@ -23,19 +22,13 @@ QStringList media_extensions() {
             QStringLiteral("wv")};
 }
 
-}  // namespace
-
-QStringList supported_extensions() {
-    return media_extensions();
-}
-
 bool is_media_file(const QString& path) {
     const QString name = QFileInfo(path).fileName();
     const qsizetype dot = name.lastIndexOf(u'.');
     if (dot <= 0 || dot == name.size() - 1) {
         return false;
     }
-    return media_extensions().contains(name.mid(dot + 1).toLower());
+    return supported_extensions().contains(name.mid(dot + 1).toLower());
 }
 
 int localized_standard_compare(const QString& left, const QString& right) {

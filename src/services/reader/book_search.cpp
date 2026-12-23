@@ -8,6 +8,7 @@
 #include <filesystem>
 
 #include "services/reader/book_session.h"
+#include "services/reader/character_normalizer.h"
 
 namespace niratan::reader {
 namespace {
@@ -23,27 +24,22 @@ QString visible_text(QString html) {
     if (auto match = body.match(html); match.hasMatch()) {
         html = match.captured();
     }
-    return html.remove(ruby)
-        .remove(scripts)
-        .remove(tags)
-        .replace(QLatin1StringView("&nbsp;"), QLatin1StringView(" "))
-        .replace(QLatin1StringView("&amp;"), QLatin1StringView("&"))
-        .replace(QLatin1StringView("&lt;"), QLatin1StringView("<"))
-        .replace(QLatin1StringView("&gt;"), QLatin1StringView(">"))
-        .replace(QLatin1StringView("&quot;"), QLatin1StringView("\""))
-        .replace(QLatin1StringView("&apos;"), QLatin1StringView("'"));
+    html.remove(ruby).remove(scripts).remove(tags);
+    return QString::fromStdString(decoded_character_references(html.toStdString()));
 }
 
+// Everything the reader counts, and the rarer ideographs it does not.
 bool matchable(char32_t ch) {
     constexpr std::pair<char32_t, char32_t> ranges[]{
-        {0x30, 0x39},       {0x41, 0x5a},       {0x61, 0x7a},       {0x25cb, 0x25cb},
-        {0x3005, 0x3007},   {0x303b, 0x303b},   {0x3041, 0x3096},   {0x309d, 0x309e},
-        {0x30a1, 0x30fa},   {0x30fc, 0x30fc},   {0xff10, 0xff19},   {0xff21, 0xff3a},
-        {0xff41, 0xff5a},   {0xff66, 0xff9d},   {0x2e80, 0x2fdf},   {0x3400, 0x4dbf},
-        {0x4e00, 0x9fff},   {0x20000, 0x2a6df}, {0x2a700, 0x2b73f}, {0x2b740, 0x2b81f},
-        {0x2b820, 0x2ceaf}, {0x2ceb0, 0x2ebef}, {0x30000, 0x3134f}, {0x31350, 0x323af},
+        {0x20000, 0x2a6df}, {0x2a700, 0x2b73f}, {0x2b740, 0x2b81f}, {0x2b820, 0x2ceaf},
+        {0x2ceb0, 0x2ebef}, {0x30000, 0x3134f}, {0x31350, 0x323af},
     };
-    return std::ranges::any_of(ranges, [ch](auto r) { return r.first <= ch && ch <= r.second; });
+    return is_countable(ch) ||
+        std::ranges::any_of(ranges, [ch](auto r) { return r.first <= ch && ch <= r.second; });
+}
+
+qsizetype countable_scalars(QStringView text) {
+    return std::ranges::count_if(text.toUcs4(), is_countable);
 }
 
 QString query_text(const QString& query) {
@@ -102,13 +98,13 @@ std::vector<SearchHit> search_book(const std::vector<SearchChapter>& chapters, c
         const auto end = static_cast<qsizetype>(display_offsets.size());
         display_offsets.push_back(display.size());
         qsizetype from = 0;
-        qsizetype preceding_scalars = 0;
+        qsizetype preceding = 0;
         while (static_cast<int>(hits.size()) < limit) {
             const qsizetype start = searchable.indexOf(needle, from, Qt::CaseInsensitive);
             if (start < 0) {
                 break;
             }
-            preceding_scalars += QStringView(searchable).mid(from, start - from).toUcs4().size();
+            preceding += countable_scalars(QStringView(searchable).mid(from, start - from));
             const qsizetype first = search_offsets[static_cast<std::size_t>(start)];
             const qsizetype last =
                 search_offsets[static_cast<std::size_t>(start + needle.size() - 1)] + 1;
@@ -122,15 +118,14 @@ std::vector<SearchHit> search_book(const std::vector<SearchChapter>& chapters, c
             const auto match_end =
                 prefix.size() + display_offsets[static_cast<std::size_t>(last)] - left;
             hits.push_back(
-                {chapter.spine_index, chapter.character_start + static_cast<int>(preceding_scalars),
-                 label,
+                {chapter.spine_index, chapter.character_start + static_cast<int>(preceding), label,
                  prefix +
                      display.mid(left,
                                  display_offsets[static_cast<std::size_t>(slice_end)] - left) +
                      suffix,
                  static_cast<int>(match_start), static_cast<int>(match_end)});
             from = start + needle.size();
-            preceding_scalars += needle.toUcs4().size();
+            preceding += countable_scalars(needle);
         }
         if (static_cast<int>(hits.size()) == limit) {
             break;

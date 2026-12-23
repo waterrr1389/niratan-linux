@@ -133,6 +133,7 @@ PanelScaffold {
                         MenuItem {
                             text: qsTr("Delete")
                             visible: !profileEntry.modelData.isDefault
+                            height: profileEntry.modelData.isDefault ? 0 : implicitHeight
                             onTriggered: page.confirmDelete(profileEntry.modelData)
                         }
                     }
@@ -210,13 +211,9 @@ PanelScaffold {
                 onActivated: index => currentIndex = index
             }
 
-            StyledLabel {
+            FormError {
                 Layout.fillWidth: true
-                visible: profilesModel.error.length > 0
                 text: profilesModel.error
-                textStyle: Theme.footnoteFont
-                wrapMode: Text.Wrap
-                color: Theme.popupDanger
             }
         }
 

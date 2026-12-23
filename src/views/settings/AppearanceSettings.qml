@@ -61,11 +61,8 @@ PanelScaffold {
         id: sasayakiModel
     }
 
-    StyledLabel {
-        visible: form.settingsModel.error.length > 0
+    FormError {
         text: form.settingsModel.error
-        color: Theme.popupDanger
-        wrapMode: Text.Wrap
     }
 
     FormSection {

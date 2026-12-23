@@ -176,10 +176,14 @@ void JitenWordsViewModel::openBook(const QString& title) {
 void JitenWordsViewModel::start(bool book, const QString& guessed) {
     book_ = book;
     guessed_ = guessed;
-    query_ = book ? jiten::book_searches(guessed).value(0, guessed) : guessed;
+    query_ = guessed_query();
     // The key may have been replaced since the last one.
     key_checked_ = false;
     retry();
+}
+
+QString JitenWordsViewModel::guessed_query() const {
+    return book_ ? jiten::book_searches(guessed_).value(0, guessed_) : guessed_;
 }
 
 QString JitenWordsViewModel::memory_key() const {
@@ -332,6 +336,7 @@ void JitenWordsViewModel::cancelSearch() {
     if (can_cancel()) {
         ++generation_;
         searching_ = false;
+        query_ = guessed_query();
         load(series_id_, false);
     }
 }

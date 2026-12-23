@@ -101,6 +101,24 @@ void run_import(QObject* owner, Work work, Finished finished) {
         });
 }
 
+dictionary::ImportOutcome failure(const QString& reason) {
+    dictionary::ImportOutcome outcome;
+    outcome.error = reason.toStdString();
+    return outcome;
+}
+
+// Files one import under the enabled titles or, by `name`, the failures.
+void record_import(const QString& name, const dictionary::ImportOutcome& result,
+                   std::set<std::string>& imported, QStringList& failed) {
+    if (!result.ok) {
+        failed.append(result.error.empty()
+                          ? name
+                          : name + QStringLiteral(": ") + QString::fromStdString(result.error));
+    } else if (!result.directory.empty()) {
+        imported.insert(result.directory.filename().string());
+    }
+}
+
 }  // namespace
 
 QVariantList DictionarySettingsViewModel::updateCandidates() const {
@@ -196,6 +214,53 @@ void DictionarySettingsViewModel::State::finish(DictionarySettingsViewModel& mod
     emit model.errorChanged();
 }
 
+void DictionarySettingsViewModel::importFiles(const QVariantList& urls) {
+    if (state_->operation != State::Operation::idle) {
+        return;
+    }
+    state_->start(*this, State::Operation::importing);
+    State::importNext(this, urls, {}, {});
+}
+
+void DictionarySettingsViewModel::State::importNext(QPointer<DictionarySettingsViewModel> model,
+                                                    QVariantList remaining,
+                                                    std::set<std::string> imported,
+                                                    QStringList failed) {
+    if (remaining.empty()) {
+        dictionary_settings::enable_imported_titles(imported);
+        if (model) {
+            QString error;
+            if (imported.empty()) {
+                error = failed.isEmpty()
+                    ? tr("Failed to import dictionary")
+                    : tr("Failed to import dictionary:\n%1").arg(failed.join('\n'));
+            } else if (!failed.isEmpty()) {
+                error = tr("Some dictionaries could not be imported:\n%1").arg(failed.join('\n'));
+            }
+            model->state_->reload();
+            emit model->rowsChanged();
+            model->state_->finish(*model, std::move(error));
+        }
+        return;
+    }
+    const QUrl url = remaining.takeFirst().toUrl();
+    if (model) {
+        model->state_->statusText(*model, tr("Importing %1").arg(url.fileName()));
+    }
+    // The chosen files are all imported, even when the page has gone.
+    run_import(
+        QCoreApplication::instance(),
+        [path = url.toLocalFile().toStdString()] {
+            return dictionary::DictionaryStore(storage::dictionaries_root()).import_zip(path);
+        },
+        [model, name = url.fileName(), remaining = std::move(remaining),
+         imported = std::move(imported),
+         failed = std::move(failed)](const dictionary::ImportOutcome& result) mutable {
+            record_import(name, result, imported, failed);
+            importNext(model, std::move(remaining), std::move(imported), std::move(failed));
+        });
+}
+
 void DictionarySettingsViewModel::downloadRecommendations(const QVariantList& ids) {
     if (state_->operation != State::Operation::idle) {
         return;
@@ -214,18 +279,21 @@ void DictionarySettingsViewModel::downloadRecommendations(const QVariantList& id
     if (!remaining.empty()) {
         state_->start(*this, State::Operation::importing);
         std::ranges::reverse(remaining);
-        state_->downloadNext(*this, std::move(remaining), {});
+        state_->downloadNext(*this, std::move(remaining), {}, {});
     }
 }
 
 void DictionarySettingsViewModel::State::downloadNext(
     DictionarySettingsViewModel& model, std::vector<dictionary::DictionaryRecommendation> remaining,
-    std::set<std::string> imported) {
+    std::set<std::string> imported, QStringList failed) {
     if (remaining.empty()) {
         dictionary_settings::enable_imported_titles(imported);
         reload();
         emit model.rowsChanged();
-        finish(model, {});
+        finish(model,
+               failed.isEmpty()
+                   ? QString()
+                   : tr("Failed to download dictionaries:\n%1").arg(failed.join('\n')));
         emit model.recommendationDownloadFinished();
         return;
     }
@@ -233,23 +301,21 @@ void DictionarySettingsViewModel::State::downloadNext(
     remaining.pop_back();
     const auto name = QString::fromStdString(entry.name);
     statusText(model, tr("Fetching %1").arg(name));
-    const auto fail = [this, &model](const QString& reason) {
-        reload();
-        emit model.rowsChanged();
-        finish(model, tr("Failed to download dictionaries: %1").arg(reason));
-        emit model.recommendationDownloadFinished();
+    // Ends this dictionary, imported or not, and goes on with the next.
+    auto done = [this, &model, name, remaining = std::move(remaining),
+                 imported = std::move(imported),
+                 failed = std::move(failed)](const dictionary::ImportOutcome& result) mutable {
+        record_import(name, result, imported, failed);
+        downloadNext(model, std::move(remaining), std::move(imported), std::move(failed));
     };
-    auto download = [this, &model, name, fail, remaining = std::move(remaining),
-                     imported =
-                         std::move(imported)](const QUrl& url, const QString& title) mutable {
+    auto download = [this, &model, name](const QUrl& url, const QString& title, auto done) {
         statusText(model, tr("Downloading %1").arg(title));
         network.download(
             url,
-            [this, &model, name, fail, remaining = std::move(remaining),
-             imported = std::move(imported)](dictionary::DictionaryDownload::Archive archive,
-                                             const QString& error) mutable {
+            [this, &model, name, done = std::move(done)](
+                dictionary::DictionaryDownload::Archive archive, const QString& error) mutable {
                 if (!error.isEmpty()) {
-                    fail(error);
+                    done(failure(error));
                     return;
                 }
                 statusText(model, tr("Importing %1").arg(name));
@@ -259,35 +325,24 @@ void DictionarySettingsViewModel::State::downloadNext(
                         return dictionary::DictionaryStore(storage::dictionaries_root())
                             .import_zip(archive->toStdString());
                     },
-                    [this, &model, fail, remaining = std::move(remaining),
-                     imported =
-                         std::move(imported)](const dictionary::ImportOutcome& result) mutable {
-                        if (!result.ok) {
-                            fail(QString::fromStdString(result.error));
-                            return;
-                        }
-                        if (!result.directory.empty()) {
-                            imported.insert(result.directory.filename().string());
-                        }
-                        downloadNext(model, std::move(remaining), std::move(imported));
-                    });
+                    std::move(done));
             });
     };
     if (entry.index_url && !entry.index_url->empty()) {
         network.get(url_from(*entry.index_url),
-                    [fail, download = std::move(download)](const QByteArray& bytes,
-                                                           const QString& error) mutable {
+                    [download, done = std::move(done)](const QByteArray& bytes,
+                                                       const QString& error) mutable {
                         if (!error.isEmpty()) {
-                            fail(error);
+                            done(failure(error));
                         } else if (const auto index = dictionary::decode_dictionary_index(bytes)) {
                             download(url_from(index->download_url),
-                                     QString::fromStdString(index->title));
+                                     QString::fromStdString(index->title), std::move(done));
                         } else {
-                            fail(tr("Could not read dictionary index"));
+                            done(failure(tr("Could not read dictionary index")));
                         }
                     });
     } else {
-        download(url_from(entry.download_url.value_or("")), name);
+        download(url_from(entry.download_url.value_or("")), name, std::move(done));
     }
 }
 

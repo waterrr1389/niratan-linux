@@ -217,6 +217,9 @@ bool dictionary_settings::save_catalog_lists(const Context& context, const Lists
 }
 
 void dictionary_settings::enable_imported_titles(const std::set<std::string>& titles) {
+    if (titles.empty()) {
+        return;
+    }
     if (auto context = load_context()) {
         for (const auto type : {DictionaryType::term, DictionaryType::frequency,
                                 DictionaryType::pitch, DictionaryType::kanji}) {
@@ -395,54 +398,6 @@ void DictionarySettingsViewModel::remove(const QString& title) {
     save_lists(*context, context->lists);
     state_->reload();
     emit rowsChanged();
-}
-
-void DictionarySettingsViewModel::importFiles(const QVariantList& urls) {
-    if (state_->operation != State::Operation::idle) {
-        return;
-    }
-    state_->start(*this, State::Operation::importing);
-    std::set<std::string> imported_titles;
-    QStringList failed;
-    const DictionaryStore store(niratan::storage::dictionaries_root());
-
-    for (const QVariant& value : urls) {
-        const QUrl url = value.toUrl();
-        const QString file_name = url.fileName();
-        state_->statusText(*this, tr("Importing %1").arg(file_name));
-        if (!url.isLocalFile() || url.toLocalFile().isEmpty()) {
-            failed.append(file_name);
-            continue;
-        }
-        const std::string path = url.toLocalFile().toStdString();
-        const dictionary::ImportOutcome outcome = store.import_zip(path);
-        if (!outcome.ok) {
-            QString failure = file_name;
-            if (!outcome.error.empty()) {
-                failure += QStringLiteral(": ") + QString::fromStdString(outcome.error);
-            }
-            failed.append(failure);
-            continue;
-        }
-        if (!outcome.directory.empty()) {
-            imported_titles.insert(outcome.directory.filename().string());
-        }
-    }
-
-    if (!imported_titles.empty()) {
-        dictionary_settings::enable_imported_titles(imported_titles);
-        state_->reload();
-        emit rowsChanged();
-    }
-
-    QString error;
-    if (imported_titles.empty()) {
-        error = failed.isEmpty() ? tr("Failed to import dictionary")
-                                 : tr("Failed to import dictionary:\n%1").arg(failed.join('\n'));
-    } else if (!failed.isEmpty()) {
-        error = tr("Some dictionaries could not be imported:\n%1").arg(failed.join('\n'));
-    }
-    state_->finish(*this, std::move(error));
 }
 
 }  // namespace niratan::viewmodels

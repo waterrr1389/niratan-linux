@@ -225,6 +225,7 @@ Item {
         anchors.fill: parent
         visible: content.hasSections
         clip: true
+        acceptedButtons: Qt.NoButton
         boundsBehavior: Flickable.StopAtBounds
         topMargin: Theme.spacingXs
         bottomMargin: Theme.spacingXl

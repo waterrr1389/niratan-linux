@@ -237,7 +237,7 @@ class DictionarySettingsViewModelTest : public QObject {
 
    private slots:
     void recommendation_download_checks_index_and_enables_archive_title();
-    void failed_recommendation_run_keeps_prior_import_without_saving_config();
+    void failed_recommendation_does_not_stop_the_rest();
     void checks_and_updates_a_disabled_dictionary();
     void renamed_update_keeps_every_reference();
     void renamed_update_reaches_the_profiles_that_are_not_active();
@@ -295,8 +295,7 @@ void DictionarySettingsViewModelTest::
     QVERIFY(frequency_found);
 }
 
-void DictionarySettingsViewModelTest::
-    failed_recommendation_run_keeps_prior_import_without_saving_config() {
+void DictionarySettingsViewModelTest::failed_recommendation_does_not_stop_the_rest() {
     using namespace niratan::dictionary;
     TempDataRoot root;
     QVERIFY(root.isValid());
@@ -309,23 +308,21 @@ void DictionarySettingsViewModelTest::
                                 archive));
     http.responses.insert("/first", archive);
     DictionarySettingsViewModel model({
+        {"missing", "Missing", DictionaryType::term, {}, http.url("/missing")},
         {"first", "First", DictionaryType::term, {}, http.url("/first")},
-        {"second", "Second", DictionaryType::term, {}, http.url("/missing")},
     });
     model.refresh();
     QSignalSpy finished(&model, &DictionarySettingsViewModel::recommendationDownloadFinished);
-    model.downloadRecommendations({QStringLiteral("second"), QStringLiteral("first")});
+    model.downloadRecommendations({QStringLiteral("first"), QStringLiteral("missing")});
     QVERIFY(model.isImporting());
     QTRY_COMPARE(finished.count(), 1);
     QVERIFY(!model.isImporting());
-    QCOMPARE(http.requests, (QList<QByteArray>{"/first", "/missing"}));
+    QCOMPARE(http.requests, (QList<QByteArray>{"/missing", "/first"}));
     QVERIFY(
-        std::filesystem::exists(niratan::storage::dictionaries_root() / "Term/First/index.json"));
-    QVERIFY(model.error().startsWith(QStringLiteral("Failed to download dictionaries:")));
-    ProfileRepository repository(niratan::storage::data_root());
-    const auto directory = repository.profile_directory(repository.active_profile().id);
-    QVERIFY(directory);
-    QVERIFY(!std::filesystem::exists(*directory / "dictionary_config.json"));
+        model.error().startsWith(QStringLiteral("Failed to download dictionaries:\nMissing: ")));
+    const auto config = saved_config("default-ja");
+    QVERIFY(config);
+    QCOMPARE(config->term_dictionaries, (std::vector<DictionaryEntry>{{"First", true, 0}}));
 }
 
 void DictionarySettingsViewModelTest::checks_and_updates_a_disabled_dictionary() {
@@ -765,6 +762,7 @@ void DictionarySettingsViewModelTest::moving_reorders_and_renumbers_the_selected
     DictionarySettingsViewModel model;
     model.refresh();
     model.importFiles({QUrl::fromLocalFile(QString::fromStdString(second_zip.string()))});
+    QTRY_VERIFY(!model.isImporting());
 
     QCOMPARE(model.rows().size(), qsizetype(2));
     QCOMPARE(row_text(model.rows(), 0), QStringLiteral("Probe"));
@@ -843,6 +841,7 @@ void DictionarySettingsViewModelTest::importing_into_a_non_default_profile_enabl
                      {{"index.json", minimal_index(QStringLiteral("Second"))},
                       {"term_bank_1.json", kSecondTermBank}});
     model.importFiles({QUrl::fromLocalFile(QString::fromStdString(second_zip.string()))});
+    QTRY_VERIFY(!model.isImporting());
 
     const auto config = saved_config(english_id);
     QVERIFY(config.has_value());
@@ -878,7 +877,8 @@ void DictionarySettingsViewModelTest::importing_into_a_non_default_profile_enabl
     QVERIFY(probe_row);
 }
 
-// Every failure is collected; a success in the same call is still enabled.
+// Every failure is collected; a file after a failed one is still imported and
+// enabled.
 void DictionarySettingsViewModelTest::import_failures_are_reported() {
     Fixture fixture;
     QVERIFY(fixture.imported);
@@ -888,6 +888,7 @@ void DictionarySettingsViewModelTest::import_failures_are_reported() {
     DictionarySettingsViewModel model;
     model.refresh();
     model.importFiles({QUrl::fromLocalFile(QString::fromStdString(text_file.string()))});
+    QTRY_VERIFY(!model.isImporting());
     QVERIFY(model.error().contains(QStringLiteral("Failed to import dictionary")));
     QVERIFY(model.error().contains(QStringLiteral("not-a-dictionary.txt")));
     QVERIFY(!saved_config("default-ja").has_value());
@@ -898,8 +899,9 @@ void DictionarySettingsViewModelTest::import_failures_are_reported() {
     write_stored_zip(second_zip,
                      {{"index.json", minimal_index(QStringLiteral("Second"))},
                       {"term_bank_1.json", kSecondTermBank}});
-    model.importFiles({QUrl::fromLocalFile(QString::fromStdString(second_zip.string())),
-                       QUrl::fromLocalFile(QString::fromStdString(text_file.string()))});
+    model.importFiles({QUrl::fromLocalFile(QString::fromStdString(text_file.string())),
+                       QUrl::fromLocalFile(QString::fromStdString(second_zip.string()))});
+    QTRY_VERIFY(!model.isImporting());
     QVERIFY(model.error().contains(QStringLiteral("Some dictionaries could not be imported")));
     QVERIFY(model.error().contains(QStringLiteral("not-a-dictionary.txt")));
 

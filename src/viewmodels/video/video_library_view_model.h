@@ -134,7 +134,7 @@ class VideoLibraryViewModel : public QObject {
     Q_INVOKABLE void refreshPlaybackHistory();
     // Dismisses the error alert without changing the catalog.
     Q_INVOKABLE void clearError();
-    Q_INVOKABLE void addFolders(const QStringList& folders);
+    Q_INVOKABLE void addFolders(const QList<QUrl>& folders);
     Q_INVOKABLE void refreshAllSources();
     Q_INVOKABLE void refreshSource(const QString& id);
     Q_INVOKABLE void removeSource(const QString& id);
@@ -144,6 +144,8 @@ class VideoLibraryViewModel : public QObject {
     Q_INVOKABLE QUrl openUrl(const QString& id);
     Q_INVOKABLE QUrl openFromBeginningUrl(const QString& id);
     Q_INVOKABLE QUrl subtitleUrlForOpening(const QString& id);
+    // The folder holding the file, for the file manager.
+    Q_INVOKABLE QUrl folderUrl(const QString& path) const;
     Q_INVOKABLE void markWatched(const QString& id);
     Q_INVOKABLE void clearProgress(const QString& id);
     // The title of a card mined for the video outside the player.

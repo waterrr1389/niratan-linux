@@ -3,6 +3,7 @@
 #include <QTest>
 
 #include "services/reader/book_search.h"
+#include "services/reader/character_normalizer.h"
 
 using namespace niratan::reader;
 
@@ -25,6 +26,32 @@ class BookSearchTest : public QObject {
         QCOMPARE(search_book(chapters, QStringLiteral("Foxfox"), 1).size(), 1U);
         QCOMPARE(search_book(chapters, QStringLiteral("Foxfox")).size(), 1U);
         QVERIFY(search_book(chapters, QStringLiteral("Foxfoxf")).empty());
+    }
+
+    // A result opens at its count of readable characters, so what stands
+    // before it counts as the reader counts it.
+    void offsets_follow_the_reader_count_data() {
+        QTest::addColumn<QString>("before");
+        QTest::addColumn<int>("character");
+        QTest::newRow("circles") << QStringLiteral("◯◯村") << 3;
+        QTest::newRow("references") << QStringLiteral("&#12354;&#8212;") << 1;
+        QTest::newRow("rare ideograph") << QStringLiteral("𠮷野") << 1;
+    }
+
+    void offsets_follow_the_reader_count() {
+        QFETCH(const QString, before);
+        QFETCH(const int, character);
+        const QString markup = QStringLiteral("<body>%1猫猫</body>").arg(before);
+        QCOMPARE(readable_character_count(markup.toStdString()), character + 2);
+        const auto hits = search_book({{0, 0, {}, markup}}, QStringLiteral("猫"));
+        QCOMPARE(hits.size(), 2U);
+        QCOMPARE(hits.at(0).character, character);
+        QCOMPARE(hits.at(1).character, character + 1);
+        // The text itself is found where it starts.
+        const auto start = search_book({{0, 0, {}, markup}}, before);
+        QCOMPARE(start.size(), 1U);
+        QCOMPARE(start.at(0).character, 0);
+        QVERIFY(!start.at(0).snippet.contains(QLatin1Char('&')));
     }
 
     void filter_and_limit() {

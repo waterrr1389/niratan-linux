@@ -11,14 +11,7 @@ import Niratan
 Item {
     id: dialogs
 
-    property var model
-
-    signal foldersChosen(var folders)
-
-    function showError(message) {
-        if (message.length > 0)
-            errorDialog.open()
-    }
+    required property VideoLibraryViewModel model
 
     function askDeleteCollection(collectionId) {
         deleteCollectionDialog.collectionId = collectionId
@@ -29,21 +22,12 @@ Item {
         folderDialog.open()
     }
 
-    // Only its button and Escape answer an alert; a click beside it does not.
-    AlertDialog {
-        id: errorDialog
-
+    VideoErrorAlert {
         objectName: "errorDialog"
-        title: qsTr("Error")
-        message: dialogs.model ? dialogs.model.errorMessage : ""
-        closePolicy: Popup.CloseOnEscape
-        // Once it has faded, so the message stays readable until then.
-        onClosed: {
-            if (dialogs.model)
-                dialogs.model.clearError()
-        }
+        model: dialogs.model
     }
 
+    // As VideoErrorAlert, a click beside it does not answer it.
     AlertDialog {
         id: deleteCollectionDialog
 
@@ -56,10 +40,7 @@ Item {
         acceptDestructive: true
         rejectText: qsTr("Cancel")
         closePolicy: Popup.CloseOnEscape
-        onAccepted: {
-            if (dialogs.model)
-                dialogs.model.removeCollection(deleteCollectionDialog.collectionId)
-        }
+        onAccepted: dialogs.model.removeCollection(deleteCollectionDialog.collectionId)
     }
 
     FolderDialog {
@@ -69,6 +50,6 @@ Item {
         title: qsTr("Add Video Folder")
         acceptLabel: qsTr("Add")
 
-        onAccepted: dialogs.foldersChosen([selectedFolder])
+        onAccepted: dialogs.model.addFolders([selectedFolder])
     }
 }

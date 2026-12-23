@@ -82,7 +82,7 @@ bool prune_selection(const video::LibraryCatalog& catalog, QString& selected_id,
 
 }  // namespace
 
-void VideoLibraryViewModel::addFolders(const QStringList& folders) {
+void VideoLibraryViewModel::addFolders(const QList<QUrl>& folders) {
     if (folders.isEmpty()) {
         return;
     }
@@ -90,7 +90,8 @@ void VideoLibraryViewModel::addFolders(const QStringList& folders) {
     emit scanningChanged();
     QString failure;
     for (const auto& folder : folders) {
-        const auto source = store_.add_source(QFileInfo(folder).filesystemAbsoluteFilePath());
+        const auto source =
+            store_.add_source(QFileInfo(folder.toLocalFile()).filesystemAbsoluteFilePath());
         QString error;
         if (!store_.scan_source(source.id, &error)) {
             failure = error;
@@ -104,6 +105,10 @@ void VideoLibraryViewModel::addFolders(const QStringList& folders) {
     if (!failure.isEmpty()) {
         showError(failure);
     }
+}
+
+QUrl VideoLibraryViewModel::folderUrl(const QString& path) const {
+    return QUrl::fromLocalFile(QFileInfo(path).absolutePath());
 }
 
 void VideoLibraryViewModel::refreshAllSources() {

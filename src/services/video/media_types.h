@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The file types the video library scans, and the name ordering shared by the
+// The file types the video library scans and the player opens, and the name ordering shared by the
 // library's catalog and rows.
 //
 // An extension is compared lowercased and only when a stem precedes the dot:
