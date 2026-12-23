@@ -372,6 +372,11 @@ void MpvItem::replace_file(const QUrl& file, bool from_beginning) {
         loaded_ = false;
         emit loadedChanged();
     }
+    // mpv keeps the delays across files. They belong to one video, and its saved
+    // options omit neutral values, so nothing else would replace them. Reset
+    // once unloaded, where the delay cannot start a gap's temporary speed.
+    setSubtitleDelay(0.0);
+    setAudioDelay(0.0);
     if (!error_.isEmpty()) {
         error_.clear();
         emit errorChanged();

@@ -15,7 +15,8 @@
 // Local resume goes through player::PlaybackHistory: saved every 5 s while
 // playing and when the file changes or the item goes away, recorded as
 // finished at the end. Opening from the beginning clears progress after saving
-// the outgoing file. The position and per-video options are applied once
+// the outgoing file. The delays belong to a video: each file starts
+// with them neutral, and its position and saved options are applied once
 // duration is known.
 // Embedded transcripts: the item picks the selected text track and hands mpv's
 // ff-index (not its subtitle selection ID) to player::TranscriptExtractor, and
