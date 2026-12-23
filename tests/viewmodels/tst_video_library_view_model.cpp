@@ -933,34 +933,6 @@ class VideoLibraryViewModelTest : public QObject {
         QCOMPARE(generator->call_count(), 2);
     }
 
-    void fileSizeTextStepsThroughDecimalUnits() {
-        using niratan::viewmodels::detail::file_size_text;
-        const QList<std::pair<qint64, QString>> cases{
-            {0, QStringLiteral("0 bytes")},
-            {999, QStringLiteral("999 bytes")},
-            {1000, QStringLiteral("1 KB")},
-            {1040, QStringLiteral("1 KB")},
-            {1050, QStringLiteral("1.1 KB")},
-            {1060, QStringLiteral("1.1 KB")},
-            {1250, QStringLiteral("1.3 KB")},
-            {1500, QStringLiteral("1.5 KB")},
-            {9999, QStringLiteral("10 KB")},
-            {10500, QStringLiteral("11 KB")},
-            {12345, QStringLiteral("12 KB")},
-            {999999, QStringLiteral("1000 KB")},
-            {1000000, QStringLiteral("1 MB")},
-            {2500000000LL, QStringLiteral("2.5 GB")},
-            {1500000000000000LL, QStringLiteral("1500 TB")},
-            {std::numeric_limits<qint64>::max(), QStringLiteral("9223372 TB")},
-        };
-        for (const auto& [bytes, expected] : cases) {
-            QVERIFY2(file_size_text(bytes) == expected,
-                     qPrintable(QStringLiteral("%1 bytes gave \"%2\", expected \"%3\"")
-                                    .arg(bytes)
-                                    .arg(file_size_text(bytes), expected)));
-        }
-    }
-
     void rowMapCarriesThePlaybackText() {
         using niratan::player::PlaybackState;
         using niratan::viewmodels::detail::Row;

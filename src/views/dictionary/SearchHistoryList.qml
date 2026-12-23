@@ -136,8 +136,6 @@ Flickable {
                                 filled: false
                                 glyphColor: Theme.textSecondary
                                 Accessible.name: qsTr("Remove")
-                                ToolTip.visible: hovered
-                                ToolTip.text: qsTr("Remove")
                                 onClicked: once.run(() => list.removed(row.modelData))
                             }
                         }

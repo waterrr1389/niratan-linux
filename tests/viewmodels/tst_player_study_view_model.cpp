@@ -138,6 +138,7 @@ class PlayerStudyViewModelTest : public QObject {
     void searchListsEveryMatchInOrder();
     void chapterProgressUsesRawPlayback();
     void historySearchFiltersAndGroupsSections();
+    void deletedHistoryComesBackAsItWas();
     void historyJumpReportsResolvedDestinations();
     void historyJumpReportsMissingSources();
 
@@ -400,6 +401,33 @@ void PlayerStudyViewModelTest::chapterProgressUsesRawPlayback() {
     model.set_chapters({});
     QCOMPARE(model.current_chapter(), -1);
     QCOMPARE(model.current_chapter_progress(), -1.0);
+}
+
+// Undo stores every record deleted since the last one became final again.
+void PlayerStudyViewModelTest::deletedHistoryComesBackAsItWas() {
+    auto store = MiningHistoryStore::at_data_root();
+    QVERIFY(store.clear());
+    auto first = history_item("first", 100.0, "A.mkv", "alpha");
+    first.subtitle_format = "srt";
+    first.subtitle_source_path = "/tmp/A.srt";
+    QVERIFY(store.add(first, 25));
+    QVERIFY(store.add(history_item("second", 200.0, "B.mkv", "beta"), 25));
+    QVERIFY(store.add(history_item("third", 300.0, "A.mkv", "gamma"), 25));
+    const auto before = store.load_snapshot();
+
+    PlayerStudyViewModel model;
+    model.removeHistory(QStringLiteral("first"));
+    model.removeHistory(QStringLiteral("third"));
+    QCOMPARE(model.removed_history_count(), 2);
+    QCOMPARE(store.load_snapshot().items.size(), 1u);
+    model.undoRemoveHistory();
+    QCOMPARE(store.load_snapshot(), before);
+    QCOMPARE(model.removed_history_count(), 0);
+
+    model.removeHistory(QStringLiteral("second"));
+    model.finishRemoveHistory();
+    model.undoRemoveHistory();
+    QCOMPARE(store.load_snapshot().items.size(), 2u);
 }
 
 // The history query is separate from the transcript search,

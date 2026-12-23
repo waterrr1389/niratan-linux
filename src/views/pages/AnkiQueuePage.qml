@@ -114,8 +114,6 @@ Item {
                                 glyphColor: Theme.popupDanger
                                 enabled: !page.settings.sending
                                 Accessible.name: qsTr("Remove")
-                                ToolTip.visible: hovered
-                                ToolTip.text: qsTr("Remove")
                                 onClicked: once.run(() => page.settings.removeQueued(entry.index))
                             }
                         }
@@ -169,5 +167,12 @@ Item {
         width: form.column.width
         symbol: "tray"
         title: qsTr("No Queued Cards")
+    }
+
+    PageNotice {
+        count: page.settings.removedQueuedCount
+        describe: count => count === 1 ? qsTr("Card Removed") : qsTr("%1 Cards Removed").arg(count)
+        onUndoRequested: page.settings.undoRemoveQueued()
+        onExpired: page.settings.finishRemoveQueued()
     }
 }

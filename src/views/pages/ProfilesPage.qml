@@ -117,8 +117,6 @@ PanelScaffold {
                         anchors.verticalCenter: parent.verticalCenter
                         glyph: "ellipsis"
                         Accessible.name: qsTr("Profile Actions")
-                        ToolTip.visible: hovered
-                        ToolTip.text: qsTr("Profile Actions")
                         onClicked: profileMenu.popup(menuButton)
                     }
 

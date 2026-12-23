@@ -141,20 +141,13 @@ ColumnLayout {
                           ? qsTr("Word count") : qsTr("Character count")
 
         onAboutToShow: jumpDialog.fieldText = ""
-        onAccepted: {
-            if (ReaderViewModel.jumpToDisplayCount(jumpDialog.fieldText))
-                panel.closeRequested();
-            else
-                invalidDialog.open();
+        submit: text => {
+            if (ReaderViewModel.jumpToDisplayCount(text))
+                return ""
+            return ReaderViewModel.englishContent
+                ? qsTr("Please enter a valid word count.")
+                : qsTr("Please enter a valid character count.")
         }
-    }
-
-    AlertDialog {
-        id: invalidDialog
-        objectName: "goToInvalidDialog"
-        title: qsTr("Invalid input")
-        message: ReaderViewModel.englishContent
-                 ? qsTr("Please enter a valid word count")
-                 : qsTr("Please enter a valid character count")
+        onAccepted: panel.closeRequested()
     }
 }

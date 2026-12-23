@@ -28,15 +28,25 @@ Dialog {
     property alias fieldText: field.text
     property alias fieldName: field.objectName
     property alias fieldPlaceholder: field.placeholderText
+    // Does what accepting asks for with the field's text and returns "", or why
+    // it cannot; the alert then stays open and says so under the field.
+    property var submit: null
+    property string fieldError
 
     // Whether the alert still takes an answer. Its buttons stay on screen while
     // it fades out, and a second click there must not answer again.
     property bool answerable: false
-    onAboutToShow: alert.answerable = true
+    onAboutToShow: {
+        alert.answerable = true
+        alert.fieldError = ""
+    }
     onAboutToHide: alert.answerable = false
 
     function acceptOnce(): void {
-        if (alert.answerable)
+        if (!alert.answerable)
+            return
+        alert.fieldError = alert.submit ? alert.submit(field.text) : ""
+        if (alert.fieldError === "")
             alert.accept()
     }
 
@@ -109,6 +119,11 @@ Dialog {
                 border.width: field.activeFocus ? Theme.focusRingWidth : Theme.hairlineWidth
                 border.color: field.activeFocus ? Theme.accent : Theme.controlStroke
             }
+        }
+
+        FormError {
+            width: parent.width
+            text: alert.fieldError
         }
 
         Row {

@@ -29,9 +29,6 @@ Item {
 
         objectName: modelData.name
         glyph: modelData.glyph
-        ToolTip.text: modelData.help
-        ToolTip.visible: hovered
-        ToolTip.delay: Theme.tooltipDelay
         Accessible.name: modelData.help
         onClicked: stepper.stepped(modelData.step)
     }

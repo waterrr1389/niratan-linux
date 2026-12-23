@@ -102,6 +102,7 @@ Item {
         objectName: "libraryDialogs"
         model: library
         onBulkDeleted: page.clearSelection()
+        onSynced: message => syncNotice.show(message)
         onWordsRequested: title => wordsPanel.showBook(title, library.miningSource(dialogs.folder))
     }
 
@@ -532,6 +533,10 @@ Item {
             symbol: "books.vertical"
             title: qsTr("No Books")
             message: qsTr("Import an EPUB using the toolbar button to start reading.")
+        }
+
+        PageNotice {
+            id: syncNotice
         }
     }
 

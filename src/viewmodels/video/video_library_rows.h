@@ -10,7 +10,7 @@
 //
 // row_map also carries the texts the list row and the poster card show
 // beside the title:
-// - sizeText: file_size_text of the file size.
+// - sizeText: the file size in the locale's form, in units of 1000.
 // - playbackText: "" without playback, "Watched" when finished,
 //   "<time> left" when the playback map has `remaining` (not finished, with
 //   a duration above the position), else the position's time.
@@ -64,11 +64,6 @@ QString iso_date(const QDateTime& date);
 QString uuid_text(const QUuid& id);
 QVariantList row_list(const QList<Row>& rows);
 QVariantMap row_map(const Row& row);
-// Below 1000 "<n> bytes"; otherwise divided by 1000 and stepped through KB,
-// MB, GB and TB while at least 1000 (TB is the last). A value of 10 or more is
-// rounded to an integer, a smaller one to one decimal, half up, and printed
-// without a trailing ".0" or an exponent.
-QString file_size_text(qint64 bytes);
 // The date in local time, in the locale's short date format
 // (QLocale().toString(date, QLocale::ShortFormat)); "" without a date or
 // for an invalid one.

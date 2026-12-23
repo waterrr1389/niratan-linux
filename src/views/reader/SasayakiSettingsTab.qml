@@ -131,7 +131,7 @@ Item {
 
                 PlaybackSliderRow {
                     title: qsTr("Speed")
-                    valueText: root.player.rate.toFixed(2) + "x"
+                    valueText: root.player.rate.toFixed(2) + "×"
                     value: root.player.rate
                     from: 0.5
                     to: 2.5

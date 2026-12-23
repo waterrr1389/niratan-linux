@@ -76,8 +76,6 @@ PanelScaffold {
                     visible: mappingRow.showMenu
                     glyph: "chevron.down"
                     Accessible.name: qsTr("Fields")
-                    ToolTip.visible: hovered
-                    ToolTip.text: qsTr("Fields")
                     onClicked: {
                         optionMenu.active = true
                         const menu = optionMenu.item as Menu
@@ -264,6 +262,7 @@ PanelScaffold {
 
         title: qsTr("Fetch from Anki?")
         message: qsTr("This will refresh decks and models while preserving mappings for fields that still exist.")
+        acceptText: qsTr("Fetch")
         rejectText: qsTr("Cancel")
         onAccepted: settings.fetchMetadata()
     }
@@ -279,7 +278,7 @@ PanelScaffold {
     }
 
     AlertDialog {
-        title: qsTr("Error")
+        title: qsTr("Could Not Update Anki Settings")
         message: settings.errorMessage
         visible: message !== ""
         onClosed: settings.dismissError()

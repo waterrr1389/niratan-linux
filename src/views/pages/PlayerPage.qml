@@ -169,7 +169,7 @@ Item {
     // 0.25...5 in 0.1 steps, with 0.25 kept as the floor for speeds at or
     // below it.
     function formatSpeed(value) {
-        return PlayerSpeed.label(value) + "x"
+        return PlayerSpeed.label(value) + "×"
     }
 
     function speedIs(value) {
@@ -218,11 +218,22 @@ Item {
         inspectorModel.setPlaybackState(mpv.speed, mpv.subtitleDelay, mpv.audioDelay)
     }
 
+    function closeSpeedPanel() {
+        page.speedPanelOpen = false
+        page.speedPanelHovered = false
+        page.forceActiveFocus()
+        page.notePointerMovement()
+    }
+
+    function closeInspector() {
+        page.inspectorOpen = false
+        page.forceActiveFocus()
+        page.notePointerMovement()
+    }
+
     function toggleInspector() {
         if (page.inspectorOpen) {
-            page.inspectorOpen = false
-            page.forceActiveFocus()
-            page.notePointerMovement()
+            page.closeInspector()
             return
         }
         inspectorModel.setVideo(page.videoFile, "")
@@ -607,13 +618,11 @@ Item {
         surface: stage
         inspector: inspectorPanel
         inspectorOpen: page.inspectorOpen
+        speedPanelOpen: page.speedPanelOpen
         tapsEnabled: page.playbackReady
         volumeScroll: page.handleVolumeScroll
-        onCloseInspectorRequested: {
-            page.inspectorOpen = false
-            page.forceActiveFocus()
-            page.notePointerMovement()
-        }
+        onCloseSpeedPanelRequested: page.closeSpeedPanel()
+        onCloseInspectorRequested: page.closeInspector()
         onPauseToggleRequested: commands.togglePause()
         onFullScreenToggleRequested: page.toggleFullScreen()
     }
@@ -656,6 +665,15 @@ Item {
         inspector: inspectorModel
         sidebar: studySidebar
         menu: openMenu
+    }
+
+    // Escape reaches the page's keys unless the card's web view has the
+    // keyboard, which keeps it.
+    Shortcut {
+        sequence: "Esc"
+        context: Qt.WindowShortcut
+        enabled: lookupLayer.hasPopup
+        onActivated: lookupLayer.closeLookup()
     }
 
     PlayerLookupFocus {
@@ -736,11 +754,7 @@ Item {
             : Theme.inspectorOverlayInset + Theme.inspectorFloatingBarInset
               + controlBar.height + Theme.inspectorOverlayBarGap)
 
-        onCloseRequested: {
-            page.inspectorOpen = false
-            page.forceActiveFocus()
-            page.notePointerMovement()
-        }
+        onCloseRequested: page.closeInspector()
         onSelectEpisodeRequested: function (url) { page.openVideo(url, false) }
         onSelectTrackRequested: function (type, id) { commands.applyTrackSelection(type, id) }
         onSpeedRequested: function (value) { commands.setSpeed(value) }

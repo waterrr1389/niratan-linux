@@ -81,6 +81,9 @@ class PlayerKeys : public QObject {
     enum class Command {
         None,
         SetShiftPressed,  // argument 1 for pressed, 0 for released
+        CloseLookup,
+        CloseSpeedPanel,
+        CloseInspector,
         ExitFullScreen,
         MineCurrentSubtitle,
         PlayPreviousEpisode,
@@ -120,7 +123,8 @@ class PlayerKeys : public QObject {
 
     // { command, argument, acceptance } for the page's key handlers.
     Q_INVOKABLE QVariantMap keyPress(int key, int modifiers, bool autoRepeat, bool fullScreen,
-                                     bool playbackReady, bool textFieldFocused,
+                                     bool playbackReady, bool textFieldFocused, bool lookupOpen,
+                                     bool speedPanelOpen, bool inspectorOpen,
                                      int seekInterval) const;
     Q_INVOKABLE QVariantMap keyRelease(int key) const;
 
@@ -141,6 +145,10 @@ struct PlayerKeyPress {
     bool full_screen = false;
     bool playback_ready = false;
     bool text_field_focused = false;
+    // Escape closes the topmost of these before it leaves full screen.
+    bool lookup_open = false;
+    bool speed_panel_open = false;
+    bool inspector_open = false;
     // Whole seconds, as the page floors videoSeekInterval.
     int seek_interval = 0;
 };

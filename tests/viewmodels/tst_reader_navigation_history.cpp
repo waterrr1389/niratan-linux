@@ -58,6 +58,7 @@ class ReaderNavigationHistoryTest : public QObject {
     void manual_navigation_clears_forward_without_adding_back();
     void continuous_report_at_the_same_position_clears_forward();
     void synced_bookmarks_keep_forward();
+    void deleted_highlights_come_back_as_they_were();
     void a_load_failure_matches_the_decoded_chapter_url();
     void a_load_failure_of_another_revision_or_chapter_is_ignored();
     void a_failed_restore_spends_the_fragment();
@@ -851,6 +852,34 @@ bool ReaderNavigationHistoryTest::open_encoded_book_restoring() {
     }
     return reader_->openBook(kEncodedFolder) && !revision(*reader_).isEmpty() &&
         reader_->restoring();
+}
+
+// Undo stores every highlight deleted since the last one became final in its
+// own place again; closing the book makes a deletion final.
+void ReaderNavigationHistoryTest::deleted_highlights_come_back_as_they_were() {
+    const BookStorage storage(niratan::storage::data_root());
+    const std::string folder = kFolder.toStdString();
+    const std::vector<niratan::books::Highlight> stored{
+        {"c", 12, 2, "すせ", "blue", 3.5, "furigana"},
+        {"a", 1, 1, "いう", "yellow", 1.0, std::nullopt},
+        {"b", 5, 0, "かき", "pink", 2.0, std::nullopt},
+    };
+    QVERIFY(storage.save_highlights(folder, stored));
+    QVERIFY(open_book());
+
+    reader_->removeHighlight(QStringLiteral("a"));
+    reader_->removeHighlight(QStringLiteral("c"));
+    QCOMPARE(reader_->removed_highlight_count(), 2);
+    QCOMPARE(storage.load_highlights(folder), std::optional(std::vector{stored.at(2)}));
+    reader_->undoRemoveHighlight();
+    QCOMPARE(storage.load_highlights(folder), std::optional(stored));
+    QCOMPARE(reader_->removed_highlight_count(), 0);
+
+    reader_->removeHighlight(QStringLiteral("a"));
+    QVERIFY(open_book());
+    reader_->undoRemoveHighlight();
+    QCOMPARE(storage.load_highlights(folder)->size(), 2u);
+    QVERIFY(storage.save_highlights(folder, {}));
 }
 
 // A URL reported by the web view names the model's chapter in any

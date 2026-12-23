@@ -514,8 +514,6 @@ Item {
             diameter: Theme.galleryPreviewCloseDiameter
             iconSize: Theme.galleryPreviewCloseGlyph
             accessibleName: qsTr("Close")
-            ToolTip.visible: hovered
-            ToolTip.text: accessibleName
             onClicked: gallery.closePreview()
         }
 
@@ -543,8 +541,6 @@ Item {
                     diameter: Theme.galleryNavigationDiameter
                     iconSize: Theme.galleryNavigationGlyph
                     accessibleName: qsTr("Previous")
-                    ToolTip.visible: hovered
-                    ToolTip.text: accessibleName
                     enabled: gallery.previewIndex > 0
                     opacity: enabled ? 1 : Theme.disabledOpacity
                     onClicked: preview.navigate(-1)
@@ -565,8 +561,6 @@ Item {
                     diameter: Theme.galleryNavigationDiameter
                     iconSize: Theme.galleryNavigationGlyph
                     accessibleName: qsTr("Next")
-                    ToolTip.visible: hovered
-                    ToolTip.text: accessibleName
                     enabled: gallery.previewIndex >= 0
                              && gallery.previewIndex < gallery.imageCount - 1
                     opacity: enabled ? 1 : Theme.disabledOpacity

@@ -10,8 +10,6 @@
 #include <QRegularExpression>
 
 #include <algorithm>
-#include <array>
-#include <charconv>
 #include <cmath>
 #include <functional>
 
@@ -158,15 +156,6 @@ QString playback_text(const std::optional<player::PlaybackState>& playback) {
             .arg(format_playback_time(*playback->duration - playback->position));
     }
     return format_playback_time(playback->position);
-}
-
-// A number as JavaScript prints it for the values file_size_text produces:
-// the shortest form that reads back, never with an exponent.
-QString plain_number(double value) {
-    char buffer[64];
-    const auto result =
-        std::to_chars(buffer, buffer + sizeof(buffer), value, std::chars_format::fixed);
-    return QString::fromLatin1(buffer, result.ptr - buffer);
 }
 
 // The id of the one section a mode generates, whose header would only repeat
@@ -389,25 +378,11 @@ QVariantMap row_map(const Row& row) {
     map.insert(QStringLiteral("organization"), organization_map(row.organization));
     map.insert(QStringLiteral("subtitleCandidatePath"),
                row.subtitle_candidate_path ? QVariant(*row.subtitle_candidate_path) : QVariant());
-    map.insert(QStringLiteral("sizeText"), file_size_text(row.item.file_size));
+    map.insert(QStringLiteral("sizeText"),
+               QLocale().formattedDataSize(row.item.file_size, 1, QLocale::DataSizeSIFormat));
     map.insert(QStringLiteral("playbackText"), playback_text(row.playback));
     map.insert(QStringLiteral("modifiedText"), modified_text(row.item.modified_at));
     return map;
-}
-
-QString file_size_text(qint64 bytes) {
-    if (bytes < 1000) {
-        return QCoreApplication::translate("VideoLibraryViewModel", "%1 bytes").arg(bytes);
-    }
-    static constexpr std::array units{"KB", "MB", "GB", "TB"};
-    double value = static_cast<double>(bytes) / 1000;
-    std::size_t unit = 0;
-    while (value >= 1000 && unit < units.size() - 1) {
-        value /= 1000;
-        ++unit;
-    }
-    const double rounded = value >= 10 ? std::round(value) : std::round(value * 10) / 10;
-    return plain_number(rounded) + u' ' + QLatin1StringView(units[unit]);
 }
 
 QString modified_text(const std::optional<QDateTime>& modified_at) {

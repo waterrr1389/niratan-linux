@@ -420,6 +420,8 @@ void AnkiSettingsViewModelTest::remove_queued_drops_that_row_and_its_unshared_me
     QCOMPARE(queue.notes(), std::vector<niratan::anki::QueuedNote>{second});
     QCOMPARE(stored_queue().size(), 1);
     QCOMPARE(model.queued_count(), 1);
+    QCOMPARE(model.removed_queued_count(), 1);
+    model.finishRemoveQueued();
     QVERIFY(std::filesystem::exists(queue.media_directory() / "shared.mp3"));
     QVERIFY(!std::filesystem::exists(queue.media_directory() / "own.png"));
 

@@ -318,7 +318,7 @@ Item {
                 }
 
                 StyledLabel {
-                    text: qsTr("Scanning Video Folders...")
+                    text: qsTr("Scanning Video Folders…")
                     textStyle: Theme.bodyFont
                 }
             }

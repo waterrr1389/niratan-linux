@@ -19,6 +19,7 @@
 #include <algorithm>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace niratan::viewmodels {
 
@@ -61,6 +62,7 @@ struct PlayerStudyViewModel::State {
     QVariantList chapters;
     QVariantMap track;
     player::MiningHistoryStore::Snapshot snapshot;
+    std::vector<player::MiningHistoryItem> removed_history;
     std::optional<player::SubtitleCueStore> alignment_store;
     std::optional<player::MiningHistoryDestination> pending_jump;
 

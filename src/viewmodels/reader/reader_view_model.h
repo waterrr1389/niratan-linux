@@ -81,6 +81,9 @@ class ReaderViewModel : public QObject {
     Q_PROPERTY(QVariantList searchResults READ search_results NOTIFY searchChanged)
     Q_PROPERTY(int searchState READ search_state NOTIFY searchChanged)
     Q_PROPERTY(QVariantList highlights READ highlights NOTIFY highlightsChanged)
+    // The deleted highlights undoRemoveHighlight() would bring back.
+    Q_PROPERTY(
+        int removedHighlightCount READ removed_highlight_count NOTIFY removedHighlightsChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
     // An importAndOpen is under way and its book will still open.
     Q_PROPERTY(bool importing READ importing NOTIFY importingChanged)
@@ -196,7 +199,13 @@ class ReaderViewModel : public QObject {
     Q_INVOKABLE QString highlightScript(const QString& color) const;
     Q_INVOKABLE void addHighlight(const QString& script_url, const QString& color,
                                   const QVariant& creation);
+    // Deletes the highlight at once; undoRemoveHighlight() stores every one
+    // deleted since finishRemoveHighlight() in its place again. Closing the
+    // book finishes too.
     Q_INVOKABLE void removeHighlight(const QString& id);
+    Q_INVOKABLE void undoRemoveHighlight();
+    Q_INVOKABLE void finishRemoveHighlight();
+    int removed_highlight_count() const;
     QString error() const;
     bool importing() const;
     bool has_book() const;
@@ -350,6 +359,7 @@ class ReaderViewModel : public QObject {
     void readerTappedOutside();
     void searchChanged();
     void highlightsChanged();
+    void removedHighlightsChanged();
     void galleryChanged();
     // The back or forward target, its text or the displayed profile changed.
     void historyChanged();
@@ -384,6 +394,8 @@ class ReaderViewModel : public QObject {
     void clear_gallery();
     void scan_gallery_chapter(int index, std::size_t revision, const QString& route);
     void reload_document(bool reflow = false);
+    // Saves the highlights and redraws them; false when they could not be saved.
+    bool store_highlights();
     void reload_settings(bool reflow);
     void update_palette();
     void set_pagination(int index, int count);

@@ -79,7 +79,7 @@ Item {
     ListStatus {
         visible: root.player.isLoadingAudiobookChapters
         busy: true
-        text: qsTr("Loading Chapters...")
+        text: qsTr("Loading Chapters…")
     }
 
     InspectorList {

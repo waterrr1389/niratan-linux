@@ -32,7 +32,7 @@
 //   goToChapterRow (`selected`, signal `clicked`), goToSearchField
 //   (TextField), goToSearchRow and goToHighlightRow (signal `clicked`; a
 //   highlight row's right click opens a menu with a Delete item); the
-//   dialogs goToJumpDialog with goToJumpField, and goToInvalidDialog.
+//   dialogs goToJumpDialog with goToJumpField.
 // - Appearance: the full settings form (objectName "settings-appearance")
 //   below inspectorTitle, with the Theme, Text, Layout, Display and Popup
 //   cards and their rows. Statistics: statTile (Rectangle). Sasayaki:

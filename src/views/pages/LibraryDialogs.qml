@@ -14,6 +14,8 @@ Item {
     required property LibraryViewModel model
 
     signal bulkDeleted()
+    // What a sync did, for the page to show; a skipped one does not report.
+    signal synced(string message)
     signal wordsRequested(string title)
 
     property string folder
@@ -235,7 +237,7 @@ Item {
         id: markReadDialog
 
         title: qsTr("Mark \"%1\" as read?").arg(dialogs.bookTitle)
-        acceptText: qsTr("Confirm")
+        acceptText: qsTr("Mark Read")
         rejectText: qsTr("Cancel")
         onAccepted: dialogs.model.markRead(dialogs.folder)
     }
@@ -254,21 +256,16 @@ Item {
     }
 
     LoadingOverlay {
-        message: qsTr("Syncing...")
+        message: qsTr("Syncing…")
         active: SyncSettingsViewModel.syncing
     }
 
     AlertDialog {
         id: syncErrorDialog
 
-        title: qsTr("Error")
-        message: qsTr("Sync failed: %1").arg(SyncSettingsViewModel.syncError)
+        title: qsTr("Sync Failed")
+        message: SyncSettingsViewModel.syncError
         onClosed: SyncSettingsViewModel.clearSyncError()
-    }
-
-    // A skipped sync result shows nothing.
-    AlertDialog {
-        id: syncResultDialog
     }
 
     Connections {
@@ -295,8 +292,7 @@ Item {
             // An import changes the shown progress.
             if (kind === 1)
                 dialogs.model.refresh()
-            syncResultDialog.message = messages[kind]
-            syncResultDialog.open()
+            dialogs.synced(messages[kind])
         }
     }
 

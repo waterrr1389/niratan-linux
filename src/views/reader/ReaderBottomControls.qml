@@ -133,8 +133,6 @@ Item {
             diameter: Theme.readerToolDiameter
             iconSize: Theme.readerToolGlyph
             accessibleName: qsTr("Go to")
-            ToolTip.visible: hovered
-            ToolTip.text: accessibleName
             onClicked: controls.toolRequested("goTo")
         }
 
@@ -144,8 +142,6 @@ Item {
             diameter: Theme.readerToolDiameter
             iconSize: Theme.readerToolGlyph
             accessibleName: qsTr("Appearance")
-            ToolTip.visible: hovered
-            ToolTip.text: accessibleName
             onClicked: controls.toolRequested("appearance")
         }
 
@@ -156,8 +152,6 @@ Item {
             diameter: Theme.readerToolDiameter
             iconSize: Theme.readerToolGlyph
             accessibleName: qsTr("Statistics")
-            ToolTip.visible: hovered
-            ToolTip.text: accessibleName
             onClicked: controls.toolRequested("statistics")
         }
 
@@ -168,8 +162,6 @@ Item {
             diameter: Theme.readerToolDiameter
             iconSize: Theme.readerToolGlyph
             accessibleName: qsTr("Gallery")
-            ToolTip.visible: hovered
-            ToolTip.text: accessibleName
             onClicked: controls.toolRequested("gallery")
         }
 
@@ -180,8 +172,6 @@ Item {
             diameter: Theme.readerToolDiameter
             iconSize: Theme.readerToolGlyph
             accessibleName: qsTr("Sasayaki")
-            ToolTip.visible: hovered
-            ToolTip.text: accessibleName
             onClicked: controls.toolRequested("sasayaki")
         }
     }

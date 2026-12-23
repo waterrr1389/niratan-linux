@@ -92,6 +92,8 @@ class PlayerStudyViewModel : public QObject {
     Q_PROPERTY(double currentChapterProgress READ current_chapter_progress NOTIFY
                    currentChapterProgressChanged)
     Q_PROPERTY(QString lastMiningNotice READ last_mining_notice NOTIFY lastMiningNoticeChanged)
+    // The deleted records undoRemoveHistory() would bring back.
+    Q_PROPERTY(int removedHistoryCount READ removed_history_count NOTIFY removedHistoryChanged)
     Q_PROPERTY(int historyLimit READ history_limit NOTIFY historyChanged)
     Q_PROPERTY(bool canMine READ can_mine NOTIFY canMineChanged)
 
@@ -127,6 +129,7 @@ class PlayerStudyViewModel : public QObject {
     double current_chapter_progress() const;
     QString last_mining_notice() const;
     int history_limit() const;
+    int removed_history_count() const;
     bool can_mine() const;
     Q_INVOKABLE void setTracks(const QVariantList& tracks);
     Q_INVOKABLE void setSubtitlesVisible(bool visible);
@@ -149,7 +152,11 @@ class PlayerStudyViewModel : public QObject {
     Q_INVOKABLE void mineCurrentSubtitle();
     Q_INVOKABLE void jumpToHistory(const QString& id);
     Q_INVOKABLE void copyHistory(const QString& id) const;
+    // Deletes the record at once; undoRemoveHistory() stores every record
+    // deleted since finishRemoveHistory() again.
     Q_INVOKABLE void removeHistory(const QString& id);
+    Q_INVOKABLE void undoRemoveHistory();
+    Q_INVOKABLE void finishRemoveHistory();
     Q_INVOKABLE void clearHistory();
     Q_INVOKABLE void refreshHistory();
     Q_INVOKABLE void reportSubtitleLoadFailure();
@@ -163,6 +170,7 @@ class PlayerStudyViewModel : public QObject {
     void currentVisibleRowChanged();
     void searchChanged();
     void historyChanged();
+    void removedHistoryChanged();
     void historySearchChanged();
     void historySectionsChanged();
     void chaptersChanged();

@@ -22,6 +22,9 @@ QtObject {
                                                              event.isAutoRepeat, player.fullScreen,
                                                              player.playbackReady,
                                                              player.textFieldFocused(),
+                                                             lookup.hasPopup,
+                                                             player.speedPanelOpen,
+                                                             player.inspectorOpen,
                                                              player.seekInterval))
     }
 
@@ -41,6 +44,15 @@ QtObject {
             return false
         case PlayerKeys.SetShiftPressed:
             lookup.setShiftPressed(argument !== 0)
+            break
+        case PlayerKeys.CloseLookup:
+            lookup.closeLookup()
+            break
+        case PlayerKeys.CloseSpeedPanel:
+            player.closeSpeedPanel()
+            break
+        case PlayerKeys.CloseInspector:
+            player.closeInspector()
             break
         case PlayerKeys.ExitFullScreen:
             player.exitFullScreen()
