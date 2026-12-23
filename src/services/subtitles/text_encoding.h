@@ -15,4 +15,10 @@ namespace niratan::subtitles {
 // rare characters, and wrong text must not pass for a subtitle.
 std::optional<QString> decode_text(const QByteArray& bytes);
 
+// The same for a text known to be English, whose other encoding is Windows-1252
+// instead. That decodes nearly anything, so a text with more than a few letters
+// beyond ASCII is refused. UTF-8 with some damaged characters stays UTF-8, each
+// of them replaced.
+std::optional<QString> decode_english_text(const QByteArray& bytes);
+
 }  // namespace niratan::subtitles

@@ -74,7 +74,8 @@ QList<niratan::player::VideoTrack> MpvItem::video_tracks() const {
                        track_text(track, QStringLiteral("codec")), index,
                        track_text(track, QStringLiteral("externalFilename")),
                        track.value(QStringLiteral("isImage")).toBool(),
-                       track.value(QStringLiteral("isSelected")).toBool()});
+                       track.value(QStringLiteral("isSelected")).toBool(),
+                       track.value(QStringLiteral("isForced")).toBool()});
     }
     return result;
 }
@@ -108,8 +109,12 @@ void MpvItem::update_selected_subtitle(int sid) {
 }
 
 void MpvItem::apply_pending_embedded_subtitle_default() {
+    if (!embedded_subtitle_default_.awaiting()) {
+        return;
+    }
     const auto activation = embedded_subtitle_default_.apply_if_ready(
-        file_ready_ && !tracks_dirty_, video_tracks(), !subtitle_document_.isEmpty());
+        file_ready_ && !tracks_dirty_, video_tracks(), !subtitle_document_.isEmpty(),
+        QString::fromStdString(niratan::profiles::active_language()));
     if (!activation) {
         return;
     }

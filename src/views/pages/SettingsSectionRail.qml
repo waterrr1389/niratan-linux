@@ -23,6 +23,7 @@ Rectangle {
         { key: "wordAudio", title: qsTr("Word Audio"), symbol: "speaker.wave.2.fill" },
         { key: "video", title: qsTr("Video"), symbol: "play.rectangle" },
         { key: "jimaku", title: qsTr("Jimaku"), symbol: "captions.bubble" },
+        { key: "subdl", title: qsTr("SubDL"), symbol: "captions.bubble" },
         { key: "sync", title: qsTr("Syncing"), symbol: "cloud" },
         { key: "report", title: qsTr("Report an Issue"), symbol: "exclamationmark.bubble" }
     ]

@@ -24,7 +24,7 @@ enum class Problem {
     none,
     // No readable line with a time.
     not_a_subtitle,
-    // Neither Unicode nor Shift-JIS that decodes without a doubt.
+    // Neither Unicode nor, without a doubt, what else the language is written in.
     unknown_encoding,
     // Runs far beyond the video's end, as the subtitle of something else does.
     longer_than_video,
@@ -43,8 +43,10 @@ struct CheckedSubtitle {
     bool covers_little = false;
 };
 
-// `name` only tells the format. A duration of 0 is unknown.
-CheckedSubtitle check_subtitle(const QByteArray& bytes, const QString& name, double video_duration);
+// `name` only tells the format. A duration of 0 is unknown. The language, a
+// two-letter code, tells how to read text that is not Unicode.
+CheckedSubtitle check_subtitle(const QByteArray& bytes, const QString& name, double video_duration,
+                               const QString& language = QStringLiteral("ja"));
 
 // Where a video's subtitles go, first choice first: beside the video, else
 // <data root>/video_subtitles/<hash of its path>.

@@ -8,13 +8,9 @@
 #include <QString>
 #include <QtQml/qqmlregistration.h>
 
-#include "services/remote/remote_answer.h"
 #include "viewmodels/settings/key_account_view_model.h"
 
 namespace niratan::viewmodels {
-
-// What to tell the user about a failure; empty for none.
-QString jimaku_failure_text(remote::Failure failure);
 
 class JimakuAccountViewModel : public KeyAccountViewModel {
     Q_OBJECT

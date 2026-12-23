@@ -21,18 +21,6 @@
 
 namespace niratan::subtitles {
 
-struct SeasonFile {
-    // With the folders it lies in, in a pack.
-    QString name;
-    // The pack it lies in; empty for a file of its own.
-    QString pack;
-    FileFacts facts;
-    // The pack, or what the name tells.
-    QString release;
-};
-
-SeasonFile season_file(const QString& name, const QString& pack = {});
-
 struct PlannedFile {
     enum class Why {
         found,

@@ -31,14 +31,19 @@ bool same_episode(const Wanted& left, const Wanted& right) {
         left.season.value_or(1) == right.season.value_or(1);
 }
 
+bool fits_release(const SeasonFile& file, const Wanted& video) {
+    return video.release.isEmpty() || file.facts.release == video.release;
+}
+
 class Planner {
    public:
     Planner(const QList<Wanted>& videos, const QList<SeasonFile>& files, const QString& language)
         : videos_(videos), files_(files), language_(language) {
         for (const auto& file : files) {
-            if (file.facts.episodes) {
+            if (may_begin(file)) {
                 const int first = file.facts.episodes->first;
-                lowest_[file.release] = std::min(lowest_.value(file.release, first), first);
+                const QString count = numbering_of(file, file.release);
+                lowest_[count] = std::min(lowest_.value(count, first), first);
             }
         }
         for (const auto& video : videos) {
@@ -56,7 +61,7 @@ class Planner {
     bool certain(qsizetype index, qsizetype video) const {
         const SeasonFile& file = files_.at(index);
         const Wanted& wanted = videos_.at(video);
-        if (!certain_for(file.facts, wanted, lowest_.value(file.release, 1))) {
+        if (!certain_for(file.facts, wanted, lowest_.value(numbering_of(file, file.release), 1))) {
             return false;
         }
         // Folders of one pack that all have the episode are other seasons or
@@ -77,9 +82,10 @@ class Planner {
     }
 
     // Those that serve more videos for certain first, then those that serve
-    // more at all.
+    // more at all, then those with fewer files to pass over, then those made for
+    // the videos' own release.
     QStringList releases() const {
-        QMap<QString, std::pair<int, int>> serves;
+        QMap<QString, std::tuple<int, int, int, int>> serves;
         for (qsizetype video = 0; video < videos_.size(); ++video) {
             QMap<QString, bool> found;
             for (const auto index : candidates_.at(video)) {
@@ -87,8 +93,15 @@ class Planner {
                 sure = sure || certain(index, video);
             }
             for (const auto& [release, sure] : found.asKeyValueRange()) {
-                serves[release].first -= sure ? 1 : 0;
-                serves[release].second -= 1;
+                auto& [certain, all, lesser, foreign] = serves[release];
+                certain -= sure ? 1 : 0;
+                all -= 1;
+            }
+            for (const auto index : candidates_.at(video)) {
+                const SeasonFile& file = files_.at(index);
+                auto& [certain, all, lesser, foreign] = serves[file.release];
+                lesser += file.facts.lesser > 0 ? 1 : 0;
+                foreign += fits_release(file, videos_.at(video)) ? 0 : 1;
             }
         }
         QStringList result = serves.keys();
@@ -106,7 +119,8 @@ class Planner {
         const auto rank = [&](qsizetype index) {
             const SeasonFile& file = files_.at(index);
             return std::tuple(chosen && file.release != *chosen, !certain(index, video),
-                              language_fit(file.facts, language_), releases.indexOf(file.release));
+                              file.facts.lesser, language_fit(file.facts, language_),
+                              releases.indexOf(file.release));
         };
         for (const auto index : candidates_.at(video)) {
             if (!found || rank(index) < rank(*found) ||
@@ -139,16 +153,6 @@ class Planner {
 };
 
 }  // namespace
-
-SeasonFile season_file(const QString& name, const QString& pack) {
-    SeasonFile file{
-        .name = name, .pack = pack, .facts = facts_of(name_in_pack(pack, name)), .release = {}};
-    file.release = pack.isEmpty() ? file.facts.release : pack;
-    if (!pack.isEmpty()) {
-        file.facts.folder = name.left(name.lastIndexOf(u'/') + 1);
-    }
-    return file;
-}
 
 SeasonPlan plan_season(const QList<Wanted>& videos, const QList<SeasonFile>& files,
                        const QHash<int, QList<qsizetype>>& told, const QString& language,

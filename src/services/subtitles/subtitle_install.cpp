@@ -99,8 +99,8 @@ QString save_in(const QString& folder, const QString& stem, const CheckedSubtitl
 
 }  // namespace
 
-CheckedSubtitle check_subtitle(const QByteArray& bytes, const QString& name,
-                               double video_duration) {
+CheckedSubtitle check_subtitle(const QByteArray& bytes, const QString& name, double video_duration,
+                               const QString& language) {
     CheckedSubtitle result;
     const auto refused = [&result](Problem problem) {
         result.problem = problem;
@@ -110,7 +110,7 @@ CheckedSubtitle check_subtitle(const QByteArray& bytes, const QString& name,
         return refused(Problem::not_a_subtitle);
     }
     result.extension = name.mid(name.lastIndexOf(u'.') + 1).toLower();
-    const auto text = decode_text(bytes);
+    const auto text = language == u"en" ? decode_english_text(bytes) : decode_text(bytes);
     if (!text) {
         return refused(Problem::unknown_encoding);
     }

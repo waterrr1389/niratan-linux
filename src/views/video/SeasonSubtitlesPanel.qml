@@ -10,7 +10,8 @@ import Niratan
 ModalSheet {
     id: panel
 
-    signal settingsRequested()
+    // On the page of the site that has no key.
+    signal settingsRequested(string section)
 
     function showVideos(paths: list<string>, title: string): void {
         panel.subtitle = title
@@ -31,10 +32,10 @@ ModalSheet {
     onAboutToHide: subtitles.cancel()
     onClosed: subtitles.close()
 
-    JimakuSeasonViewModel {
+    SubtitleSeasonViewModel {
         id: subtitles
 
-        objectName: "jimakuSeasonModel"
+        objectName: "subtitleSeasonModel"
     }
 
     SeasonSubtitlesContent {
@@ -43,8 +44,9 @@ ModalSheet {
         anchors.fill: parent
         season: subtitles
         onSettingsRequested: {
+            const section = subtitles.settingsSection
             panel.close()
-            panel.settingsRequested()
+            panel.settingsRequested(section)
         }
         onCloseRequested: panel.close()
     }

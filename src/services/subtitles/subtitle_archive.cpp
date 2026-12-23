@@ -92,4 +92,21 @@ std::optional<QByteArray> SubtitleArchive::read(qsizetype index) {
     }
 }
 
+std::optional<QByteArray> SubtitleArchive::read_named(const QString& name) {
+    if (const auto index = names_.indexOf(name); index >= 0) {
+        return read(index);
+    }
+    const auto own_name = [](const QString& path) { return path.mid(path.lastIndexOf(u'/') + 1); };
+    std::optional<qsizetype> found;
+    for (qsizetype index = 0; index < names_.size(); ++index) {
+        if (own_name(names_.at(index)) == own_name(name)) {
+            if (found) {
+                return std::nullopt;
+            }
+            found = index;
+        }
+    }
+    return found ? read(*found) : std::nullopt;
+}
+
 }  // namespace niratan::subtitles

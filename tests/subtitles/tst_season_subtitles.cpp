@@ -233,6 +233,19 @@ class SeasonSubtitlesTest : public QObject {
         QCOMPARE(found(), "Show - 1.ja.2.ass");
     }
 
+    void an_unmarked_subtitle_may_be_english() {
+        const Fixture fixture;
+        const QString video = fixture.video(1);
+        const auto found = [&](const QByteArray& line) {
+            write_file(fixture.folder + "/Show - 1.srt", "1\n00:00:01 --> 00:00:02\n" + line);
+            SidecarFolders listed;
+            return existing_subtitle(video, "en", {fixture.folder}, listed);
+        };
+        QCOMPARE(found("What did you do with the caf\xe9, and why?"), "Show - 1.srt");
+        QCOMPARE(found("Que faites-vous l\xe0 ?"), QString());
+        QCOMPARE(found("星"), QString());
+    }
+
     void one_failure_does_not_stop_the_rest() {
         const Fixture fixture;
         const auto run = Fixture::run({Fixture::job(fixture.video(1), {kSrt, {}}),

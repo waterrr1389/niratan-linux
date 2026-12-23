@@ -10,7 +10,7 @@ using remote::KeyAccount;
 
 KeyAccountViewModel::KeyAccountViewModel(std::shared_ptr<KeyAccount> account,
                                          FailureText failure_text, QObject* parent)
-    : QObject(parent), account_(std::move(account)), failure_text_(failure_text) {
+    : QObject(parent), account_(std::move(account)), failure_text_(std::move(failure_text)) {
     connect(account_.get(), &KeyAccount::changed, this, &KeyAccountViewModel::changed);
 }
 

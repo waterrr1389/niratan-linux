@@ -36,6 +36,9 @@ class SubtitleArchive {
     const QStringList& names() const { return names_; }
     // nullopt when the entry is damaged, encrypted or over a limit.
     std::optional<QByteArray> read(qsizetype index);
+    // The entry of that name or, as a site may list a pack without its folders,
+    // the only one whose own name it is.
+    std::optional<QByteArray> read_named(const QString& name);
 
    private:
     struct Closer {

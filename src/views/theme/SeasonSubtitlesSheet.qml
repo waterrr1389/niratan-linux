@@ -21,14 +21,8 @@ Rectangle {
         return "Shirokuma.Cafe.S01E" + String(episode).padStart(2, "0") + ".WEBRip.Netflix.ja[cc].srt"
     }
 
-    component DemoSeason: QtObject {
-        property string state: "files"
-        property string message
-        property string query: "Shirokuma Cafe"
-        property var candidates: []
-        property bool canCancel: false
-        property string title: "Shirokuma Cafe"
-        property string pageUrl: "https://jimaku.cc"
+    component DemoSeason: DemoSubtitleTitle {
+        property bool stopped: false
         property var seasons: ["Shirokuma Cafe"]
         property int seasonIndex: 0
         property var list: []
@@ -43,21 +37,15 @@ Rectangle {
         property string summary
         property int failedCount: 0
 
-        signal changed()
-
         Component.onCompleted: list.forEach(row => rows.append(row))
-        function search(text: string): void {}
-        function cancelSearch(): void {}
-        function chooseEntry(index: int): void {}
         function chooseSeason(index: int): void {}
         function chooseRelease(index: int): void {}
         function setTicked(row: int, ticked: bool): void {}
         function tickAll(ticked: bool): void {}
         function download(): void {}
         function cancel(): void {}
-        function retryFailed(): void {}
+        function continueDownload(): void {}
         function planAgain(): void {}
-        function retry(): void {}
     }
 
     component Panel: Item {
@@ -135,6 +123,9 @@ Rectangle {
         Panel {
             season: DemoSeason {
                 state: "finished"
+                siteIndex: 1
+                stopped: true
+                notice: "Today's SubDL limit is used up. You can continue tomorrow; subtitles already saved stay."
                 summary: "2 saved · 1 failed · 1 not downloaded"
                 failedCount: 1
                 list: [

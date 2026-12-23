@@ -28,9 +28,12 @@ void DownloadRun::start() {
 }
 
 void DownloadRun::cancel() {
-    if (!running()) {
-        return;
+    if (running()) {
+        end();
     }
+}
+
+void DownloadRun::end() {
     context_.reset();
     for (int index = 0; index < results_.size(); ++index) {
         if (results_[index].state == State::waiting || results_[index].state == State::running) {
@@ -69,8 +72,15 @@ void DownloadRun::finish_job(const Fetched& fetched) {
     const DownloadJob& job = jobs_[current_];
     JobResult& result = results_[current_];
     result.error = fetched.error;
+    if (fetched.stop) {
+        // The fetch that calls back belongs to the context.
+        QTimer::singleShot(0, context_.get(), [this] { end(); });
+        return;
+    }
     if (fetched.bytes) {
-        const auto checked = check_subtitle(*fetched.bytes, job.name, job.duration);
+        const auto checked =
+            check_subtitle(*fetched.bytes, fetched.name.isEmpty() ? job.name : fetched.name,
+                           job.duration, language_);
         result.installed = install_subtitle(checked, job.video, language_,
                                             subtitle_folders(job.video, data_root_));
         result.problem = result.installed.problem;

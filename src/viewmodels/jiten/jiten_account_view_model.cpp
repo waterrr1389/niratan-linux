@@ -20,7 +20,9 @@ QString jiten_failure_text(Failure failure) {
                         "generated.");
         case Failure::rate_limited:
             return text("Jiten has had enough requests for now. Try again later.");
-        // Jiten's client tells neither of these two apart from the last.
+        // Jiten's client tells none of these apart from the last.
+        case Failure::quota_used_up:
+        case Failure::needs_payment:
         case Failure::not_found:
         case Failure::too_large:
         case Failure::unreachable:

@@ -8,6 +8,7 @@
 // Whenever names leave a doubt nothing may be certain: a tick lost is
 // acceptable, a wrong one is not. A new pattern belongs in this table first.
 
+#include "services/subtitles/english_names.h"
 #include "services/subtitles/season_plan.h"
 #include "services/subtitles/subtitle_match.h"
 
@@ -507,6 +508,291 @@ const QList<Layout>& layouts() {
     return all;
 }
 
+struct EnglishLayout {
+    QString tag;
+    EnglishEntry entry;
+    // As a site lists them: the release's name, or "release:file" for each file
+    // of a pack.
+    QStringList files;
+    QList<Case> videos;
+};
+
+EnglishEntry series(const QString& name, const QString& year = "2010", bool shared = false) {
+    return {.names = {name}, .year = year, .movie = false, .shared_title = shared};
+}
+
+EnglishEntry film(const QString& name, const QString& year, bool shared = false) {
+    return {.names = {name}, .year = year, .movie = true, .shared_title = shared};
+}
+
+const QList<EnglishLayout>& english_layouts() {
+    static const auto bad = series("Breaking Bad", "2008");
+    static const QList<EnglishLayout> all{
+        // --- scene, web and disc releases
+        {"scene",
+         bad,
+         {"Breaking.Bad.S05E13.1080p.BluRay.x264-DEMAND",
+          "Breaking.Bad.S05E14.1080p.BluRay.x264-DEMAND"},
+         {{"Breaking.Bad.S05E14.1080p.BluRay.x264-DEMAND.mkv",
+           "Breaking.Bad.S05E14.1080p.BluRay.x264-DEMAND"}}},
+        {"web against disc",
+         bad,
+         {"Breaking.Bad.S05E14.Ozymandias.720p.WEB-DL.DD5.1.H.264-BS"},
+         {{"Breaking Bad/Season 5/Breaking Bad - S05E14 - Ozymandias.mkv",
+           "Breaking.Bad.S05E14.Ozymandias.720p.WEB-DL.DD5.1.H.264-BS"}}},
+        {"the video's own release comes first",
+         bad,
+         {"Breaking.Bad.S05E14.720p.WEB-DL.H.264-BS", "Breaking.Bad.S05E14.BluRay.x264-DEMAND"},
+         {{"Breaking.Bad.S05E14.1080p.BluRay.x264-DEMAND.mkv",
+           "Breaking.Bad.S05E14.BluRay.x264-DEMAND"}}},
+        {"crossed numbers",
+         bad,
+         {"Breaking Bad - 5x14 - Ozymandias"},
+         {{"breaking.bad.5x14.hdtv.mkv", "Breaking Bad - 5x14 - Ozymandias"}}},
+        {"words for season and episode",
+         bad,
+         {"Breaking Bad Season 5 Episode 14"},
+         {{"Breaking Bad/Season 05/S05E14.mkv", "Breaking Bad Season 5 Episode 14"}}},
+        {"number alone in a season's folder",
+         bad,
+         {"Breaking.Bad.S05E14.HDTV"},
+         {{"Breaking Bad/Season 5/14.mkv", "Breaking.Bad.S05E14.HDTV"}}},
+        {"scene folder",
+         bad,
+         {"Breaking.Bad.S05E14.HDTV"},
+         {{"Breaking.Bad.S05.COMPLETE.1080p.BluRay.x264-DEMAND/Breaking.Bad.S05E14.mkv",
+           "Breaking.Bad.S05E14.HDTV"}}},
+        {"ampersand, dots and accents",
+         series("Law & Order"),
+         {"Law.and.Order.S01E02.DVDRip"},
+         {{"Law.and.Order.S01E02.mkv", "Law.and.Order.S01E02.DVDRip"},
+          {"Law & Order S01E03.mkv", ""}}},
+        {"abbreviation",
+         series("S.W.A.T.", "2017"),
+         {"S.W.A.T.2017.S01E02.WEB.x264-TBS"},
+         {{"S.W.A.T.2017.S01E02.720p.HDTV.mkv", "S.W.A.T.2017.S01E02.WEB.x264-TBS"}}},
+        {"anime with a season",
+         series("Attack on Titan", "2013"),
+         {"[Group] Attack on Titan S2 - 05 (1080p)", "[Group] Attack on Titan - 05"},
+         {{"[SubsPlease] Attack on Titan S2 - 05 (1080p).mkv",
+           "[Group] Attack on Titan S2 - 05 (1080p)"}}},
+        {"anime numbered without a season",
+         series("Attack on Titan", "2013"),
+         {"[Group] Attack on Titan - 05"},
+         {{"[SubsPlease] Attack on Titan - 05 (1080p).mkv", "?[Group] Attack on Titan - 05"}}},
+
+        {"video without a season",
+         series("Attack on Titan", "2013"),
+         {"Attack.on.Titan.S01E05.WEB"},
+         {{"[SubsPlease] Attack on Titan - 05 (1080p).mkv", "?Attack.on.Titan.S01E05.WEB"},
+          {"Attack on Titan/Season 1/05.mkv", "Attack.on.Titan.S01E05.WEB"}}},
+
+        // --- titles with numbers and years
+        {"title that is a number",
+         series("24", "2001"),
+         {"24.S01E02.DVDRip"},
+         {{"24.S01E02.mkv", "24.S01E02.DVDRip"}}},
+        {"title that is a year",
+         series("1923", "2022"),
+         {"1923.S01E02.WEB.H264-NTb"},
+         {{"1923.S01E02.1080p.WEB.mkv", "1923.S01E02.WEB.H264-NTb"}}},
+        {"title that ends in a number",
+         series("The 100", "2014"),
+         {"The.100.S01E02.HDTV", "The.100.S01E10.HDTV"},
+         {{"The.100.S01E02.mkv", "The.100.S01E02.HDTV"}}},
+        {"title with dashes",
+         series("9-1-1", "2018"),
+         {"9-1-1.S01E02.HDTV", "9-1-1.Lone.Star.S01E02.HDTV"},
+         {{"9-1-1.S01E02.mkv", "9-1-1.S01E02.HDTV"}}},
+        {"film",
+         film("Dune", "2021"),
+         {"Dune.2021.1080p.WEBRip.x264-RARBG"},
+         {{"Movies/Dune (2021)/Dune.2021.2160p.BluRay.mkv", "Dune.2021.1080p.WEBRip.x264-RARBG"}}},
+        {"film with a number in its title",
+         film("Toy Story 3", "2010"),
+         {"Toy.Story.3.2010.720p.BluRay", "Toy.Story.2.1999.720p.BluRay"},
+         {{"Toy.Story.3.2010.1080p.mkv", "Toy.Story.3.2010.720p.BluRay"}}},
+        {"film with a year in its title",
+         film("Blade Runner 2049", "2017"),
+         {"Blade.Runner.2049.2017.1080p.BluRay", "Blade.Runner.1982.1080p.BluRay"},
+         {{"Blade.Runner.2049.2017.2160p.mkv", "Blade.Runner.2049.2017.1080p.BluRay"}}},
+        {"film that is a year",
+         film("1917", "2019"),
+         {"1917.2019.1080p.BluRay"},
+         {{"1917 (2019).mkv", "1917.2019.1080p.BluRay"}}},
+        {"film of another part",
+         film("Dune: Part Two", "2024"),
+         {"Dune.2021.1080p", "Dune.Part.Two.2024.1080p"},
+         {{"Dune.Part.Two.2024.mkv", "Dune.Part.Two.2024.1080p"}}},
+
+        // --- remakes and versions of one name
+        {"remake, year stated",
+         series("Battlestar Galactica", "2004", true),
+         {"Battlestar.Galactica.S01E02.DVDRip", "Battlestar.Galactica.2003.S01E02",
+          "Battlestar.Galactica.1978.S01E02", "Battlestar.Galactica.2004.S01E02.BluRay"},
+         {{"Battlestar.Galactica.2004.S01E02.mkv", "Battlestar.Galactica.2004.S01E02.BluRay"}}},
+        {"remake, the files do not say",
+         series("Battlestar Galactica", "2004", true),
+         {"Battlestar.Galactica.S01E02.DVDRip"},
+         {{"Battlestar.Galactica.S01E02.mkv", "?Battlestar.Galactica.S01E02.DVDRip"}}},
+        {"another year than the entry's",
+         series("Battlestar Galactica", "2004"),
+         {"Battlestar.Galactica.S01E02.DVDRip"},
+         {{"Battlestar.Galactica.1978.S01E02.mkv", "?Battlestar.Galactica.S01E02.DVDRip"}}},
+        {"film's remake",
+         film("Dune", "2021", true),
+         {"Dune.1984.1080p.BluRay", "Dune.1080p.BluRay"},
+         {{"Dune.2021.1080p.mkv", "?"}}},
+        {"US and UK",
+         series("The Office", "2005", true),
+         {"The.Office.UK.S01E02.DVDRip", "The.Office.S01E02.DVDRip", "The.Office.US.S01E02.DVDRip"},
+         {{"The.Office.US.S01E02.mkv", "The.Office.US.S01E02.DVDRip"}}},
+        {"US against the original",
+         series("The Office", "2001", true),
+         {"The.Office.US.S01E02.DVDRip", "The.Office.S01E02.DVDRip"},
+         {{"The.Office.UK.S01E02.mkv", "?"}}},
+        {"country in the folder only",
+         series("Shameless", "2011"),
+         {"Shameless.S01E02.HDTV"},
+         {{"Shameless (UK)/Shameless.S01E02.mkv", "?Shameless.S01E02.HDTV"}}},
+        {"another show whose name begins the same",
+         series("The Walking Dead"),
+         {"Fear.the.Walking.Dead.S01E02", "The.Walking.Dead.World.Beyond.S01E02"},
+         {{"The.Walking.Dead.S01E02.mkv", "?"}}},
+
+        // --- seasons, several episodes, specials
+        {"another season", bad, {"Breaking.Bad.S04E14.HDTV"}, {{"Breaking.Bad.S05E14.mkv", ""}}},
+        {"folder of another season",
+         bad,
+         {"Breaking.Bad.S05E14.HDTV"},
+         {{"Breaking Bad/Season 4/Breaking.Bad.S05E14.mkv", "?Breaking.Bad.S05E14.HDTV"}}},
+        {"file without a season",
+         bad,
+         {"Breaking Bad - 02"},
+         {{"Breaking.Bad.S01E02.mkv", "?Breaking Bad - 02"}}},
+        {"two episodes in the file",
+         bad,
+         {"Breaking.Bad.S01E01E02.HDTV", "Breaking.Bad.S01E01-E02.HDTV", "Breaking.Bad.S01E01-02",
+          "Breaking.Bad.S01E01.S01E02.HDTV", "Breaking.Bad.S01E01.and.02"},
+         {{"Breaking.Bad.S01E01.mkv", "?"}, {"Breaking.Bad.S01E02.mkv", "?"}}},
+        {"two episodes in the video",
+         bad,
+         {"Breaking.Bad.S01E01.HDTV", "Breaking.Bad.S01E01E02.HDTV"},
+         {{"Breaking.Bad.S01E01E02.mkv", "?"}}},
+        {"half of an episode",
+         bad,
+         {"Breaking.Bad.S01E01a.HDTV", "Breaking.Bad.S01E01.5.HDTV"},
+         {{"Breaking.Bad.S01E01.mkv", "?"}}},
+        {"special against episode",
+         bad,
+         {"Breaking.Bad.S00E01.Good.Cop", "Breaking.Bad.S01E01.HDTV"},
+         {{"Breaking.Bad.S00E01.mkv", "Breaking.Bad.S00E01.Good.Cop"},
+          {"Breaking.Bad.S01E01.mkv", "Breaking.Bad.S01E01.HDTV"},
+          {"Breaking Bad/Specials/Breaking.Bad.S01E01.mkv", ""}}},
+        {"commentary and extended",
+         bad,
+         {"Breaking.Bad.S01E01.Commentary.BluRay", "Breaking.Bad.S01E01.EXTENDED.BluRay"},
+         {{"Breaking.Bad.S01E01.mkv", "?"}}},
+        {"half of a film",
+         film("Dune", "2021"),
+         {"Dune.2021.DVDRip.CD1", "Dune.2021.Extended.1080p"},
+         {{"Dune.2021.1080p.mkv", "?"}}},
+        {"series against film",
+         film("Fargo", "1996"),
+         {"Fargo.1996.1080p"},
+         {{"Fargo.S01E02.mkv", "?"}}},
+
+        // --- what the file is for
+        {"plain before the hard of hearing",
+         bad,
+         {"Breaking.Bad.S01E02.BluRay.HI", "Breaking.Bad.S01E02.BluRay.SDH.x264-A",
+          "Breaking.Bad.S01E02.HDTV.XviD-Z"},
+         {{"Breaking.Bad.S01E02.BluRay.SDH.x264-A.mkv", "Breaking.Bad.S01E02.HDTV.XviD-Z"}}},
+        {"for the hard of hearing alone",
+         bad,
+         {"Breaking.Bad.S01E02.BluRay.SDH"},
+         {{"Breaking.Bad.S01E02.mkv", "Breaking.Bad.S01E02.BluRay.SDH"}}},
+        {"only some lines",
+         bad,
+         {"Breaking.Bad.S01E02.BluRay.Forced", "Breaking.Bad.S01E02.Foreign.Parts.Only",
+          "Breaking.Bad.S01E02.Signs.and.Songs"},
+         {{"Breaking.Bad.S01E02.mkv", "?"}}},
+
+        // --- packs
+        {"pack",
+         bad,
+         {"Breaking.Bad.S05.1080p.BluRay.x264-DEMAND:Breaking.Bad.S05E13.srt",
+          "Breaking.Bad.S05.1080p.BluRay.x264-DEMAND:Breaking.Bad.S05E14.srt"},
+         {{"Breaking.Bad.S05E14.mkv",
+           "Breaking.Bad.S05.1080p.BluRay.x264-DEMAND:Breaking.Bad.S05E14.srt"}}},
+        {"pack of bare numbers",
+         bad,
+         {"Breaking Bad - Season 5 (Complete):01.srt", "Breaking Bad - Season 5 (Complete):13.srt",
+          "Breaking Bad - Season 5 (Complete):14.srt"},
+         {{"Breaking.Bad.S05E14.mkv", "Breaking Bad - Season 5 (Complete):14.srt"}}},
+        {"pack of another season",
+         bad,
+         {"Breaking.Bad.S04.BluRay:14.srt"},
+         {{"Breaking.Bad.S05E14.mkv", ""}}},
+        {"pack and file disagree on the season",
+         bad,
+         {"Breaking.Bad.S04.BluRay:Breaking.Bad.S05E14.srt"},
+         {{"Breaking.Bad.S05E14.mkv", "?"}}},
+        {"pack of the whole series",
+         bad,
+         {"Breaking Bad Complete Series:Season 4/01.srt",
+          "Breaking Bad Complete Series:Season 5/01.srt",
+          "Breaking Bad Complete Series:Season 4/14.srt",
+          "Breaking Bad Complete Series:Season 5/14.srt"},
+         {{"Breaking.Bad.S05E14.mkv", "Breaking Bad Complete Series:Season 5/14.srt"}}},
+        {"pack of several seasons, files without one",
+         bad,
+         {"Breaking.Bad.S01-S05.BluRay:14.srt"},
+         {{"Breaking.Bad.S05E14.mkv", "?"}}},
+        {"pack that names nothing",
+         bad,
+         {"Season Pack:Episode 14.srt"},
+         {{"Breaking.Bad.S05E14.mkv", "?"}}},
+        {"pack of another show",
+         bad,
+         {"Better.Call.Saul.S05.WEB:14.srt"},
+         {{"Breaking.Bad.S05E14.mkv", "?"}}},
+        {"pack with extras",
+         bad,
+         {"Breaking.Bad.S05.BluRay:01.srt", "Breaking.Bad.S05.BluRay:Extras/14.srt",
+          "Breaking.Bad.S05.BluRay:14.srt"},
+         {{"Breaking.Bad.S05E14.mkv", "Breaking.Bad.S05.BluRay:14.srt"}}},
+        {"pack numbered on from the season before",
+         series("Show"),
+         names("Show.S02.WEB:%1.srt", 13, 24),
+         {{"Show.S02E13.mkv", "?Show.S02.WEB:13.srt"}}},
+        {"another pack that starts at 1",
+         series("Show"),
+         names("Show.S02.WEB:%1.srt", 13, 24) + names("Show.S02.BluRay:%1.srt", 1, 12),
+         {{"Show.S02E13.mkv", "?Show.S02.WEB:13.srt"},
+          {"Show.S02E02.mkv", "Show.S02.BluRay:02.srt"}}},
+        {"seasons numbered through in one pack",
+         series("Show"),
+         names("Show Complete Series:Season 1/%1.srt", 1, 12) +
+             names("Show Complete Series:Season 2/%1.srt", 13, 24),
+         {{"Show.S02E13.mkv", "?Show Complete Series:Season 2/13.srt"}}},
+        {"extras do not begin the season",
+         series("Show"),
+         QStringList{"Show.S02.WEB:Extras/01.srt", "Show.S02.WEB:00.srt"} +
+             names("Show.S02.WEB:%1.srt", 13, 24),
+         {{"Show.S02E13.mkv", "?Show.S02.WEB:13.srt"}}},
+        {"later season's pack that states its episodes",
+         series("Show"),
+         names("Show.S02.WEB:Show.S02E%1.srt", 13, 24),
+         {{"Show.S02E13.mkv", "Show.S02.WEB:Show.S02E13.srt"}}},
+        {"pack by releases",
+         bad,
+         {"Breaking.Bad.S05:HDTV/14.srt", "Breaking.Bad.S05:BluRay/14.srt"},
+         {{"Breaking.Bad.S05E14.mkv", "?"}}},
+    };
+    return all;
+}
+
 QString full_name(const SeasonFile& file) {
     return file.pack.isEmpty() ? file.name : file.pack + u':' + file.name;
 }
@@ -588,6 +874,128 @@ class SubtitleLayoutsTest : public QObject {
                              message("best match", shown).constData());
                 }
             }
+        }
+    }
+
+    void an_english_layout_data() {
+        QTest::addColumn<int>("index");
+        for (int index = 0; index < english_layouts().size(); ++index) {
+            QTest::newRow(qPrintable(english_layouts().at(index).tag)) << index;
+        }
+    }
+
+    void an_english_layout() {
+        QFETCH(int, index);
+        const auto& layout = english_layouts().at(index);
+        const SiteClaims claims{.language = "en", .season = {}, .episode = {}};
+        QList<SeasonFile> files;
+        for (const auto& name : layout.files) {
+            const QString release = name.section(u':', 0, 0);
+            const QString file = name.section(u':', 1);
+            const auto facts = file.isEmpty() ? english_file_facts(release, {}, claims)
+                                              : english_pack_facts(release, file, claims);
+            files.append({.name = file.isEmpty() ? release + ".srt" : file,
+                          .pack = file.isEmpty() ? QString() : release,
+                          .facts = facts,
+                          .release = file.isEmpty() ? facts.release : release});
+        }
+        for (const auto& video : layout.videos) {
+            auto wanted = english_video("/v/" + video.video).wanted;
+            know_english_entry(wanted, layout.entry);
+            const bool doubt = video.expected.startsWith(u'?');
+            const QString expected = video.expected.mid(doubt ? 1 : 0);
+            const auto name_of = [&](qsizetype file) { return layout.files.at(file); };
+            const auto best = suggested_file(files, match_files(files, wanted), wanted);
+            const QString suggested = best ? name_of(*best) : QString();
+            QVERIFY2(suggested == (doubt ? QString() : expected),
+                     qPrintable(video.video + ": best match \"" + suggested + u'"'));
+            if (!wanted.episode || layout.entry.movie == true) {
+                continue;
+            }
+            const auto planned = plan_season({wanted}, files, {}, "en", {}).videos.first();
+            const QString given = planned.file ? name_of(*planned.file) : QString();
+            QVERIFY2((planned.certain ? given : QString()) == (doubt ? QString() : expected),
+                     qPrintable(video.video + ": ticked \"" + given + u'"'));
+            if (video.expected != "?") {
+                QVERIFY2(given == expected, qPrintable(video.video + ": shown \"" + given + u'"'));
+            }
+        }
+    }
+
+    void an_english_name_and_its_only_file_have_to_agree() {
+        auto wanted = english_video("/v/Show.S01E05.mkv").wanted;
+        know_english_entry(wanted, series("Show"));
+        const auto certain = [&wanted](const QString& release, const QString& file,
+                                       const SiteClaims& claims) {
+            return certain_for(english_file_facts(release, file, claims), wanted, 1);
+        };
+        const SiteClaims english{.language = "en", .season = {}, .episode = {}};
+        QVERIFY(certain("Show.S01E05.WEB", "English.srt", english));
+        QVERIFY(certain("Show.S01.WEB", "Show.S01E05.srt", english));
+        QVERIFY(!certain("Show.S01E05.WEB", "Show.S01E06.srt", english));
+        QVERIFY(!certain("Show.S01E05.WEB", "Show.S02E05.srt", english));
+        QVERIFY(!certain("Show.S01E05.WEB", "Other.S01E05.srt", english));
+        QVERIFY(!certain("Show.S01E05.WEB", "Show.S01E05.forced.srt", english));
+        // The site's word only adds doubts.
+        QVERIFY(!certain("Show.S01E05.WEB", {}, {.language = {}, .season = 1, .episode = 5}));
+        QVERIFY(!certain("Show.S01E05.WEB", {}, {.language = "en", .season = 2, .episode = 5}));
+        QVERIFY(!certain("Show.S01E05.WEB", {}, {.language = "en", .season = 1, .episode = 6}));
+        QVERIFY(!certain("Show.WEB", {}, {.language = "en", .season = 1, .episode = 5}));
+        QVERIFY(!certain("Show.S01E05.WEB.fr", {}, english));
+    }
+
+    // A number in front counts only when the site gives the file that episode.
+    void a_number_in_front_of_a_packs_file() {
+        const auto ticked = [](const QString& video, const QString& release, const QString& pattern,
+                               int first, int claimed_from) {
+            QList<SeasonFile> files;
+            for (int number = first; number < first + 12; ++number) {
+                const QString name = pattern.arg(number, 2, 10, QChar(u'0'));
+                SiteClaims claims{.language = "en", .season = {}, .episode = {}};
+                if (claimed_from >= 0) {
+                    claims.episode = claimed_from + number - first;
+                }
+                files.append({.name = name,
+                              .pack = release,
+                              .facts = english_pack_facts(release, name, claims),
+                              .release = release});
+            }
+            const auto asked = english_video("/v/" + video + ".mkv");
+            auto wanted = asked.wanted;
+            know_english_entry(wanted, series(asked.title));
+            const auto planned = plan_season({wanted}, files, {}, "en", {}).videos.first();
+            const bool best = suggested_file(files, match_files(files, wanted), wanted).has_value();
+            return planned.certain && best ? files.at(*planned.file).name : QString();
+        };
+        QCOMPARE(ticked("Show.S01E05", "Show.S01.WEB", "%1 Show.S01.WEB.srt", 1, 1),
+                 "05 Show.S01.WEB.srt");
+        QCOMPARE(ticked("Show.S01E05", "Show.S01.WEB", "%1. Pilot.srt", 1, 1), "05. Pilot.srt");
+        QCOMPARE(ticked("Show.S01E05", "Show.S01.WEB", "%1 Show.S01E%1.srt", 1, 1),
+                 "05 Show.S01E05.srt");
+        // The number belongs to the title.
+        QCOMPARE(ticked("12.Monkeys.S02E12", "12.Monkeys.S02.WEB", "12.Monkeys.S02E%1.srt", 1, 1),
+                 "12.Monkeys.S02E12.srt");
+        for (const auto* pattern : {"%1 Other.S01.srt", "%1 - Signs.srt", "%1 - 06.srt",
+                                    "%1 Show.S02.WEB.srt", "%1 Show.S01E07.srt"}) {
+            QCOMPARE(ticked("Show.S01E05", "Show.S01.WEB", pattern, 1, 1), QString());
+        }
+        // The site says nothing, or something else.
+        QCOMPARE(ticked("Show.S01E05", "Show.S01.WEB", "%1 Show.S01.WEB.srt", 1, -1), QString());
+        QCOMPARE(ticked("Show.S01E05", "Show.S01.WEB", "%1 Show.S01.WEB.srt", 1, 2), QString());
+        // Numbered on from the season before, also when each file repeats the season.
+        QCOMPARE(ticked("Show.S02E13", "Show.S02.WEB", "%1 Show.S02.WEB.srt", 13, 13), QString());
+    }
+
+    void machine_translations_are_told_by_their_words() {
+        for (const auto* text :
+             {"AI Translated", "machine-translated from Spanish", "Show.S01E05.MACHINE.TRANSLATION",
+              "Translated by ChatGPT", "SUBDL AI", "ترجمه ماشینی"}) {
+            QVERIFY2(says_machine_translated(text), text);
+        }
+        for (const auto* text :
+             {"Lost.in.Translation.2003", "Ai.no.Corrida.1976", "translated by a fan",
+              "The.Machine.S01E05", "SubDL Aiden", "ترجمه"}) {
+            QVERIFY2(!says_machine_translated(text), text);
         }
     }
 };

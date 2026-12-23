@@ -50,8 +50,9 @@ QString absolute(const QDir& dir, const QString& name) {
     return QFileInfo(dir.filePath(name)).absoluteFilePath();
 }
 
-std::optional<int> preferred_id(const QList<VideoTrack>& tracks) {
-    const auto preferred = preferred_embedded_subtitle_track(tracks);
+std::optional<int> preferred_id(const QList<VideoTrack>& tracks,
+                                const QString& language = kJapanese) {
+    const auto preferred = preferred_embedded_subtitle_track(tracks, language);
     if (!preferred) {
         return std::nullopt;
     }
@@ -64,6 +65,47 @@ class SubtitleDefaultTest : public QObject {
     Q_OBJECT
 
    private slots:
+    void embedded_englishComesFirstOnlyWhenWanted() {
+        const auto spoken = [](int id, const QString& title, const QString& language,
+                               bool image = false) {
+            return track(id, title, VideoTrackType::subtitle, language, std::nullopt, image);
+        };
+        const QList<VideoTrack> tracks{
+            spoken(1, "Signs & Songs", "eng"), spoken(2, "日本語", "jpn"),
+            spoken(3, "English (SDH)", "eng"), spoken(4, "Full", "en-US", true),
+            spoken(5, "Full", "en-US"),        spoken(6, "Français", "fre")};
+        QCOMPARE(preferred_id(tracks, kEnglish), 5);
+        QCOMPARE(preferred_id(tracks, kJapanese), 2);
+        QCOMPARE(preferred_id(tracks.mid(0, 4), kEnglish), 3);
+        QCOMPARE(preferred_id(tracks.mid(0, 2), kEnglish), 2);
+        QCOMPARE(preferred_id(tracks.mid(0, 1), kEnglish), 1);
+        QCOMPARE(preferred_id({track(7, "english")}, kEnglish), 7);
+        // Without an English one as before.
+        QCOMPARE(preferred_id({tracks[1], tracks[5]}, kEnglish), 2);
+        QCOMPARE(preferred_id({tracks[4]}, kJapanese), std::nullopt);
+    }
+
+    void embedded_partialAndForeignTracksAreNoEnglishDefault() {
+        const auto spoken = [](int id, const QString& title, const QString& language,
+                               bool forced = false) {
+            auto result = track(id, title, VideoTrackType::subtitle, language);
+            result.forced = forced;
+            return result;
+        };
+        QCOMPARE(preferred_id({spoken(1, "", "eng", true), spoken(2, "", "eng")}, kEnglish), 2);
+        QCOMPARE(preferred_id({spoken(1, "Commentary", "eng"), spoken(2, "", "eng")}, kEnglish), 2);
+        const auto styled = spoken(3, "Japanese (English styling)", "jpn");
+        QCOMPARE(preferred_id({styled, spoken(4, "", "eng")}, kEnglish), 4);
+        // Only a partial one: a Japanese track is taken as before.
+        QCOMPARE(preferred_id({spoken(1, "", "eng", true), styled}, kEnglish), 3);
+        QCOMPARE(preferred_id({spoken(5, "English", "fre")}, kEnglish), std::nullopt);
+        QCOMPARE(preferred_id({spoken(5, "English", "und")}, kEnglish), 5);
+        // Nothing changes under a Japanese profile.
+        QCOMPARE(preferred_id({spoken(1, "", "jpn", true), spoken(2, "", "jpn")}, kJapanese), 1);
+        QCOMPARE(preferred_id({spoken(1, "Commentary", "jpn"), spoken(2, "", "jpn")}, kJapanese),
+                 1);
+    }
+
     void sidecar_exactStemWinsInExtensionOrder() {
         QTemporaryDir temporary;
         QVERIFY(temporary.isValid());
@@ -364,16 +406,16 @@ class SubtitleDefaultTest : public QObject {
         pending.wait_for_tracks();
         const QList<VideoTrack> tracks{
             track(1, QStringLiteral("Full"), VideoTrackType::subtitle, QStringLiteral("jpn"))};
-        QCOMPARE(pending.apply_if_ready(false, tracks, false), std::nullopt);
+        QCOMPARE(pending.apply_if_ready(false, tracks, false, kJapanese), std::nullopt);
         QVERIFY(pending.awaiting());
-        const auto activation = pending.apply_if_ready(true, tracks, false);
+        const auto activation = pending.apply_if_ready(true, tracks, false, kJapanese);
         QVERIFY(activation.has_value());
         QCOMPARE(activation->track_id, 1);
         QVERIFY(!pending.awaiting());
-        QCOMPARE(pending.apply_if_ready(true, tracks, false), std::nullopt);
+        QCOMPARE(pending.apply_if_ready(true, tracks, false, kJapanese), std::nullopt);
 
         pending.wait_for_tracks();
-        QCOMPARE(pending.apply_if_ready(true, {}, false), std::nullopt);
+        QCOMPARE(pending.apply_if_ready(true, {}, false, kJapanese), std::nullopt);
         QVERIFY(!pending.awaiting());
     }
 
@@ -383,19 +425,19 @@ class SubtitleDefaultTest : public QObject {
             track(1, QStringLiteral("Full"), VideoTrackType::subtitle, QStringLiteral("jpn")),
             track(2, QStringLiteral("Audio"), VideoTrackType::audio, QStringLiteral("jpn"))};
         pending.wait_for_tracks();
-        QCOMPARE(pending.apply_if_ready(true, tracks, true), std::nullopt);
+        QCOMPARE(pending.apply_if_ready(true, tracks, true, kJapanese), std::nullopt);
         QVERIFY(!pending.awaiting());
 
         pending.wait_for_tracks();
         auto selected = tracks;
         selected[0].is_selected = true;
-        QCOMPARE(pending.apply_if_ready(true, selected, false), std::nullopt);
+        QCOMPARE(pending.apply_if_ready(true, selected, false, kJapanese), std::nullopt);
         QVERIFY(!pending.awaiting());
 
         pending.wait_for_tracks();
         auto audio_selected = tracks;
         audio_selected[1].is_selected = true;
-        QCOMPARE(pending.apply_if_ready(true, audio_selected, false),
+        QCOMPARE(pending.apply_if_ready(true, audio_selected, false, kJapanese),
                  std::optional(EmbeddedSubtitleActivation{1, false, false, true}));
     }
 
@@ -406,7 +448,7 @@ class SubtitleDefaultTest : public QObject {
         pending.wait_for_tracks();
         pending.invalidate();
         QVERIFY(!pending.awaiting());
-        QCOMPARE(pending.apply_if_ready(true, tracks, false), std::nullopt);
+        QCOMPARE(pending.apply_if_ready(true, tracks, false, kJapanese), std::nullopt);
 
         pending.wait_for_tracks();
         pending.invalidate();

@@ -180,6 +180,14 @@ target_link_libraries(tst_jimaku PRIVATE niratan_app Qt6::Test)
 target_compile_options(tst_jimaku PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME jimaku COMMAND tst_jimaku)
 
+qt_add_executable(tst_subdl
+    subdl/tst_subdl.cpp
+)
+target_include_directories(tst_subdl PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_subdl PRIVATE niratan_app Qt6::Test)
+target_compile_options(tst_subdl PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME subdl COMMAND tst_subdl)
+
 qt_add_executable(tst_jimaku_season
     jimaku/tst_jimaku_season.cpp
 )

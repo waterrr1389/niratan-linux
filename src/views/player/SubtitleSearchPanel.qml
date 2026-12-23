@@ -11,7 +11,8 @@ import Niratan
 ModalSheet {
     id: panel
 
-    signal settingsRequested()
+    // On the page of the site that has no key.
+    signal settingsRequested(string section)
     // A subtitle was saved for the video shown last.
     signal installed(url subtitle)
 
@@ -42,10 +43,10 @@ ModalSheet {
     }
     onClosed: finder.close()
 
-    JimakuSearchViewModel {
+    SubtitleSearchViewModel {
         id: finder
 
-        objectName: "jimakuSearchModel"
+        objectName: "subtitleSearchModel"
         onInstalled: subtitle => {
             panel.installed(subtitle)
             if (finder.state !== "saved")
@@ -53,14 +54,15 @@ ModalSheet {
         }
     }
 
-    JimakuSearchContent {
+    SubtitleSearchContent {
         id: content
 
         anchors.fill: parent
         search: finder
         onSettingsRequested: {
+            const section = finder.settingsSection
             panel.close()
-            panel.settingsRequested()
+            panel.settingsRequested(section)
         }
         onCloseRequested: panel.close()
     }

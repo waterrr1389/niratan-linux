@@ -25,6 +25,8 @@ report() {
 }
 
 for file in $sources; do
+    # Moved or deleted, but not staged yet.
+    [ -f "$file" ] || continue
     if ! head -3 "$file" | grep -q 'SPDX-License-Identifier:'; then
         report "spdx:" "$file" "no SPDX line in the first three lines"
     fi

@@ -31,7 +31,12 @@
 //
 // The default considers embedded subtitle tracks only: Japanese means language
 // ja, jp, jpn, japanese or a ja- prefix case-insensitively, or a title
-// containing 日本語 or case-insensitive japanese. Candidates rank by a
+// containing 日本語 or case-insensitive japanese. When English is wanted, a
+// track whose language is en, eng, english or begins with en- comes first, or
+// that states no language and whose title contains english; tracks mpv calls
+// forced and commentaries count as partial there, and one for the hard of hearing (sdh, cc
+// or hearing impaired) comes after any other whole text. Without an English
+// track, or with only a partial one, a Japanese track is taken as before. Candidates rank by a
 // partial-title penalty (sign, song, forced, 看板, 歌詞 substrings,
 // case-insensitive) of 2 plus an image penalty of 1; lower wins and equal
 // ranks keep track order. No candidate leaves subtitles off. The chosen track
@@ -78,12 +83,16 @@ struct VideoTrack {
     std::optional<QString> external_filename;
     bool is_image = false;
     bool is_selected = false;
+    // Marked as holding only the lines forced on every viewer.
+    bool forced = false;
 
     bool operator==(const VideoTrack&) const = default;
 };
 
-std::optional<VideoTrack> preferred_embedded_subtitle_track(const QList<VideoTrack>& tracks);
+std::optional<VideoTrack> preferred_embedded_subtitle_track(const QList<VideoTrack>& tracks,
+                                                            const QString& language);
 bool is_japanese_subtitle_track(const VideoTrack& track);
+bool is_english_subtitle_track(const VideoTrack& track);
 
 std::optional<QUrl> best_subtitle_sidecar(const QUrl& media_url, const QString& language);
 
@@ -135,8 +144,10 @@ class EmbeddedSubtitleDefault {
     void invalidate();
     bool awaiting() const { return awaiting_; }
 
-    std::optional<EmbeddedSubtitleActivation>
-    apply_if_ready(bool is_loaded, const QList<VideoTrack>& tracks, bool has_primary_document);
+    std::optional<EmbeddedSubtitleActivation> apply_if_ready(bool is_loaded,
+                                                             const QList<VideoTrack>& tracks,
+                                                             bool has_primary_document,
+                                                             const QString& language);
 
    private:
     bool awaiting_ = false;

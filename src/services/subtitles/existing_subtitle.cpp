@@ -2,6 +2,9 @@
 
 #include "existing_subtitle.h"
 
+#include <QRegularExpression>
+#include <QSet>
+
 #include <algorithm>
 
 #include "services/player/transcript_extractor.h"
@@ -10,11 +13,28 @@
 namespace niratan::subtitles {
 namespace {
 
-bool holds_kana(const QString& path) {
+bool reads_as(const QString& path, const QString& language) {
     const auto bytes = player::read_subtitle_document(path);
-    const auto text = bytes ? decode_text(*bytes) : std::nullopt;
-    return text &&
-        std::ranges::any_of(*text, [](QChar c) { return c >= u'\u3041' && c <= u'\u30fa'; });
+    if (!bytes) {
+        return false;
+    }
+    if (language == u"ja") {
+        const auto text = decode_text(*bytes);
+        return text &&
+            std::ranges::any_of(*text, [](QChar c) { return c >= u'\u3041' && c <= u'\u30fa'; });
+    }
+    static const QRegularExpression common(
+        QStringLiteral(R"(\b(the|you|and|what|that|not|this|with)\b)"),
+        QRegularExpression::CaseInsensitiveOption);
+    constexpr int kEnough = 4;
+    const auto text = decode_english_text(*bytes);
+    QSet<QString> found;
+    if (language == u"en" && text) {
+        for (const auto& match : common.globalMatch(*text)) {
+            found.insert(match.captured().toLower());
+        }
+    }
+    return found.size() >= kEnough;
 }
 
 }  // namespace
@@ -31,8 +51,8 @@ QString existing_subtitle(const QString& video_path, const QString& language,
             if (name.languages.contains(language)) {
                 return sidecar.file.fileName();
             }
-            if (unmarked.isEmpty() && name.languages.isEmpty() && language == u"ja" &&
-                holds_kana(sidecar.file.filePath())) {
+            if (unmarked.isEmpty() && name.languages.isEmpty() &&
+                reads_as(sidecar.file.filePath(), language)) {
                 unmarked = sidecar.file.fileName();
             }
         }

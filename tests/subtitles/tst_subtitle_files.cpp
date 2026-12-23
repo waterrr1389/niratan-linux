@@ -170,7 +170,7 @@ class SubtitleFilesTest : public QObject {
         QCOMPARE(suggested_file(names, matched, wanted(5)), std::nullopt);
         // A film has no episode to be wrong about.
         QCOMPARE(suggested_file(names, match_files(names, wanted({})), wanted({})), 0);
-        QCOMPARE(match_files({"Show.zip", "readme.txt"}, wanted(5)).match, Match::none);
+        QCOMPARE(match_files(QStringList{"Show.zip", "readme.txt"}, wanted(5)).match, Match::none);
     }
 
     void another_season_comes_last_and_is_not_suggested() {
@@ -281,6 +281,51 @@ class SubtitleFilesTest : public QObject {
                 }(),
             "a.srt", 0);
         QCOMPARE(utf16.bytes, kSrt);
+    }
+
+    void english_text_may_be_windows_1252() {
+        const QByteArray time = "1\n00:00:01,000 --> 00:00:02,000\n";
+        const auto read = [&time](const QByteArray& line, const QString& language) {
+            return check_subtitle(time + line + "\n", "a.srt", 0, language);
+        };
+        const auto checked = read("\x93"
+                                  "Don\x92t go\x85\x94 \x97 Ren\xe9"
+                                  "e, na\xefve",
+                                  "en");
+        QCOMPARE(checked.problem, Problem::none);
+        QCOMPARE(QString::fromUtf8(checked.bytes).section(u'\n', 2, 2),
+                 "“Don’t go…” — Renée, naïve");
+        // What is Unicode stays as it is.
+        const QByteArray unicode = "“Don’t”";
+        QCOMPARE(read(unicode, "en").bytes, time + unicode + "\n");
+        // Cyrillic letters, and Japanese ones, are no English text.
+        QCOMPARE(read(QByteArray::fromHex("cff0e8e2e5f22c20eae0ea20e4e5ebe03f"), "en").problem,
+                 Problem::unknown_encoding);
+        QCOMPARE(check_subtitle(kShiftJis + kShiftJis, "a.srt", 0, "en").problem,
+                 Problem::unknown_encoding);
+        // A Japanese one is still never taken for Western text.
+        QCOMPARE(read("caf\xe9", "ja").problem, Problem::unknown_encoding);
+    }
+
+    void a_damaged_byte_leaves_the_rest_readable() {
+        const QByteArray time = "1\n00:00:01,000 --> 00:00:02,000\n";
+        const auto read = [&time](const QByteArray& line) {
+            const auto checked = check_subtitle(time + line, "a.srt", 0, "en");
+            return checked.problem == Problem::none
+                ? QString::fromUtf8(checked.bytes).section(u'\n', 2)
+                : QStringLiteral("refused");
+        };
+        QCOMPARE(read("I don’t know, René\xff.\n"), "I don’t know, René�.\n");
+        QCOMPARE(read("♪ La la ♪ \xff\n"), "♪ La la ♪ �\n");
+        // Cut off within a character, and one that lost its first byte.
+        QCOMPARE(read("I don’t “\xe2\x80"), "I don’t “��");
+        QCOMPARE(read("I don’t know?\x80\x99\n"), "I don’t know?��\n");
+        // Windows-1252 that holds what could be UTF-8.
+        QCOMPARE(read("CAF\xc9\x85 CAF\xc9\x85 I don\x92t\n"), "CAFÉ… CAFÉ… I don’t\n");
+        const QByteArray euc = QByteArray::fromHex("c0b1a4acb8aba4a8a4eb") + "\n";
+        const QByteArray sjis = QByteArray::fromHex("90af82aa8ca982a682e9") + "\n";
+        QCOMPARE(read(euc.repeated(20)), "refused");
+        QCOMPARE(read(sjis.repeated(20)), "refused");
     }
 
     void a_subtitle_goes_beside_its_video() {
