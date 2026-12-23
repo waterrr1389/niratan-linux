@@ -38,7 +38,6 @@ Item {
         videoFileSet: true
         chromeShown: true
         isPlaying: true
-        isPaused: false
         volume: 70
         currentTime: 754
         duration: 1440
@@ -197,7 +196,7 @@ Item {
                 anchors.left: parent.left
                 anchors.topMargin: 110
                 anchors.leftMargin: Theme.inspectorOverlayInset
-                maximumHeight: 400
+                maximumHeight: 280
                 scrollTarget: "inspectorOpenSecondarySubtitles"
             }
         }

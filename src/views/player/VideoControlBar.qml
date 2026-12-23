@@ -2,9 +2,11 @@
 //
 // Playback chrome in two layouts: "floating" is the bottom-centred panel with
 // the progress strip above the control row, "compactBottom" spans the stage
-// with the timeline above one row on a black scrim. While hidden it ignores
+// with the timeline above one row on a black scrim. Both rows keep the episode
+// group in the middle, with volume, opening and capturing on its left and
+// playback options and the views on its right. While hidden the bar ignores
 // pointer input, so the stage keeps its click and double-click handlers.
-// Density follows the bar's own width.
+// Density follows the bar's own width and decides which buttons show.
 //
 // The bar owns no playback state: the page supplies the snapshot through
 // properties and receives intents as signals. `trackWidth` is the timeline's
@@ -15,7 +17,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Layouts
 import Niratan
 
 Item {
@@ -29,7 +30,6 @@ Item {
     property bool videoFileSet: false
     property bool chromeShown: false
     property bool isPlaying: false
-    property bool isPaused: true
     property bool isMuted: false
     property real volume: 100
     property real currentTime: 0
@@ -210,198 +210,217 @@ Item {
             }
         }
 
-        Loader {
+        Item {
+            id: controlRow
+
+            // The most buttons "condensed" shows, and the gaps between them.
+            readonly property real condensedButtonsWidth: 5 * Theme.chromeToolDiameter
+                + Theme.speedPillWidth + 2 * Theme.chromeButtonDiameter + Theme.chromePlayDiameter
+            readonly property int condensedGaps: 7
+            // The gaps close up where the narrowest condensed row needs it.
+            readonly property real toolSpacing: bar.density === "condensed"
+                ? Math.min(Theme.chromeToolSpacing,
+                           Math.floor((width - condensedButtonsWidth) / condensedGaps))
+                : Theme.chromeToolSpacing
+            // Room for the secondary subtitle button is kept while it is
+            // hidden, so the episode group stays put when it appears.
+            readonly property real hiddenToolWidth:
+                bar.density === "minimal" || bar.secondarySubtitleSelected
+                ? 0 : Theme.chromeToolDiameter + toolSpacing
+            readonly property real centredX: Math.round((width - transport.width) / 2)
+
             width: layoutColumn.width
             height: Theme.chromePlayDiameter
-            sourceComponent: bar.compactLayout ? compactRowComponent : floatingRowComponent
-        }
-    }
 
-    Component {
-        id: floatingRowComponent
-
-        // The episode group is centred while the outer clusters fit beside it; when
-        // the trailing tools need more than half the row, they keep their width and
-        // the group moves left.
-        Item {
-            id: floatingRow
-
-            BarVolume {
-                id: floatingVolume
+            Row {
+                id: leadingTools
 
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
+                spacing: controlRow.toolSpacing
+
+                VideoVolumeControl {
+                    id: volumeControl
+
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: bar.density === "full"
+                    onOverlay: bar.compactLayout
+                    isMuted: bar.isMuted
+                    volume: bar.volume
+                    onToggleMuteRequested: bar.toggleMuteRequested()
+                    onVolumeChangeRequested: function (value) {
+                        bar.volumeChangeRequested(value)
+                    }
+                }
+
+                // Shown only where it leaves the episode group in the middle.
+                StyledLabel {
+                    id: compactTime
+
+                    objectName: "compactTime"
+                    anchors.verticalCenter: parent.verticalCenter
+                    leftPadding: Theme.spacingXs
+                    rightPadding: Theme.spacingXs
+                    visible: bar.compactLayout && bar.density === "full"
+                        && volumeControl.width + implicitWidth + captureTools.width
+                           + 3 * controlRow.toolSpacing <= controlRow.centredX
+                    text: bar.compactTimeText
+                    textStyle: Theme.subheadlineFont
+                    monospacedDigits: true
+                    color: Theme.overlayForeground
+                    opacity: Theme.chromeOverlayTextOpacity
+                }
+
+                Row {
+                    id: captureTools
+
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: controlRow.toolSpacing
+
+                    BarButton {
+                        objectName: "openVideoButton"
+                        tip: qsTr("Open Video")
+                        symbol: "film"
+                        visible: bar.density !== "minimal"
+                        onClicked: bar.openVideoRequested()
+                    }
+
+                    BarButton {
+                        objectName: "mineSubtitleButton"
+                        tip: qsTr("Mine Current Subtitle")
+                        symbol: "tray.and.arrow.down"
+                        visible: bar.density === "full"
+                        enabled: bar.canMine
+                        onClicked: bar.mineSubtitleRequested()
+                    }
+
+                    BarButton {
+                        objectName: "miningHistoryButton"
+                        tip: qsTr("Mining History")
+                        symbol: "clock.arrow.circlepath"
+                        active: bar.studyOpen
+                        visible: bar.density === "full"
+                        onClicked: bar.toggleStudyRequested()
+                    }
+
+                    BarButton {
+                        objectName: "screenshotButton"
+                        tip: qsTr("Save Clean Screenshot")
+                        symbol: "camera"
+                        enabled: bar.canSaveScreenshot
+                        onClicked: bar.saveScreenshotRequested()
+                    }
+                }
             }
 
-            BarTransport {
-                readonly property real leadingEdge: floatingVolume.visible
-                    ? floatingVolume.width + Theme.spacingSm : 0
-                readonly property real trailingEdge: floatingTrailing.x - Theme.spacingSm
+            // Centred; where the right side needs more than its half, the
+            // group moves left just enough to clear it.
+            VideoTransportControls {
+                id: transport
 
-                x: bar.density === "condensed" ? 0
-                    : Math.max(leadingEdge,
-                               Math.min((floatingRow.width - width) / 2, trailingEdge - width))
+                x: Math.min(controlRow.centredX,
+                            trailingTools.x - controlRow.hiddenToolWidth
+                            - controlRow.toolSpacing - width)
                 anchors.verticalCenter: parent.verticalCenter
-                width: implicitWidth
+                spacing: bar.compactLayout ? Math.min(Theme.spacingXs, controlRow.toolSpacing)
+                    : bar.density === "condensed" ? controlRow.toolSpacing
+                                                  : Theme.chromeClusterSpacing
+                isPlaying: bar.isPlaying
+                previousEnabled: bar.previousEnabled
+                nextEnabled: bar.nextEnabled
+                onTogglePlaybackRequested: bar.togglePlaybackRequested()
+                onPreviousRequested: bar.previousRequested()
+                onNextRequested: bar.nextRequested()
             }
 
             Row {
-                id: floatingTrailing
+                id: trailingTools
 
+                objectName: "videoUtilityControls"
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: Theme.chromeClusterSpacing
+                spacing: controlRow.toolSpacing
 
-                SpeedPill {
+                Button {
+                    id: speedPill
+
+                    objectName: "speedButton"
                     anchors.verticalCenter: parent.verticalCenter
                     visible: bar.density !== "minimal"
+                    implicitWidth: Theme.speedPillWidth
+                    implicitHeight: Theme.speedPillHeight
+                    padding: 0
+                    horizontalPadding: 0
+                    focusPolicy: Qt.NoFocus
+                    text: bar.speedLabel(bar.speed)
+                    onClicked: bar.speedPanelToggleRequested()
+
+                    ToolTip.visible: speedPill.hovered
+                    ToolTip.text: qsTr("Playback Speed")
+                    ToolTip.delay: Theme.tooltipDelay
+                    Accessible.name: qsTr("Playback Speed")
+
+                    contentItem: StyledLabel {
+                        text: speedPill.text
+                        textStyle: Theme.calloutFont
+                        weight: Theme.weightSemibold
+                        monospacedDigits: true
+                        color: bar.compactLayout ? Theme.overlayForeground : Theme.textPrimary
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
+
+                    background: ContinuousRectangle {
+                        radius: Theme.capsuleRadius(height)
+                        color: bar.speedPanelOpen
+                            ? Theme.cardStroke
+                            : (bar.compactLayout ? Theme.chromeScrimControl : Theme.floatingBackground)
+                        border.width: Theme.cardBorderWidth
+                        border.color: Theme.cardStroke
+                    }
                 }
 
-                BarUtility {
-                    anchors.verticalCenter: parent.verticalCenter
+                BarButton {
+                    objectName: "gapFastForwardButton"
+                    tip: qsTr("Fast-forward Subtitle Gaps")
+                    symbol: "forward.fill"
+                    active: bar.gapFastForwardEnabled
+                    visible: bar.density === "full"
+                    onClicked: bar.toggleGapFastForwardRequested()
+                }
+
+                BarButton {
+                    objectName: "secondarySubtitlesButton"
+                    tip: qsTr("Show Secondary Subtitles")
+                    symbol: "character.book.closed.ja"
+                    active: bar.secondarySubtitleVisible
+                    visible: bar.secondarySubtitleSelected && bar.density !== "minimal"
+                    onClicked: bar.toggleSecondarySubtitlesRequested()
+                }
+
+                BarButton {
+                    objectName: "inspectorButton"
+                    tip: qsTr("Inspector")
+                    symbol: "sidebar.trailing"
+                    glyphName: "inspectorGlyph"
+                    active: bar.inspectorOpen
+                    visible: bar.density !== "minimal"
+                    onClicked: bar.toggleInspectorRequested()
+                }
+
+                BarButton {
+                    objectName: "fullScreenButton"
+                    tip: qsTr("Toggle Full Screen")
+                    symbol: bar.isFullScreen ? "arrows-in" : "arrows-out"
+                    glyphName: "fullScreenIcon"
+                    onClicked: bar.toggleFullScreenRequested()
                 }
             }
         }
     }
 
-    Component {
-        id: compactRowComponent
-
-        RowLayout {
-            spacing: Theme.chromeToolSpacing
-
-            Item {
-                visible: bar.density === "minimal"
-                Layout.fillWidth: true
-            }
-
-            BarTransport {
-                volumeLeads: false
-                overlayStyle: true
-            }
-
-            BarVolume {
-                overlayStyle: true
-            }
-
-            StyledLabel {
-                objectName: "compactTime"
-                Layout.alignment: Qt.AlignVCenter
-                visible: bar.density === "full"
-                text: bar.compactTimeText
-                textStyle: Theme.subheadlineFont
-                monospacedDigits: true
-                color: Theme.overlayForeground
-                opacity: Theme.chromeOverlayTextOpacity
-            }
-
-            Item {
-                Layout.fillWidth: true
-            }
-
-            SpeedPill {
-                visible: bar.density !== "minimal"
-            }
-
-            BarUtility {
-                Layout.alignment: Qt.AlignVCenter
-            }
-        }
-    }
-
-    // The transport, volume and tool clusters with the bindings and intents
-    // both rows share; each row adds its own placement and overlay style.
-    component BarTransport: VideoTransportControls {
-        // The compact row draws on the video; `onOverlay` reads as a handler
-        // name where the inline type is used, so rows set this instead.
-        property bool overlayStyle: false
-
-        onOverlay: overlayStyle
-        isPlaying: bar.isPlaying
-        isPaused: bar.isPaused
-        isMuted: bar.isMuted
-        volume: bar.volume
-        showVolume: false
-        previousEnabled: bar.previousEnabled
-        nextEnabled: bar.nextEnabled
-        onTogglePlaybackRequested: bar.togglePlaybackRequested()
-        onPreviousRequested: bar.previousRequested()
-        onNextRequested: bar.nextRequested()
-        onToggleMuteRequested: bar.toggleMuteRequested()
-        onVolumeChangeRequested: function (value) {
-            bar.volumeChangeRequested(value)
-        }
-    }
-
-    component BarVolume: VideoVolumeControl {
-        property bool overlayStyle: false
-
-        onOverlay: overlayStyle
-        visible: bar.density === "full"
-        isMuted: bar.isMuted
-        volume: bar.volume
-        onToggleMuteRequested: bar.toggleMuteRequested()
-        onVolumeChangeRequested: function (value) {
-            bar.volumeChangeRequested(value)
-        }
-    }
-
-    component BarUtility: VideoUtilityControls {
-        density: bar.density
-        studyOpen: bar.studyOpen
-        canMine: bar.canMine
-        isFullScreen: bar.isFullScreen
-        inspectorOpen: bar.inspectorOpen
-        gapFastForwardEnabled: bar.gapFastForwardEnabled
-        canSaveScreenshot: bar.canSaveScreenshot
-        secondarySubtitleSelected: bar.secondarySubtitleSelected
-        secondarySubtitleVisible: bar.secondarySubtitleVisible
-        onToggleSecondarySubtitlesRequested: bar.toggleSecondarySubtitlesRequested()
-        onToggleStudyRequested: bar.toggleStudyRequested()
-        onOpenVideoRequested: bar.openVideoRequested()
-        onMineSubtitleRequested: bar.mineSubtitleRequested()
-        onToggleInspectorRequested: bar.toggleInspectorRequested()
-        onToggleFullScreenRequested: bar.toggleFullScreenRequested()
-        onToggleGapFastForwardRequested: bar.toggleGapFastForwardRequested()
-        onSaveScreenshotRequested: bar.saveScreenshotRequested()
-    }
-
-    component SpeedPill: Button {
-        id: speedPill
-
-        objectName: "speedButton"
-        Layout.alignment: Qt.AlignVCenter
-        implicitWidth: Theme.speedPillWidth
-        implicitHeight: Theme.speedPillHeight
-        padding: 0
-        horizontalPadding: 0
-        focusPolicy: Qt.NoFocus
-        text: bar.speedLabel(bar.speed)
-        onClicked: bar.speedPanelToggleRequested()
-
-        ToolTip.visible: speedPill.hovered
-        ToolTip.text: qsTr("Playback Speed")
-        ToolTip.delay: Theme.tooltipDelay
-        Accessible.name: qsTr("Playback Speed")
-
-        contentItem: StyledLabel {
-            text: speedPill.text
-            textStyle: Theme.calloutFont
-            weight: Theme.weightSemibold
-            monospacedDigits: true
-            color: bar.compactLayout ? Theme.overlayForeground : Theme.textPrimary
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-        }
-
-        background: ContinuousRectangle {
-            radius: Theme.capsuleRadius(height)
-            color: bar.speedPanelOpen
-                ? Theme.cardStroke
-                : (bar.compactLayout ? Theme.chromeScrimControl : Theme.floatingBackground)
-            border.width: Theme.cardBorderWidth
-            border.color: Theme.cardStroke
-        }
+    component BarButton: ChromeButton {
+        diameter: Theme.chromeToolDiameter
     }
 
     // Rises a few px toward the speed pill and sinks back on close. While it
@@ -420,8 +439,13 @@ Item {
             enterPreset: Spring.Snappy
             exitPreset: Spring.Snappy
         }
-        anchors.right: parent.right
-        anchors.rightMargin: bar.compactLayout ? Theme.chromeCompactInset : Theme.spacingSm
+        // Centred over the speed pill, inside the bar's ends.
+        readonly property real sideInset: bar.compactLayout ? Theme.chromeCompactInset
+                                                            : Theme.spacingSm
+        x: Math.round(Math.min(bar.width - width - sideInset,
+                               Math.max(sideInset,
+                                        layoutColumn.x + trailingTools.x + speedPill.x
+                                        + (speedPill.width - width) / 2)))
         anchors.bottom: parent.top
         anchors.bottomMargin: Theme.spacingSm
         speed: bar.speed
