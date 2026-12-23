@@ -74,7 +74,10 @@ inline QString page_value(QQuickItem* view, const QString& expression, int& toke
         return {};
     }
     const QString token = QStringLiteral("t%1|").arg(++token_counter);
-    const QString script = QStringLiteral("document.title = '%1' + (%2)").arg(token, expression);
+    // Evaluated once per document, as an expression may act and not only read.
+    const QString script =
+        QStringLiteral("if (!document.title.startsWith('%1')) document.title = '%1' + (%2)")
+            .arg(token, expression);
     QString value;
     const auto answered = [&] {
         const QString title = view->property("title").toString();
