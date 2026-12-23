@@ -25,6 +25,7 @@ class TtuConvertTest : public QObject {
     void rejects_invalid_bookdata();
     void existing_destination_is_left_alone_data();
     void existing_destination_is_left_alone();
+    void a_book_cut_off_halfway_can_be_imported_again();
     void exports_then_imports_a_readable_book();
     void imports_a_label_less_toc_without_blobs_or_cover();
 };
@@ -454,6 +455,41 @@ void TtuConvertTest::existing_destination_is_left_alone() {
         QVERIFY(!std::filesystem::exists(dest / "metadata.json"));
     }
     QCOMPARE(library.uuids, 0);
+}
+
+// A failure after the book was built leaves nothing, and what an earlier
+// version left (the EPUB and cover, never a metadata file) gives way.
+void TtuConvertTest::a_book_cut_off_halfway_can_be_imported_again() {
+    Library library;
+    QVERIFY(library.root.isValid());
+    const auto source = library.root.filePath("input.zip").toStdString();
+    QVERIFY(make_ttu(source));
+    const auto books = library.storage.books_directory();
+    int ids = 0;
+    const sync::TtuConverter failing(library.storage,
+                                     {.now_unix_ms = [] { return now_ms; },
+                                      .new_uuid = [&ids]() -> std::string {
+                                          if (++ids == 2) {
+                                              throw std::filesystem::filesystem_error(
+                                                  "disk full",
+                                                  std::make_error_code(std::errc::io_error));
+                                          }
+                                          return book_id;
+                                      }});
+    QVERIFY(!failing.import_zip(source, books));
+    QCOMPARE(ids, 2);
+    QVERIFY(!std::filesystem::exists(books) || std::filesystem::is_empty(books));
+
+    const auto dest = books / "A & B_ 猫";
+    std::filesystem::create_directories(dest);
+    for (const char* name : {"A & B_ 猫.epub", "cover.jpg"}) {
+        QFile partial(QString::fromStdString((dest / name).string()));
+        QVERIFY(partial.open(QIODevice::WriteOnly));
+        QCOMPARE(partial.write("cut off"), 7);
+    }
+    QCOMPARE(library.converter().import_zip(source, books), std::optional{dest});
+    QVERIFY(library.storage.load_metadata("A & B_ 猫"));
+    QVERIFY(novels::EpubBook::open(dest / "A & B_ 猫.epub"));
 }
 
 void TtuConvertTest::exports_then_imports_a_readable_book() {

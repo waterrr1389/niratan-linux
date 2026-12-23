@@ -57,6 +57,7 @@
 #include "services/profiles/profile_repository.h"
 #include "services/storage/app_paths.h"
 #include "../support/page_script.h"
+#include "../support/reader_import.h"
 #include "../support/mining_bridge.h"
 #include "../reader/reader_book_fixture.h"
 
@@ -253,7 +254,7 @@ void FlowReaderMiningTest::connect_reader_lookup_and_add_the_card() {
     // open it the way the reader page does.
     const QUrl source =
         QUrl::fromLocalFile(QString::fromStdString((data_root / "mining.epub").string()));
-    QVERIFY(reader_->importAndOpen(source));
+    QVERIFY(niratan::test::import_and_open(*reader_, source));
     const QString folder = reader_->book_folder();
     QVERIFY(!folder.isEmpty());
     reader_->closeBook();
@@ -518,7 +519,7 @@ void FlowReaderMiningTest::a_composite_sasayaki_audio_mapping_uses_the_server_ur
     } else {
         const QUrl source =
             QUrl::fromLocalFile(QString::fromStdString((data_root / "mining.epub").string()));
-        QVERIFY(reader_->importAndOpen(source));
+        QVERIFY(niratan::test::import_and_open(*reader_, source));
     }
     send(*reader_, QStringLiteral("restoreCompleted"), {{"token", revision(*reader_)}});
     QVERIFY(!reader_->restoring());

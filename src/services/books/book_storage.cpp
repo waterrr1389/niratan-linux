@@ -6,6 +6,7 @@
 #include <QFileInfo>
 #include <QJsonObject>
 #include <QString>
+#include <QStringList>
 #include <QUuid>
 
 #include <algorithm>
@@ -435,6 +436,73 @@ bool BookStorage::save_library_prefs(const LibraryPrefs& prefs) const {
                                   {kCoverWidth, prefs.cover_width}}));
 }
 
+bool is_cut_off_import(const std::filesystem::path& folder) {
+    static const QStringList images{QStringLiteral("jpg"),  QStringLiteral("jpeg"),
+                                    QStringLiteral("png"),  QStringLiteral("gif"),
+                                    QStringLiteral("webp"), QStringLiteral("svg"),
+                                    QStringLiteral("avif"), QStringLiteral("bmp")};
+    std::error_code error;
+    if (!std::filesystem::is_directory(folder, error)) {
+        return false;
+    }
+    int epubs = 0;
+    int covers = 0;
+    std::filesystem::directory_iterator iterator(folder, error);
+    const std::filesystem::directory_iterator end;
+    while (!error && iterator != end) {
+        const QString extension =
+            json::text(iterator->path().extension().string()).mid(1).toLower();
+        std::error_code type_error;
+        if (!iterator->is_regular_file(type_error)) {
+            return false;
+        }
+        if (extension == QLatin1StringView("epub")) {
+            ++epubs;
+        } else if (images.contains(extension)) {
+            ++covers;
+        } else {
+            return false;
+        }
+        iterator.increment(error);
+    }
+    return !error && epubs <= 1 && covers <= 1;
+}
+
+UnfinishedBook::UnfinishedBook(const BookStorage& library)
+    : library_(library), path_(library.books_directory() /
+                               (std::string(kUnfinishedPrefix) +
+                                QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString())) {
+    std::error_code ignored;
+    std::filesystem::create_directories(path_, ignored);
+}
+
+UnfinishedBook::~UnfinishedBook() {
+    remove_folder(path_);
+}
+
+const std::filesystem::path& UnfinishedBook::path() const {
+    return path_;
+}
+
+std::string UnfinishedBook::publish(const BookMetadata& book, const BookInfo& info) const {
+    const auto folder = library_.book_directory(book.folder);
+    if (!folder) {
+        return "The book folder is not inside the books directory";
+    }
+    if (!storage::write_json_file(path_ / kMetadataFile, book_metadata_to_json(book))) {
+        return "Cannot write " + std::string(kMetadataFile);
+    }
+    if (!storage::write_json_file(path_ / kBookInfoFile, book_info_to_json(info))) {
+        return "Cannot write " + std::string(kBookInfoFile);
+    }
+    if (is_cut_off_import(*folder)) {
+        remove_folder(*folder);
+    }
+    std::error_code error;
+    std::filesystem::rename(path_, *folder, error);
+    return error ? "Cannot create the book folder: " + error.message() : std::string();
+}
+
 void BookStorage::remove_unfinished_imports() const {
     std::error_code error;
     std::vector<std::filesystem::path> unfinished;
@@ -474,55 +542,35 @@ ImportResult BookStorage::import_book(std::string_view source_path) const {
     }
 
     std::error_code filesystem_error;
-    if (std::filesystem::exists(*folder, filesystem_error)) {
+    if (std::filesystem::exists(*folder, filesystem_error) && !is_cut_off_import(*folder)) {
         return {{}, "", true};
     }
 
-    const std::string id =
-        QUuid::createUuid().toString(QUuid::WithoutBraces).toUpper().toStdString();
-    const std::filesystem::path unfinished =
-        books_directory_ / (std::string(kUnfinishedPrefix) + id);
-    const auto fail = [&unfinished](std::string reason) -> ImportResult {
-        remove_folder(unfinished);
-        return {{}, std::move(reason), false};
-    };
-    std::filesystem::create_directories(unfinished, filesystem_error);
-    if (filesystem_error) {
-        return fail("Cannot create the book folder: " + filesystem_error.message());
-    }
-
-    const std::filesystem::path epub = unfinished / source.filename();
+    const UnfinishedBook unfinished(*this);
+    const std::filesystem::path epub = unfinished.path() / source.filename();
     std::filesystem::copy_file(source, epub, filesystem_error);
     if (filesystem_error) {
-        return fail("Cannot copy the EPUB: " + filesystem_error.message());
+        return {{}, "Cannot copy the EPUB: " + filesystem_error.message(), false};
     }
 
     // The reader opens the copy, so the copy is what the import validates and
     // what the chapter counts come from.
     const std::optional<reader::BookSession> session = reader::BookSession::open(epub, &error);
     if (!session.has_value()) {
-        return fail(error);
+        return {{}, error, false};
     }
 
     BookMetadata book;
-    book.id = id;
+    book.id = QUuid::createUuid().toString(QUuid::WithoutBraces).toUpper().toStdString();
     book.title = title;
     book.epub = source.filename().string();
-    book.cover = import_cover(session->book(), unfinished, folder_name);
+    book.cover = import_cover(session->book(), unfinished.path(), folder_name);
     book.folder = folder_name;
     book.last_access = reference_now();
     book.book_language = metadata.language;
 
-    if (!storage::write_json_file(unfinished / kMetadataFile, book_metadata_to_json(book))) {
-        return fail("Cannot write " + std::string(kMetadataFile));
-    }
-    if (!storage::write_json_file(unfinished / kBookInfoFile, book_info_to_json(session->info()))) {
-        return fail("Cannot write " + std::string(kBookInfoFile));
-    }
-
-    std::filesystem::rename(unfinished, *folder, filesystem_error);
-    if (filesystem_error) {
-        return fail("Cannot create the book folder: " + filesystem_error.message());
+    if (std::string reason = unfinished.publish(book, session->info()); !reason.empty()) {
+        return {{}, std::move(reason), false};
     }
     return {book, "", false};
 }

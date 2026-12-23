@@ -605,7 +605,8 @@ Item {
         }
         FormButton {
             Layout.alignment: Qt.AlignHCenter
-            text: qsTr("Open EPUB")
+            text: ReaderViewModel.importing ? qsTr("Opening…") : qsTr("Open EPUB")
+            enabled: !ReaderViewModel.importing
             sizeToLabel: true
             onClicked: openDialog.open()
         }

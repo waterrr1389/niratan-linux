@@ -65,6 +65,7 @@ class BookStorageTest : public QObject {
     void file_names_replace_forbidden_characters();
     void importing_a_book_writes_its_files();
     void importing_the_same_title_reports_a_duplicate();
+    void importing_replaces_a_book_cut_off_halfway();
     void importing_a_broken_epub_reports_an_error();
     void metadata_bookmarks_and_info_round_trip();
     void book_order_and_shelves_round_trip();
@@ -160,6 +161,24 @@ void BookStorageTest::importing_the_same_title_reports_a_duplicate() {
 
     QVERIFY(!second.book.has_value());
     QVERIFY(second.already_exists);
+    QCOMPARE(storage.load_all_books().size(), 1u);
+}
+
+// The highlights make the second folder the user's own, not a leftover.
+void BookStorageTest::importing_replaces_a_book_cut_off_halfway() {
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const std::filesystem::path source = make_epub(directory, "source.epub", "Same");
+    BookStorage storage(app_dir(directory));
+    const auto folder = storage.books_directory() / "Same";
+    std::filesystem::create_directories(folder);
+    std::ofstream(folder / "source.epub") << "cut off";
+
+    std::ofstream(folder / "highlights.json") << "[]";
+    QVERIFY(storage.import_book(source.string()).already_exists);
+    QVERIFY(std::filesystem::remove(folder / "highlights.json"));
+
+    QVERIFY(storage.import_book(source.string()).book.has_value());
     QCOMPARE(storage.load_all_books().size(), 1u);
 }
 

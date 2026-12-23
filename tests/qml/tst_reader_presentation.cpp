@@ -96,6 +96,7 @@
 #include "epub_fixture.h"
 #include "yomitan_fixture.h"
 #include "../support/quick_items.h"
+#include "../support/reader_import.h"
 #include "../support/qml_test_app.h"
 
 using niratan::test::AnkiStub;
@@ -463,7 +464,7 @@ void ReaderPresentationTest::initTestCase() {
 
     const QString source = data_root_.path() + QStringLiteral("/reader.epub");
     QVERIFY(write_book(source.toStdString()));
-    QVERIFY(reader_->importAndOpen(QUrl::fromLocalFile(source)));
+    QVERIFY(niratan::test::import_and_open(*reader_, QUrl::fromLocalFile(source)));
     folder_ = reader_->book_folder();
     QVERIFY(!folder_.isEmpty());
     complete_restore(*reader_);
@@ -824,7 +825,8 @@ void ReaderPresentationTest::reading_progress_ignores_script_and_style() {
     window_engine.loadFromModule(QStringLiteral("Niratan"), QStringLiteral("ReaderWindow"));
     auto* window = qobject_cast<QQuickWindow*>(window_engine.rootObjects().value(0));
     QVERIFY(window != nullptr);
-    QVERIFY(reader_->importAndOpen(QUrl::fromLocalFile(QString::fromStdString(source.string()))));
+    QVERIFY(niratan::test::import_and_open(
+        *reader_, QUrl::fromLocalFile(QString::fromStdString(source.string()))));
     const QString folder = reader_->book_folder();
     window->resize(800, 550);
     window->show();
@@ -970,7 +972,8 @@ void ReaderPresentationTest::backward_wheel_restores_last_page() {
     engine.loadFromModule(QStringLiteral("Niratan"), QStringLiteral("ReaderWindow"));
     auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().value(0));
     QVERIFY(window != nullptr);
-    QVERIFY(reader_->importAndOpen(QUrl::fromLocalFile(QString::fromStdString(source.string()))));
+    QVERIFY(niratan::test::import_and_open(
+        *reader_, QUrl::fromLocalFile(QString::fromStdString(source.string()))));
     window->resize(1100, 760);
     window->show();
     window->requestActivate();
@@ -1063,7 +1066,8 @@ QQuickWindow* ReaderPresentationTest::open_reader_window(QQmlApplicationEngine& 
     engine.loadFromModule(QStringLiteral("Niratan"), QStringLiteral("ReaderWindow"));
     auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().value(0));
     if (window == nullptr ||
-        !reader_->importAndOpen(QUrl::fromLocalFile(QString::fromStdString(source.string())))) {
+        !niratan::test::import_and_open(
+            *reader_, QUrl::fromLocalFile(QString::fromStdString(source.string())))) {
         return nullptr;
     }
     window->resize(1100, 760);
@@ -1139,7 +1143,7 @@ void ReaderPresentationTest::history_link_wiring() {
     handler->set_view_model(reader_);
     QWebEngineProfile::defaultProfile()->installUrlSchemeHandler(QByteArrayLiteral("reader"),
                                                                  handler);
-    QVERIFY(reader_->importAndOpen(QUrl::fromLocalFile(source)));
+    QVERIFY(niratan::test::import_and_open(*reader_, QUrl::fromLocalFile(source)));
     const QString folder = reader_->book_folder();
     QVERIFY(create_page(1100, 760));
     const QString chapter_url = reader_->chapter_url();

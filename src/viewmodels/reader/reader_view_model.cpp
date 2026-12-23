@@ -6,6 +6,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QPointer>
 #include <QUrl>
 
 #include <algorithm>
@@ -16,6 +17,7 @@
 #include "models/sasayaki/sasayaki_settings.h"
 #include "services/reader/theme.h"
 #include "services/settings/global_settings.h"
+#include "viewmodels/library/book_import.h"
 
 namespace niratan::viewmodels {
 namespace {
@@ -213,20 +215,42 @@ void ReaderViewModel::finish_restore(const QJsonObject* completion) {
     emit documentRestored(std::exchange(state_->reveal_cue_after_restore, false) && completion);
 }
 
-bool ReaderViewModel::importAndOpen(const QUrl& file) {
-    const books::ImportResult imported =
-        state_->storage.import_book(file.toLocalFile().toStdString());
-    if (!imported.book.has_value()) {
-        state_->error = imported.already_exists
-            ? tr("A book with this title is already in the library.")
-            : QString::fromStdString(imported.error);
-        emit errorChanged();
-        return false;
+bool ReaderViewModel::importing() const {
+    return state_->opening.has_value();
+}
+
+void ReaderViewModel::set_opening(std::optional<int> request) {
+    const bool was_importing = importing();
+    state_->opening = request;
+    if (importing() != was_importing) {
+        emit importingChanged();
     }
-    return openBook(QString::fromStdString(imported.book->folder));
+}
+
+void ReaderViewModel::importAndOpen(const QUrl& file) {
+    state_->error.clear();
+    emit errorChanged();
+    const int request = ++state_->open_requests;
+    set_opening(request);
+    BookImport::shared().add_next(
+        file, [this, request, alive = QPointer(this)](const books::ImportResult& imported) {
+            if (!alive || state_->opening != request) {
+                return;
+            }
+            set_opening({});
+            if (imported.book) {
+                openBook(QString::fromStdString(imported.book->folder));
+            } else {
+                state_->error = imported.already_exists
+                    ? tr("A book with this title is already in the library.")
+                    : QString::fromStdString(imported.error);
+                emit errorChanged();
+            }
+        });
 }
 
 bool ReaderViewModel::openBook(const QString& folder) {
+    set_opening({});
     const std::string folder_id = folder.toStdString();
     const auto metadata = state_->storage.load_metadata(folder_id);
     if (!metadata.has_value()) {
@@ -326,6 +350,7 @@ bool ReaderViewModel::openBook(const QString& folder) {
 }
 
 void ReaderViewModel::closeBook() {
+    set_opening({});
     if (!state_->has_book) {
         return;
     }

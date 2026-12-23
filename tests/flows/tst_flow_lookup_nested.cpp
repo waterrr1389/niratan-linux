@@ -55,6 +55,7 @@
 #include "services/settings/settings_store.h"
 #include "services/storage/app_paths.h"
 #include "../support/quick_items.h"
+#include "../support/reader_import.h"
 #include "../support/qml_test_app.h"
 #include "../reader/reader_book_fixture.h"
 
@@ -219,7 +220,7 @@ void FlowLookupNestedTest::open_reader_page() {
 
     const QUrl source =
         QUrl::fromLocalFile(QString::fromStdString((data_root / "nested.epub").string()));
-    QVERIFY(reader_->importAndOpen(source));
+    QVERIFY(niratan::test::import_and_open(*reader_, source));
     reader_->setReaderActive(true);
     send(*reader_, QStringLiteral("restoreCompleted"), {{"token", revision(*reader_)}});
     QVERIFY(!reader_->restoring());

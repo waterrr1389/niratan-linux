@@ -51,6 +51,7 @@ void ReaderViewModel::readerSyncFinished(const QString& folder, bool imported) {
 // export so a later close without another bookmark write sends nothing. The
 // book stays open for a reopened window.
 void ReaderViewModel::prepareForClose() {
+    set_opening({});
     if (!state_->has_book) {
         return;
     }

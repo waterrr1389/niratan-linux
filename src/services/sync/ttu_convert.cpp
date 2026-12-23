@@ -432,24 +432,25 @@ std::optional<fs::path> TtuConverter::import_zip(const fs::path& zip,
         if (!destination) {
             return std::nullopt;
         }
-        if (fs::exists(*destination)) {
+        if (fs::exists(*destination) && !books::is_cut_off_import(*destination)) {
             return destination;
         }
-        fs::create_directories(*destination);
+        const books::UnfinishedBook unfinished(storage_);
         const auto epub = folder + ".epub";
-        if (!make_epub(*destination / epub, root / "blobs", *data, text(options_.new_uuid()))) {
+        if (!make_epub(unfinished.path() / epub, root / "blobs", *data,
+                       text(options_.new_uuid()))) {
             return std::nullopt;
         }
         std::optional<std::string> cover;
         for (const auto& entry : fs::directory_iterator(root)) {
             const auto name = entry.path().filename().string();
             if (name.starts_with("cover.")) {
-                fs::copy(entry.path(), *destination / name, fs::copy_options::recursive);
+                fs::copy(entry.path(), unfinished.path() / name, fs::copy_options::recursive);
                 cover = "Books/" + folder + "/" + name;
                 break;
             }
         }
-        const auto session = reader::BookSession::open(*destination / epub);
+        const auto session = reader::BookSession::open(unfinished.path() / epub);
         if (!session) {
             return std::nullopt;
         }
@@ -460,8 +461,7 @@ std::optional<fs::path> TtuConverter::import_zip(const fs::path& zip,
         metadata.cover = std::move(cover);
         metadata.folder = folder;
         metadata.last_access = options_.now_unix_ms() / 1000.0 - reference_epoch;
-        if (!storage_.save_metadata(metadata) ||
-            !storage_.save_book_info(folder, session->info())) {
+        if (!unfinished.publish(metadata, session->info()).empty()) {
             return std::nullopt;
         }
         return destination;

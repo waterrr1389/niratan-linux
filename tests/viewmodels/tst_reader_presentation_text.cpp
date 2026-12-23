@@ -37,6 +37,7 @@
 #include "services/settings/settings_store.h"
 #include "services/storage/app_paths.h"
 #include "../support/statistics_settings.h"
+#include "../support/reader_import.h"
 
 namespace presentation = niratan::viewmodels::reader_presentation;
 using niratan::test::complete_restore;
@@ -146,7 +147,8 @@ void ReaderPresentationTextTest::initTestCase() {
     const auto source = std::filesystem::path(data_root_.path().toStdString()) / "nav.epub";
     QVERIFY(write_nav_epub(source));
     reader_ = ReaderViewModel::instance();
-    QVERIFY(reader_->importAndOpen(QUrl::fromLocalFile(QString::fromStdString(source.string()))));
+    QVERIFY(niratan::test::import_and_open(
+        *reader_, QUrl::fromLocalFile(QString::fromStdString(source.string()))));
     folder_ = reader_->book_folder();
     QVERIFY(!folder_.isEmpty());
     QCOMPARE(reader_->chapter_count(), 2);

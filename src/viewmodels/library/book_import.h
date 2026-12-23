@@ -14,6 +14,10 @@
 #include <QStringList>
 #include <QUrl>
 
+#include <functional>
+
+#include "services/books/book_storage.h"
+
 namespace niratan::viewmodels {
 
 class BookImport : public QObject {
@@ -24,7 +28,11 @@ class BookImport : public QObject {
 
     // Files added during an import are imported after the ones before them.
     void add(const QList<QUrl>& files);
-    // Drops the files not begun yet; the finished ones stay in the library.
+    // Imports `file` as the next one. `done` gets the result, a failure too,
+    // which is then not among take_failures().
+    using Done = std::function<void(const books::ImportResult&)>;
+    void add_next(const QUrl& file, Done done);
+    // Drops the files of add() not begun yet; the finished ones stay in the library.
     void cancel();
     // "Importing 2 of 5…"; empty while nothing is imported.
     QString progress() const;
@@ -38,9 +46,15 @@ class BookImport : public QObject {
 
    private:
     BookImport() = default;
+    struct Job {
+        QUrl file;
+        Done done;
+    };
+
+    void start_if_idle(bool idle);
     void import_next();
 
-    QList<QUrl> files_;
+    QList<Job> files_;
     qsizetype current_ = 0;
     bool added_ = false;
     QStringList failures_;
