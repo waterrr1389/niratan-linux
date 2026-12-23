@@ -409,8 +409,26 @@ void DictionarySettingsViewModelTest::
     QTRY_COMPARE(checked.count(), 1);
     QCOMPARE(model.updateCandidates().size(), 2);
     QSignalSpy finished(&model, &DictionarySettingsViewModel::dictionaryUpdateFinished);
-    model.updateDictionaries(model.updateCandidates());
+
+    // Glossaries and the collapsed state belong to the term dictionary, which
+    // keeps its title when only the frequency dictionary is updated.
+    QVariantList frequency_only = model.updateCandidates();
+    frequency_only.removeIf([](const QVariant& candidate) {
+        return candidate.toMap().value("type").toString() != QStringLiteral("Frequency");
+    });
+    QCOMPARE(frequency_only.size(), 1);
+    model.updateDictionaries(frequency_only);
     QTRY_COMPARE(finished.count(), 1);
+    QVERIFY(model.error().isEmpty());
+    QVERIFY(std::filesystem::exists(root / "Frequency/New/index.json"));
+    const auto mappings = anki.settings().field_mappings;
+    anki.load();
+    QCOMPARE(anki.settings().field_mappings, mappings);
+    QCOMPARE(load_collapsed_dictionaries(profile_directory(active.id) / "collapsed.json"),
+             (std::set<std::string>{"Probe"}));
+
+    model.updateDictionaries(model.updateCandidates());
+    QTRY_COMPARE(finished.count(), 2);
     QVERIFY(model.error().isEmpty());
     QVERIFY(!std::filesystem::exists(root / "Term/Probe"));
     QVERIFY(std::filesystem::exists(root / "Term/New/index.json"));

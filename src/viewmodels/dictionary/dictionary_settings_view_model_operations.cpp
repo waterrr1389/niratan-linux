@@ -53,6 +53,10 @@ void rename_profile_values(const Context& context, DictionaryType type, const st
             }
         }
     }
+    // Single glossaries name term dictionaries only.
+    if (type != DictionaryType::term) {
+        return;
+    }
     anki::AnkiConfigStore anki_config(storage::data_root(), context.repository);
     anki_config.load();
     for (auto& item : anki_config.settings().field_mappings) {
@@ -94,8 +98,13 @@ QString install_update(const Context::Update& entry, const dictionary::ImportOut
     position->path = imported.directory;
     const bool config_saved = dictionary_settings::save_catalog_lists(*context, context->lists);
     bool collapsed_saved = true;
-    if (collapsed.erase(entry.index.title)) {
-        collapsed.insert(replacement);
+    if (collapsed.contains(entry.index.title)) {
+        // Only term dictionaries collapse. The references removed above took
+        // the title out, so another type's update puts it back.
+        if (entry.type == DictionaryType::term) {
+            collapsed.erase(entry.index.title);
+            collapsed.insert(replacement);
+        }
         collapsed_saved =
             dictionary::save_collapsed_dictionaries(*profile / "collapsed.json", collapsed);
     }
