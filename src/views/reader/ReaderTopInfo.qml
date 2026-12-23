@@ -38,8 +38,6 @@ Item {
 
         shown: topInfo.shown
         distance: -Theme.readerChromeSlide
-        enterPreset: Spring.Smooth
-        exitPreset: Spring.Smooth
     }
 
     GlassCapsule {

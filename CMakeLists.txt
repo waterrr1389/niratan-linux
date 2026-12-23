@@ -546,6 +546,7 @@ qt_add_qml_module(niratan_app
         src/views/components/InputShield.qml
         src/views/components/LibraryErrorAlert.qml
         src/views/components/LinkButton.qml
+        src/views/components/SidePanel.qml
         src/views/components/MenuPicker.qml
         src/views/components/PickerCheckmark.qml
         src/views/components/PageHeader.qml

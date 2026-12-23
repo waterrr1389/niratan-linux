@@ -577,7 +577,7 @@ bool ReaderPresentationTest::open_tool(const char* button, const char* tool) {
         for (const char* name : {"readerLeadingPanel", "readerTrailingPanel"}) {
             const QQuickItem* panel = find(name);
             if (panel == nullptr ||
-                panel->opacity() != (panel->property("requested").toBool() ? 1 : 0)) {
+                panel->opacity() != (panel->property("open").toBool() ? 1 : 0)) {
                 return false;
             }
         }

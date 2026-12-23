@@ -38,7 +38,6 @@ ChromeWindow {
         hoverHeight: readerWindow.titleBarRoom
         shown: !readerPage.focusMode
         distance: -Theme.readerChromeSlide
-        exitPreset: Spring.Smooth
     }
 
     onClosing: {

@@ -83,6 +83,8 @@ ContinuousRectangle {
     property bool clearPending: false
     property bool created: false
 
+    // Only a fade, by the owner's choice: the card never scales or slides, and
+    // does not take the panels' motion (RevealTranslate).
     NumberAnimation {
         id: fade
         target: surface

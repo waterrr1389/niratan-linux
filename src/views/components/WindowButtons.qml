@@ -7,8 +7,8 @@
 //
 // The row finds its window itself and exists only while that window draws
 // its own title bar and is not full screen. Within that, the window says
-// whether the buttons show (`shown`) and how they come and go: `distance`
-// and the presets of the RevealTranslate the window's other chrome moves
+// whether the buttons show (`shown`) and how far they travel as they come and
+// go (`distance`), on the RevealTranslate the window's other chrome moves
 // with. Hidden buttons take no input at once. A row created showing starts
 // at rest, as do buttons coming back from full screen. `framed` sets the row
 // on a glass capsule padded as a ToolbarGroup, so the glyphs read over the
@@ -32,8 +32,6 @@ Item {
     property bool framed: false
     property real hoverHeight: 0
     property real distance: 0
-    property int enterPreset: Spring.Smooth
-    property int exitPreset: Spring.Snappy
 
     readonly property ChromeWindow chrome: Window.window as ChromeWindow
     readonly property bool available: group.chrome !== null && group.chrome.titleBarShown
@@ -66,8 +64,6 @@ Item {
 
         shown: group.showing
         distance: group.distance
-        enterPreset: group.enterPreset
-        exitPreset: group.exitPreset
     }
 
     // Buttons that become available (the window found, full screen left)

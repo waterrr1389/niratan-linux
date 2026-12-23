@@ -54,8 +54,6 @@ Item {
         id: reveal
 
         shown: gallery.opened
-        enterPreset: Spring.Smooth
-        exitPreset: Spring.Smooth
     }
     focus: true
     z: 100

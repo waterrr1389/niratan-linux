@@ -5,7 +5,7 @@
 // reversed while it runs (hover, press, open and close, drag).
 //
 //     x: 0
-//     Spring on x { to: panel.open ? 0 : -panel.width; preset: Spring.Smooth }
+//     Spring on x { to: panel.open ? 0 : -panel.width; preset: Spring.Snappy }
 //
 // Unlike a Behavior with a NumberAnimation, a new `to` keeps the current
 // position and velocity, so reversing halfway turns around smoothly instead
@@ -89,8 +89,8 @@ class SpringMotion : public QObject, public QQmlPropertyValueSource, public QQml
 
    public:
     enum Preset {
-        Snappy,  // controls, press feedback
-        Smooth,  // panels, pages, fades
+        Snappy,  // panels, controls, press feedback
+        Smooth,  // pages, fades
         Bouncy,  // pop-ins, toasts, the switch knob
         Gentle,  // staggered entrances, charts
     };

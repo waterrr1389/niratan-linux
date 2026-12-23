@@ -173,8 +173,6 @@ Item {
                     id: resultsReveal
 
                     shown: model.hasResults
-                    enterPreset: Spring.Smooth
-                    exitPreset: Spring.Smooth
                 }
                 backgroundColor: Theme.windowBackground
                 bridge: dictionaryBridge
@@ -238,8 +236,6 @@ Item {
                 id: emptyReveal
 
                 shown: emptyGlyph.shown
-                enterPreset: Spring.Smooth
-                exitPreset: Spring.Smooth
             }
         }
 

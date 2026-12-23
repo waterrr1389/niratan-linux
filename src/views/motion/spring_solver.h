@@ -21,8 +21,8 @@ struct SpringParameters {
 
 // The motion presets, named by what they move. Views pick one of these and
 // never spell response or damping themselves.
-inline constexpr SpringParameters kSnappy{0.25, 0.9};  // controls, press feedback
-inline constexpr SpringParameters kSmooth{0.35, 1.0};  // panels, pages, fades
+inline constexpr SpringParameters kSnappy{0.25, 0.9};  // panels, controls, press feedback
+inline constexpr SpringParameters kSmooth{0.35, 1.0};  // pages, fades
 inline constexpr SpringParameters kBouncy{0.4, 0.72};  // pop-ins, toasts, the switch knob
 inline constexpr SpringParameters kGentle{0.5, 1.0};   // staggered entrances, charts
 

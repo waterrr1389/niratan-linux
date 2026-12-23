@@ -436,8 +436,6 @@ Item {
 
             shown: bar.speedPanelOpen
             distance: Theme.playerPopoverRise
-            enterPreset: Spring.Snappy
-            exitPreset: Spring.Snappy
         }
         // Centred over the speed pill, inside the bar's ends.
         readonly property real sideInset: bar.compactLayout ? Theme.chromeCompactInset

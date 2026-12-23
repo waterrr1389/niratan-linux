@@ -657,7 +657,7 @@ Item {
         edge: Qt.LeftEdge
         width: Theme.readerGoToPanelWidth
         x: Theme.readerPanelInset
-        requested: page.leadingPanelRequested
+        open: page.leadingPanelRequested
 
         // A reopen during the exit starts from fresh content instead of reusing
         // the outgoing item's state.
@@ -680,7 +680,7 @@ Item {
         // out with the content it had.
         property string shownTool: ""
         x: page.width - Theme.readerPanelInset - width
-        requested: page.trailingPanelRequested
+        open: page.trailingPanelRequested
         topInset: page.titleBarRoom
 
         Connections {
