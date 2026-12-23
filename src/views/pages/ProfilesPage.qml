@@ -151,6 +151,10 @@ PanelScaffold {
         }
     }
 
+    ClickGuard {
+        id: once
+    }
+
     Dialog {
         id: editorDialog
 
@@ -227,7 +231,7 @@ PanelScaffold {
                 anchors.fill: parent
                 standardButtons: DialogButtonBox.Cancel
                 onRejected: editorDialog.reject()
-                onAccepted: editorDialog.confirm()
+                onAccepted: once.run(editorDialog.confirm)
 
                 FormButton {
                     objectName: "saveProfileButton"

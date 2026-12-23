@@ -16,6 +16,10 @@ VideoControlBar {
     required property StudySidebar sidebar
     required property VideoOpenMenu menu
 
+    ClickGuard {
+        id: once
+    }
+
     chapters: engine.chapters
     layoutMode: player.compactChrome ? "compactBottom" : "floating"
     videoFileSet: player.videoFile.toString().length > 0
@@ -66,7 +70,7 @@ VideoControlBar {
         player.forceActiveFocus()
     }
     onOpenVideoRequested: menu.popup()
-    onMineSubtitleRequested: study.mineCurrentSubtitle()
+    onMineSubtitleRequested: once.run(() => study.mineCurrentSubtitle())
     onToggleInspectorRequested: player.toggleInspector()
     onToggleFullScreenRequested: player.toggleFullScreen()
     onToggleGapFastForwardRequested: actions.toggleSubtitleGapFastForward()

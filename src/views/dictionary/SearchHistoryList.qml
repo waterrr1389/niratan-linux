@@ -38,6 +38,10 @@ Flickable {
 
     ScrollBar.vertical: ScrollBar {}
 
+    ClickGuard {
+        id: once
+    }
+
     Column {
         id: column
 
@@ -134,7 +138,7 @@ Flickable {
                                 Accessible.name: qsTr("Remove")
                                 ToolTip.visible: hovered
                                 ToolTip.text: qsTr("Remove")
-                                onClicked: list.removed(row.modelData)
+                                onClicked: once.run(() => list.removed(row.modelData))
                             }
                         }
 

@@ -176,7 +176,7 @@ Rectangle {
                         SidebarButton {
                             text: qsTr("Mine Current Subtitle")
                             enabled: sidebar.study.canMine
-                            onClicked: sidebar.study.mineCurrentSubtitle()
+                            onClicked: once.run(() => sidebar.study.mineCurrentSubtitle())
                         }
                         SidebarButton {
                             text: qsTr("Clear")
@@ -303,8 +303,8 @@ Rectangle {
                                     SidebarButton {
                                         objectName: "deleteHistoryButton"
                                         text: qsTr("Delete")
-                                        onClicked: sidebar.study.removeHistory(
-                                            historyRecord.modelData.id)
+                                        onClicked: once.run(() => sidebar.study.removeHistory(
+                                            historyRecord.modelData.id))
                                     }
                                 }
 
@@ -713,6 +713,10 @@ Rectangle {
         }
         onCanceled: resize.previewWidth = 0
     }
+    ClickGuard {
+        id: once
+    }
+
     FileDialog {
         id: subtitleDialog
         title: qsTr("Load Subtitle File")
