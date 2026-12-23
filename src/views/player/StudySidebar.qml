@@ -157,6 +157,7 @@ Rectangle {
                             }
                             background: ContinuousRectangle {
                                 color: Theme.cardBackground
+                                border.width: Theme.hairlineWidth
                                 border.color: parent.activeFocus ? Theme.accent : Theme.cardStroke
                                 radius: Theme.controlRadius
                             }
@@ -390,6 +391,7 @@ Rectangle {
                         }
                         background: ContinuousRectangle {
                             color: Theme.cardBackground
+                            border.width: Theme.hairlineWidth
                             border.color: parent.activeFocus ? Theme.accent : Theme.cardStroke
                             radius: Theme.controlRadius
                         }
