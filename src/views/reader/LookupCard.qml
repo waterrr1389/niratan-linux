@@ -76,7 +76,9 @@ ContinuousRectangle {
 
     // 0 hidden, 1 shown.
     property real reveal
-    readonly property bool animating: fade.running
+    // Set while one fade replaces another, which is no end of the motion.
+    property bool retargeting: false
+    readonly property bool animating: fade.running || retargeting
     // The closed card's document waits for the exit to end.
     property bool clearPending: false
     property bool created: false
@@ -100,10 +102,12 @@ ContinuousRectangle {
     }
 
     function fadeTo(reveal: real, duration: int): void {
+        surface.retargeting = true
         fade.stop()
         fade.to = reveal
         fade.duration = duration
         fade.start()
+        surface.retargeting = false
     }
 
     onShownChanged: {
