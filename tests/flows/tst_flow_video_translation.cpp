@@ -24,6 +24,7 @@
 // selects it as the application does on a desktop.
 
 #include "data_root.h"
+#include "mpv_media.h"
 
 #include "services/player/mining_history_store.h"
 #include "services/player/playback_history.h"
@@ -63,72 +64,12 @@ const QByteArray kEnglish = QByteArray("1\n00:00:00,000 --> 00:00:03,000\nI can 
 const QByteArray kChinese = QByteArray("1\n00:00:00,000 --> 00:00:03,100\n看得见星星\n\n"
                                        "2\n00:00:04,000 --> 00:00:06,000\n月亮也是\n");
 
-// Twelve seconds of 8 kHz mono silence: a file mpv loads and plays without a
-// video decoder.
-QByteArray silent_wav() {
-    constexpr quint32 rate = 8000;
-    constexpr quint32 seconds = 12;
-    constexpr quint32 data = rate * 2 * seconds;
-    QByteArray bytes;
-    const auto u32 = [&bytes](quint32 value) {
-        for (int shift = 0; shift < 32; shift += 8) {
-            bytes.append(char((value >> shift) & 0xff));
-        }
-    };
-    const auto u16 = [&bytes](quint16 value) {
-        bytes.append(char(value & 0xff));
-        bytes.append(char(value >> 8));
-    };
-    bytes.append("RIFF");
-    u32(36 + data);
-    bytes.append("WAVEfmt ");
-    u32(16);
-    u16(1);
-    u16(1);
-    u32(rate);
-    u32(rate * 2);
-    u16(2);
-    u16(16);
-    bytes.append("data");
-    u32(data);
-    bytes.append(QByteArray(data, '\0'));
-    return bytes;
-}
-
-QString write_file(const QString& path, const QByteArray& bytes) {
-    QFile file(path);
-    if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size()) {
-        return {};
-    }
-    return path;
-}
-
 using niratan::test::find_type;
 using niratan::test::item_named;
-
-// mpv's string form of a property, read through the engine; empty when the
-// engine cannot be asked.
-QString mpv_property(QQuickItem* mpv, const char* name) {
-    QString value;
-    if (!QMetaObject::invokeMethod(mpv, "mpvProperty", Q_RETURN_ARG(QString, value),
-                                   Q_ARG(QString, QString::fromLatin1(name)))) {
-        return {};
-    }
-    return value;
-}
-
-// The mpv ID of the subtitle track whose external file ends with suffix, as a
-// string comparable with sid and secondary-sid; empty when none.
-QString sub_track_id(QQuickItem* mpv, const QString& suffix) {
-    for (const QVariant& entry : mpv->property("tracks").toList()) {
-        const QVariantMap track = entry.toMap();
-        if (track.value(QStringLiteral("type")).toString() == QStringLiteral("sub") &&
-            track.value(QStringLiteral("externalFilename")).toString().endsWith(suffix)) {
-            return QString::number(track.value(QStringLiteral("id")).toInt());
-        }
-    }
-    return {};
-}
+using niratan::test::mpv_property;
+using niratan::test::silent_wav;
+using niratan::test::sub_track_id;
+using niratan::test::write_media;
 
 int sub_track_count(QQuickItem* mpv) {
     int count = 0;
@@ -174,11 +115,12 @@ void VideoTranslationFlowTest::secondary_subtitle_follows_mpv_and_is_remembered(
     QVERIFY(QDir().mkpath(folder));
     QVERIFY(QDir().mkpath(elsewhere));
     const QByteArray wav = silent_wav();
-    const QString video = write_file(folder + QStringLiteral("/Show 01.mkv"), wav);
-    const QString other = write_file(folder + QStringLiteral("/Show 02.mkv"), wav);
-    const QString japanese = write_file(folder + QStringLiteral("/Show 01.srt"), kJapanese);
-    const QString english = write_file(folder + QStringLiteral("/Show 01.en.srt"), kEnglish);
-    const QString chinese = write_file(elsewhere + QStringLiteral("/episode one.zh.srt"), kChinese);
+    const QString video = write_media(folder + QStringLiteral("/Show 01.mkv"), wav);
+    const QString other = write_media(folder + QStringLiteral("/Show 02.mkv"), wav);
+    const QString japanese = write_media(folder + QStringLiteral("/Show 01.srt"), kJapanese);
+    const QString english = write_media(folder + QStringLiteral("/Show 01.en.srt"), kEnglish);
+    const QString chinese =
+        write_media(elsewhere + QStringLiteral("/episode one.zh.srt"), kChinese);
     QVERIFY(!video.isEmpty() && !other.isEmpty() && !japanese.isEmpty() && !english.isEmpty() &&
             !chinese.isEmpty());
     const QString key = QFileInfo(video).absoluteFilePath();

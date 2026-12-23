@@ -77,6 +77,7 @@ Item {
                                                            maximumWidth)
     }
     signal videoLoaded()
+    signal jimakuSettingsRequested()
     // The timeline preview suspends auto-hide.
     readonly property bool timelinePreviewActive: controlBar.timelinePreviewActive
     readonly property bool fullScreen: fullScreenState.active
@@ -274,6 +275,7 @@ Item {
         chrome.osdTimer.stop()
         controlBar.clearTimelinePreview()
         screenshot.cancelSave()
+        subtitleSearch.stop()
         if (videoErrorDialog.visible)
             videoErrorDialog.close()
     }
@@ -742,11 +744,24 @@ Item {
         onSubtitleDelayRequested: function (seconds) { commands.applySubtitleDelay(seconds) }
         onAudioDelayRequested: function (seconds) { commands.applyAudioDelay(seconds) }
         onOpenSubtitleFileRequested: function (file) { page.loadSubtitle(file) }
+        onFindSubtitlesRequested: subtitleSearch.showVideo(page.videoFile, inspectorModel.displayTitle,
+                                                           mpv.duration)
         onOpenTranscriptRequested: {
             studySidebar.selectedTab = 1
             page.studyOpen = true
             page.inspectorOpen = false
             page.forceActiveFocus()
+        }
+    }
+
+    SubtitleSearchPanel {
+        id: subtitleSearch
+
+        onClosed: page.forceActiveFocus()
+        onSettingsRequested: page.jimakuSettingsRequested()
+        onInstalled: subtitle => {
+            if (page.loadSubtitle(subtitle))
+                page.showOSD(qsTr("Subtitles Added"), "")
         }
     }
 

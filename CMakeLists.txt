@@ -224,6 +224,12 @@ qt_add_library(niratan_core ${niratan_library_type}
     src/services/player/video_mining_store.cpp
     src/services/player/video_settings.cpp
     src/services/player/video_study_search.cpp
+    src/services/jimaku/jimaku_account.cpp
+    src/services/jimaku/jimaku_account.h
+    src/services/jimaku/jimaku_client.cpp
+    src/services/jimaku/jimaku_client.h
+    src/services/jimaku/jimaku_models.cpp
+    src/services/jimaku/jimaku_store.cpp
     src/services/jiten/book_title.cpp
     src/services/jiten/jiten_account.cpp
     src/services/jiten/jiten_account.h
@@ -233,12 +239,19 @@ qt_add_library(niratan_core ${niratan_library_type}
     src/services/jiten/jiten_store.cpp
     src/services/jiten/media_title.cpp
     src/services/profiles/profile_repository.cpp
+    src/services/remote/key_account.cpp
+    src/services/remote/key_account.h
+    src/services/remote/key_file.cpp
     src/services/settings/dictionary_settings_watch.cpp
     src/services/settings/dictionary_settings_watch.h
     src/services/settings/global_settings.cpp
     src/services/settings/settings_store.cpp
     src/services/storage/app_paths.cpp
     src/services/storage/json_file.cpp
+    src/services/subtitles/subtitle_archive.cpp
+    src/services/subtitles/subtitle_install.cpp
+    src/services/subtitles/subtitle_match.cpp
+    src/services/subtitles/text_encoding.cpp
     src/services/video/library_catalog.cpp
     src/services/video/library_catalog.h
     src/services/video/library_catalog_codec.cpp
@@ -307,6 +320,10 @@ qt_add_library(niratan_app ${niratan_library_type}
     src/viewmodels/dictionary/dictionary_settings_view_model_catalog.cpp
     src/viewmodels/dictionary/dictionary_settings_view_model_operations.cpp
     src/viewmodels/dictionary/dictionary_settings_view_model_catalog.h
+    src/viewmodels/jimaku/jimaku_account_view_model.cpp
+    src/viewmodels/jimaku/jimaku_account_view_model.h
+    src/viewmodels/jimaku/jimaku_search_view_model.cpp
+    src/viewmodels/jimaku/jimaku_search_view_model.h
     src/viewmodels/jiten/jiten_account_view_model.cpp
     src/viewmodels/jiten/jiten_account_view_model.h
     src/viewmodels/jiten/jiten_words_view_model.cpp
@@ -360,6 +377,8 @@ qt_add_library(niratan_app ${niratan_library_type}
     src/viewmodels/player/player_study_view_model.h
     src/viewmodels/player/player_study_view_model_navigation.cpp
     src/viewmodels/player/player_study_view_model_state.h
+    src/viewmodels/settings/key_account_view_model.cpp
+    src/viewmodels/settings/key_account_view_model.h
     src/viewmodels/settings/interface_animation_speed.cpp
     src/viewmodels/settings/interface_animation_speed.h
     src/viewmodels/settings/interface_colors.cpp
@@ -525,7 +544,11 @@ qt_add_qml_module(niratan_app
         src/views/components/InspectorList.qml
         src/views/components/InspectorListRow.qml
         src/views/components/ListSectionHeader.qml
+        src/views/components/FadingScaffold.qml
         src/views/components/ListStatus.qml
+        src/views/components/ModalSheet.qml
+        src/views/components/SheetMessage.qml
+        src/views/components/TitleChooser.qml
         src/views/components/LoadingOverlay.qml
         src/views/components/MediaCue.qml
         src/views/components/MediaThumbnail.qml
@@ -708,6 +731,8 @@ qt_add_qml_module(niratan_app
         src/views/settings/DictionaryLibraryList.qml
         src/views/settings/DictionarySelectionDialog.qml
         src/views/settings/SyncSettings.qml
+        src/views/settings/ApiKeySection.qml
+        src/views/settings/JimakuSettings.qml
         src/views/settings/JitenSettings.qml
         src/views/settings/VideoSettings.qml
         src/views/reader/SasayakiChaptersTab.qml
@@ -768,6 +793,8 @@ qt_add_qml_module(niratan_app
         src/views/player/VideoInspectorSubtitleAppearance.qml
         src/views/player/VideoInspectorSpeedSection.qml
         src/views/player/VideoInspectorTrackSection.qml
+        src/views/player/JimakuSearchContent.qml
+        src/views/player/SubtitleSearchPanel.qml
         src/views/player/VideoSpeedPanel.qml
         src/views/player/VideoVolumeControl.qml
         src/views/player/VideoLookupLayer.qml
@@ -801,6 +828,7 @@ qt_add_qml_module(niratan_app
         src/views/pages/ReaderPage.qml
         src/views/theme/ControlKitSheet.qml
         src/views/theme/LookupToastSheet.qml
+        src/views/theme/SubtitleSearchSheet.qml
         src/views/theme/PlayerChromeSheet.qml
         src/views/theme/Theme.qml
         src/views/theme/ThemeMetrics.qml
@@ -834,7 +862,7 @@ target_include_directories(niratan_app PUBLIC src/views/theme src/viewmodels/dic
     src/views/dictionary src/views/shell src/views/motion src/views/components
     src/viewmodels/profiles src/viewmodels/sasayaki src/viewmodels/statistics
     src/viewmodels/player src/viewmodels/settings src/viewmodels/sync src/viewmodels/video
-    src/viewmodels/home src/viewmodels/jiten)
+    src/viewmodels/home src/viewmodels/jiten src/viewmodels/jimaku)
 target_compile_options(niratan_app PRIVATE -Wall -Wextra -Wpedantic -Werror)
 
 # The Niratan control style: every Qt Quick control drawn after its macOS

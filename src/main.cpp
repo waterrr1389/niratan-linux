@@ -13,6 +13,7 @@
 #include <QStyleHints>
 #include <QtWebEngineQuick/QtWebEngineQuick>
 
+#include "services/jimaku/jimaku_account.h"
 #include "services/jiten/jiten_account.h"
 #include "viewmodels/anki/anki_queue_backend.h"
 #include "viewmodels/reader/reader_view_model.h"
@@ -105,8 +106,9 @@ int main(int argc, char* argv[]) {
     // with no popup open, and outlives the engine's views.
     const auto anki_queue = niratan::viewmodels::AnkiQueueBackend::shared();
     anki_queue->start();
-    // A Jiten key being checked is saved even when its page has been left.
+    // An API key being checked is saved even when its page has been left.
     const auto jiten_account = niratan::jiten::Account::shared();
+    const auto jimaku_account = niratan::jimaku::Account::shared();
     // MainWindow sets up the web profile after its first frame, so the
     // bookshelf shows before Chromium starts. The preview sheets hold web
     // views from their first frame and need it now.
@@ -151,6 +153,15 @@ int main(int argc, char* argv[]) {
                         "    height: 640\n"
                         "    title: \"Niratan lookup and toast\"\n"
                         "    LookupToastSheet { anchors.fill: parent }\n}\n");
+    } else if (preview == "subtitles") {
+        // The states of a subtitle search and of an API key's settings.
+        engine.loadData("import QtQuick\nimport QtQuick.Controls\nimport Niratan\n"
+                        "ApplicationWindow {\n"
+                        "    visible: true\n"
+                        "    width: 1560\n"
+                        "    height: 1900\n"
+                        "    title: \"Niratan subtitle search\"\n"
+                        "    SubtitleSearchSheet { anchors.fill: parent }\n}\n");
     } else {
         engine.loadFromModule("Niratan", theme_preview ? "ThemePreview" : "MainWindow");
     }

@@ -17,11 +17,8 @@ Store Store::at_app_roots() {
 }
 
 Store::Store(std::filesystem::path data_root, std::filesystem::path cache_root)
-    : data_root_(std::move(data_root)), cache_root_(std::move(cache_root)) {}
-
-std::filesystem::path Store::key_file() const {
-    return data_root_ / "jiten.json";
-}
+    : data_root_(std::move(data_root)), cache_root_(std::move(cache_root)),
+      key_file_(data_root_.empty() ? data_root_ : data_root_ / "jiten.json") {}
 
 std::filesystem::path Store::titles_file() const {
     return data_root_ / "jiten_titles.json";
@@ -32,15 +29,11 @@ std::filesystem::path Store::replies() const {
 }
 
 QString Store::api_key() const {
-    return data_root_.empty()
-        ? QString()
-        : storage::read_json_file(key_file()).document.object().value("apiKey").toString();
+    return key_file_.key();
 }
 
 bool Store::save_api_key(const QString& key) {
-    if (data_root_.empty() ||
-        !storage::write_private_json_file(key_file(),
-                                          QJsonDocument(QJsonObject{{"apiKey", key}}))) {
+    if (!key_file_.save(key)) {
         return false;
     }
     drop_replies();
@@ -48,12 +41,9 @@ bool Store::save_api_key(const QString& key) {
 }
 
 bool Store::clear_api_key() {
-    std::error_code error;
-    if (!data_root_.empty()) {
-        std::filesystem::remove(key_file(), error);
-    }
+    const bool cleared = key_file_.clear();
     drop_replies();
-    return !error;
+    return cleared;
 }
 
 void Store::drop_replies() {

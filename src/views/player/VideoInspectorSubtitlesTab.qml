@@ -20,6 +20,7 @@ Column {
     signal selectTrackRequested(string type, int id)
     signal subtitleDelayRequested(real seconds)
     signal openSubtitleFileRequested(var file)
+    signal findSubtitlesRequested()
     signal openTranscriptRequested()
 
     spacing: Theme.panelSpacing
@@ -59,6 +60,7 @@ Column {
         Column {
             width: parent ? parent.width : 0
             padding: Theme.compactSectionPadding
+            spacing: Theme.compactSectionPadding
 
             ChipButton {
                 id: openButton
@@ -69,6 +71,16 @@ Column {
                 glyph: "plus"
                 text: qsTr("Open Subtitles")
                 onClicked: subtitleDialog.open()
+            }
+
+            ChipButton {
+                objectName: "inspectorFindSubtitles"
+                width: openButton.width
+                implicitHeight: Theme.largeChipHeight
+                glyph: "magnifyingglass"
+                text: qsTr("Find Subtitles Online…")
+                enabled: tab.engine.loaded
+                onClicked: tab.findSubtitlesRequested()
             }
         }
     }

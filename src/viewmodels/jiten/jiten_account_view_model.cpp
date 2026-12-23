@@ -4,6 +4,8 @@
 
 #include <QCoreApplication>
 
+#include <utility>
+
 namespace niratan::viewmodels {
 
 using jiten::Failure;
@@ -18,6 +20,9 @@ QString jiten_failure_text(Failure failure) {
                         "generated.");
         case Failure::rate_limited:
             return text("Jiten has had enough requests for now. Try again later.");
+        // Jiten's client tells neither of these two apart from the last.
+        case Failure::not_found:
+        case Failure::too_large:
         case Failure::unreachable:
             return text("Jiten could not be reached.");
         case Failure::unexpected:
@@ -29,32 +34,10 @@ QString jiten_failure_text(Failure failure) {
 }
 
 JitenAccountViewModel::JitenAccountViewModel(QObject* parent)
-    : QObject(parent), account_(jiten::Account::shared()) {
-    connect(account_.get(), &jiten::Account::changed, this, &JitenAccountViewModel::changed);
-}
+    : JitenAccountViewModel(jiten::Account::shared(), parent) {}
 
-QString JitenAccountViewModel::error() const {
-    switch (account_->store_failure()) {
-        case jiten::Account::StoreFailure::not_saved:
-            return tr("The API key could not be saved.");
-        case jiten::Account::StoreFailure::not_removed:
-            return tr("The API key could not be removed.");
-        case jiten::Account::StoreFailure::none:
-            break;
-    }
-    return jiten_failure_text(account_->failure());
-}
-
-void JitenAccountViewModel::refresh() {
-    account_->refresh();
-}
-
-void JitenAccountViewModel::connectAccount(const QString& api_key) {
-    account_->connect_key(api_key);
-}
-
-void JitenAccountViewModel::disconnectAccount() {
-    account_->disconnect_key();
-}
+JitenAccountViewModel::JitenAccountViewModel(std::shared_ptr<jiten::Account> account,
+                                             QObject* parent)
+    : KeyAccountViewModel(account, &jiten_failure_text, parent), account_(std::move(account)) {}
 
 }  // namespace niratan::viewmodels

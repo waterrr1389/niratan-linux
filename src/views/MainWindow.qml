@@ -380,6 +380,11 @@ ChromeWindow {
         sourceComponent: Component {
             VideoWindow {
                 ownerWindow: window
+                onJimakuSettingsRequested: {
+                    window.showSettings("jimakuSection")
+                    window.raise()
+                    window.requestActivate()
+                }
             }
         }
     }

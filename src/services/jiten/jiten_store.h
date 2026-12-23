@@ -22,6 +22,8 @@
 #include <filesystem>
 #include <optional>
 
+#include "services/remote/key_file.h"
+
 namespace niratan::jiten {
 
 struct SavedReply {
@@ -55,12 +57,12 @@ class Store {
    private:
     std::optional<int> remembered(const QString& guessed, const QString& member) const;
     void drop_replies();
-    std::filesystem::path key_file() const;
     std::filesystem::path titles_file() const;
     std::filesystem::path replies() const;
 
     std::filesystem::path data_root_;
     std::filesystem::path cache_root_;
+    remote::KeyFile key_file_;
 };
 
 }  // namespace niratan::jiten

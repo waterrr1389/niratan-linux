@@ -34,6 +34,7 @@ ContinuousRectangle {
     signal subtitleDelayRequested(real seconds)
     signal audioDelayRequested(real seconds)
     signal openSubtitleFileRequested(var file)
+    signal findSubtitlesRequested()
     signal openTranscriptRequested()
 
     // A closing panel keeps its content while it fades and takes no input.
@@ -219,6 +220,7 @@ ContinuousRectangle {
                 onSelectTrackRequested: (type, id) => panel.selectTrackRequested(type, id)
                 onSubtitleDelayRequested: seconds => panel.subtitleDelayRequested(seconds)
                 onOpenSubtitleFileRequested: file => panel.openSubtitleFileRequested(file)
+                onFindSubtitlesRequested: panel.findSubtitlesRequested()
                 onOpenTranscriptRequested: panel.openTranscriptRequested()
             }
         }

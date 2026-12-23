@@ -14,29 +14,6 @@ namespace {
 
 const auto kIgnoreCase = QRegularExpression::CaseInsensitiveOption;
 
-// Jiten lists a later season as "Title 2" and finds little under "Season 2",
-// "2nd Season" or "第二期".
-QString with_plain_season(QString title) {
-    static const QRegularExpression season(
-        QStringLiteral(R"([\s(\[]+(?|(?:S|Season\s*)0*(\d{1,2})|)"
-                       R"((\d{1,2})(?:st|nd|rd|th)\s+Season)[)\]]?$)"),
-        kIgnoreCase);
-    static const QRegularExpression japanese(QStringLiteral("第([二三四五六七八九])期$"));
-    // The first season goes by the title alone.
-    static const QRegularExpression first(QStringLiteral(R"(\s*第[1一]期$)"));
-    title.remove(first);
-    if (const auto match = season.match(title); match.hasMatch()) {
-        title.truncate(match.capturedStart());
-        if (match.captured(1).toInt() > 1) {
-            title += u' ' + match.captured(1);
-        }
-    } else if (const auto kanji = japanese.match(title); kanji.hasMatch()) {
-        const auto number = QStringLiteral("二三四五六七八九").indexOf(kanji.captured(1)) + 2;
-        title.replace(kanji.capturedStart(1), 1, QString::number(number));
-    }
-    return title;
-}
-
 QString without_release_details(QString title) {
     static const QRegularExpression details(
         QStringLiteral(
@@ -126,6 +103,27 @@ QString folder_title(const QFileInfo& file) {
 }
 
 }  // namespace
+
+QString with_plain_season(QString title) {
+    static const QRegularExpression season(
+        QStringLiteral(R"([\s(\[]+(?|(?:S|Season\s*)0*(\d{1,2})|)"
+                       R"((\d{1,2})(?:st|nd|rd|th)\s+Season)[)\]]?$)"),
+        kIgnoreCase);
+    static const QRegularExpression japanese(QStringLiteral("第([二三四五六七八九])期$"));
+    // The first season goes by the title alone.
+    static const QRegularExpression first(QStringLiteral(R"(\s*第[1一]期$)"));
+    title.remove(first);
+    if (const auto match = season.match(title); match.hasMatch()) {
+        title.truncate(match.capturedStart());
+        if (match.captured(1).toInt() > 1) {
+            title += u' ' + match.captured(1);
+        }
+    } else if (const auto kanji = japanese.match(title); kanji.hasMatch()) {
+        const auto number = QStringLiteral("二三四五六七八九").indexOf(kanji.captured(1)) + 2;
+        title.replace(kanji.capturedStart(1), 1, QString::number(number));
+    }
+    return title;
+}
 
 MediaTitle media_title(const QString& path) {
     const QFileInfo file(path);
