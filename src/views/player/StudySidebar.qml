@@ -40,17 +40,6 @@ Rectangle {
     implicitWidth: resize.previewWidth || preferredWidth
     color: Theme.windowBackground
 
-    function timeLabel(seconds: real): string {
-        const total = Math.floor(Math.max(0, seconds))
-        const remainder = total % 60
-        const minutes = Math.floor(total / 60) % 60
-        const hours = Math.floor(total / 3600)
-        const secondLabel = (remainder < 10 ? "0" : "") + remainder
-        if (hours > 0)
-            return hours + ":" + (minutes < 10 ? "0" : "") + minutes + ":" + secondLabel
-        return minutes + ":" + secondLabel
-    }
-
     // Whether the page shows the sidebar; refresh and transcript following
     // key on it.
     property bool open: true
@@ -252,7 +241,7 @@ Rectangle {
                                 StudyTimelineRow {
                                     objectName: "historyRow"
                                     Layout.fillWidth: true
-                                    marker: sidebar.timeLabel(historyRecord.modelData.start)
+                                    marker: PlayerKeys.formatTime(historyRecord.modelData.start)
                                     title: historyRecord.modelData.text.length > 0
                                         ? historyRecord.modelData.text : qsTr("Blank Subtitle")
                                     detail: historyRecord.modelData.relativeDate
@@ -512,7 +501,7 @@ Rectangle {
                             id: cueRow
                             objectName: "transcriptRow"
                             Layout.fillWidth: true
-                            marker: sidebar.timeLabel(cue.modelData.start)
+                            marker: PlayerKeys.formatTime(cue.modelData.start)
                             title: cue.modelData.text
                             highlights: cue.modelData.highlights || []
                             selected: cue.modelData.start <= sidebar.study.adjustedTime
@@ -571,9 +560,9 @@ Rectangle {
                             marker: String(chapterItem.index + 1)
                             title: chapterItem.modelData.title
                                 || qsTr("Chapter %1").arg(chapterItem.index + 1)
-                            detail: sidebar.timeLabel(chapterItem.modelData.start)
+                            detail: PlayerKeys.formatTime(chapterItem.modelData.start)
                                 + (chapterItem.modelData.duration > 0
-                                    ? " · " + sidebar.timeLabel(chapterItem.modelData.duration) : "")
+                                    ? " · " + PlayerKeys.formatTime(chapterItem.modelData.duration) : "")
                             selected: chapterItem.index === sidebar.study.currentChapter
                             onClicked: sidebar.study.playChapter(chapterItem.index)
                         }
@@ -690,11 +679,15 @@ Rectangle {
         onAccepted: sidebar.subtitleFileRequested(selectedFile)
     }
 
-    MessageDialog {
+    AlertDialog {
         id: clearDialog
+
+        objectName: "clearMiningHistoryAlert"
         title: qsTr("Clear Mining History?")
-        text: qsTr("This removes every saved subtitle from mining history.")
-        buttons: MessageDialog.Ok | MessageDialog.Cancel
+        message: qsTr("This removes every saved subtitle from mining history.")
+        acceptText: qsTr("Clear")
+        acceptDestructive: true
+        rejectText: qsTr("Cancel")
         onAccepted: sidebar.study.clearHistory()
     }
 

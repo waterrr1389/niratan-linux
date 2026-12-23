@@ -16,15 +16,6 @@ ColumnLayout {
 
     property real scrubTime: -1
 
-    function formatTime(seconds) {
-        const total = Math.max(0, Math.floor(seconds));
-        const hours = Math.floor(total / 3600);
-        const minutes = Math.floor((total % 3600) / 60);
-        const rest = total % 60;
-        return (hours < 10 ? "0" : "") + hours + ":" + (minutes < 10 ? "0" : "") + minutes
-               + ":" + (rest < 10 ? "0" : "") + rest;
-    }
-
     spacing: Theme.spacingMd
 
     RowLayout {
@@ -105,8 +96,8 @@ ColumnLayout {
             Layout.fillWidth: true
 
             StyledLabel {
-                text: header.formatTime(header.scrubTime >= 0 ? header.scrubTime
-                                                              : header.player.position)
+                text: PlayerKeys.formatTime(header.scrubTime >= 0 ? header.scrubTime
+                                                                  : header.player.position)
                 secondary: true
                 textStyle: Theme.captionFont
                 monospacedDigits: true
@@ -115,7 +106,7 @@ ColumnLayout {
             Item { Layout.fillWidth: true }
 
             StyledLabel {
-                text: "-" + header.formatTime(
+                text: "-" + PlayerKeys.formatTime(
                       Math.max(header.player.duration
                                - (header.scrubTime >= 0 ? header.scrubTime
                                                         : header.player.position), 0))

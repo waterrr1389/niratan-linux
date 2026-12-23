@@ -54,6 +54,9 @@ ApplicationWindow {
     // open motion.
     default property alias content: frameContent.data
 
+    // Whether a dialog (style/Dialog.qml) is open over the window.
+    property bool dialogOpen: false
+
     signal systemMoveRequested()
     signal systemResizeRequested(int edges)
 
@@ -224,6 +227,14 @@ ApplicationWindow {
             width: Theme.windowResizeBand
             height: corner.height
         }
+    }
+
+    // For the Close of a dialog: above every page the window holds, and around
+    // the dialogs' overlay, which hides the pointer from its siblings.
+    SecondClickShield {
+        parent: chromeWindow.Overlay.overlay.parent
+        z: 1
+        open: chromeWindow.dialogOpen
     }
 
     // Above every page the window holds; it takes presses only on its grips.

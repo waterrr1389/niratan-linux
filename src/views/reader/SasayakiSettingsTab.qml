@@ -10,6 +10,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import Niratan
+import "../components/stored_color.js" as StoredColor
 
 Item {
     id: root
@@ -210,17 +211,12 @@ Item {
         }
     }
 
-    // The store keeps #RRGGBBAA; the swatch needs #AARRGGBB.
     component ColorRow: InspectorFormRow {
         id: colorRow
 
         property string title: ""
         property string hex: ""
         signal picked(string color)
-
-        readonly property color swatch: colorRow.hex.length === 9
-                                        ? "#" + colorRow.hex.slice(7) + colorRow.hex.slice(1, 7)
-                                        : colorRow.hex
 
         StyledLabel {
             Layout.fillWidth: true
@@ -233,13 +229,8 @@ Item {
             Layout.rightMargin: Theme.spacingXs
             Accessible.name: colorRow.title
             dialogTitle: colorRow.title
-            color: colorRow.swatch
-            onPicked: selectedColor => {
-                const rgba = [selectedColor.r, selectedColor.g, selectedColor.b, selectedColor.a];
-                colorRow.picked("#" + rgba.map(function(channel) {
-                    return Math.round(channel * 255).toString(16).padStart(2, "0");
-                }).join(""));
-            }
+            color: StoredColor.toColor(colorRow.hex)
+            onPicked: selectedColor => colorRow.picked(StoredColor.fromColor(selectedColor))
         }
     }
 }

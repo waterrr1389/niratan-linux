@@ -324,7 +324,7 @@ Item {
                             objectName: "galleryThumbnail"
                             readonly property Image picture: thumbnailImage
                             opacity: Math.min(1, entrance.progress)
-                            transform: Translate { y: entrance.offset }
+                            transform: Translate { y: entrance.offsetY }
                             activeFocusOnTab: true
                             Accessible.role: Accessible.Button
                             Accessible.name: gallery.isUnread(thumbnail.modelData.image)

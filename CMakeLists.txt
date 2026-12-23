@@ -615,6 +615,7 @@ qt_add_qml_module(niratan_app
         src/views/icons/icon_map.js
         src/views/video/video_library_modes.js
         src/views/video/video_open.js
+        src/views/components/stored_color.js
         src/views/icons/phosphor/regular/cloud.svg
         src/views/icons/phosphor/regular/arrows-clockwise.svg
         src/views/icons/phosphor/regular/arrow-down.svg

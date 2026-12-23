@@ -17,6 +17,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Effects
 import Niratan
+import "../components/stored_color.js" as StoredColor
 
 Item {
     id: row
@@ -117,12 +118,6 @@ Item {
         }
     }
 
-    // Settings store colours in CSS order (#RRGGBBAA); a QML color literal
-    // needs #AARRGGBB for the alpha to land in the right byte.
-    function qmlColor(hex) {
-        return hex.length === 9 ? "#" + hex.substring(7) + hex.substring(1, 7) : hex
-    }
-
     function escapeHtml(value) {
         return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
             .replace(/\n/g, "<br/>")
@@ -141,8 +136,8 @@ Item {
         const matched = plain.substring(start, start + length)
         const after = plain.substring(start + length)
         return row.escapeHtml(before) + "<span style=\"background-color:"
-            + row.qmlColor(row.settings.videoSubtitleLookupHighlightColor) + ";color:"
-            + row.qmlColor(row.settings.videoSubtitleLookupHighlightTextColor) + "\">"
+            + StoredColor.toColor(row.settings.videoSubtitleLookupHighlightColor) + ";color:"
+            + StoredColor.toColor(row.settings.videoSubtitleLookupHighlightTextColor) + "\">"
             + row.escapeHtml(matched) + "</span>" + row.escapeHtml(after)
     }
 
@@ -199,7 +194,7 @@ Item {
         width: row.bandWidth
         text: row.displayText()
         textFormat: Text.RichText
-        color: row.qmlColor(row.settings.videoSubtitleColor)
+        color: StoredColor.toColor(row.settings.videoSubtitleColor)
         font.family: row.settings.videoSubtitleFontFamily
         font.pixelSize: row.fontSize
         font.weight: row.weight

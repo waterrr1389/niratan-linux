@@ -52,6 +52,13 @@ T.Dialog {
         }
     }
 
+    // For the window's SecondClickShield.
+    onOpenedChanged: {
+        const window = control.parent?.Window.window as ChromeWindow
+        if (window)
+            window.dialogOpen = control.opened
+    }
+
     header: Label {
         text: control.title
         visible: control.title

@@ -11,17 +11,6 @@ Item {
 
     required property SasayakiViewModel player
 
-    function formatChapterTime(seconds) {
-        var total = Math.max(0, Math.floor(seconds));
-        var hours = Math.floor(total / 3600);
-        var minutes = Math.floor((total % 3600) / 60);
-        var rest = total % 60;
-        function pad(value) {
-            return (value < 10 ? "0" : "") + value;
-        }
-        return hours > 0 ? hours + ":" + pad(minutes) + ":" + pad(rest) : minutes + ":" + pad(rest);
-    }
-
     component ChapterRow: InspectorListRow {
         id: chapterRow
 
@@ -73,7 +62,7 @@ Item {
             StyledLabel {
                 Layout.leftMargin: Theme.spacingSm
                 Layout.alignment: Qt.AlignVCenter
-                text: root.formatChapterTime(chapterRow.modelData.startTime)
+                text: PlayerKeys.formatTime(chapterRow.modelData.startTime)
                 secondary: true
                 textStyle: Theme.captionFont
                 monospacedDigits: true
