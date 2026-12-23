@@ -25,6 +25,10 @@ Item {
         return added.toLocaleString(locale, day + " " + locale.timeFormat(Locale.ShortFormat))
     }
 
+    ClickGuard {
+        id: once
+    }
+
     PageHeader {
         id: titleBand
 
@@ -112,7 +116,7 @@ Item {
                                 Accessible.name: qsTr("Remove")
                                 ToolTip.visible: hovered
                                 ToolTip.text: qsTr("Remove")
-                                onClicked: page.settings.removeQueued(entry.index)
+                                onClicked: once.run(() => page.settings.removeQueued(entry.index))
                             }
                         }
 

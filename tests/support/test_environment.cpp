@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Linked into every test executable. Two things happen before main() and
+// Linked into every test executable. Three things happen before main() and
 // before any Qt object reads the environment:
 //
 // A desktop session exports the input method variables (QT_IM_MODULE,
@@ -13,6 +13,9 @@
 // Motion runs ten times faster (NIRATAN_MOTION_SCALE 0.1) unless the caller
 // sets the scale: most tests only wait for springs and transitions to end. A
 // test that measures motion itself unsets the variable in its main().
+//
+// Windows open offscreen unless the caller names a platform, so a test started
+// directly never shows one on the desktop of whoever is working there.
 //
 // The six path variables are captured, so isolation_problem() can tell
 // whether a test still resolves its data root to the developer's own.
@@ -38,6 +41,11 @@ const bool input_method_cleared = [] {
 
 const bool motion_scaled = [] {
     ::setenv("NIRATAN_MOTION_SCALE", "0.1", 0);
+    return true;
+}();
+
+const bool offscreen = [] {
+    ::setenv("QT_QPA_PLATFORM", "offscreen", 0);
     return true;
 }();
 

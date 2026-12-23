@@ -128,6 +128,7 @@ class SettingsAnkiQueueTest : public QObject {
     void init();
     void cleanup();
     void remove_control_and_context_menu_drop_the_entry();
+    void a_double_click_on_remove_drops_one_card();
 
    private:
     // Opens Settings > Anki in a fresh MainWindow; null on failure.
@@ -248,6 +249,30 @@ void SettingsAnkiQueueTest::remove_control_and_context_menu_drop_the_entry() {
     click(window_, action);
     QTRY_COMPARE(stored_words(), (QStringList{"third"}));
     QCOMPARE(owner->queue().notes().size(), std::size_t(1));
+}
+
+// The rows move up once a card is gone, so the second click of a double click
+// lands on the next card's Remove control.
+void SettingsAnkiQueueTest::a_double_click_on_remove_drops_one_card() {
+    QVERIFY(save_settings(anki_->url()));
+    anki_->server.close();
+    const auto owner = AnkiQueueBackend::shared();
+    owner_ = owner;
+    owner->queue().add(queued("first", first_added));
+    owner->queue().add(queued("second", first_added + 60));
+    QVERIFY(open_anki_page());
+    QQuickItem* page = open_queue_page();
+    QVERIFY(page);
+
+    auto* remove = visual_item(page, QStringLiteral("ankiQueuedRemove"));
+    QVERIFY(shown(remove));
+    const QPoint place = center(remove);
+    QTest::mouseClick(window_, Qt::LeftButton, Qt::NoModifier, place);
+    QTRY_COMPARE(stored_words(), QStringList{"second"});
+    QTRY_VERIFY((remove = visual_item(page, QStringLiteral("ankiQueuedRemove"))) != nullptr &&
+                center(remove) == place);
+    QTest::mouseClick(window_, Qt::LeftButton, Qt::NoModifier, place);
+    QCOMPARE(stored_words(), QStringList{"second"});
 }
 
 int main(int argc, char* argv[]) {
