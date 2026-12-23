@@ -23,4 +23,9 @@ struct MediaTitle {
 // on their own. A file named only by its number takes its folder's title.
 MediaTitle media_title(const QString& path);
 
+// The title with its season as a plain number and without a first one. Jiten
+// lists a later season as "Title 2" and finds little under "Season 2", "2nd
+// Season" or "第二期".
+QString with_plain_season(QString title);
+
 }  // namespace niratan::jiten

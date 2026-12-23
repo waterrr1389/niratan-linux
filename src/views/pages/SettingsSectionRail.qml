@@ -22,6 +22,7 @@ Rectangle {
         { key: "sasayaki", title: qsTr("Sasayaki (Audiobooks)"), symbol: "waveform" },
         { key: "wordAudio", title: qsTr("Word Audio"), symbol: "speaker.wave.2.fill" },
         { key: "video", title: qsTr("Video"), symbol: "play.rectangle" },
+        { key: "jimaku", title: qsTr("Jimaku"), symbol: "captions.bubble" },
         { key: "sync", title: qsTr("Syncing"), symbol: "cloud" },
         { key: "report", title: qsTr("Report an Issue"), symbol: "exclamationmark.bubble" }
     ]

@@ -25,24 +25,12 @@
 
 #include "services/jiten/jiten_models.h"
 #include "services/jiten/jiten_store.h"
+#include "services/remote/remote_answer.h"
 
 namespace niratan::jiten {
 
-enum class Failure {
-    none,
-    // The key is missing, wrong or was replaced.
-    unauthorized,
-    // Too many requests, or too many works in one day.
-    rate_limited,
-    unreachable,
-    // A reply this version does not understand.
-    unexpected,
-};
-
-template <typename Value> struct Answer {
-    std::optional<Value> value;
-    Failure failure = Failure::none;
-};
+using remote::Answer;
+using remote::Failure;
 
 template <typename Value> struct Saved {
     Value value;

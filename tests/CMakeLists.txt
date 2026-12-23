@@ -148,6 +148,22 @@ target_link_libraries(tst_wallpaper PRIVATE niratan_core Qt6::Test)
 target_compile_options(tst_wallpaper PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME wallpaper COMMAND tst_wallpaper)
 
+qt_add_executable(tst_subtitle_files
+    subtitles/tst_subtitle_files.cpp
+)
+target_include_directories(tst_subtitle_files PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_subtitle_files PRIVATE niratan_core Qt6::Test)
+target_compile_options(tst_subtitle_files PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME subtitle_files COMMAND tst_subtitle_files)
+
+qt_add_executable(tst_jimaku
+    jimaku/tst_jimaku.cpp
+)
+target_include_directories(tst_jimaku PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_jimaku PRIVATE niratan_app Qt6::Test)
+target_compile_options(tst_jimaku PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME jimaku COMMAND tst_jimaku)
+
 qt_add_executable(tst_jiten_replies
     jiten/tst_jiten_replies.cpp
 )

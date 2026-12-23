@@ -1,70 +1,45 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The Jiten account of the process: the stored API key and the last check of
-// one. A key is stored only once Jiten has accepted it.
+// The Jiten account of the process (see remote::KeyAccount).
 //
 // shared() returns the live account or creates it for the current data root;
 // main keeps it from start to exit, so a check runs to its end and its outcome
-// stays known after the page that asked has gone. A newer connect or
-// disconnect drops the answer to an older one.
+// stays known after the page that asked has gone.
 
 #pragma once
 
-#include <QObject>
 #include <QString>
 
 #include <memory>
 
 #include "services/jiten/jiten_client.h"
 #include "services/jiten/jiten_store.h"
+#include "services/remote/key_account.h"
 
 namespace niratan::jiten {
 
-class Account : public QObject {
+class Account : public remote::KeyAccount {
     Q_OBJECT
 
    public:
-    enum class StoreFailure { none, not_saved, not_removed };
-
     // base_url is the address a newly created account asks.
     static std::shared_ptr<Account> shared(const QString& base_url = Client::default_url());
 
-    // A key is stored and Jiten has not refused it. A refused key stays stored
-    // until another one replaces it.
-    bool connected() const { return connected_; }
-    bool busy() const { return busy_; }
     // The number of words Jiten counts as known or being learned, -1 until it
     // has answered.
-    int known_words() const { return known_words_; }
-    Failure failure() const { return failure_; }
-    StoreFailure store_failure() const { return store_failure_; }
-
-    // For a page that opens: asks for the stored key's account. A running
-    // check goes on instead, and the first page after a failed connect() finds
-    // that failure.
-    void refresh();
-    void connect_key(const QString& api_key);
-    void disconnect_key();
-
-   signals:
-    void changed();
+    int known_words() const { return figure(); }
 
    private:
     explicit Account(const QString& base_url);
+    Account(Store store, const QString& base_url);
 
-    void check(const QString& api_key, bool save);
+    QString stored_key() const override { return store_.api_key(); }
+    bool save_key(const QString& api_key) override { return store_.save_api_key(api_key); }
+    bool clear_key() override { return store_.clear_api_key(); }
+    void ask(const QString& api_key, Checked checked) override;
 
     Store store_;
-    bool connected_ = false;
-    bool busy_ = false;
-    bool connect_failed_ = false;
-    int known_words_ = -1;
-    Failure failure_ = Failure::none;
-    StoreFailure store_failure_ = StoreFailure::none;
-    // Drops an answer about a key that was replaced or removed meanwhile.
-    quint64 generation_ = 0;
-    // Last, so that it is destroyed, with its requests, before the state their
-    // answers change.
+    // Last, so that it is destroyed, with its requests, before the store.
     Client client_;
 };
 

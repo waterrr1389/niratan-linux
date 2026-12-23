@@ -9,6 +9,9 @@
 #include <utility>
 
 namespace niratan::jiten {
+
+using remote::query_of;
+
 namespace {
 
 constexpr auto kTimeout = std::chrono::seconds(20);
@@ -22,16 +25,6 @@ QString series_name(int id) {
 // rules is shown.
 QString words_name(int deck_id) {
     return QStringLiteral("words-2-%1").arg(deck_id);
-}
-
-QUrlQuery query_of(std::initializer_list<std::pair<const char*, QString>> items) {
-    QUrlQuery query;
-    for (const auto& [name, value] : items) {
-        // QUrlQuery keeps "+", which the site would read as a space.
-        query.addQueryItem(QLatin1StringView(name),
-                           QString::fromLatin1(QUrl::toPercentEncoding(value)));
-    }
-    return query;
 }
 
 Failure failure_of(const QNetworkReply& reply) {
