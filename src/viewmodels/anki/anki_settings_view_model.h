@@ -14,16 +14,21 @@
 // queue (AnkiQueueBackend::anki_connect_answered), which then sends queued
 // notes.
 //
+// When Anki does not answer or refuses, connectionError says so only to a user who asked,
+// with Connect or Send Now, also while the page's own check is under way; an
+// answer clears it. A failed fetch reports in errorMessage instead. A new
+// address or API key ends the connection, as it was found with the old one.
+//
 // The connection status belongs to the page and has no background retry; the
 // profile is not reloaded live while the page is open; the API key is
 // persisted; save failures surface as errors.
 //
 // queuedNotes mirrors the process-wide queue in order, each row {word,
-// lastError ("" when absent), added (a QDateTime, from the pending note's
-// seconds since 2001-01-01)}, and changes with the queue from any host.
-// sendNow pings. It and removeQueued are ignored while sending, and
-// removeQueued ignores a row out of range. A removed note leaves the queue at
-// once; undoRemoveQueued puts every note removed since finishRemoveQueued back.
+// lastError (in words that help a queued card, "" when absent), added (a QDateTime, from the
+// pending note's seconds since 2001-01-01)}, and changes with the queue from any host. sendNow
+// pings as Connect does. It and removeQueued are ignored while sending, and removeQueued ignores a
+// row out of range. A removed note leaves the queue at once; undoRemoveQueued puts every note
+// removed since finishRemoveQueued back.
 //
 // popupSelectionTextFallback is stored verbatim and saved at once, "" for
 // None; popupSelectionTextFallbackOptions is its menu.
@@ -71,6 +76,7 @@ class AnkiSettingsViewModel : public QObject {
     Q_PROPERTY(QStringList popupSelectionTextFallbackOptions READ
                    popup_selection_text_fallback_options CONSTANT)
     Q_PROPERTY(bool connected READ connected NOTIFY connectedChanged)
+    Q_PROPERTY(QString connectionError READ connection_error NOTIFY connectionErrorChanged)
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
     Q_PROPERTY(QString errorMessage READ error_message NOTIFY errorMessageChanged)
     Q_PROPERTY(int queuedCount READ queued_count NOTIFY queueChanged)
@@ -103,6 +109,7 @@ class AnkiSettingsViewModel : public QObject {
     QString popup_selection_text_fallback() const;
     QStringList popup_selection_text_fallback_options() const;
     bool connected() const;
+    QString connection_error() const;
     bool busy() const;
     QString error_message() const;
     int queued_count() const;
@@ -137,6 +144,7 @@ class AnkiSettingsViewModel : public QObject {
    signals:
     void settingsChanged();
     void connectedChanged();
+    void connectionErrorChanged();
     void busyChanged();
     void errorMessageChanged();
     void queueChanged();

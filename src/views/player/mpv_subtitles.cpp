@@ -263,12 +263,25 @@ int MpvItem::cycleSubtitles() {
         }
     } else {
         const auto previous = std::ranges::find(tracks, last_subtitle_id_, track_id);
-        if (previous != tracks.end()) {
+        // Off stands between the last track and the first.
+        if (previous != tracks.end() &&
+            (selected_subtitle_id_ > 0 || previous + 1 != tracks.end())) {
             next = previous;
         }
     }
     select_subtitle_track_with_transcript(*next, true);
     return selected_subtitle_id_ == track_id(*next) ? selected_subtitle_id_ : -1;
+}
+
+bool MpvItem::select_last_subtitle() {
+    const auto tracks = subtitle_tracks(tracks_);
+    if (!file_ready_ || tracks.isEmpty()) {
+        return false;
+    }
+    const auto last = std::ranges::find(tracks, last_subtitle_id_, track_id);
+    const QVariantMap& track = last != tracks.end() ? *last : tracks.first();
+    select_subtitle_track_with_transcript(track, true);
+    return selected_subtitle_id_ == track_id(track);
 }
 
 void MpvItem::restore_subtitle_selection() {

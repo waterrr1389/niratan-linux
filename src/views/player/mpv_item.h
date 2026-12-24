@@ -299,6 +299,8 @@ class MpvItem : public QQuickFramebufferObject {
     void disable_subtitles(bool remember);
     void select_subtitle_track(int id, bool remember);
     void select_subtitle_track_with_transcript(const QVariantMap& track, bool remember);
+    // Shows the track shown last, else the first. False without one.
+    bool select_last_subtitle();
     QVariantList current_track_fields() const;
     void set_resume_position(double position);
     void cancel_transcript();

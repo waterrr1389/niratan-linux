@@ -384,6 +384,13 @@ void MpvItem::replace_file(const QUrl& file, bool from_beginning) {
     if (file.isEmpty()) {
         command("stop");
     } else {
+        // mpv keeps the pause across files, and pauses at the end of each. A
+        // video the user opens plays.
+        set_property("pause", false);
+        if (paused_) {
+            paused_ = false;
+            emit pausedChanged();
+        }
         open_when_ready(file, generation);
     }
 }
@@ -412,6 +419,9 @@ void MpvItem::open_when_ready(const QUrl& file, quint64 generation) {
         error_ = QString::fromUtf8(mpv_error_string(status));
         emit errorChanged();
     }
+    // At the end of the outgoing file mpv pauses again until the next one
+    // replaces it.
+    set_property("pause", paused_);
 }
 
 void MpvItem::togglePause() {
@@ -433,7 +443,8 @@ void MpvItem::seek(qreal seconds) {
     if (duration_ > 0.0) {
         target = std::min(target, static_cast<double>(duration_));
     }
-    command("seek " + QByteArray::number(target, 'f', 3) + " absolute+exact");
+    // The page shows the time itself; mpv would draw its own bar on the picture.
+    command("no-osd seek " + QByteArray::number(target, 'f', 3) + " absolute+exact");
 
     // Reflecting the seek immediately keeps the timeline responsive while
     // paused; before a file is loaded the position is mpv's to report.
@@ -508,7 +519,7 @@ void MpvItem::toggleSubtitles() {
     if (handle_ == nullptr) {
         return;
     }
-    if (!subtitles_visible_ && get_double("sid", -1.0) <= 0 && cycleSubtitles() >= 0) {
+    if (!subtitles_visible_ && get_double("sid", -1.0) <= 0 && select_last_subtitle()) {
         return;
     }
     setSubtitlesVisible(!subtitles_visible_);

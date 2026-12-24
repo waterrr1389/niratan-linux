@@ -21,6 +21,7 @@
 
 #include <QFile>
 #include <QGuiApplication>
+#include <QHostAddress>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -29,9 +30,11 @@
 #include <QQuickItem>
 #include <QQuickStyle>
 #include <QQuickWindow>
+#include <QTcpServer>
 #include <QTest>
 #include <QUrl>
 #include <QUrlQuery>
+#include <QWebEngineProfile>
 #include <QtWebEngineQuick/QtWebEngineQuick>
 
 #include <clocale>
@@ -106,6 +109,7 @@ class FlowLookupNestedTest : public QObject {
     void cleanupTestCase();
     void look_up_a_word_inside_the_card_and_mine_each_step();
     void closing_the_card_keeps_a_nested_mine_in_its_duplicate_check();
+    void an_unreachable_audio_source_still_sends_the_card();
     void a_selection_while_word_audio_loads_keeps_the_mine_on_its_step();
     void unloading_the_dictionary_page_keeps_its_mine_in_its_duplicate_check();
 
@@ -136,6 +140,8 @@ class FlowLookupNestedTest : public QObject {
 };
 
 void FlowLookupNestedTest::initTestCase() {
+    QWebEngineProfile* profile = QWebEngineProfile::defaultProfile();
+    profile->installUrlSchemeHandler("audio", new niratan::ui::AudioSchemeHandler(profile));
     reader_ = ReaderViewModel::instance(0);
     QVERIFY(install_dictionary(niratan::storage::data_root()));
     QVERIFY(niratan::test::write_epub(niratan::storage::data_root() / "nested.epub", "読書の本",
@@ -493,6 +499,34 @@ void FlowLookupNestedTest::hold_a_root_mine_and_select(QQuickItem*& card, Mining
         10000);
     shown_step = card->property("activeMining").value<MiningViewModel*>();
     QVERIFY(shown_step != nullptr && shown_step != root);
+}
+
+// Nothing listens at the word's audio source, as with a local audio server
+// that is not running: the card goes out without its sound.
+void FlowLookupNestedTest::an_unreachable_audio_source_still_sends_the_card() {
+    quint16 closed_port = 0;
+    {
+        QTcpServer server;
+        QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+        closed_port = server.serverPort();
+    }
+    anki_.responses["addNote"] = {{"result", niratan::test::added_id}};
+    QQuickItem* card = nullptr;
+    NIRATAN_SETUP(open_reader_page());
+    NIRATAN_SETUP(open_card(card));
+    NIRATAN_SETUP(wait_for_own_duplicate_check(web_view_in(card)));
+    anki_.requests.clear();
+    QMetaObject::invokeMethod(
+        web_view_in(card), "runJavaScript",
+        Q_ARG(QString,
+              QStringLiteral("window.needsAudio = true;"
+                             "window.audioSources = ['http://127.0.0.1:%1/?term={term}'];"
+                             "mineEntryAtIndex(0);")
+                  .arg(closed_port)));
+    QTRY_COMPARE_WITH_TIMEOUT(added_notes(), 1, 5000);
+    const QJsonObject note = anki_.params(QStringLiteral("addNote")).value("note").toObject();
+    QCOMPARE(note.value("fields").toObject().value("Expression").toString(), kWord);
+    NIRATAN_SETUP(close_card(card));
 }
 
 // A mine uses the context of the popup the command came from. A selection

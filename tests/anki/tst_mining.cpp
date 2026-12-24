@@ -68,6 +68,7 @@ struct Fixture {
     bool saved_at_clear = false;
     std::optional<AnkiMiningResult> result;
     int completions = 0;
+    int cards_made = 0;
 
     AnkiRequestFunction request = [this](std::string action, std::optional<QJsonObject> body,
                                          AnkiConnectClient::Callback complete) {
@@ -124,6 +125,7 @@ struct Fixture {
                                   },
                               .settings = [this]() -> const AnkiSettings& { return settings; },
                               .send_queued_notes = [this] { sender.send_queued_notes(); },
+                              .card_made = [this] { ++cards_made; },
                           }};
 
     Fixture() {
@@ -225,6 +227,7 @@ class MiningTest : public QObject {
     void an_unreachable_mine_is_queued_without_requests();
     void an_unreachable_add_note_queues_the_attempt();
     void an_unreachable_earlier_request_queues_the_attempt();
+    void an_ankiconnect_add_error_still_fails_data();
     void an_ankiconnect_add_error_still_fails();
     void queued_media_take_the_markup_and_the_online_names();
     void queued_video_captures_survive_their_source_files();
@@ -233,6 +236,7 @@ class MiningTest : public QObject {
     void a_queue_match_keeps_the_found_note_ids();
     void a_queue_entry_outside_the_scope_is_not_a_duplicate();
     void a_successful_add_sends_the_queue();
+    void each_card_made_is_counted_once();
 };
 
 void MiningTest::preflight_activates_before_reading_settings() {
@@ -1046,16 +1050,35 @@ void MiningTest::an_unreachable_earlier_request_queues_the_attempt() {
     QCOMPARE(f.queued_file(cover_name), QByteArray("hello"));
 }
 
-// An AnkiConnect error from addNote fails the add and queues nothing.
+// An AnkiConnect error from addNote fails the add and queues nothing. The
+// errors a setting causes name the setting; any other is shown as it came.
+void MiningTest::an_ankiconnect_add_error_still_fails_data() {
+    QTest::addColumn<QString>("error");
+    QTest::addColumn<QString>("message");
+    QTest::newRow("empty note")
+        << "cannot create note because it is empty"
+        << "No field is filled in. Choose what goes on the card in Settings > Anki.";
+    QTest::newRow("deleted deck")
+        << "deck was not found: 日本語"
+        << "The deck no longer exists in Anki. Choose another in Settings > Anki.";
+    QTest::newRow("deleted note type")
+        << "model was not found: Lapis"
+        << "The note type no longer exists in Anki. Choose another in Settings > Anki.";
+    QTest::newRow("another error") << "collection is not available"
+                                   << "collection is not available";
+}
+
 void MiningTest::an_ankiconnect_add_error_still_fails() {
+    QFETCH(QString, error);
+    QFETCH(QString, message);
     Fixture f;
     f.settings.field_mappings = {{"Front", "{expression}"}};
-    f.replies["addNote"] = {false, {}, "cannot create note because it is empty", false};
+    f.replies["addNote"] = {false, {}, error.toStdString(), false};
     MiningAttempt attempt;
     attempt.preflight_already_passed = true;
     attempt.content = {{"expression", "word"}};
     f.mine(attempt);
-    f.expect(AnkiMiningStatus::failed, "cannot create note because it is empty");
+    f.expect(AnkiMiningStatus::failed, message.toStdString());
     QVERIFY(f.queue.notes().empty());
     QVERIFY(f.reachability.reachable());
 }
@@ -1210,6 +1233,39 @@ void MiningTest::a_successful_add_sends_the_queue() {
     QVERIFY2(multi > add, qPrintable(f.events.join(',')));
     QVERIFY(f.queue.notes().empty());
     QCOMPARE(f.saved_words(), (std::set<std::string>{"queued", "word"}));
+}
+
+// A card counts when Anki takes it or it enters the queue; sending it from the
+// queue later is the same card, and a refused or duplicate one is none.
+void MiningTest::each_card_made_is_counted_once() {
+    Fixture f;
+    f.settings.field_mappings = {{"Front", "{expression}"}};
+    MiningAttempt attempt;
+    attempt.content = {{"expression", "word"}};
+    f.mine(attempt);
+    QCOMPARE(f.result->status, AnkiMiningStatus::added);
+    QCOMPARE(f.cards_made, 1);
+
+    f.replies["addNote"] = {false, {}, "collection is not available", false};
+    f.mine(attempt);
+    QCOMPARE(f.result->status, AnkiMiningStatus::failed);
+    f.replies["canAddNotesWithErrorDetail"] = {
+        true, QJsonArray{QJsonObject{{"canAdd", false}}}, {}};
+    f.mine(attempt);
+    QCOMPARE(f.result->status, AnkiMiningStatus::duplicate);
+    QCOMPARE(f.cards_made, 1);
+
+    f.reachability.record(unreachable_reply());
+    attempt.content = {{"expression", "another"}};
+    f.mine(attempt);
+    QCOMPARE(f.result->status, AnkiMiningStatus::added);
+    QCOMPARE(f.queue.notes().size(), std::size_t(1));
+    QCOMPARE(f.cards_made, 2);
+    f.reachability.record({true, 6, {}});
+    f.replies["multi"] = {true, QJsonArray{5}, {}};
+    f.sender.send_queued_notes();
+    QVERIFY(f.queue.notes().empty());
+    QCOMPARE(f.cards_made, 2);
 }
 
 QTEST_APPLESS_MAIN(MiningTest)

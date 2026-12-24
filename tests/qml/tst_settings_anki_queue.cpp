@@ -133,6 +133,8 @@ class SettingsAnkiQueueTest : public QObject {
     void cleanup();
     void remove_control_and_context_menu_drop_the_entry();
     void a_double_click_on_remove_drops_one_card();
+    void the_page_says_when_anki_does_not_answer();
+    void the_first_fetch_starts_without_a_question();
 
    private:
     // Opens Settings > Anki in a fresh MainWindow; null on failure.
@@ -285,6 +287,62 @@ void SettingsAnkiQueueTest::a_double_click_on_remove_drops_one_card() {
                 center(remove) == place);
     QTest::mouseClick(window_, Qt::LeftButton, Qt::NoModifier, place);
     QCOMPARE(stored_words(), QStringList{"second"});
+}
+
+// Nothing listens at the saved address. The page's own check stays silent; the
+// buttons answer where they were pressed. A card Anki refused shows on the
+// first page.
+void SettingsAnkiQueueTest::the_page_says_when_anki_does_not_answer() {
+    QVERIFY(save_settings(anki_->url()));
+    anki_->server.close();
+    const auto owner = AnkiQueueBackend::shared();
+    owner_ = owner;
+    owner->queue().add(queued("first", first_added));
+    owner->queue().add(queued("second", first_added + 60));
+    owner->queue().set_error("model was not found", owner->queue().notes().back().pending);
+    QVERIFY(open_anki_page());
+    QQuickItem* row = nullptr;
+    QTRY_VERIFY(shown(row = visual_item(content(), QStringLiteral("ankiQueueRow"))));
+    QVERIFY(texts(row).contains(QStringLiteral("1 could not be sent")));
+
+    const QString message =
+        QStringLiteral("AnkiConnect is not connected. Please start Anki and try again.");
+    // Longer than a refused connection takes.
+    QTest::qWait(500);
+    QVERIFY(!texts(content()).contains(message));
+    click(window_, visual_item(content(), QStringLiteral("ankiConnect")));
+    QTRY_VERIFY(texts(content()).contains(message));
+
+    QQuickItem* page = open_queue_page();
+    QVERIFY(page);
+    click(window_, visual_item(page, QStringLiteral("ankiQueueSendNow")));
+    QTRY_VERIFY(texts(page).contains(message));
+}
+
+// Without saved decks there is nothing a fetch could replace; with them the
+// page asks first.
+void SettingsAnkiQueueTest::the_first_fetch_starts_without_a_question() {
+    QVERIFY(save_settings(anki_->url()));
+    anki_->responses["deckNames"] = {{"result", QJsonArray{"Default"}}};
+    anki_->responses["modelNames"] = {{"result", QJsonArray{"Custom"}}};
+    anki_->model_field_responses["Custom"] = {{"result", QJsonArray{"Word"}}};
+    owner_ = AnkiQueueBackend::shared();
+    QVERIFY(open_anki_page());
+    QQuickItem* fetch = nullptr;
+    QTRY_VERIFY(shown(fetch = visual_item(content(), QStringLiteral("ankiFetch"))));
+    anki_->deferred_action = QStringLiteral("deckNames");
+    click(window_, fetch);
+    QTRY_VERIFY_WITH_TIMEOUT(anki_->deferred_socket, 3000);
+    QVERIFY(!fetch->isEnabled());
+    QVERIFY(fetch->property("busy").toBool());
+    anki_->release_response();
+    QTRY_VERIFY(shown(visual_item(content(), QStringLiteral("ankiDeckPicker"))));
+    QTRY_VERIFY(fetch->isEnabled());
+
+    anki_->requests.clear();
+    click(window_, fetch);
+    QTRY_VERIFY(texts(content()).contains(QStringLiteral("Fetch from Anki?")));
+    QVERIFY(anki_->requests.isEmpty());
 }
 
 int main(int argc, char* argv[]) {

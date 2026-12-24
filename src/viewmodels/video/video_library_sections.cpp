@@ -52,6 +52,46 @@ QVariantList grouped_sections(const QList<Row>& rows, const QString& prefix,
     return sections;
 }
 
+// The folders mode's sections. `sources` holds {id, name, path} of the added
+// folders a section's videos come from. With `list_empty` an added folder
+// without videos follows as a section without rows.
+QVariantList folder_sections(const video::LibraryCatalog& catalog, const QList<Row>& rows,
+                             Compare compare, bool list_empty) {
+    const auto folder = [](const Row& row) { return row.organization.folder_path; };
+    QVariantList sections = grouped_sections(rows, QStringLiteral("folder"), folder, compare);
+    QHash<QString, QSet<QUuid>> sources;
+    QSet<QUuid> filled;
+    for (const auto& row : rows) {
+        sources[folder(row)].insert(row.item.source_id);
+        filled.insert(row.item.source_id);
+    }
+    for (const auto& source : catalog.sources) {
+        if (!list_empty || filled.contains(source.id)) {
+            continue;
+        }
+        if (!sources.contains(source.name)) {
+            sections.append(
+                detail::make_section(QStringLiteral("folder-") + source.name, source.name, {}));
+        }
+        sources[source.name].insert(source.id);
+    }
+    for (QVariant& section : sections) {
+        QVariantMap map = section.toMap();
+        const auto ids = sources.value(map.value(QStringLiteral("title")).toString());
+        QVariantList added;
+        for (const auto& source : catalog.sources) {
+            if (ids.contains(source.id)) {
+                added.append(QVariantMap{{QStringLiteral("id"), detail::uuid_text(source.id)},
+                                         {QStringLiteral("name"), source.name},
+                                         {QStringLiteral("path"), source.path}});
+            }
+        }
+        map.insert(QStringLiteral("sources"), added);
+        section = map;
+    }
+    return sections;
+}
+
 }  // namespace
 
 QVariantList VideoLibraryViewModel::sectionsData() const {
@@ -117,10 +157,8 @@ QVariantList VideoLibraryViewModel::sectionsData() const {
             detail::series_comparator());
     }
     if (display_mode_ == QStringLiteral("folders")) {
-        return grouped_sections(
-            rows, QStringLiteral("folder"),
-            [](const Row& row) { return row.organization.folder_path; },
-            detail::comparator_for(sort_option_));
+        return folder_sections(catalog, rows, detail::comparator_for(sort_option_),
+                               query.isEmpty() && !show_unfinished_only_);
     }
     if (display_mode_ == QStringLiteral("collections")) {
         QList<QPair<QString, QVariantMap>> sections;
@@ -170,7 +208,9 @@ QVariantMap VideoLibraryViewModel::modeCountsData() const {
     int favorites = 0;
     QSet<QString> series;
     QSet<QString> folders;
+    QSet<QUuid> filled;
     for (const auto& row : rows) {
+        filled.insert(row.item.source_id);
         const bool is_missing = detail::missing(row);
         ++all;
         if (row.playback && row.playback->resumable()) {
@@ -193,6 +233,11 @@ QVariantMap VideoLibraryViewModel::modeCountsData() const {
         }
         series.insert(row.organization.series_name);
         folders.insert(row.organization.folder_path);
+    }
+    for (const auto& source : store_.catalog().sources) {
+        if (!filled.contains(source.id)) {
+            folders.insert(source.name);
+        }
     }
     QVariantMap counts;
     const auto put = [&counts](const QString& key, int value) {

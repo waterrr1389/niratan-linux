@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Missing is listed only while its count is above zero or it is the current
-// mode.
+// Missing, and the modes nothing in the application can fill, are listed only
+// while there is something to show or they are the current mode.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -60,7 +60,9 @@ Rectangle {
         Repeater {
             model: sidebar.libraryModes
 
-            delegate: ModeRow {}
+            delegate: ModeRow {
+                visible: VideoModes.isOffered(modelData, sidebar.counts, sidebar.model.displayMode)
+            }
         }
 
         ModeRow {
@@ -77,7 +79,9 @@ Rectangle {
         Repeater {
             model: sidebar.organizationModes
 
-            delegate: ModeRow {}
+            delegate: ModeRow {
+                visible: VideoModes.isOffered(modelData, sidebar.counts, sidebar.model.displayMode)
+            }
         }
     }
 }

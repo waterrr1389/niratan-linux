@@ -85,6 +85,8 @@ class AnkiSettingsViewModelTest : public QObject {
     void queued_notes_follow_the_shared_queue();
     void remove_queued_drops_that_row_and_its_unshared_media();
     void send_now_pings_and_sending_spans_the_pass();
+    void only_an_asked_connection_reports_that_anki_is_absent();
+    void a_new_address_or_key_ends_the_connection();
 };
 
 // Each profile has its own Anki configuration; a change applies on the next open.
@@ -387,13 +389,28 @@ void AnkiSettingsViewModelTest::queued_notes_follow_the_shared_queue() {
 
     owner->queue().set_error("model was not found", dated_note("second", 800000100.5).pending);
     QCOMPARE(changed.size(), 3);
-    QCOMPARE(row(model, 1).value("lastError").toString(), QStringLiteral("model was not found"));
+    QCOMPARE(row(model, 1).value("lastError").toString(),
+             QStringLiteral(
+                 "The note type “Custom” no longer exists in Anki. Remove this card and add the "
+                 "word again."));
+    owner->queue().set_error("deck was not found: Reading",
+                             dated_note("second", 800000100.5).pending);
+    QCOMPARE(row(model, 1).value("lastError").toString(),
+             QStringLiteral("The deck “Reading” no longer exists in Anki. Create it there, then "
+                            "press Send Now."));
+    owner->queue().set_error("cannot create note because it is empty",
+                             dated_note("second", 800000100.5).pending);
+    QCOMPARE(
+        row(model, 1).value("lastError").toString(),
+        QStringLiteral("No field of this card is filled in. Remove it and add the word again."));
+    owner->queue().set_error("another error", dated_note("second", 800000100.5).pending);
+    QCOMPARE(row(model, 1).value("lastError").toString(), QStringLiteral("another error"));
     QCOMPARE(row(model, 0).value("lastError").toString(), QString());
 
     owner->send_queued_notes();
     QTRY_COMPARE_WITH_TIMEOUT(model.queued_count(), 0, 3000);
     QCOMPARE(model.queued_notes(), QVariantList{});
-    QVERIFY(changed.size() >= 5);
+    QVERIFY(changed.size() >= 8);
 }
 
 // Removing a queued note is disabled while sending.
@@ -451,9 +468,12 @@ void AnkiSettingsViewModelTest::send_now_pings_and_sending_spans_the_pass() {
     f.anki.deferred_action = QStringLiteral("multi");
     const auto owner = niratan::viewmodels::AnkiQueueBackend::shared();
     QVERIFY(owner);
+    AnkiSettingsViewModel model;
+    model.open();
+    QTRY_VERIFY_WITH_TIMEOUT(!model.busy(), 1500);
     owner->reachability().record({false, {}, "Connection refused", true});
     owner->queue().add(dated_note("first", 1.0));
-    AnkiSettingsViewModel model;
+    f.anki.requests.clear();
     QSignalSpy sending(&model, &AnkiSettingsViewModel::sendingChanged);
     QVERIFY(!model.sending());
 
@@ -470,6 +490,69 @@ void AnkiSettingsViewModelTest::send_now_pings_and_sending_spans_the_pass() {
     QTRY_VERIFY_WITH_TIMEOUT(!model.sending(), 3000);
     QCOMPARE(sending.size(), 2);
     QCOMPARE(model.queued_count(), 0);
+}
+
+// The page checks the connection by itself when it opens and says nothing about
+// a closed Anki; Connect and Send Now do, and an Anki that answers takes the
+// message away.
+void AnkiSettingsViewModelTest::only_an_asked_connection_reports_that_anki_is_absent() {
+    Fixture f;
+    QVERIFY(f.save());
+    const auto port = f.anki.server.serverPort();
+    f.anki.server.close();
+    f.anki.responses["multi"] = {{"result", QJsonArray{QJsonObject{{"result", 5}}}}};
+    const auto owner = niratan::viewmodels::AnkiQueueBackend::shared();
+    owner->queue().add(dated_note("first", 1.0));
+    const QString message =
+        QStringLiteral("AnkiConnect is not connected. Please start Anki and try again.");
+    AnkiSettingsViewModel model;
+    model.open();
+    QTRY_VERIFY_WITH_TIMEOUT(!model.busy(), 1500);
+    QCOMPARE(model.connection_error(), QString());
+
+    model.connectToAnki();
+    QTRY_COMPARE_WITH_TIMEOUT(model.connection_error(), message, 1500);
+    QVERIFY(model.error_message().isEmpty());
+
+    model.open();
+    QCOMPARE(model.connection_error(), QString());
+    // Pressed while the page's own check is still under way.
+    model.sendNow();
+    QTRY_COMPARE_WITH_TIMEOUT(model.connection_error(), message, 1500);
+    QCOMPARE(model.queued_count(), 1);
+
+    QVERIFY(f.anki.server.listen(QHostAddress::LocalHost, port));
+    model.sendNow();
+    QTRY_VERIFY_WITH_TIMEOUT(model.connected(), 1500);
+    QCOMPARE(model.connection_error(), QString());
+    QTRY_COMPARE_WITH_TIMEOUT(model.queued_count(), 0, 3000);
+
+    // An Anki that runs but refuses says why itself.
+    f.anki.responses["version"] = {{"error", "valid api key must be provided"}};
+    const QString refused =
+        QStringLiteral("Anki refused the connection: valid api key must be provided");
+    model.connectToAnki();
+    QTRY_COMPARE_WITH_TIMEOUT(model.connection_error(), refused, 1500);
+    model.fetchMetadata();
+    QTRY_COMPARE_WITH_TIMEOUT(model.error_message(), refused, 1500);
+}
+
+// "Connected" is about the address and key it was found with.
+void AnkiSettingsViewModelTest::a_new_address_or_key_ends_the_connection() {
+    Fixture f;
+    QVERIFY(f.save());
+    AnkiSettingsViewModel model;
+    model.open();
+    QTRY_VERIFY_WITH_TIMEOUT(model.connected(), 1500);
+    model.setApiKey(QStringLiteral("secret"));
+    QVERIFY(!model.connected());
+    model.connectToAnki();
+    QTRY_VERIFY_WITH_TIMEOUT(model.connected(), 1500);
+    model.setAddress(QStringLiteral("http://127.0.0.1:9"));
+    QVERIFY(!model.connected());
+    model.connectToAnki();
+    QTRY_VERIFY_WITH_TIMEOUT(!model.connection_error().isEmpty(), 1500);
+    QCOMPARE(f.saved().transport->url, std::optional<std::string>("http://127.0.0.1:9"));
 }
 
 QTEST_GUILESS_MAIN(AnkiSettingsViewModelTest)

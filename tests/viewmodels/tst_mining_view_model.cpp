@@ -7,6 +7,7 @@
 
 #include <QFile>
 #include <QCryptographicHash>
+#include <QDate>
 #include <QDir>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -22,6 +23,7 @@
 #include "data_root.h"
 #include "models/dictionary/dictionary_config.h"
 #include "services/anki/anki_config.h"
+#include "services/anki/card_count.h"
 #include "services/anki/note_queue.h"
 #include "services/profiles/profile_repository.h"
 #include "viewmodels/anki/anki_queue_backend.h"
@@ -170,6 +172,7 @@ class MiningViewModelTest : public QObject {
     // First, before any model of another test has created the shared backend.
     void a_reservation_without_a_backend_answers_its_original_host();
     void malformed_request_bodies_have_no_payload();
+    void the_pending_message_stays_until_anki_answers();
     void duplicate_lookup_returns_decimal_ids();
     void open_note_filters_ids_in_first_seen_order();
     void add_uses_host_context_and_preflights_once();
@@ -251,6 +254,27 @@ void MiningViewModelTest::malformed_request_bodies_have_no_payload() {
     QCOMPARE(ids, (QSet<int>{1, 2}));
     QCOMPARE(toasts.size(), 0);
     QVERIFY(f.anki.requests.isEmpty());
+}
+
+// A slow Anki leaves the pending message up until the result replaces it.
+void MiningViewModelTest::the_pending_message_stays_until_anki_answers() {
+    Fixture f;
+    QVERIFY(f.save());
+    f.anki.deferred_action = "addNote";
+    MiningViewModel model;
+    model.miningFeedback(mining_payload("pending", QString::fromUtf8("Preparing card…")));
+    model.mineEntry(1, content());
+    QTRY_VERIFY_WITH_TIMEOUT(f.anki.deferred_socket, 1500);
+    QTest::qWait(4000);
+    QCOMPARE(model.toast_status(), QStringLiteral("pending"));
+    const auto today = [] {
+        return niratan::anki::cards_made(niratan::storage::data_root(), QDate::currentDate());
+    };
+    QCOMPARE(today(), 0);
+    f.anki.release_response();
+    QTRY_COMPARE_WITH_TIMEOUT(model.toast_status(), QStringLiteral("added"), 1500);
+    QCOMPARE(today(), 1);
+    QTRY_VERIFY_WITH_TIMEOUT(model.toast_status().isEmpty(), 4000);
 }
 
 void MiningViewModelTest::duplicate_lookup_returns_decimal_ids() {

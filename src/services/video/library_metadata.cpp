@@ -173,15 +173,12 @@ void LibraryStore::normalize_collection_membership() {
             ids_by_path[path].append(collection.id);
         }
     }
-    const QSet<QString> existing = existing_item_paths();
+    // A path without an item belongs to a removed folder, whose metadata waits
+    // for it to be added again.
     const QStringList keys = catalog_.item_metadata_by_path.keys();
     for (const auto& path : keys) {
         auto entry = catalog_.item_metadata_by_path.find(path);
         if (entry == catalog_.item_metadata_by_path.end()) {
-            continue;
-        }
-        if (!existing.contains(path)) {
-            catalog_.item_metadata_by_path.erase(entry);
             continue;
         }
         entry->collection_ids = ids_by_path.value(path);
@@ -190,9 +187,6 @@ void LibraryStore::normalize_collection_membership() {
         }
     }
     for (auto entry = ids_by_path.begin(); entry != ids_by_path.end(); ++entry) {
-        if (!existing.contains(entry.key())) {
-            continue;
-        }
         ItemMetadata metadata = metadata_for_path(entry.key());
         metadata.collection_ids = entry.value();
         catalog_.item_metadata_by_path.insert(entry.key(), metadata);

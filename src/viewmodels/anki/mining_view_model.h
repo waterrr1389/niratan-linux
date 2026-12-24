@@ -12,7 +12,8 @@
 // focus before dispatch. Feedback is also one-way; ignore malformed bodies and
 // unknown statuses. A missing message is empty and an invalid note ID is
 // absent. Pending is only a toast status. A new toast replaces the current
-// toast and restarts its 2.2-second lifetime. Failed feedback is not logged.
+// toast and starts the lifetime of its own status (toast_lifetime_ms). Failed
+// feedback is not logged.
 //
 // The dictionary page has no document context beyond the sentence. The reader
 // supplies the sentence, its document title and cover through setContext. The

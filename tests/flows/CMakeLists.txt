@@ -167,3 +167,17 @@ target_compile_options(tst_flow_season_subtitles PRIVATE -Wall -Wextra -Wpedanti
 add_test(NAME flow_season_subtitles COMMAND tst_flow_season_subtitles)
 set_tests_properties(flow_season_subtitles PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
+
+qt_add_executable(tst_flow_playback
+    tst_flow_playback.cpp
+)
+target_include_directories(tst_flow_playback PRIVATE
+    ${CMAKE_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/../viewmodels
+)
+target_link_libraries(tst_flow_playback PRIVATE niratan_qml Qt6::Test
+    Qt6::Quick Qt6::QuickControls2 Qt6::WebEngineQuick)
+target_compile_options(tst_flow_playback PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME flow_playback COMMAND tst_flow_playback)
+set_tests_properties(flow_playback PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")

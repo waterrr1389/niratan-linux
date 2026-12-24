@@ -20,7 +20,7 @@
 // in-progress books carry a recent bookmark time (12 minutes and 2 days ago)
 // and reading statistics for today and four of the six days before, reading
 // statistics are enabled in settings.json, and with videos four mining
-// history records are dated today.
+// history records are dated today and four Anki cards counted.
 
 #include <QColor>
 #include <QDate>
@@ -41,6 +41,7 @@
 #include <vector>
 
 #include "models/statistics/statistics.h"
+#include "services/anki/card_count.h"
 #include "services/books/book_storage.h"
 #include "services/player/mining_history_store.h"
 #include "services/player/playback_history.h"
@@ -240,7 +241,7 @@ void seed_videos(const fs::path& folder, QTextStream& out) {
             draw_thumbnail(index, file);
         }
     }
-    // Cards mined from the first video in the last hour.
+    // Cards mined from the first video in the last hour, with their subtitles.
     if (!items.isEmpty()) {
         const auto mining = niratan::player::MiningHistoryStore::at_data_root();
         constexpr int kMinedCards = 4;
@@ -254,6 +255,7 @@ void seed_videos(const fs::path& folder, QTextStream& out) {
             item.video_path = items.first().path.toStdString();
             item.subtitle_source_name = item.video_file_name;
             mining.add(item, mining.load_snapshot().limit);
+            niratan::anki::count_card_made(niratan::storage::data_root(), QDate::currentDate());
         }
     }
     out << "videos: " << items.size() << '\n';

@@ -332,18 +332,78 @@ class LibraryCatalogTest : public QObject {
         QCOMPARE(reloaded.catalog().items.size(), 1);
         QCOMPARE(reloaded.catalog().items.first().title, QStringLiteral("Movie"));
 
+        reloaded.set_favorite(path, true);
+        reloaded.bind_subtitle(path, root + QStringLiteral("/Movie.srt"));
+        const auto stored = reloaded.metadata_for_path(path);
         reloaded.remove_source(source.id);
         QVERIFY(reloaded.catalog().sources.isEmpty());
         QVERIFY(reloaded.catalog().items.isEmpty());
         QCOMPARE(reloaded.catalog().collections.size(), 1);
         QCOMPARE(reloaded.catalog().collections.first().name, QStringLiteral("Films"));
-        QVERIFY(reloaded.catalog().collections.first().item_paths.isEmpty());
-        QVERIFY(reloaded.metadata_for_path(path).empty());
 
+        // What the user stored about a video waits for its folder to come back,
+        // also while other changes are saved.
         LibraryStore empty(catalog_path);
         QVERIFY(empty.catalog().sources.isEmpty());
         QVERIFY(empty.catalog().items.isEmpty());
-        QCOMPARE(empty.catalog().collections.size(), 1);
+        const QString other = make_directory(dir.filePath("other"));
+        touch_file(other + QStringLiteral("/Other.webm"));
+        QVERIFY(empty.scan_source(empty.add_source(fs_path(other)).id));
+        QVERIFY(QFile::remove(other + QStringLiteral("/Other.webm")));
+        QCOMPARE(empty.remove_missing_items(), 1);
+
+        LibraryStore again(catalog_path);
+        QVERIFY(again.scan_source(again.add_source(fs_path(root)).id));
+        QCOMPARE(again.catalog().items.size(), 1);
+        QCOMPARE(again.metadata_for_path(path), stored);
+        QCOMPARE(again.catalog().collections.first().item_paths, QStringList({path}));
+    }
+
+    // Of two added folders, one inside the other, either can go: the videos the
+    // other one covers stay, and a scan of it changes nothing.
+    void removingAFolderKeepsWhatAnotherOneCovers_data() {
+        QTest::addColumn<bool>("remove_outer");
+        QTest::addColumn<QStringList>("left");
+        QTest::newRow("outer") << true << QStringList{"Inner", "Secret"};
+        QTest::newRow("inner") << false << QStringList{"Inner", "Outer", "Secret"};
+    }
+
+    void removingAFolderKeepsWhatAnotherOneCovers() {
+        QFETCH(bool, remove_outer);
+        QFETCH(QStringList, left);
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString outer = make_directory(dir.filePath("Anime"));
+        const QString inner = make_directory(outer + QStringLiteral("/Show"));
+        // The outer folder's scan skips a hidden folder, so it never covers it.
+        const QString hidden = make_directory(outer + QStringLiteral("/.hidden"));
+        touch_file(outer + QStringLiteral("/Outer.webm"));
+        touch_file(inner + QStringLiteral("/Inner.webm"));
+        touch_file(hidden + QStringLiteral("/Secret.webm"));
+        LibraryStore store(fs_path(dir.filePath("library.json")));
+        const auto titles = [&store] {
+            QStringList result;
+            for (const auto& item : store.catalog().items) {
+                result.append(item.title);
+            }
+            return result;
+        };
+        const auto outer_id = store.add_source(fs_path(outer)).id;
+        const auto inner_id = store.add_source(fs_path(inner)).id;
+        const auto hidden_id = store.add_source(fs_path(hidden)).id;
+        // The folder scanned last owns the shared videos, here the one removed.
+        const auto removed = remove_outer ? outer_id : inner_id;
+        for (const auto& id : {inner_id, outer_id, hidden_id, removed}) {
+            QVERIFY(store.scan_source(id));
+        }
+        store.remove_source(removed);
+        QCOMPARE(titles(), left);
+        QVERIFY(store.scan_all_sources());
+        QCOMPARE(titles(), left);
+
+        store.remove_source(hidden_id);
+        left.removeOne(QStringLiteral("Secret"));
+        QCOMPARE(titles(), left);
     }
 
     void legacyCatalogDecodesWithDefaults() {

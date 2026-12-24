@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Pointer input on the video canvas: the wheel sets the volume, a tap closes
-// the speed panel or the Inspector or else toggles pause, and a double click toggles full screen.
+// the speed panel or the Inspector or else toggles pause, and a double click
+// toggles full screen.
+//
+// A tap acts at once instead of waiting whether a second one follows, so a
+// double click takes back the pause its first click toggled. One whose first
+// click closed a panel does nothing more.
 //
 // The handlers sit on `surface`, the stage itself: a handler makes its parent
 // take every button, so on an item over the stage it would eat the
@@ -29,10 +34,8 @@ Item {
     signal pauseToggleRequested()
     signal fullScreenToggleRequested()
 
-    // Whether the latest tap landed on the Inspector, decided when the tap
-    // happens: the single and double tap signals arrive a double-click
-    // interval later, when the panel may have moved or closed.
-    property bool tapOverInspector: false
+    // Whether the latest first tap toggled pause.
+    property bool tapToggledPause: false
 
     function overInspector(scenePosition) {
         if (!input.inspector || !input.inspector.visible)
@@ -61,23 +64,25 @@ Item {
     TapHandler {
         parent: input.surface
         enabled: input.tapsEnabled
-        exclusiveSignals: TapHandler.SingleTap | TapHandler.DoubleTap
-        onTapped: function (eventPoint) {
-            input.tapOverInspector = input.overInspector(eventPoint.scenePosition)
-        }
-        onSingleTapped: {
-            if (input.tapOverInspector)
+        onSingleTapped: function (eventPoint) {
+            input.tapToggledPause = false
+            if (input.overInspector(eventPoint.scenePosition))
                 return
-            if (input.speedPanelOpen)
+            if (input.speedPanelOpen) {
                 input.closeSpeedPanelRequested()
-            else if (input.inspectorOpen)
+            } else if (input.inspectorOpen) {
                 input.closeInspectorRequested()
-            else
+            } else {
+                input.tapToggledPause = true
                 input.pauseToggleRequested()
+            }
         }
         onDoubleTapped: {
-            if (!input.tapOverInspector && !input.inspectorOpen && !input.speedPanelOpen)
-                input.fullScreenToggleRequested()
+            if (!input.tapToggledPause)
+                return
+            input.tapToggledPause = false
+            input.pauseToggleRequested()
+            input.fullScreenToggleRequested()
         }
     }
 }

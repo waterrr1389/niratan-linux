@@ -164,6 +164,7 @@ class PopupBridgeTest : public QObject {
    private slots:
     void preferred_word_audio_falls_back_on_missing_or_unavailable_source();
     void the_preferred_recording_kind_is_the_default_when_listed();
+    void the_audio_button_shows_that_it_waits();
     void a_menu_choice_becomes_the_preferred_recording();
     void phonetic_transcriptions_carry_their_tags();
     void mine_entry_posts_a_string_map_and_awaits_its_payload();
@@ -192,10 +193,10 @@ void PopupBridgeTest::preferred_word_audio_falls_back_on_missing_or_unavailable_
             if (url.searchParams.get("term") !== "面目ない")
                 throw new Error("Unexpected term");
             if (url.hostname === "localhost" && window.failure === "offline")
-                throw new Error("Connection refused");
+                return {ok: false, status: 400, json: () => new Promise(() => {})};
             const sources = url.hostname === "localhost" && window.failure === "empty"
                 ? [] : [{url: url.origin + "/word.mp3"}];
-            return {json: async () => ({type: "audioSourceList", audioSources: sources})};
+            return {ok: true, json: async () => ({type: "audioSourceList", audioSources: sources})};
         };
         (async () => {
             const results = [];
@@ -260,6 +261,49 @@ void PopupBridgeTest::the_preferred_recording_kind_is_the_default_when_listed() 
                                 "other=http://pref/other/0 [first pref]\n"
                                 "both=http://first/both/0 [first]\n"
                                 "both=http://first/both/0 [first]"));
+}
+
+// The audio button is dimmed while its recording is looked up. A word without
+// one shows the error for a moment, and the end of that moment leaves a lookup
+// started meanwhile dimmed.
+void PopupBridgeTest::the_audio_button_shows_that_it_waits() {
+    MiningPopup popup;
+    QVERIFY(popup.load());
+    popup.js(QStringLiteral(R"JS(
+        window.audioSources = ['source'];
+        document.querySelector('.header-buttons').append(createButtonSlot('audio', 0));
+        window.fetchAudioSources = () => new Promise(resolve => { window.answer = resolve; });
+        window.playWordAudio = () => true;
+        const timers = [];
+        const realTimeout = window.setTimeout;
+        window.setTimeout = (callback, delay) => delay === 1500
+            ? timers.push(callback) : realTimeout(callback, delay);
+        window.endError = () => timers.shift()();
+        window.settle = async (sources) => {
+            window.answer(sources);
+            await new Promise(resolve => realTimeout(resolve, 0));
+            window.settled = (window.settled || 0) + 1;
+        };
+        playEntryAudio(0);
+        'sent';
+    )JS"));
+    const auto state = [&popup] {
+        return popup.js(
+            QStringLiteral("(slot => slot.dataset.state + ' ' + getComputedStyle(slot).opacity)"
+                           "(document.querySelector('[data-kind=audio]'))"));
+    };
+    QTRY_COMPARE(state(), QStringLiteral("loading 0.45"));
+    popup.js(QStringLiteral("window.settle([]); 'sent';"));
+    QTRY_COMPARE(popup.js("String(window.settled)"), QStringLiteral("1"));
+    QCOMPARE(state(), QStringLiteral("error 1"));
+
+    popup.js(QStringLiteral("playEntryAudio(0); 'sent';"));
+    QCOMPARE(state(), QStringLiteral("loading 0.45"));
+    popup.js(QStringLiteral("window.endError(); 'sent';"));
+    QCOMPARE(state(), QStringLiteral("loading 0.45"));
+    popup.js(QStringLiteral("window.settle([{url: 'http://source/a.mp3'}]); 'sent';"));
+    QTRY_COMPARE(popup.js("String(window.settled)"), QStringLiteral("2"));
+    QCOMPARE(state(), QStringLiteral("default 1"));
 }
 
 // Choosing a recording in the audio menu remembers its source and the name
@@ -455,6 +499,17 @@ void PopupBridgeTest::duplicate_check_awaits_its_payload_and_reveals_note_button
              QStringLiteral("false"));
     QCOMPARE(popup.js("String(document.querySelector('[data-kind=mine]').disabled)"),
              QStringLiteral("true"));
+
+    // The button that adds the card says why it is off, or what it would do.
+    const QString mine_title = QStringLiteral("document.querySelector('[data-kind=mine]').title");
+    QCOMPARE(popup.js(mine_title), QStringLiteral("Already in Anki"));
+    popup.js(QStringLiteral(R"JS(
+        window.allowDupes = true;
+        applyAnkiDuplicateLookup(0, {isDuplicate: true, noteIDs: ['18']});
+    )JS"));
+    QCOMPARE(popup.js(mine_title), QStringLiteral("Already in Anki, add again"));
+    popup.js(QStringLiteral("applyAnkiDuplicateLookup(0, {isDuplicate: false});"));
+    QCOMPARE(popup.js(mine_title), QStringLiteral("Add to Anki"));
 
     popup.js(QStringLiteral(R"JS(
         window.duplicateReply = 'waiting';
