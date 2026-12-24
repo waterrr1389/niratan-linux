@@ -335,6 +335,78 @@ class VideoLibraryViewModelTest : public QObject {
         QCOMPARE(titles(view_model), QStringList({QStringLiteral("Alpha")}));
     }
 
+    // The page opens on Continue Watching. The first folder has nothing to
+    // resume, so its videos show at once instead of an empty list.
+    void aFirstFolderShowsItsVideos() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString source = make_directory(dir.path() + QStringLiteral("/Shows"));
+        const QString alpha = touch_file(source + QStringLiteral("/Alpha.mp4"), 10, 10);
+        const auto root = use_data_home(dir.path());
+        VideoLibraryViewModel view_model;
+        view_model.load();
+        QCOMPARE(view_model.displayMode(), QStringLiteral("continueWatching"));
+        view_model.addFolders({QUrl::fromLocalFile(source)});
+        QCOMPARE(view_model.displayMode(), QStringLiteral("all"));
+        QCOMPARE(titles(view_model), QStringList({QStringLiteral("Alpha")}));
+
+        // With a video to resume, another folder leaves the mode alone.
+        PlaybackHistory history(root / "video_playback_history.json");
+        history.save(alpha, 20, 100, QDateTime::fromSecsSinceEpoch(100, QTimeZone::UTC));
+        view_model.refreshPlaybackHistory();
+        view_model.setDisplayMode(QStringLiteral("continueWatching"));
+        const QString other = make_directory(dir.path() + QStringLiteral("/Films"));
+        QVERIFY(!touch_file(other + QStringLiteral("/Beta.mp4"), 10, 10).isEmpty());
+        view_model.addFolders({QUrl::fromLocalFile(other)});
+        QCOMPARE(view_model.displayMode(), QStringLiteral("continueWatching"));
+        QCOMPARE(titles(view_model), QStringList({QStringLiteral("Alpha")}));
+    }
+
+    // Each folder section names the added folders its videos come from; an added
+    // folder without videos is listed too, so it can be removed. Removing one
+    // leaves its files, and adding it again brings back the stored positions
+    // and subtitles.
+    void aRemovedFolderComesBackAsItWas() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto fixture = build_simple_fixture(dir.path());
+        const QString subtitle = touch_file(fixture.base + QStringLiteral("/Alpha.srt"), 1, 1);
+        const QString empty = make_directory(dir.path() + QStringLiteral("/Empty"));
+        VideoLibraryViewModel view_model;
+        view_model.bindSubtitle(fixture.alpha, subtitle);
+        view_model.addFolders({QUrl::fromLocalFile(empty)});
+        view_model.setDisplayMode(QStringLiteral("folders"));
+        QStringList sections;
+        QString source_id;
+        for (const QVariant& section : view_model.sections()) {
+            const auto map = section.toMap();
+            for (const QVariant& source : map.value(QStringLiteral("sources")).toList()) {
+                const auto folder = source.toMap();
+                sections.append(map.value(QStringLiteral("title")).toString() + u' ' +
+                                folder.value(QStringLiteral("name")).toString());
+                if (folder.value(QStringLiteral("path")).toString() == fixture.source) {
+                    source_id = folder.value(QStringLiteral("id")).toString();
+                }
+            }
+        }
+        QCOMPARE(
+            sections,
+            QStringList({QStringLiteral("Anime Source Anime Source"),
+                         QStringLiteral("Season 1 Anime Source"),
+                         QStringLiteral("Season 2 Anime Source"), QStringLiteral("Empty Empty")}));
+        QCOMPARE(view_model.modeCounts().value(QStringLiteral("folders")).toInt(), 4);
+
+        view_model.removeSource(source_id);
+        QVERIFY(rows_of(view_model).isEmpty());
+        QVERIFY(QFile::exists(fixture.alpha));
+
+        VideoLibraryViewModel reopened;
+        reopened.addFolders({QUrl::fromLocalFile(fixture.source)});
+        reopened.setDisplayMode(QStringLiteral("continueWatching"));
+        QCOMPARE(titles(reopened), QStringList({QStringLiteral("Beta"), QStringLiteral("Alpha")}));
+        QCOMPARE(reopened.subtitleUrlForOpening(fixture.alpha), QUrl::fromLocalFile(subtitle));
+    }
+
     void searchMatchesTitleFolderSourceAndPath() {
         QTemporaryDir dir;
         QVERIFY(dir.isValid());

@@ -18,7 +18,7 @@
 //                        statistics view model's target settings.
 //     pastWeek           seven {dateKey, characters, isToday, weekday},
 //                        oldest first, ending today.
-//     todayMinedCards    video mining history records created today.
+//     todayMinedCards    the Anki cards made today.
 //   watchingChanged
 //     continueWatching   at most three rows of the video library's Continue
 //                        Watching, the library's own row maps.
@@ -47,9 +47,8 @@
 // - pastWeek is the last seven entries of StatisticsViewModel::calendarDays(),
 //   whose window ends on the statistics day of today; isToday is true only on
 //   the last. weekday is QLocale().dayName(day, QLocale::NarrowFormat).
-// - todayMinedCards counts records whose createdAt falls on today's local
-//   calendar date (local midnight boundary). The history keeps only its
-//   configured number of newest records, so the count is bounded by it.
+// - todayMinedCards is anki::cards_made of today's local calendar date, from
+//   books, videos and the Dictionary page alike.
 // - continueWatching is videoLibrary->continueWatchingRows(3); it leaves the
 //   library's display mode, search text and unfinished filter alone and does
 //   not depend on them.

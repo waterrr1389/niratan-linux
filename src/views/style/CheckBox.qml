@@ -31,7 +31,9 @@ T.CheckBox {
         radius: Theme.checkBoxIndicatorRadius
         color: on ? Theme.accent : Theme.fieldBackground
         border.width: control.visualFocus ? Theme.focusRingWidth : on ? 0 : Theme.hairlineWidth
-        border.color: control.visualFocus ? Theme.accent : Theme.controlStroke
+        // On the accent fill an accent ring would not show.
+        border.color: !control.visualFocus ? Theme.controlStroke
+                      : on ? Theme.textPrimary : Theme.accent
 
         Icon {
             anchors.centerIn: parent

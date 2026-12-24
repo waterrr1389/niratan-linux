@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // The track and knob of a switch, after the macOS switch: a capsule track, the
-// accent when on, the focus ring as its border, and a white knob at the
-// control's visual position. Shared by the style's Switch
+// accent when on, the focus ring around it, and a white knob at the control's
+// visual position. Shared by the style's Switch
 // (src/views/style/Switch.qml) and the kit's ToggleSwitch; each sets the
 // track's size and placement itself.
 //
@@ -65,13 +65,22 @@ ContinuousRectangle {
 
     radius: height / 2
     color: track.toggle.checked ? Theme.accent : Theme.trackBackground
-    border.width: track.toggle.visualFocus ? Theme.focusRingWidth : 0
-    border.color: Theme.accent
 
     Behavior on color {
         ColorAnimation {
             duration: Theme.motionFast
         }
+    }
+
+    // Clear of the track, whose accent would hide a ring of the same colour.
+    ContinuousRectangle {
+        anchors.fill: parent
+        anchors.margins: -2 * Theme.focusRingWidth
+        visible: track.toggle.visualFocus
+        radius: height / 2
+        color: "transparent"
+        border.width: Theme.focusRingWidth
+        border.color: Theme.accent
     }
 
     ContinuousRectangle {

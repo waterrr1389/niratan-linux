@@ -38,6 +38,8 @@ class BookImport : public QObject {
     QString progress() const;
     // The names of the files that failed in the finished import, once.
     QStringList take_failures();
+    // The names of the files whose title the library already had, once.
+    QStringList take_duplicates();
 
    signals:
     void progressChanged();
@@ -58,6 +60,7 @@ class BookImport : public QObject {
     qsizetype current_ = 0;
     bool added_ = false;
     QStringList failures_;
+    QStringList duplicates_;
 };
 
 }  // namespace niratan::viewmodels

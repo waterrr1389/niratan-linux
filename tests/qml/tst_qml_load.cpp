@@ -71,6 +71,7 @@ class QmlLoadTest : public QObject {
     void shared_components_load();
     void inspector_font_picker_stores_the_chosen_family();
     void kept_appearance_form_rereads_the_active_profile();
+    void an_imported_font_becomes_the_reading_font();
 
    private:
     // Empty when the component loaded without a QML warning.
@@ -491,6 +492,36 @@ void QmlLoadTest::kept_appearance_form_rereads_the_active_profile() {
     QTest::keyClick(window, Qt::Key_Down);
     QTRY_VERIFY(appearance->isVisible());
     QCOMPARE(model->property("fontSize").toInt(), original);
+}
+
+void QmlLoadTest::an_imported_font_becomes_the_reading_font() {
+    QTemporaryDir files;
+    QVERIFY(files.isValid());
+    const QString path = files.filePath(QStringLiteral("明朝 100% #2.ttf"));
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::WriteOnly) && file.write("font") == 4);
+    file.close();
+
+    QQuickWindow window;
+    QQmlComponent component(&engine_);
+    component.loadFromModule(QStringLiteral("Niratan"), QStringLiteral("AppearanceSettings"));
+    std::unique_ptr<QObject> form(component.create());
+    QVERIFY2(form != nullptr, qPrintable(error_text(component)));
+    qobject_cast<QQuickItem*>(form.get())->setParentItem(window.contentItem());
+    auto* dialog = form->findChild<QObject*>(QStringLiteral("appearanceFontDialog"));
+    QVERIFY(dialog);
+    const auto stored = [] {
+        return niratan::settings::SettingsStore::create()->active_reader().settings.selected_font;
+    };
+    const auto import_file = [&](const QString& source) {
+        QVERIFY(dialog->setProperty("selectedFile", QUrl::fromLocalFile(source)));
+        QVERIFY(QMetaObject::invokeMethod(dialog, "accepted"));
+    };
+    import_file(path);
+    QCOMPARE(QString::fromStdString(stored()), QStringLiteral("明朝 100% #2"));
+    // A failed import keeps the font.
+    import_file(files.filePath(QStringLiteral("missing.ttf")));
+    QCOMPARE(QString::fromStdString(stored()), QStringLiteral("明朝 100% #2"));
 }
 
 int main(int argc, char* argv[]) {

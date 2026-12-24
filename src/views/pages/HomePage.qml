@@ -46,6 +46,7 @@ Item {
 
         onBookOpened: folder => page.bookOpened(folder)
         onBooksChanged: home.refresh()
+        onImportSkipped: message => importNotice.show(message)
     }
 
     VideoLibraryViewModel {
@@ -246,7 +247,16 @@ Item {
         }
     }
 
+    PageNotice {
+        id: importNotice
+
+        anchors.bottomMargin: Theme.spacingXl
+                              + (importStatus.visible ? importStatus.height + Theme.spacingSm : 0)
+    }
+
     ImportStatus {
+        id: importStatus
+
         objectName: "homeImportStatus"
         text: library.importProgress
         onCancelRequested: library.cancelImport()

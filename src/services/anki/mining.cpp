@@ -66,6 +66,30 @@ void queue_attempt(const MiningDependencies& deps, mining_detail::MediaDirectori
         });
 }
 
+// An addNote error for the card being added: one a setting causes in words
+// that name the setting, any other as AnkiConnect wrote it.
+std::string add_error_text(std::string error) {
+    if (error == "cannot create note because it is empty") {
+        return QCoreApplication::translate(
+                   "AnkiMining",
+                   "No field is filled in. Choose what goes on the card in Settings > Anki.")
+            .toStdString();
+    }
+    if (error.starts_with("deck was not found")) {
+        return QCoreApplication::translate(
+                   "AnkiMining",
+                   "The deck no longer exists in Anki. Choose another in Settings > Anki.")
+            .toStdString();
+    }
+    if (error.starts_with("model was not found")) {
+        return QCoreApplication::translate(
+                   "AnkiMining",
+                   "The note type no longer exists in Anki. Choose another in Settings > Anki.")
+            .toStdString();
+    }
+    return error;
+}
+
 // queue_instead runs, instead of any answer, when addNote finds AnkiConnect
 // unreachable.
 void submit_note(const MiningDependencies& deps, DuplicateLookupService& lookup, QJsonObject note,
@@ -82,7 +106,7 @@ void submit_note(const MiningDependencies& deps, DuplicateLookupService& lookup,
              if (!outcome.note_id) {
                  callback(
                      failed(outcome.request_failed
-                                ? std::move(outcome.error)
+                                ? add_error_text(std::move(outcome.error))
                                 : QCoreApplication::translate(
                                       "AnkiMining", "AnkiConnect did not return the added note ID.")
                                       .toStdString()));
@@ -184,6 +208,13 @@ void MiningService::preflight(Strings content, PreflightCallback callback) {
 }
 
 void MiningService::mine(MiningAttempt attempt, Callback callback) {
+    callback = [card_made = dependencies_.card_made,
+                callback = std::move(callback)](AnkiMiningResult result) {
+        if (card_made && result.status == AnkiMiningStatus::added) {
+            card_made();
+        }
+        callback(std::move(result));
+    };
     const auto profile_id =
         attempt.profile_id ? *attempt.profile_id : dependencies_.repository_profile_id();
     if (dependencies_.repository_profile_id() != profile_id) {

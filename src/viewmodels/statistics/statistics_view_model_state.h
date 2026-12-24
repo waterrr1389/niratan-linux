@@ -15,6 +15,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <string>
 #include <vector>
 
 #include "models/statistics/dashboard_models.h"
@@ -93,7 +94,7 @@ struct StatisticsViewModel::State {
     QVariantList trend_view;
     QVariantList ranking_view;
     QVariantList shelf_view;
-    std::optional<books::BookMetadata> detail_book;
+    std::string detail_book;
     QVariantList detail_days;
     QString detail_error;
     bool ranking_has_more = false;

@@ -9,11 +9,13 @@
 //
 // Loading
 // -------
-// refresh() reads every book under Books/ with BookStorage: its title, cover
-// and bookinfo character total, plus the daily rows derived by
+// refresh() reads every book with BookStorage: its title, cover and bookinfo
+// character total, plus the daily rows derived by
 // services/statistics/statistics_storage read_daily_statistics. A book without
 // statistics still contributes its record, so an empty library is
-// distinguishable from a library without reading records. Loading retains
+// distinguishable from a library without reading records. A deleted book whose
+// statistics were kept counts in every total and in the ranking, by its title
+// and without a cover, but is no book of a shelf. Loading retains
 // the last completed snapshot until the replacement is available.
 //
 // `today` and session-derived daily rows use the same local zone and

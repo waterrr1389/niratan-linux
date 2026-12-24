@@ -122,6 +122,7 @@ PanelScaffold {
         FormStepperRow {
             objectName: "videoSeekInterval"
             label: qsTr("Default Seek Interval")
+            editable: true
             value: settings.videoSeekInterval
             from: 1
             to: 60
@@ -208,9 +209,16 @@ PanelScaffold {
             value: settings.videoMiningHistoryLimit
             from: 0
             to: 1000
-            stepSize: 1
+            stepSize: 25
             valueText: String(settings.videoMiningHistoryLimit)
-            onStepped: value => settings.videoMiningHistoryLimit = value
+            // A lower limit deletes the oldest records at once, so the last 25
+            // go one by one: no single click empties the history. For the same
+            // reason the number cannot be typed.
+            onStepped: value => {
+                const current = settings.videoMiningHistoryLimit
+                settings.videoMiningHistoryLimit =
+                    value < current && value < stepSize ? current - 1 : value
+            }
         }
     }
 

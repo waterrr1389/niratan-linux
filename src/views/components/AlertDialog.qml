@@ -8,7 +8,8 @@
 // text field is shown; `fieldName` is its object name and `fieldText` its
 // text; `selectFieldOnOpen` selects it on open, so typing replaces it.
 // Return accepts from the field and answers with the button the keyboard is on,
-// never with a destructive one. Escape rejects (or closes an alert without
+// never with a destructive one; the only button of a message has the keyboard
+// from the start. Escape rejects (or closes an alert without
 // cancel).
 
 import QtQuick
@@ -71,6 +72,8 @@ Dialog {
             field.forceActiveFocus()
             if (alert.selectFieldOnOpen)
                 field.selectAll()
+        } else if (alert.visible && alert.rejectText === "" && !alert.acceptDestructive) {
+            acceptButton.forceActiveFocus()
         }
     }
 
@@ -140,6 +143,8 @@ Dialog {
             }
 
             FormButton {
+                id: acceptButton
+
                 text: alert.acceptText
                 sizeToLabel: true
                 prominent: !alert.acceptDestructive

@@ -152,12 +152,12 @@ LibraryViewModel::LibraryViewModel(QObject* parent)
         if (added) {
             refresh();
         }
-        show_import_failures();
+        show_import_results();
     });
     refresh();
     // An import that ended while no page was shown; queued, as the page does
     // not listen yet.
-    QMetaObject::invokeMethod(this, &LibraryViewModel::show_import_failures, Qt::QueuedConnection);
+    QMetaObject::invokeMethod(this, &LibraryViewModel::show_import_results, Qt::QueuedConnection);
 }
 
 LibraryViewModel::~LibraryViewModel() = default;
@@ -294,7 +294,16 @@ void LibraryViewModel::cancelImport() {
     BookImport::shared().cancel();
 }
 
-void LibraryViewModel::show_import_failures() {
+void LibraryViewModel::show_import_results() {
+    const QStringList duplicates = BookImport::shared().take_duplicates();
+    if (!duplicates.isEmpty()) {
+        constexpr qsizetype kNamed = 3;
+        const QString names = duplicates.first(std::min(duplicates.size(), kNamed)).join(tr(", "));
+        emit importSkipped(duplicates.size() <= kNamed
+                               ? tr("Already in the library: %1").arg(names)
+                               : tr("Already in the library: %1 and %2 more")
+                                     .arg(names, QString::number(duplicates.size() - kNamed)));
+    }
     const QStringList failures = BookImport::shared().take_failures();
     if (failures.isEmpty()) {
         return;

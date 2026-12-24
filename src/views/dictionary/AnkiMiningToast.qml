@@ -65,7 +65,7 @@ Item {
         case "added": return qsTr("Card Added")
         case "duplicate": return qsTr("Duplicate Found")
         case "failed": return qsTr("Add Failed")
-        default: return qsTr("Sent to Anki")
+        default: return qsTr("Adding Card")
         }
     }
     readonly property string iconName: {

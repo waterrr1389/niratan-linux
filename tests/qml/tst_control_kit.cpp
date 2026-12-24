@@ -5,6 +5,7 @@
 // Every slot fails on any QML warning.
 
 #include <QGuiApplication>
+#include <QPointer>
 #include <QQmlComponent>
 #include <QQmlEngine>
 #include <QQuickItem>
@@ -45,6 +46,9 @@ class ControlKitTest : public QObject {
     void cleanup();
 
     void editable_stepper_accepts_integers();
+    void typed_letters_find_a_row_in_a_long_list();
+    void return_closes_a_message_but_never_deletes();
+    void tab_scrolls_to_the_control_it_reaches();
 
    private:
     std::unique_ptr<QQuickWindow> make_window();
@@ -57,6 +61,8 @@ void ControlKitTest::initTestCase() {
     // The style is chosen before any component imports QtQuick.Controls.
     QQuickStyle::setStyle(QStringLiteral("NiratanStyle"));
     qunsetenv("NIRATAN_THEME");
+    // As on a desktop; the offscreen platform has no pointer to hover with.
+    qputenv("QT_QUICK_CONTROLS_HOVER_ENABLED", "1");
     g_previous_handler = qInstallMessageHandler(collect_qml_messages);
 }
 
@@ -153,6 +159,140 @@ void ControlKitTest::editable_stepper_accepts_integers() {
         QCOMPARE(row->property("value").toDouble(), 40.0);
         QVERIFY(!editor->isVisible());
     }
+}
+
+// The list opens under the pointer, which stays still while the rows scroll.
+void ControlKitTest::typed_letters_find_a_row_in_a_long_list() {
+    auto window = make_window();
+    QVERIFY(window != nullptr);
+    window->requestActivate();
+    QVERIFY(QTest::qWaitForWindowActive(window.get()));
+    auto scene = create("MenuPicker { x: 100; y: 100; width: 300; largeList: true; currentIndex: 0;"
+                        "  property int chosen: -1; onActivated: index => chosen = index;"
+                        "  model: Array.from({ length: 200 }, (_, i) => \"Family \" + i)"
+                        "    .concat([\"Noto Sans\", \"Noto Serif\", \"Nunito\", \"Zen\"]) }",
+                        *window);
+    QVERIFY(scene != nullptr);
+    auto* picker = qobject_cast<QQuickItem*>(scene.get());
+    auto* popup = scene->property("listMenu").value<QObject*>();
+    auto* list = popup->property("listView").value<QQuickItem*>();
+    const auto open = [&] {
+        QTest::mouseClick(window.get(), Qt::LeftButton, {}, centre_in_window(picker));
+        QTRY_VERIFY(popup->property("opened").toBool());
+        QTest::mouseMove(window.get(), QPoint(200, 300));
+        QTRY_VERIFY(list->property("currentIndex").toInt() > 0);
+    };
+    open();
+    for (const char letter : {'n', 'u'}) {
+        QTest::keyClick(window.get(), letter);
+    }
+    QTest::qWait(100);
+    QCOMPARE(list->property("currentIndex").toInt(), 202);
+    // After a pause the letters start again.
+    QTest::qWait(1100);
+    for (const char letter : {'n', 'o', 't', 'o'}) {
+        QTest::keyClick(window.get(), letter);
+    }
+    QTest::qWait(100);
+    QCOMPARE(list->property("currentIndex").toInt(), 200);
+    QCOMPARE(scene->property("chosen").toInt(), -1);
+    // Within a name being typed a space is a letter.
+    for (const char letter : {' ', 's', 'e'}) {
+        QTest::keyClick(window.get(), letter);
+    }
+    QCOMPARE(list->property("currentIndex").toInt(), 201);
+    QCOMPARE(scene->property("chosen").toInt(), -1);
+    // A pointer that moves chooses again.
+    QTest::mouseMove(window.get(), QPoint(200, 200));
+    QTRY_VERIFY(list->property("currentIndex").toInt() != 201);
+    QTest::qWait(1100);
+    QTest::keyClick(window.get(), 'z');
+    QTest::qWait(1100);
+    QTest::keyClick(window.get(), Qt::Key_Space);
+    QTRY_COMPARE(scene->property("chosen").toInt(), 203);
+}
+
+void ControlKitTest::return_closes_a_message_but_never_deletes() {
+    auto window = make_window();
+    QVERIFY(window != nullptr);
+    window->requestActivate();
+    QVERIFY(QTest::qWaitForWindowActive(window.get()));
+    auto scene = create(
+        "Item { width: 960; height: 640\n"
+        "  property int deleted: 0\n"
+        "  AlertDialog { objectName: \"message\"; title: \"Failed\" }\n"
+        "  AlertDialog { objectName: \"question\"; title: \"Delete?\"; rejectText: \"Cancel\";"
+        "    acceptText: \"Delete\"; acceptDestructive: true; onAccepted: parent.deleted++ }\n"
+        "}",
+        *window);
+    QVERIFY(scene != nullptr);
+    auto* message = scene->findChild<QObject*>(QStringLiteral("message"));
+    auto* question = scene->findChild<QObject*>(QStringLiteral("question"));
+    QVERIFY(message && question);
+    QVERIFY(QMetaObject::invokeMethod(message, "open"));
+    QTRY_VERIFY(message->property("opened").toBool());
+    QTest::keyClick(window.get(), Qt::Key_Return);
+    QTRY_VERIFY(!message->property("visible").toBool());
+
+    QVERIFY(QMetaObject::invokeMethod(question, "open"));
+    QTRY_VERIFY(question->property("opened").toBool());
+    QTest::keyClick(window.get(), Qt::Key_Return);
+    QTest::qWait(50);
+    QVERIFY(question->property("opened").toBool());
+    QCOMPARE(scene->property("deleted").toInt(), 0);
+    QTest::keyClick(window.get(), Qt::Key_Escape);
+    QTRY_VERIFY(!question->property("visible").toBool());
+}
+
+void ControlKitTest::tab_scrolls_to_the_control_it_reaches() {
+    auto window = make_window();
+    QVERIFY(window != nullptr);
+    window->requestActivate();
+    QVERIFY(QTest::qWaitForWindowActive(window.get()));
+    auto scene =
+        create("PanelScaffold { width: 600; height: 300\n"
+               "  Repeater { model: 10; FormSection {\n"
+               "    FormToggleRow { label: \"Toggle\" }\n"
+               "    FormStepperRow { label: \"Stepper\"; value: 1; to: 9; valueText: \"1\" }\n"
+               "  } }\n"
+               "}",
+               *window);
+    QVERIFY(scene != nullptr);
+    auto* flick = scene->property("flickable").value<QQuickItem*>();
+    const auto in_view = [&] {
+        const QQuickItem* item = window->activeFocusItem();
+        return QRectF(QPointF(), flick->size())
+            .contains(item->mapRectToItem(flick, item->boundingRect()));
+    };
+    QTest::keyClick(window.get(), Qt::Key_Tab);
+    for (const auto key : {Qt::Key_Tab, Qt::Key_Backtab}) {
+        for (int step = 0; step < 18; ++step) {
+            QTest::keyClick(window.get(), key);
+            QVERIFY(window->activeFocusItem());
+            QVERIFY2(in_view(), qPrintable(QStringLiteral("step %1").arg(step)));
+        }
+        QCOMPARE(flick->property("contentY").toReal() > 200, key == Qt::Key_Tab);
+    }
+
+    // Focus that did not come by Tab, and the window's return, scroll nothing.
+    QTest::keyClick(window.get(), Qt::Key_Tab);
+    QPointer<QQuickItem> focused = window->activeFocusItem();
+    flick->setProperty("contentY", 400);
+    window->contentItem()->forceActiveFocus();
+    focused->forceActiveFocus();
+    QCOMPARE(flick->property("contentY").toReal(), 400.0);
+    QTest::keyClick(window.get(), Qt::Key_Tab);
+    QVERIFY(in_view());
+    focused = window->activeFocusItem();
+    flick->setProperty("contentY", 400);
+    QQuickWindow other;
+    other.show();
+    other.requestActivate();
+    QVERIFY(QTest::qWaitForWindowActive(&other));
+    window->requestActivate();
+    QVERIFY(QTest::qWaitForWindowActive(window.get()));
+    QTRY_COMPARE(window->activeFocusItem(), focused.data());
+    QCOMPARE(flick->property("contentY").toReal(), 400.0);
 }
 
 QTEST_MAIN(ControlKitTest)

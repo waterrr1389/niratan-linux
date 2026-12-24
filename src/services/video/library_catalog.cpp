@@ -28,6 +28,21 @@ QString source_path_text(const std::filesystem::path& path) {
     return QString::fromStdString(path.string());
 }
 
+// Whether a scan of the folder finds the file: it skips hidden folders and
+// does not follow links to folders.
+bool covers(const LibrarySource& source, const QString& file) {
+    if (source.path.isEmpty() || !file.startsWith(source.path + u'/')) {
+        return false;
+    }
+    for (QFileInfo folder(QFileInfo(file).absolutePath()); folder.filePath() != source.path;
+         folder.setFile(folder.absolutePath())) {
+        if (folder.fileName().startsWith(u'.') || folder.isSymLink()) {
+            return false;
+        }
+    }
+    return true;
+}
+
 }  // namespace
 
 std::filesystem::path LibraryStore::default_file_url() {
@@ -69,15 +84,20 @@ LibrarySource LibraryStore::add_source(const std::filesystem::path& folder) {
 }
 
 void LibraryStore::remove_source(const QUuid& id) {
-    QSet<QString> removed;
-    for (const auto& item : catalog_.items) {
-        if (item.source_id == id) {
-            removed.insert(item.path);
+    catalog_.sources.removeIf([&id](const LibrarySource& source) { return source.id == id; });
+    for (auto& item : catalog_.items) {
+        if (item.source_id != id) {
+            continue;
+        }
+        const auto other =
+            std::ranges::find_if(catalog_.sources, [&item](const LibrarySource& source) {
+                return covers(source, item.path);
+            });
+        if (other != catalog_.sources.end()) {
+            item.source_id = other->id;
         }
     }
-    catalog_.sources.removeIf([&id](const LibrarySource& source) { return source.id == id; });
     catalog_.items.removeIf([&id](const LibraryItem& item) { return item.source_id == id; });
-    remove_metadata_and_collection_references(removed);
     save();
 }
 

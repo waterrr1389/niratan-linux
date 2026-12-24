@@ -2,7 +2,7 @@
 //
 // Home dashboard ordering and counts. Continue reading is the most
 // recently read book still in progress, recently added orders by the book
-// folder's birth time, today's mined cards count the video mining history,
+// folder's birth time, today's mined cards count the Anki cards made today,
 // and the past week ends today.
 //
 // The statistics view model is a process singleton that keeps the data root
@@ -13,6 +13,7 @@
 
 #include "models/books/book.h"
 #include "models/statistics/statistics.h"
+#include "services/anki/card_count.h"
 #include "services/books/book_storage.h"
 #include "services/player/mining_history_store.h"
 #include "services/statistics/statistics_storage.h"
@@ -211,15 +212,20 @@ void HomeViewModelTest::a_bookmark_without_a_time_uses_the_last_access() {
     QCOMPARE(book.value(QStringLiteral("lastReadText")).toString(), QStringLiteral("2 min ago"));
 }
 
-// Local midnight bounds the day.
+// Anki cards count, on the day they were made; a saved subtitle line is none.
 void HomeViewModelTest::today_counts_the_mined_cards_of_today() {
-    const QDateTime midnight(QDate::currentDate(), QTime(0, 0));
-    add_mining_record("A", midnight.addSecs(1));
-    add_mining_record("B", midnight.addSecs(2));
-    add_mining_record("C", midnight.addSecs(-3600));
-
+    add_mining_record("A", QDateTime::currentDateTime());
+    const QDate today = QDate::currentDate();
+    const auto root = niratan::storage::data_root();
     HomeViewModel model;
+    QCOMPARE(model.today_mined_cards(), 0);
+
+    QVERIFY(niratan::anki::count_card_made(root, today.addDays(-1)));
+    QVERIFY(niratan::anki::count_card_made(root, today));
+    QVERIFY(niratan::anki::count_card_made(root, today));
+    model.refresh();
     QCOMPARE(model.today_mined_cards(), 2);
+    QCOMPARE(niratan::anki::cards_made(root, today.addDays(-1)), 1);
 }
 
 // Only the five newest; each shows Finished, Unread or its percentage.

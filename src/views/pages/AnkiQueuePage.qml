@@ -148,14 +148,21 @@ Item {
                 objectName: "ankiQueueSendNow"
                 label: qsTr("Send Now")
                 clickable: true
-                enabled: !page.settings.sending
+                enabled: !page.settings.sending && !page.settings.busy
                 onTapped: page.settings.sendNow()
 
                 BusyIndicator {
                     objectName: "ankiQueueSendBusy"
-                    running: page.settings.sending
+                    running: page.settings.sending || page.settings.busy
                     visible: running
                 }
+            }
+
+            FormError {
+                x: Theme.rowPadding
+                width: parent.width - 2 * x
+                bottomPadding: Theme.rowWrappedPadding
+                text: page.settings.connectionError
             }
         }
     }

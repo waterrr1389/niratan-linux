@@ -35,6 +35,7 @@ Item {
     signal seasonSubtitlesRequested(var row)
     signal sectionSubtitlesRequested(var section)
     signal deleteCollectionRequested(string collectionId)
+    signal removeFolderRequested(var folder)
     signal addFolderRequested()
 
     readonly property bool hasSections: sections.length > 0
@@ -284,6 +285,8 @@ Item {
                     expanded: entry.modelData.expanded
                               && entry.modelData.section.id !== content.closingSection
                     hasCollection: entry.modelData.section.collectionId.length > 0
+                    folders: entry.modelData.section.sources ?? []
+                    onRemoveFolderRequested: folder => content.removeFolderRequested(folder)
                     onClicked: content.toggleSection(entry.modelData.section.id, entry.index)
                     onSubtitlesRequested: content.sectionSubtitlesRequested(entry.modelData.section)
                     onDeleteCollectionRequested: content.deleteCollectionRequested(

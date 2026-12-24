@@ -238,7 +238,8 @@ ruby > rp {
     background: rgba(128, 128, 128, 0.22);
 }
 
-.inline-action-button:disabled {
+.inline-action-button:disabled,
+.inline-action-button[data-state="loading"] {
     opacity: 0.45;
     background: transparent;
 }

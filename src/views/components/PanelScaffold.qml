@@ -37,6 +37,34 @@ Item {
         }
     }
 
+    // Scrolls just enough to show the control Tab moved to. Focus that comes
+    // back from a dialog, a click or another window leaves the page where the
+    // user scrolled it.
+    property Item keyboardItem: null
+
+    Window.onActiveFocusItemChanged: {
+        const item = scaffold.Window.activeFocusItem
+        const returned = scaffold.keyboardItem === null
+        scaffold.keyboardItem = item
+        if (returned || !item || !KeyboardFocus.cameByTab(item))
+            return
+        for (let parent = item.parent; parent; parent = parent.parent) {
+            if (parent === columnItem) {
+                scaffold.reveal(item)
+                return
+            }
+        }
+    }
+
+    function reveal(item: Item) {
+        const top = item.mapToItem(flick.contentItem, 0, 0).y - Theme.spacingMd
+        const bottom = top + item.height + 2 * Theme.spacingMd
+        if (top < flick.contentY || bottom - top > flick.height)
+            flick.contentY = Math.max(0, top)
+        else if (bottom > flick.contentY + flick.height)
+            flick.contentY = Math.min(flick.contentHeight, bottom) - flick.height
+    }
+
     onHeaderChanged: attachHeader()
     Component.onCompleted: attachHeader()
 

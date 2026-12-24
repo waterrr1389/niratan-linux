@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The bookshelf's search field and inline shelf rename.
+// The bookshelf's search field, inline shelf rename, scroll position, selection
+// and New Shelf dialog.
 //
 // The library has three books: "Alpha", "Beta" shown as "Gamma", and "Zeta"
 // shown as "Delta", so a query can match either the stored or the displayed
@@ -26,6 +27,7 @@
 #include <memory>
 
 #include "data_root.h"
+#include "../support/click_ready.h"
 #include "../support/quick_items.h"
 #include "../support/qml_test_app.h"
 
@@ -61,8 +63,13 @@ class LibraryViewsTest : public QObject {
 
     void search_narrows_the_shelf_and_marks_it_filtered();
     void inline_rename_commits_and_cancels();
+    void a_changed_book_leaves_the_shelf_where_it_was();
+    void another_shelf_starts_without_a_selection();
+    void a_taken_shelf_name_keeps_the_dialog_open();
 
    private:
+    QQuickItem* with_text(const QString& text) const;
+    void click(QQuickItem* item, Qt::MouseButton button = Qt::LeftButton);
     bool show_page(const QUrl& url, int width, int height);
     QQuickItem* named(const QString& name) const;
     QList<QQuickItem*> named_items(const QString& name) const;
@@ -311,6 +318,119 @@ void LibraryViewsTest::inline_rename_commits_and_cancels() {
     QVERIFY(shelf_names().contains(QStringLiteral("Shelf C")));
     QVERIFY(shelf_names().contains(QStringLiteral("Other")));
     QVERIFY(column->property("shelfDraggingEnabled").toBool());
+}
+
+// The topmost shown item with this text.
+QQuickItem* LibraryViewsTest::with_text(const QString& text) const {
+    QQuickItem* found = nullptr;
+    for (QQuickItem* item : niratan::test::visual_items(window_->contentItem())) {
+        if (item->isVisible() && item->property("text").toString() == text) {
+            found = item;
+        }
+    }
+    return found;
+}
+
+void LibraryViewsTest::click(QQuickItem* item, Qt::MouseButton button) {
+    QVERIFY(niratan::test::wait_until_clickable(item));
+    QTest::mouseClick(window_.get(), button, Qt::NoModifier,
+                      item->mapToScene(item->boundingRect().center()).toPoint());
+}
+
+// Rename, Mark Read and Delete from a card's menu, far down the shelf.
+void LibraryViewsTest::a_changed_book_leaves_the_shelf_where_it_was() {
+    const BookStorage storage(niratan::storage::data_root());
+    for (int number = 10; number < 60; ++number) {
+        const std::string name = "Book " + std::to_string(number);
+        QVERIFY(add_book(storage, name, name, ""));
+    }
+    QVERIFY(show_page(QUrl(QStringLiteral("qrc:/qt/qml/Niratan/src/views/pages/LibraryPage.qml")),
+                      1100, 720));
+    auto* grid = named(QStringLiteral("libraryBookGrid"));
+    QVERIFY(grid);
+    const qreal scrolled = 3 * grid->property("cellHeight").toReal();
+    grid->setProperty("contentY", scrolled);
+    const auto choose = [&](const QString& title, const QString& action) {
+        QQuickItem* card = nullptr;
+        QTRY_VERIFY((card = with_text(title)));
+        click(card, Qt::RightButton);
+        QTRY_VERIFY(with_text(action));
+        click(with_text(action));
+    };
+    const auto shown_title = [&] {
+        const QRectF view(grid->mapToScene({}), grid->size());
+        for (QQuickItem* card : named_items(QStringLiteral("libraryBookCard"))) {
+            if (view.contains(card->mapRectToScene(card->boundingRect()))) {
+                return card->property("title").toString();
+            }
+        }
+        return QString();
+    };
+
+    QString title;
+    QTRY_VERIFY(!(title = shown_title()).isEmpty());
+    choose(title, QStringLiteral("Rename"));
+    QTRY_VERIFY(with_text(QStringLiteral("Save")));
+    for (const char letter : {'B', 'o', 'o', 'k', 'x'}) {
+        QTest::keyClick(window_.get(), letter);
+    }
+    QTest::keyClick(window_.get(), Qt::Key_Return);
+    QTRY_VERIFY(!grid_titles().contains(title));
+    QCOMPARE(grid->property("contentY").toReal(), scrolled);
+
+    QTRY_VERIFY(!(title = shown_title()).isEmpty());
+    choose(title, QStringLiteral("Mark Read"));
+    QTRY_VERIFY(with_text(QStringLiteral("Your place in the book moves to the end.")));
+    click(with_text(QStringLiteral("Mark Read")));
+    QTest::qWait(50);
+    QCOMPARE(grid->property("contentY").toReal(), scrolled);
+
+    choose(title, QStringLiteral("Delete"));
+    QTRY_VERIFY(with_text(QStringLiteral("Your place and highlights in this book are deleted too. "
+                                         "Your reading statistics are kept.")));
+    click(with_text(QStringLiteral("Delete")));
+    QTRY_VERIFY(!grid_titles().contains(title));
+    QCOMPARE(grid->property("contentY").toReal(), scrolled);
+
+    // Another view of the shelf starts at its top.
+    auto* model = page_->findChild<LibraryViewModel*>();
+    model->setSortOption(1);
+    QVERIFY(grid->property("contentY").toReal() < 0);
+}
+
+// Move and Delete would otherwise act on books that are not on the page.
+void LibraryViewsTest::another_shelf_starts_without_a_selection() {
+    QVERIFY(show_page(QUrl(QStringLiteral("qrc:/qt/qml/Niratan/src/views/pages/LibraryPage.qml")),
+                      1100, 720));
+    click(named(QStringLiteral("selectBooksButton")));
+    click(named(QStringLiteral("libraryBookCard")));
+    QTRY_COMPARE(page_->property("selectedCount").toInt(), 1);
+    click(shelf_row(QStringLiteral("Other")));
+    QTRY_COMPARE(grid_titles().size(), 1);
+    QCOMPARE(page_->property("selectedCount").toInt(), 0);
+    QVERIFY(page_->property("selecting").toBool());
+}
+
+void LibraryViewsTest::a_taken_shelf_name_keeps_the_dialog_open() {
+    QVERIFY(show_page(QUrl(QStringLiteral("qrc:/qt/qml/Niratan/src/views/pages/LibraryPage.qml")),
+                      1100, 720));
+    const QStringList before = shelf_names();
+    click(with_text(QStringLiteral("New Shelf")));
+    QTRY_VERIFY(with_text(QStringLiteral("Create")));
+    const auto type = [&](const QString& name) {
+        for (const QChar letter : name) {
+            QTest::keyClick(window_.get(), letter.toLatin1());
+        }
+        QTest::keyClick(window_.get(), Qt::Key_Return);
+    };
+    type(QStringLiteral("other"));
+    QTRY_VERIFY(with_text(QStringLiteral("A shelf with this name exists.")));
+    QVERIFY(with_text(QStringLiteral("Create")));
+    QCOMPARE(shelf_names(), before);
+
+    type(QStringLiteral("2"));
+    QTRY_COMPARE(shelf_names(), before + QStringList{QStringLiteral("other2")});
+    QTRY_VERIFY(!with_text(QStringLiteral("Create")));
 }
 
 int main(int argc, char* argv[]) {

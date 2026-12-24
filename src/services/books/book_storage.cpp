@@ -22,6 +22,7 @@
 #include "models/sasayaki/sasayaki.h"
 #include "services/novels/epub_book.h"
 #include "services/reader/book_session.h"
+#include "services/statistics/statistics_storage.h"
 #include "services/storage/app_paths.h"
 #include "services/storage/json_file.h"
 
@@ -35,8 +36,10 @@ constexpr const char* kSasayakiMatchFile = "sasayaki_match.json";
 constexpr const char* kBookInfoFile = "bookinfo.json";
 constexpr const char* kBookOrderFile = "book_order.json";
 constexpr const char* kShelvesFile = "shelves.json";
-// A book being imported, until its folder takes the book's name.
+// A book being imported, until its folder takes the book's name, or one being
+// deleted.
 constexpr std::string_view kUnfinishedPrefix = ".importing-";
+constexpr const char* kDeletedBooksFolder = "DeletedBooks";
 constexpr const char* kLibraryPrefsFile = "library_prefs.json";
 constexpr auto kBookshelfSortOption = "bookshelfSortOption";
 constexpr auto kCoverWidth = "coverWidth";
@@ -65,6 +68,65 @@ std::optional<QJsonDocument> read_document(const std::filesystem::path& path) {
 void remove_folder(const std::filesystem::path& folder) {
     std::error_code ignored;
     std::filesystem::remove_all(folder, ignored);
+}
+
+// A new folder name in `books` that is never listed as a book.
+std::filesystem::path unfinished_folder(const std::filesystem::path& books) {
+    return books /
+        (std::string(kUnfinishedPrefix) +
+         QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString());
+}
+
+// Copies the statistics files `from` has; false when one could not be copied.
+bool copy_statistics(const std::filesystem::path& from, const std::filesystem::path& to) {
+    for (const std::string_view name :
+         {statistics::statistics_sessions_file_name(), statistics::statistics_daily_file_name()}) {
+        std::error_code error;
+        if (std::filesystem::exists(from / name, error)) {
+            std::filesystem::copy_file(from / name, to / name, error);
+        }
+        if (error) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// The books whose folders are in `directory`, by folder name. Folders without
+// a readable metadata.json and unfinished imports are skipped.
+std::vector<BookMetadata> read_books(const std::filesystem::path& directory) {
+    std::error_code error;
+    std::vector<std::filesystem::path> folders;
+    std::filesystem::directory_iterator iterator(directory, error);
+    const std::filesystem::directory_iterator end;
+    while (!error && iterator != end) {
+        std::error_code type_error;
+        if (iterator->is_directory(type_error) &&
+            !iterator->path().filename().string().starts_with(kUnfinishedPrefix)) {
+            folders.push_back(iterator->path());
+        }
+        iterator.increment(error);
+    }
+
+    std::sort(folders.begin(), folders.end(),
+              [](const std::filesystem::path& left, const std::filesystem::path& right) {
+                  return left.filename().string() < right.filename().string();
+              });
+
+    std::vector<BookMetadata> books;
+    books.reserve(folders.size());
+    for (const std::filesystem::path& folder : folders) {
+        // Reading the file directly instead of through load_metadata keeps a
+        // folder name that book_directory would reject out of the loop.
+        const std::optional<QJsonDocument> document = read_document(folder / kMetadataFile);
+        if (!document.has_value()) {
+            continue;
+        }
+        if (std::optional<BookMetadata> book = book_metadata_from_json(*document)) {
+            books.push_back(std::move(*book));
+        }
+    }
+    return books;
 }
 
 // Copies the package's cover image next to the EPUB and returns the reference
@@ -179,6 +241,13 @@ std::filesystem::path BookStorage::books_directory() const {
     return books_directory_;
 }
 
+std::optional<std::filesystem::path> BookStorage::deleted_directory(std::string_view folder) const {
+    if (folder.empty()) {
+        return std::nullopt;
+    }
+    return storage::resolve_within(app_directory_ / kDeletedBooksFolder, folder);
+}
+
 std::optional<std::filesystem::path> BookStorage::book_directory(std::string_view folder) const {
     if (folder.empty()) {
         return std::nullopt;
@@ -189,35 +258,20 @@ std::optional<std::filesystem::path> BookStorage::book_directory(std::string_vie
 std::vector<BookMetadata> BookStorage::load_all_books() const {
     std::error_code error;
     std::filesystem::create_directories(books_directory_, error);
+    return read_books(books_directory_);
+}
 
-    std::vector<std::filesystem::path> folders;
-    std::filesystem::directory_iterator iterator(books_directory_, error);
-    const std::filesystem::directory_iterator end;
-    while (!error && iterator != end) {
-        std::error_code type_error;
-        if (iterator->is_directory(type_error) &&
-            !iterator->path().filename().string().starts_with(kUnfinishedPrefix)) {
-            folders.push_back(iterator->path());
+std::vector<StatisticsBook> BookStorage::load_statistics_books() const {
+    std::vector<StatisticsBook> books;
+    for (BookMetadata& book : load_all_books()) {
+        if (auto root = book_directory(book.folder)) {
+            books.push_back({std::move(book), std::move(*root), true});
         }
-        iterator.increment(error);
     }
-
-    std::sort(folders.begin(), folders.end(),
-              [](const std::filesystem::path& left, const std::filesystem::path& right) {
-                  return left.filename().string() < right.filename().string();
-              });
-
-    std::vector<BookMetadata> books;
-    books.reserve(folders.size());
-    for (const std::filesystem::path& folder : folders) {
-        // Reading the file directly instead of through load_metadata keeps a
-        // folder name that book_directory would reject out of the loop.
-        const std::optional<QJsonDocument> document = read_document(folder / kMetadataFile);
-        if (!document.has_value()) {
-            continue;
-        }
-        if (std::optional<BookMetadata> book = book_metadata_from_json(*document)) {
-            books.push_back(std::move(*book));
+    for (BookMetadata& book : read_books(app_directory_ / kDeletedBooksFolder)) {
+        auto root = deleted_directory(book.folder);
+        if (root && !has_book_directory(book.folder)) {
+            books.push_back({std::move(book), std::move(*root), false});
         }
     }
     return books;
@@ -235,6 +289,16 @@ std::vector<LibraryBook> BookStorage::load_library_books() const {
         books.push_back(std::move(entry));
     }
     return books;
+}
+
+std::optional<std::filesystem::path>
+BookStorage::statistics_directory(std::string_view book_id) const {
+    for (StatisticsBook& entry : load_statistics_books()) {
+        if (entry.book.id == book_id) {
+            return std::move(entry.root);
+        }
+    }
+    return std::nullopt;
 }
 
 std::optional<QDateTime> BookStorage::added_at(const BookMetadata& book) const {
@@ -294,8 +358,28 @@ bool BookStorage::delete_book(std::string_view folder) const {
         return false;
     }
     std::error_code error;
-    std::filesystem::remove_all(*directory, error);
-    return !error;
+    if (statistics::has_statistics(*directory)) {
+        const auto kept = deleted_directory(folder);
+        if (!kept) {
+            return false;
+        }
+        remove_folder(*kept);
+        std::filesystem::create_directories(*kept, error);
+        if (error || !copy_statistics(*directory, *kept) ||
+            !std::filesystem::copy_file(*directory / kMetadataFile, *kept / kMetadataFile, error)) {
+            return false;
+        }
+    }
+    // Off the shelf in one step: a removal cut off half-way would leave a folder
+    // that is no book, blocks its title and hides the statistics just kept.
+    // remove_unfinished_imports takes away what is left of it.
+    const std::filesystem::path removed = unfinished_folder(books_directory_);
+    std::filesystem::rename(*directory, removed, error);
+    if (error) {
+        return error == std::errc::no_such_file_or_directory;
+    }
+    remove_folder(removed);
+    return true;
 }
 
 std::optional<sasayaki::SasayakiPlaybackData>
@@ -469,9 +553,7 @@ bool is_cut_off_import(const std::filesystem::path& folder) {
 }
 
 UnfinishedBook::UnfinishedBook(const BookStorage& library)
-    : library_(library), path_(library.books_directory() /
-                               (std::string(kUnfinishedPrefix) +
-                                QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString())) {
+    : library_(library), path_(unfinished_folder(library.books_directory())) {
     std::error_code ignored;
     std::filesystem::create_directories(path_, ignored);
 }
@@ -495,12 +577,22 @@ std::string UnfinishedBook::publish(const BookMetadata& book, const BookInfo& in
     if (!storage::write_json_file(path_ / kBookInfoFile, book_info_to_json(info))) {
         return "Cannot write " + std::string(kBookInfoFile);
     }
+    const auto kept = library_.deleted_directory(book.folder);
+    if (kept && !copy_statistics(*kept, path_)) {
+        return "Cannot restore the reading statistics";
+    }
     if (is_cut_off_import(*folder)) {
         remove_folder(*folder);
     }
     std::error_code error;
     std::filesystem::rename(path_, *folder, error);
-    return error ? "Cannot create the book folder: " + error.message() : std::string();
+    if (error) {
+        return "Cannot create the book folder: " + error.message();
+    }
+    if (kept) {
+        remove_folder(*kept);
+    }
+    return {};
 }
 
 void BookStorage::remove_unfinished_imports() const {
