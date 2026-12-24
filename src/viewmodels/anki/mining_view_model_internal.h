@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include <QDate>
 #include <QJsonObject>
 #include <QObject>
 #include <QPointer>
@@ -28,6 +29,7 @@
 
 #include "services/anki/anki_config.h"
 #include "services/anki/anki_connect.h"
+#include "services/anki/card_count.h"
 #include "services/anki/duplicate_lookup.h"
 #include "services/anki/mining.h"
 #include "services/audio/web_audio_download.h"
@@ -42,7 +44,14 @@
 namespace niratan::viewmodels {
 namespace detail {
 
-constexpr int toast_lifetime_ms = 2200;
+// A result replaces the pending toast, which goes by itself only when none
+// comes. A failure is a sentence to read.
+inline int toast_lifetime_ms(const QString& status) {
+    if (status == u"pending") {
+        return 15000;
+    }
+    return status == u"failed" ? 6000 : 2200;
+}
 
 // New requests can move to a different transport without losing callbacks
 // already pending on the previous client.
@@ -175,7 +184,8 @@ class MiningBackend {
                  }
              },
          .settings = [this]() -> const anki::AnkiSettings& { return config.settings(); },
-         .send_queued_notes = [this] { queue_owner->send_queued_notes(); }}};
+         .send_queued_notes = [this] { queue_owner->send_queued_notes(); },
+         .card_made = [] { anki::count_card_made(storage::data_root(), QDate::currentDate()); }}};
 
     // Dropping the last host cancels pending callbacks before their seams die.
     audio::WebAudioDownload audio_download;
@@ -225,7 +235,7 @@ struct MiningViewModel::State {
 
     void show_toast(MiningViewModel& owner, QVariantMap payload) {
         toast = std::move(payload);
-        toast_timer.start(detail::toast_lifetime_ms);
+        toast_timer.start(detail::toast_lifetime_ms(toast.value("status").toString()));
         emit owner.toastChanged();
     }
 

@@ -101,6 +101,7 @@ void VideoLibraryViewModel::addFolders(const QList<QUrl>& folders) {
     scanning_ = false;
     emit scanningChanged();
     updatePlaybackHistoryCache();
+    showAllWhenNothingResumes();
     notifyRows();
     if (!failure.isEmpty()) {
         showError(failure);

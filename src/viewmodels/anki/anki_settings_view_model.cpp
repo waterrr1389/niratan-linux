@@ -35,6 +35,27 @@ QString text(const std::optional<std::string>& value) {
     return value ? QString::fromStdString(*value) : QString{};
 }
 
+// Why Anki refused a queued card. The card keeps the deck, note type and fields
+// it was made with, so a change in Settings does not help it.
+QString queued_error_text(const anki::QueuedNote& note) {
+    const QString error = text(note.last_error);
+    if (error.startsWith(u"deck was not found")) {
+        return AnkiSettingsViewModel::tr("The deck “%1” no longer exists in Anki. Create it there, "
+                                         "then press Send Now.")
+            .arg(QString::fromStdString(note.pending.deck));
+    }
+    if (error.startsWith(u"model was not found")) {
+        return AnkiSettingsViewModel::tr("The note type “%1” no longer exists in Anki. Remove this "
+                                         "card and add the word again.")
+            .arg(QString::fromStdString(note.pending.note_type));
+    }
+    if (error == u"cannot create note because it is empty") {
+        return AnkiSettingsViewModel::tr(
+            "No field of this card is filled in. Remove it and add the word again.");
+    }
+    return error;
+}
+
 struct PendingMetadata {
     std::vector<std::string> decks;
     std::vector<std::string> model_names;
@@ -77,6 +98,13 @@ struct AnkiSettingsViewModel::State {
         if (connected != value) {
             connected = value;
             emit owner.connectedChanged();
+        }
+    }
+
+    void set_connection_error(const QString& message) {
+        if (connection_error != message) {
+            connection_error = message;
+            emit owner.connectionErrorChanged();
         }
     }
 
@@ -128,6 +156,7 @@ struct AnkiSettingsViewModel::State {
     void reset_connection() {
         discard_client();
         set_connected(false);
+        set_connection_error({});
         set_busy(false);
     }
 
@@ -149,17 +178,28 @@ struct AnkiSettingsViewModel::State {
                         });
     }
 
-    void ping(bool fetch, bool save_before_ping) {
-        if (!config || busy) {
+    void ping(bool fetch, bool save_before_ping, bool user_asked) {
+        if (!config) {
             return;
         }
+        if (busy) {
+            // The check under way answers this press too.
+            ping_asked = ping_asked || user_asked;
+            return;
+        }
+        ping_asked = user_asked;
         repair_address(save_before_ping);
         set_busy(true);
         request(anki::version_request(), [this, fetch](anki::AnkiConnectResult result) {
             // The reply also sets the queue's reachability.
             queue->reachability().record(result);
             set_connected(anki::request_succeeded(result));
+            const QString failure = result.unreachable
+                ? owner.tr("AnkiConnect is not connected. Please start Anki and try again.")
+                : owner.tr("Anki refused the connection: %1")
+                      .arg(QString::fromStdString(result.error));
             if (connected) {
+                set_connection_error({});
                 record_save(config->save());
                 // The queue is sent once AnkiConnect answers; the save above
                 // gives the queue this page's transport.
@@ -169,8 +209,9 @@ struct AnkiSettingsViewModel::State {
                     return;
                 }
             } else if (fetch) {
-                set_error(
-                    owner.tr("AnkiConnect is not connected. Please start Anki and try again."));
+                set_error(failure);
+            } else if (ping_asked) {
+                set_connection_error(failure);
             }
             set_busy(false);
         });
@@ -264,7 +305,10 @@ struct AnkiSettingsViewModel::State {
     anki::AnkiConnectConfig connection;
     anki::AnkiConnectClient* client = nullptr;
     bool connected = false;
+    QString connection_error;
     bool busy = false;
+    // The user waits for the answer of the ping under way.
+    bool ping_asked = false;
     QString error;
 };
 
@@ -381,6 +425,10 @@ bool AnkiSettingsViewModel::connected() const {
     return state_->connected;
 }
 
+QString AnkiSettingsViewModel::connection_error() const {
+    return state_->connection_error;
+}
+
 bool AnkiSettingsViewModel::busy() const {
     return state_->busy;
 }
@@ -401,7 +449,7 @@ QVariantList AnkiSettingsViewModel::queued_notes() const {
         const auto added = QDateTime::fromMSecsSinceEpoch(
             static_cast<qint64>((reference_offset + note.pending.added) * 1000), QTimeZone::UTC);
         rows.append(QVariantMap{{"word", QString::fromStdString(note.pending.word)},
-                                {"lastError", text(note.last_error)},
+                                {"lastError", queued_error_text(note)},
                                 {"added", added}});
     }
     return rows;
@@ -433,7 +481,7 @@ int AnkiSettingsViewModel::removed_queued_count() const {
 
 void AnkiSettingsViewModel::sendNow() {
     if (!sending()) {
-        state_->queue->ping();
+        state_->ping(false, false, true);
     }
 }
 
@@ -452,7 +500,7 @@ void AnkiSettingsViewModel::open() {
     }
     state_->options = string_list(anki::mapping_options(dictionaries));
     emit settingsChanged();
-    state_->ping(false, false);
+    state_->ping(false, false, false);
 }
 
 void AnkiSettingsViewModel::close() {
@@ -465,11 +513,11 @@ void AnkiSettingsViewModel::close() {
 }
 
 void AnkiSettingsViewModel::connectToAnki() {
-    state_->ping(false, true);
+    state_->ping(false, true, true);
 }
 
 void AnkiSettingsViewModel::fetchMetadata() {
-    state_->ping(true, false);
+    state_->ping(true, false, true);
 }
 
 void AnkiSettingsViewModel::applyDefaults() {
@@ -499,6 +547,7 @@ void AnkiSettingsViewModel::setFieldMapping(const QString& field, const QString&
 void AnkiSettingsViewModel::setAddress(const QString& address) {
     if (state_->config) {
         state_->record_save(state_->config->set_anki_connect_url(address.toStdString()));
+        state_->reset_connection();
         emit settingsChanged();
     }
 }
@@ -506,6 +555,7 @@ void AnkiSettingsViewModel::setAddress(const QString& address) {
 void AnkiSettingsViewModel::setApiKey(const QString& api_key) {
     if (state_->config) {
         state_->record_save(state_->config->set_anki_connect_api_key(api_key.toStdString()));
+        state_->reset_connection();
         emit settingsChanged();
     }
 }

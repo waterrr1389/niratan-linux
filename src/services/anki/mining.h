@@ -111,6 +111,9 @@ struct MiningDependencies {
     // Starts a pass of the queue sender (NoteQueueSender::send_queued_notes).
     // May be empty.
     std::function<void()> send_queued_notes;
+    // Runs once for each card made, before the mine answers: Anki took it, or it
+    // entered the queue. May be empty.
+    std::function<void()> card_made;
 };
 
 class MiningService {

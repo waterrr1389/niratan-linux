@@ -125,8 +125,10 @@ class LibraryStore {
     // sorted by name.
     LibrarySource add_source(const std::filesystem::path& folder);
 
-    // Drops the source, its items, their metadata and their collection item
-    // paths. Video files are never touched.
+    // Drops the source and its items, except those another source covers, which
+    // pass to it. What the user stored about its videos
+    // (metadata, places in collections) stays in the document for when the
+    // folder is added again. Video files are never touched.
     void remove_source(const QUuid& id);
 
     // False when the source is unknown or its folder is gone; `error` then

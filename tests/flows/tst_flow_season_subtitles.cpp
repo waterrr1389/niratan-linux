@@ -133,6 +133,8 @@ void SeasonSubtitlesFlowTest::a_season_is_downloaded_from_the_library() {
         return result;
     };
     QTRY_COMPARE(ticks(), (QList{true, true, true}));
+    QCOMPARE(window->findChild<QObject*>("seasonSubtitlesPanel")->property("subtitle"),
+             "Shirokuma Cafe");
     QCOMPARE(QDir(folder).entryList({"*.srt"}), QStringList());
 
     // The keyboard stays on the box it changes.

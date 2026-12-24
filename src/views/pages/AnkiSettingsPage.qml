@@ -90,6 +90,16 @@ PanelScaffold {
                         active: false
 
                         sourceComponent: Menu {
+                            // Some names differ only at their end, so the menu
+                            // is as wide as the longest.
+                            width: {
+                                let widest = implicitWidth
+                                for (let i = 0; i < count; ++i)
+                                    widest = Math.max(widest, (itemAt(i)?.implicitWidth ?? 0)
+                                                      + leftPadding + rightPadding)
+                                return Math.min(widest, page.Window.width)
+                            }
+
                             MenuItem {
                                 text: mappingRow.noneText
                                 onTriggered: mappingRow.optionChosen("")
@@ -180,9 +190,17 @@ PanelScaffold {
                 }
 
                 FormButton {
+                    objectName: "ankiConnect"
                     text: qsTr("Connect")
                     onClicked: settings.connectToAnki()
                 }
+            }
+
+            FormError {
+                x: Theme.rowPadding
+                width: parent.width - 2 * x
+                bottomPadding: Theme.rowWrappedPadding
+                text: settings.connectionError
             }
         }
 
@@ -238,6 +256,17 @@ PanelScaffold {
                     id: queueValue
 
                     spacing: Theme.spacingXs
+
+                    StyledLabel {
+                        readonly property int refused: settings.queuedNotes
+                            .filter(note => note.lastError !== "").length
+
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: refused > 0
+                        rightPadding: Theme.spacingXs
+                        text: qsTr("%1 could not be sent").arg(refused.toLocaleString(Qt.locale(), "f", 0))
+                        color: Theme.popupDanger
+                    }
 
                     StyledLabel {
                         anchors.verticalCenter: parent.verticalCenter
@@ -296,8 +325,12 @@ PanelScaffold {
 
                 FormButtonRow {
                     FormButton {
+                        objectName: "ankiFetch"
                         text: qsTr("Fetch decks and models from AnkiConnect")
-                        onClicked: fetchAlert.open()
+                        busy: settings.busy
+                        enabled: !settings.busy
+                        // The question is about what a fetch replaces.
+                        onClicked: page.hasDecks ? fetchAlert.open() : settings.fetchMetadata()
                     }
                 }
             }

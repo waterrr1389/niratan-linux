@@ -225,7 +225,8 @@ Item {
                 id: modeMenuPopup
 
                 Repeater {
-                    model: VideoModes.libraryModes.concat([VideoModes.missingMode])
+                    model: VideoModes.offered(VideoModes.libraryModes, video.modeCounts,
+                                              video.displayMode).concat([VideoModes.missingMode])
 
                     delegate: MenuItem {
                         required property var modelData
@@ -239,7 +240,8 @@ Item {
                 MenuSeparator {}
 
                 Repeater {
-                    model: VideoModes.organizationModes
+                    model: VideoModes.offered(VideoModes.organizationModes, video.modeCounts,
+                                              video.displayMode)
 
                     delegate: MenuItem {
                         required property var modelData
@@ -281,13 +283,14 @@ Item {
             }
             onSeasonSubtitlesRequested: function (row) {
                 if (row)
-                    seasonPanel.showVideos(video.seasonPaths(row.id), row.seriesName)
+                    seasonPanel.showVideos(video.seasonPaths(row.id), row.organization.seriesName)
             }
             onSectionSubtitlesRequested: section => seasonPanel.showVideos(
                                              section.rows.map(row => row.path), section.title)
             onDeleteCollectionRequested: function (collectionId) {
                 dialogs.askDeleteCollection(collectionId)
             }
+            onRemoveFolderRequested: folder => dialogs.askRemoveFolder(folder)
             onAddFolderRequested: dialogs.openFolderPicker()
         }
 

@@ -26,6 +26,7 @@ QtObject {
         if (!engine.loaded || engine.duration <= 0)
             return
         engine.skip(delta)
+        player.showOSD(player.formatTime(engine.position), "")
     }
 
     function setVolume(value) {
@@ -188,8 +189,9 @@ QtObject {
     // Flips the stored preference; the engine reloads it and reevaluates the
     // current position.
     function toggleSubtitleGapFastForward() {
-        engine.changeVideoSetting("videoSubtitleGapFastForwardEnabled",
-                               !engine.videoSettings.videoSubtitleGapFastForwardEnabled)
+        const enabled = !engine.videoSettings.videoSubtitleGapFastForwardEnabled
+        engine.changeVideoSetting("videoSubtitleGapFastForwardEnabled", enabled)
+        player.showOSD(qsTr("Fast-forward Subtitle Gaps"), enabled ? qsTr("On") : qsTr("Off"))
     }
 
     function toggleSecondarySubtitles() {

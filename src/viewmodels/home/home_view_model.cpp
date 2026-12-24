@@ -3,9 +3,9 @@
 #include "viewmodels/home/home_view_model.h"
 
 #include "models/books/library_model.h"
+#include "services/anki/card_count.h"
 #include "services/books/book_storage.h"
 #include "services/player/mining_history.h"
-#include "services/player/mining_history_store.h"
 #include "services/reader/book_session.h"
 #include "services/settings/global_settings.h"
 #include "services/storage/app_paths.h"
@@ -21,7 +21,6 @@
 #include <QString>
 
 #include <algorithm>
-#include <cmath>
 #include <optional>
 #include <string>
 #include <vector>
@@ -35,8 +34,6 @@ using books::LibraryBook;
 constexpr int kRecentlyAddedLimit = 5;
 constexpr int kContinueWatchingLimit = 3;
 constexpr int kPastWeekDays = 7;
-// Seconds between 1970-01-01 and the stored reference date, 2001-01-01.
-constexpr double kReferenceOffset = 978307200.0;
 
 const QString kDateKeyFormat = QStringLiteral("yyyy-MM-dd");
 
@@ -162,22 +159,6 @@ QVariantList week_ending_today(const QVariantList& calendar) {
     return week;
 }
 
-int mined_today() {
-    const QDate today = QDate::currentDate();
-    int count = 0;
-    for (const player::MiningHistoryItem& item :
-         player::MiningHistoryStore::at_data_root().load_snapshot().items) {
-        const double unix_ms = std::floor((item.created_at + kReferenceOffset) * 1000.0);
-        if (!std::isfinite(unix_ms)) {
-            continue;
-        }
-        if (QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(unix_ms)).date() == today) {
-            ++count;
-        }
-    }
-    return count;
-}
-
 }  // namespace
 
 HomeViewModel::HomeViewModel(QObject* parent) : QObject(parent) {
@@ -241,7 +222,7 @@ void HomeViewModel::load_statistics() {
                                                 statistics->duration_target_minutes(),
                                                 statistics->character_target()));
     QVariantList week = week_ending_today(statistics->calendar_days());
-    const int mined = mined_today();
+    const int mined = anki::cards_made(storage::data_root(), QDate::currentDate());
     if (enabled == statistics_enabled_ && today == today_ && week == past_week_ &&
         mined == today_mined_cards_) {
         return;

@@ -17,6 +17,8 @@
 // needsReview out, and `sourceSummaries` holds {id, name, path, itemCount,
 // inProgressCount, missingCount, lastScannedAt, lastError}. Absent optionals
 // are invalid QVariants, dates are ISO 8601 strings and UUIDs are uppercase.
+// A folders section also has `sources`, the added folders its videos come from
+// as {id, name, path}; an added folder without videos has a section too.
 // showsHeader is detail::section_header_visible for the display mode and the
 // number of sections. `collapsibleSections` is
 // detail::uses_collapsible_sections of the display mode, and `itemCount` the
@@ -137,6 +139,8 @@ class VideoLibraryViewModel : public QObject {
     Q_INVOKABLE void addFolders(const QList<QUrl>& folders);
     Q_INVOKABLE void refreshAllSources();
     Q_INVOKABLE void refreshSource(const QString& id);
+    // Takes the folder out of the library and leaves its files, the watching
+    // positions and what was stored about its videos.
     Q_INVOKABLE void removeSource(const QString& id);
     Q_INVOKABLE void select(const QString& id);
     Q_INVOKABLE void clearSelection();
@@ -203,6 +207,10 @@ class VideoLibraryViewModel : public QObject {
 
     void rebuildPlaybackHistoryCache();
     bool updatePlaybackHistoryCache();
+    // Leaves Continue Watching for every video when it would be empty, so a
+    // scanned folder does not look lost. True when the mode changed; the caller
+    // then notifies the rows.
+    bool showAllWhenNothingResumes();
     void notifyRows();
     void notifyEmptyState();
     void showError(const QString& message);

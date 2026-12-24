@@ -70,7 +70,10 @@ VideoControlBar {
         player.forceActiveFocus()
     }
     onOpenVideoRequested: menu.popup()
-    onMineSubtitleRequested: once.run(() => study.mineCurrentSubtitle())
+    onMineSubtitleRequested: once.run(() => {
+        study.mineCurrentSubtitle()
+        player.showOSD(qsTr("Mining History"), study.lastMiningNotice)
+    })
     onToggleInspectorRequested: player.toggleInspector()
     onToggleFullScreenRequested: player.toggleFullScreen()
     onToggleGapFastForwardRequested: actions.toggleSubtitleGapFastForward()

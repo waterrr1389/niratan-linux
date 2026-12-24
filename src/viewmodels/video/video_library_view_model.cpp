@@ -205,20 +205,23 @@ QVariantList VideoLibraryViewModel::sourceSummaries() const {
 
 void VideoLibraryViewModel::load() {
     const bool history_changed = updatePlaybackHistoryCache();
-    // Nothing to resume: open on every video rather than an empty list, so a
-    // scanned folder does not look lost.
-    if (display_mode_ == QStringLiteral("continueWatching") && !store_.catalog().items.isEmpty() &&
-        std::ranges::none_of(playback_states_, &player::PlaybackState::resumable)) {
-        display_mode_ = QStringLiteral("all");
-        emit displayModeChanged();
-        if (!history_changed) {
-            emit sectionsChanged();
-            notifyEmptyState();
-        }
-    }
+    const bool mode_changed = showAllWhenNothingResumes();
     if (history_changed) {
         notifyRows();
+    } else if (mode_changed) {
+        emit sectionsChanged();
+        notifyEmptyState();
     }
+}
+
+bool VideoLibraryViewModel::showAllWhenNothingResumes() {
+    if (display_mode_ != QStringLiteral("continueWatching") || store_.catalog().items.isEmpty() ||
+        std::ranges::any_of(playback_states_, &player::PlaybackState::resumable)) {
+        return false;
+    }
+    display_mode_ = QStringLiteral("all");
+    emit displayModeChanged();
+    return true;
 }
 
 void VideoLibraryViewModel::refreshPlaybackHistory() {

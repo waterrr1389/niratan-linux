@@ -14,6 +14,11 @@ async function fetchAudioSources(template, expression, reading) {
     .replace('{reading}', encodeURIComponent(reading));
     try {
         const response = await fetch(`audio://?url=${encodeURIComponent(url)}`);
+        // The host answers an unreachable source with an error whose body
+        // never ends, so reading it would hold up the card for good.
+        if (!response.ok) {
+            return [];
+        }
         const data = await response.json();
         if (data.type !== 'audioSourceList') {
             return [];
@@ -231,13 +236,7 @@ function updateButtonSlot(slot, changes) {
         const state = slot.dataset.state || 'default';
         const enabled = slot.dataset.enabled !== 'false';
         slot.disabled = !enabled;
-        const title = kind === 'audio'
-            ? (window.hoshiLabels?.playAudio || 'Play Audio')
-            : (kind === 'context'
-                ? (window.contextMiningLabel || 'Select Context')
-                : (kind === 'viewNote'
-                    ? (window.viewAnkiNoteLabel || 'View added note in Anki')
-                    : (window.hoshiLabels?.addToAnki || 'Add to Anki')));
+        const title = inlineButtonTitle(kind, state);
         slot.setAttribute('aria-label', title);
         slot.title = title;
         slot.innerHTML = inlineButtonIcon(kind, state);
@@ -246,6 +245,22 @@ function updateButtonSlot(slot, changes) {
     if (slot.isConnected) {
         requestAnimationFrame(syncButtonFrames);
     }
+}
+
+function inlineButtonTitle(kind, state) {
+    if (kind === 'audio') {
+        return window.hoshiLabels?.playAudio || 'Play Audio';
+    }
+    if (kind === 'context') {
+        return window.contextMiningLabel || 'Select Context';
+    }
+    if (kind === 'viewNote') {
+        return window.viewAnkiNoteLabel || 'View added note in Anki';
+    }
+    if (state === 'duplicate') {
+        return window.allowDupes ? 'Already in Anki, add again' : 'Already in Anki';
+    }
+    return window.hoshiLabels?.addToAnki || 'Add to Anki';
 }
 
 function inlineButtonIcon(kind, state) {
@@ -283,6 +298,7 @@ async function playEntryAudio(entryIndex, sourceIndex = null) {
     // The step's own map: a redirect, Back or Forward during the fetch shows
     // another step, whose word a late playback must not interrupt.
     const urls = audioUrls;
+    updateButtonSlot(audioSlot, { state: 'loading' });
     if (sourceIndex !== null) {
         const choice = (await fetchAudioList(entryIndex))[sourceIndex];
         urls[entryIndex] = choice?.url || null;
@@ -292,10 +308,16 @@ async function playEntryAudio(entryIndex, sourceIndex = null) {
         const url = await fetchAudioUrl(entry.expression, entry.reading);
         urls[entryIndex] ||= url;
     }
+    updateButtonSlot(audioSlot, { state: 'default' });
     if (urls !== audioUrls) { return; }
     if (!urls[entryIndex] || !playWordAudio(urls[entryIndex])) {
         updateButtonSlot(audioSlot, { state: 'error' });
-        setTimeout(() => updateButtonSlot(audioSlot, { state: 'default' }), 1500);
+        setTimeout(() => {
+            // Another lookup may have started meanwhile.
+            if (audioSlot?.dataset.state === 'error') {
+                updateButtonSlot(audioSlot, { state: 'default' });
+            }
+        }, 1500);
     }
 }
 
