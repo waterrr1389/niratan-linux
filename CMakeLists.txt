@@ -161,6 +161,8 @@ qt_add_library(niratan_core ${niratan_library_type}
     src/services/books/book_storage.cpp
     src/services/books/library_watch.cpp
     src/services/books/library_watch.h
+    src/services/desktop/running_copy.cpp
+    src/services/desktop/running_copy.h
     src/services/desktop/wallpaper.cpp
     src/services/desktop/wallpaper.h
     src/services/fonts/font_store.cpp
@@ -469,6 +471,8 @@ qt_add_library(niratan_app ${niratan_library_type}
     src/views/dictionary/popup_documents.h
     src/views/shell/main_window_memory.cpp
     src/views/shell/main_window_memory.h
+    src/views/shell/raise_window.cpp
+    src/views/shell/raise_window.h
     src/views/shell/web_profile_setup.cpp
     src/views/shell/web_profile_setup.h
     src/views/shell/window_chrome.cpp
@@ -715,6 +719,7 @@ qt_add_qml_module(niratan_app
         src/views/icons/phosphor/light/x-light.svg
         src/views/icons/phosphor/regular/video.svg
         src/views/shell/ChromeWindow.qml
+        src/views/shell/NoAnswerWindow.qml
         src/views/shell/TitleBarArea.qml
         src/views/shell/ReaderWindow.qml
         src/views/shell/VideoWindow.qml

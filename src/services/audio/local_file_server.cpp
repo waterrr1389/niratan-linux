@@ -34,8 +34,6 @@ constexpr std::string_view kSasayakiPath = "/sasayaki/audio.m4a";
 constexpr std::string_view kSourceListPath = "/localaudio/get/";
 constexpr std::string_view kAudioPrefix = "/localaudio/";
 constexpr std::size_t kMaxRequestHeader = 8192;
-constexpr int kMaxStartRetries = 10;
-constexpr int kStartRetryDelayMs = 300;
 
 constexpr char kEmptySourceList[] = R"({"type":"audioSourceList","audioSources":[]})";
 constexpr char kNotFoundType[] = "text/plain; charset=utf-8";
@@ -204,10 +202,8 @@ void send_not_found(QTcpSocket* socket) {
 
 LocalFileServer::LocalFileServer(std::string database_path, quint16 port, QObject* parent)
     : QObject(parent), database_path_(std::move(database_path)), requested_port_(port),
-      server_(this), retry_timer_(this) {
+      server_(this) {
     connect(&server_, &QTcpServer::newConnection, this, &LocalFileServer::handle_connection);
-    retry_timer_.setSingleShot(true);
-    connect(&retry_timer_, &QTimer::timeout, this, &LocalFileServer::start);
 }
 
 LocalFileServer::~LocalFileServer() = default;
@@ -229,19 +225,8 @@ void LocalFileServer::clear_media() {
 }
 
 void LocalFileServer::set_audio_enabled(bool enabled) {
-    if (audio_enabled_ == enabled) {
-        if (enabled) {
-            start();
-        }
-        return;
-    }
     audio_enabled_ = enabled;
     if (enabled) {
-        if (server_.isListening()) {
-            server_.close();
-        }
-        retry_timer_.stop();
-        retry_count_ = 0;
         start();
     } else {
         stop_if_idle();
@@ -404,17 +389,9 @@ void LocalFileServer::start() {
     if (server_.isListening()) {
         return;
     }
-    if (server_.listen(book_image_lookup_ ? QHostAddress::LocalHost : QHostAddress::Any,
-                       requested_port_)) {
-        retry_count_ = 0;
-        retry_timer_.stop();
-        return;
-    }
-
-    ++retry_count_;
-    qWarning("Local media server failed to listen on port %u", unsigned(requested_port_));
-    if (retry_count_ <= kMaxStartRetries) {
-        retry_timer_.start(kStartRetryDelayMs);
+    const auto address = book_image_lookup_ ? QHostAddress::LocalHost : QHostAddress::Any;
+    if (!server_.listen(address, requested_port_) && !server_.listen(address, 0)) {
+        qWarning("Local media server failed to listen: %s", qPrintable(server_.errorString()));
     }
 }
 
@@ -422,8 +399,6 @@ void LocalFileServer::stop_if_idle() {
     if (cover_ || sasayaki_audio_ || audio_enabled_ || book_image_lookup_) {
         return;
     }
-    retry_timer_.stop();
-    retry_count_ = 0;
     if (server_.isListening()) {
         server_.close();
     }

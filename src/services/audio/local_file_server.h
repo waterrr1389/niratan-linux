@@ -24,11 +24,11 @@
 // Connection: close. One request per connection.
 //
 // The listener runs while there is a cover, Sasayaki audio or enabled local
-// audio, and stops when none remain. A failed listen is retried up to ten
-// times, 300 ms apart, while there is something to serve. The listener binds
-// all interfaces but drops connections whose peer is not loopback, so the media
-// stays on the machine. The port is fixed at 18765 unless a caller passes
-// another one for tests.
+// audio, and stops when none remain. It binds all interfaces but drops
+// connections whose peer is not loopback, so the media stays on the machine.
+// The port is 18765 unless a caller passes another one for tests; when another
+// program holds it, the listener takes a free one, so URLs are built from
+// port().
 //
 // The caller reads the cover file and passes the bytes; this class does not
 // touch files other than the local audio database path.
@@ -38,7 +38,6 @@
 #include <QByteArray>
 #include <QObject>
 #include <QTcpServer>
-#include <QTimer>
 
 #include <functional>
 #include <optional>
@@ -63,7 +62,7 @@ class LocalFileServer : public QObject {
     // Drops both blobs and stops the listener when local audio is disabled.
     void clear_media();
 
-    // Enabling restarts the listener; disabling stops it once nothing remains.
+    // Enabling starts the listener; disabling stops it once nothing remains.
     void set_audio_enabled(bool enabled);
 
     // An active gallery route serves an image MIME type and bytes from the
@@ -89,9 +88,7 @@ class LocalFileServer : public QObject {
     bool audio_enabled_ = false;
     std::string book_image_route_;
     std::function<std::optional<BookImage>(std::string_view)> book_image_lookup_;
-    int retry_count_ = 0;
     QTcpServer server_;
-    QTimer retry_timer_;
 };
 
 }  // namespace niratan::audio

@@ -13,8 +13,10 @@
 #include <QStyleHints>
 #include <QtWebEngineQuick/QtWebEngineQuick>
 
+#include "services/desktop/running_copy.h"
 #include "services/jimaku/jimaku_account.h"
 #include "services/jiten/jiten_account.h"
+#include "services/storage/app_roots.h"
 #include "services/subdl/subdl_account.h"
 #include "viewmodels/anki/anki_queue_backend.h"
 #include "viewmodels/reader/reader_view_model.h"
@@ -22,6 +24,7 @@
 #include "views/dictionary/audio_scheme_handler.h"
 #include "views/motion/wheel_glide.h"
 #include "views/reader/reader_scheme_handler.h"
+#include "views/shell/raise_window.h"
 #include "views/shell/web_profile_setup.h"
 
 namespace {
@@ -51,6 +54,8 @@ void apply_interface_font() {
 }  // namespace
 
 int main(int argc, char* argv[]) {
+    // Qt takes the launch's activation token out of the environment.
+    const QByteArray activation_token = qgetenv("XDG_ACTIVATION_TOKEN");
     // The video surface renders libmpv into a QQuickFramebufferObject, which
     // needs the OpenGL RHI backend. Headless platforms have no GL context, so
     // the choice only applies when a real windowing system is in use, and the
@@ -96,6 +101,28 @@ int main(int argc, char* argv[]) {
     // Controls are drawn by the Niratan style rather than by the desktop's style.
     QQuickStyle::setStyle("NiratanStyle");
     apply_debug_color_scheme();
+
+    // Before anything reads or writes the data folder or takes a port. Never
+    // destroyed: the folder stays claimed until the process has ended.
+    using niratan::desktop::RunningCopy;
+    static auto& running_copy = *new RunningCopy(niratan::storage::data_root());
+    switch (running_copy.start(activation_token)) {
+        case RunningCopy::Start::first:
+            break;
+        case RunningCopy::Start::handed_over:
+            return 0;
+        case RunningCopy::Start::no_answer: {
+            qCritical("Niratan is already running with this data folder but does not respond.");
+            QQmlApplicationEngine message;
+            message.loadFromModule("Niratan", "NoAnswerWindow");
+            if (!message.rootObjects().isEmpty()) {
+                app.exec();
+            }
+            return 1;
+        }
+    }
+    QObject::connect(&app, &QCoreApplication::aboutToQuit, &running_copy,
+                     &RunningCopy::stop_answering);
 
     const bool theme_preview = qEnvironmentVariableIsSet("NIRATAN_THEME_PREVIEW");
 
@@ -172,5 +199,11 @@ int main(int argc, char* argv[]) {
         engine.loadFromModule("Niratan", theme_preview ? "ThemePreview" : "MainWindow");
     }
 
+    QObject::connect(&running_copy, &RunningCopy::shown_again, &engine,
+                     [&engine](const QByteArray& token) {
+                         if (auto* window = qobject_cast<QWindow*>(engine.rootObjects().value(0))) {
+                             niratan::ui::raise_window(window, token);
+                         }
+                     });
     return app.exec();
 }

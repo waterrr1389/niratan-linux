@@ -7,10 +7,8 @@
 // A cover reference starting with '/' is absolute; all others are relative to
 // the app directory. Path resolution does not require a readable file. The
 // served cover and the card attachment use the same file. The URL formatter
-// uses the path extension as-is, including an empty extension. By default the
-// reader serves both covers and gallery images on port 18765. If it cannot bind
-// there, the gallery uses an ephemeral port, the cover URL is empty, and the
-// attachment path is still available.
+// uses the path extension as-is, including an empty extension. The reader
+// serves covers and gallery images on LocalFileServer's port.
 
 #pragma once
 
