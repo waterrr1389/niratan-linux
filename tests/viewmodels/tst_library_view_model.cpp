@@ -125,7 +125,7 @@ void LibraryViewModelTest::smart_counts_drop_a_book_marked_read() {
     QCOMPARE(model.property("smartCounts").toMap().value(QStringLiteral("all")).toInt(), 1);
 }
 
-// Import skips an existing title silently; a real failure is reported by file name
+// Import skips an existing title and says so; a real failure is reported by file name
 // after the other files were attempted.
 void LibraryViewModelTest::drop_skips_duplicates_and_reports_failures_by_name() {
     niratan::test::TempDataRoot root;
@@ -141,8 +141,11 @@ void LibraryViewModelTest::drop_skips_duplicates_and_reports_failures_by_name() 
     broken_file.close();
 
     LibraryViewModel model;
+    QSignalSpy skipped(&model, &LibraryViewModel::importSkipped);
     QVERIFY(model.importDroppedEPUBs({QUrl::fromLocalFile(same), QUrl::fromLocalFile(same)}));
     QTRY_VERIFY(model.import_progress().isEmpty());
+    QTRY_COMPARE(skipped.count(), 1);
+    QCOMPARE(skipped.at(0).at(0).toString(), QStringLiteral("Already in the library: Same.epub"));
     QCOMPARE(model.property("bookCount").toInt(), 1);
     QCOMPARE(model.error(), QString());
 
@@ -151,6 +154,13 @@ void LibraryViewModelTest::drop_skips_duplicates_and_reports_failures_by_name() 
     QCOMPARE(model.property("bookCount").toInt(), 2);
     QVERIFY(model.error().contains(QStringLiteral("broken.epub")));
     QVERIFY(model.isImportError());
+    QCOMPARE(skipped.count(), 1);
+
+    // A whole folder again names a few and counts the rest.
+    model.importBooks(QList<QUrl>(5, QUrl::fromLocalFile(same)));
+    QTRY_COMPARE(skipped.count(), 2);
+    QCOMPARE(skipped.at(1).at(0).toString(),
+             QStringLiteral("Already in the library: Same.epub, Same.epub, Same.epub and 2 more"));
 }
 
 // The import returns at once and shows where it is; the page that comes after

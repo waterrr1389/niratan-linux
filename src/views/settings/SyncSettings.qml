@@ -22,7 +22,7 @@ PanelScaffold {
                 qsTr("1. After the initial setup, create another <b>OAuth client ID</b> in the same project."),
                 qsTr("2. Select <b>Desktop app</b> as the <b>Application type</b>."),
                 qsTr("3. Paste the <b>Client ID</b> in the textbox below and press '<b>Connect Google Drive</b>'."),
-                qsTr("4. You can sync individual books by long-pressing and selecting '<b>Sync</b>'."),
+                qsTr("4. Right-click a book and choose <b>Sync</b>."),
                 qsTr("<b><a href=\"https://github.com/Manhhao/Hoshi-Reader/blob/develop/TTUSYNC.md\">More...</a></b>")
             ].join("<br/>") : "")
 
@@ -79,6 +79,7 @@ PanelScaffold {
                 text: qsTr("Connect Google Drive")
                 visible: !SyncSettingsViewModel.authenticated
                 enabled: !SyncSettingsViewModel.connecting
+                         && SyncSettingsViewModel.clientId.trim() !== ""
                 onClicked: SyncSettingsViewModel.signIn()
             }
 

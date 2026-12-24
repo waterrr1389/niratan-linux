@@ -4,7 +4,8 @@
 // families. Rows are bound to the model only while the popup is open, so a
 // closed picker holds no rows and an open one only those in view. activated is
 // emitted when the user chooses a row with the mouse or with Return, Enter or
-// Space; opening, scrolling and dismissing choose nothing.
+// Space; opening, scrolling, typing and dismissing choose nothing. Typed letters
+// go to the first row that starts with them; among them a space is a letter too.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -50,8 +51,36 @@ T.Popup {
         popup.activated(index)
     }
 
+    // The letters typed in one go.
+    property string typed
+    // From a key until the pointer moves: a row that scrolls under the resting
+    // pointer does not become the current one.
+    property bool keyed: false
+    property point keyPointer
+
+    function find(letters: string) {
+        popup.typed += letters.toLocaleLowerCase()
+        typingPause.restart()
+        for (let index = 0; index < popup.model.length; ++index) {
+            if (String(popup.model[index]).toLocaleLowerCase().startsWith(popup.typed)) {
+                list.currentIndex = index
+                list.positionViewAtIndex(index, ListView.Center)
+                return
+            }
+        }
+    }
+
+    Timer {
+        id: typingPause
+
+        interval: 1000
+        onTriggered: popup.typed = ""
+    }
+
     // On the current row from the entrance's first frame.
     onAboutToShow: {
+        popup.typed = ""
+        popup.keyed = false
         popup.filled = true
         list.forceLayout()
         list.currentIndex = Math.max(0, popup.currentIndex)
@@ -77,9 +106,33 @@ T.Popup {
 
         Keys.onReturnPressed: popup.choose(list.currentIndex)
         Keys.onEnterPressed: popup.choose(list.currentIndex)
-        Keys.onSpacePressed: popup.choose(list.currentIndex)
 
-        T.ScrollIndicator.vertical: ScrollIndicator {}
+        Keys.onPressed: event => {
+            popup.keyed = true
+            popup.keyPointer = pointer.point.scenePosition
+            const command = event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)
+            if (!command && /^[!-~\u00a1-\uffff]+$/.test(event.text)) {
+                event.accepted = true
+                popup.find(event.text)
+            }
+        }
+
+        HoverHandler {
+            id: pointer
+
+            onPointChanged: {
+                const place = pointer.point.scenePosition
+                if (!popup.keyed || place == popup.keyPointer)
+                    return
+                popup.keyed = false
+                const spot = list.contentItem.mapFromItem(null, place)
+                const index = list.indexAt(spot.x, spot.y)
+                if (index >= 0)
+                    list.currentIndex = index
+            }
+        }
+
+        ScrollBar.vertical: ScrollBar {}
 
         delegate: MenuItem {
             id: item
@@ -94,8 +147,16 @@ T.Popup {
             focusPolicy: Qt.NoFocus
             leftPadding: Theme.spacingMd
             rightPadding: Theme.spacingMd + Theme.pickerGlyphSize + Theme.spacingSm
-            onHoveredChanged: if (item.hovered) list.currentIndex = item.index
+            onHoveredChanged: if (item.hovered && !popup.keyed) list.currentIndex = item.index
             onClicked: popup.choose(item.index)
+            // The current row has the keyboard. Within a name being typed,
+            // such as "Noto Sans", a space is a letter.
+            Keys.onSpacePressed: {
+                if (popup.typed === "")
+                    popup.choose(item.index)
+                else
+                    popup.find(" ")
+            }
 
             // Names from elsewhere, which the style's label would read as
             // markup and as shortcuts.

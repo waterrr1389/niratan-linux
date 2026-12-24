@@ -64,6 +64,10 @@ QStringList BookImport::take_failures() {
     return files_.isEmpty() ? std::exchange(failures_, {}) : QStringList();
 }
 
+QStringList BookImport::take_duplicates() {
+    return files_.isEmpty() ? std::exchange(duplicates_, {}) : QStringList();
+}
+
 void BookImport::import_next() {
     const auto [file, done] = files_.at(current_);
     run_in_background(
@@ -74,7 +78,9 @@ void BookImport::import_next() {
             added_ |= result.book.has_value();
             if (done) {
                 done(result);
-            } else if (!result.book && !result.already_exists) {
+            } else if (result.already_exists) {
+                duplicates_.append(file.fileName());
+            } else if (!result.book) {
                 failures_.append(file.fileName());
             }
             ++current_;

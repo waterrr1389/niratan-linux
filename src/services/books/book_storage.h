@@ -10,6 +10,8 @@
 //   Books/<folder>/sasayaki_match.json     SasayakiMatchData
 //   Books/book_order.json           [] of book IDs
 //   Books/shelves.json              [] of BookShelf
+//   DeletedBooks/<folder>/          a deleted book's metadata.json and reading
+//                                   statistics (services/statistics)
 //   library_prefs.json              bookshelfSortOption and coverWidth preferences
 //
 // Import copies the source EPUB into a folder named after the sanitized title,
@@ -18,6 +20,11 @@
 // alone. The folder is filled under a name of its own ("Books/.importing-<id>",
 // never listed as a book) and renamed when complete, so a failure or a crash
 // leaves no half-imported book.
+//
+// Deleting a book keeps its reading statistics, so the totals over all books
+// stay what they were. A book is its folder name here as for duplicates: the
+// next import into that folder takes the statistics back. While Books has the
+// folder, a copy under DeletedBooks is only a leftover and does not count.
 //
 // Export follows Niratan-win's naming: a chosen destination ending in ".epub"
 // that differs from the private file and sits in an existing directory
@@ -94,6 +101,14 @@ struct LibraryPrefs {
     int cover_width = 160;
 };
 
+// A book with the folder that holds its statistics files.
+struct StatisticsBook {
+    BookMetadata book;
+    std::filesystem::path root;
+    // False for a deleted book: only its title and statistics are left.
+    bool in_library = true;
+};
+
 class BookStorage {
    public:
     explicit BookStorage(std::filesystem::path app_directory);
@@ -105,12 +120,20 @@ class BookStorage {
     std::optional<std::filesystem::path> book_directory(std::string_view folder) const;
     // Whether book_directory(folder) names an existing directory.
     bool has_book_directory(std::string_view folder) const;
-    // Deletes the book's folder: true when it is gone, including when it never
-    // existed; false for an unsafe folder or a removal that failed.
+    // Takes the book out of the library and deletes its folder except its
+    // reading statistics: true when it is gone, including when it never
+    // existed; false, with the book still there, for an unsafe folder or when
+    // its statistics could not be kept or its folder not moved.
     bool delete_book(std::string_view folder) const;
 
     // Directories without a readable metadata.json are skipped.
     std::vector<BookMetadata> load_all_books() const;
+    // The books of load_all_books(), then the deleted ones whose statistics
+    // were kept.
+    std::vector<StatisticsBook> load_statistics_books() const;
+    // The root of the book of load_statistics_books() with this id. Deleting
+    // the book moves it.
+    std::optional<std::filesystem::path> statistics_directory(std::string_view book_id) const;
     // Every book load_all_books() returns, in its order, with its bookmark
     // and bookinfo as load_bookmark and load_book_info read them.
     std::vector<LibraryBook> load_library_books() const;
@@ -158,8 +181,8 @@ class BookStorage {
 
     // Safe on a worker thread while the library is read or changed.
     ImportResult import_book(std::string_view source) const;
-    // Removes what imports cut off by a crash left. Not for use during an
-    // import.
+    // Removes what imports and deletions cut off by a crash left. Not for use
+    // during an import.
     void remove_unfinished_imports() const;
 
     // Copies the book's private EPUB to a destination ending in ".epub" that
@@ -169,6 +192,10 @@ class BookStorage {
                              const std::filesystem::path& destination) const;
 
    private:
+    friend class UnfinishedBook;
+    // Where a deleted book's statistics are; nullopt as book_directory.
+    std::optional<std::filesystem::path> deleted_directory(std::string_view folder) const;
+
     std::filesystem::path app_directory_;
     std::filesystem::path books_directory_;
 };
@@ -190,8 +217,9 @@ class UnfinishedBook {
     // Where the EPUB and the cover go. Without room on the disk it does not
     // exist and writing there fails.
     const std::filesystem::path& path() const;
-    // Adds the metadata and gives the folder the book's name, in place of a
-    // cut-off import. Returns why it failed, or nothing.
+    // Adds the metadata and the statistics kept when the book was deleted, and
+    // gives the folder the book's name, in place of a cut-off import. Returns
+    // why it failed, or nothing.
     std::string publish(const BookMetadata& book, const BookInfo& info) const;
 
    private:

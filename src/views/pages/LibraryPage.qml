@@ -76,10 +76,17 @@ Item {
         // at rest.
         function onSelectionChanged() {
             gridEntrance.enterAll()
+            // Move and Delete act on every selected book, so none stays
+            // selected out of sight.
+            page.selectedFolders = ({})
         }
 
         function onSearchQueryChanged() {
             gridEntrance.enterNew()
+        }
+
+        function onImportSkipped(message: string) {
+            syncNotice.show(message)
         }
     }
 
@@ -358,8 +365,19 @@ Item {
                     dragTarget = ""
                     return
                 }
-                if (next !== dragTarget && library.reorderBook(dragSource, next))
-                    dragTarget = next
+                if (next === dragTarget)
+                    return
+                const others = () => page.displayedBooks.map(book => book.folder)
+                    .filter(folder => folder !== dragSource).join("\n")
+                const before = others()
+                if (!library.reorderBook(dragSource, next))
+                    return
+                dragTarget = next
+                // Out of Recent or Title the first move shows the stored
+                // Manual order. The books under the pointer are then others
+                // than the user aimed at, so the drag ends with that move.
+                if (others() !== before)
+                    clearDrag()
             }
 
             anchors.top: toolbar.bottom
@@ -377,7 +395,33 @@ Item {
                                                          / Theme.bookCoverAspect))
                         + Theme.bookTitleSpacing + Theme.bookTitleHeight + grid.rowSpacing
             boundsBehavior: Flickable.StopAtBounds
-            model: page.displayedBooks
+
+            // The shelf, search and sort of the books last shown.
+            property string shownPlace
+
+            // A new model puts the view back at its top. The books of the same
+            // place keep the scroll position, and so does a drag, whose first
+            // move also changes the sort to Manual: books that moved away
+            // under the pointer would take the next move.
+            function showBooks() {
+                const place = [library.selectedShelf, library.trimmedSearchQuery,
+                               library.sortOption].join("\n")
+                const keep = grid.dragSource.length > 0 || place === grid.shownPlace
+                const scrolled = grid.contentY - grid.originY
+                grid.shownPlace = place
+                grid.model = page.displayedBooks
+                grid.forceLayout()
+                const top = grid.originY - grid.topMargin
+                const bottom = grid.originY + grid.contentHeight + grid.bottomMargin - grid.height
+                grid.contentY = keep ? Math.max(top, Math.min(grid.originY + scrolled, bottom)) : top
+            }
+
+            Component.onCompleted: showBooks()
+
+            Connections {
+                target: page
+                function onDisplayedBooksChanged() { grid.showBooks() }
+            }
 
             ScrollBar.vertical: ScrollBar {}
 

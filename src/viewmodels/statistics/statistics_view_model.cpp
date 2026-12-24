@@ -11,6 +11,7 @@
 #include <cmath>
 #include <limits>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -98,19 +99,14 @@ QString StatisticsViewModel::detail_error() const {
 }
 
 bool StatisticsViewModel::openBookDetails(const QString& bookId) {
-    auto books = state_->storage.load_all_books();
-    const auto match = std::ranges::find(books, bookId.toStdString(), &books::BookMetadata::id);
-    state_->detail_book = match == books.end() ? std::nullopt : std::optional(*match);
+    state_->detail_book = bookId.toStdString();
     state_->detail_days.clear();
     state_->detail_error.clear();
-    if (state_->detail_book) {
-        const auto root = state_->storage.book_directory(state_->detail_book->folder);
-        if (root) {
-            const int reset = load_reset_minutes();
-            const auto zone = QTimeZone::systemTimeZone();
-            project_details(statistics::load_statistics(*root, reset, zone).records, reset, zone);
-            return true;
-        }
+    if (const auto root = state_->storage.statistics_directory(state_->detail_book)) {
+        const int reset = load_reset_minutes();
+        const auto zone = QTimeZone::systemTimeZone();
+        project_details(statistics::load_statistics(*root, reset, zone).records, reset, zone);
+        return true;
     }
     state_->detail_error = tr("The selected book is no longer available.");
     emit detailChanged();
@@ -163,10 +159,8 @@ bool StatisticsViewModel::change_book_sessions(const QString& id, const QString&
                                                std::optional<int> characters, int hours,
                                                int minutes) {
     state_->detail_error.clear();
-    const auto root = state_->detail_book
-        ? state_->storage.book_directory(state_->detail_book->folder)
-        : std::nullopt;
-    if (!root || !state_->storage.load_metadata(state_->detail_book->folder)) {
+    const auto root = state_->storage.statistics_directory(state_->detail_book);
+    if (!root) {
         state_->detail_error = tr("The selected book is no longer available.");
         emit detailChanged();
         return false;
@@ -196,9 +190,7 @@ bool StatisticsViewModel::change_book_sessions(const QString& id, const QString&
     }
 
     std::string error;
-    if (changed &&
-        !statistics::save_statistics(*root, records, state_->detail_book->display_title(), reset,
-                                     zone, &error)) {
+    if (changed && !statistics::save_statistics(*root, records, {}, reset, zone, &error)) {
         state_->detail_error =
             tr("Unable to save statistics: %1").arg(QString::fromStdString(error));
         project_details(statistics::load_statistics(*root, reset, zone).records, reset, zone);
@@ -434,21 +426,20 @@ void StatisticsViewModel::refresh() {
     emit viewChanged();
     auto* worker = QThread::create([storage, result, reset_minutes, zone] {
         std::vector<StatisticsBookSnapshotInput> inputs;
-        for (const BookMetadata& book : storage.load_all_books()) {
-            const auto root = storage.book_directory(book.folder);
-            if (!root) {
-                continue;
-            }
+        std::set<std::string> deleted;
+        for (const auto& [book, root, in_library] : storage.load_statistics_books()) {
             StatisticsBookSnapshotInput input;
             input.id = book.id;
             input.title = book.display_title();
-            if (const auto cover = storage.cover_path(book)) {
+            if (!in_library) {
+                deleted.insert(book.id);
+            } else if (const auto cover = storage.cover_path(book)) {
                 input.cover_path = cover->string();
             }
             if (const auto info = storage.load_book_info(book.folder)) {
                 input.total_characters = info->character_count;
             }
-            if (auto daily = statistics::read_dashboard_statistics(*root, reset_minutes, zone)) {
+            if (auto daily = statistics::read_dashboard_statistics(root, reset_minutes, zone)) {
                 for (const Statistics& row : *daily) {
                     input.rows.push_back({row.date_key, static_cast<int>(row.characters_read),
                                           row.reading_time, row.last_statistic_modified});
@@ -459,6 +450,8 @@ void StatisticsViewModel::refresh() {
             inputs.push_back(std::move(input));
         }
         result->snapshot = statistics::build_snapshot(inputs);
+        std::erase_if(result->snapshot.books,
+                      [&deleted](const auto& book) { return deleted.contains(book.id); });
         result->shelves = storage.load_shelves();
     });
     connect(worker, &QThread::finished, this, [this, generation, result, today] {
