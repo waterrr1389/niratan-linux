@@ -52,6 +52,8 @@
 #include "viewmodels/reader/reader_view_model.h"
 #include "viewmodels/sasayaki/sasayaki_view_model.h"
 
+#include <QDesktopServices>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QGuiApplication>
 #include <QJSValue>
@@ -420,8 +422,45 @@ class ReaderPresentationTest : public QObject {
     void the_back_button_keeps_the_chapter();
     void history_link_wiring();
     void a_nested_step_keeps_the_root_cue_controls();
+    void links_open_their_target_and_keep_the_book_data();
+    void links_open_their_target_and_keep_the_book();
+    void a_note_link_jumps_within_the_open_chapter_data();
+    void a_note_link_jumps_within_the_open_chapter();
+    void a_closed_tool_gives_the_keyboard_back_data();
+    void a_closed_tool_gives_the_keyboard_back();
+    void escape_closes_the_topmost_surface();
+    void a_looked_up_word_is_marked_until_the_card_closes();
+    void turning_past_the_last_page_finishes_the_book();
+    void closing_the_window_pauses_the_audiobook();
+    void the_context_menu_acts_on_selected_text_only();
+    void go_to_reopens_on_its_last_tab_and_search();
+    void a_continuous_book_reads_through_its_chapters_data();
+    void a_continuous_book_reads_through_its_chapters();
+    void the_wheel_saves_its_place_and_the_end_data();
+    void the_wheel_saves_its_place_and_the_end();
 
    private:
+    // Opens a book of these two chapters in a real reader window with the
+    // reader:// handler installed; cleanup() closes it. `page_` is its page.
+    void open_book_window(const QString& first, const QString& second, bool vertical = true);
+    void click_in_window(QPointF point, Qt::MouseButton button = Qt::LeftButton);
+    void click_in_window(QQuickItem* item);
+    // The centre of the first box `expression` (a Range or an Element) has in
+    // the chapter, in window coordinates.
+    QPointF chapter_point(const QString& expression);
+    // A key as the platform delivers it, with its text: a web view only takes
+    // Escape as its own when the event carries the control character.
+    void press(Qt::Key key, const QString& text = {});
+    // How far the chapter is scrolled along its pages.
+    int chapter_scroll();
+    void space_turns_the_page();
+    void wheel(int notches);
+    // A click beside the text, whose hidden controls come back with a key.
+    void give_the_chapter_the_keyboard();
+    // Opens a book, looks up its first word with a click and gives the card
+    // the keyboard with a click in its document.
+    void open_word_card();
+    void look_up_the_word();
     bool apply_settings(const niratan::profiles::ReaderProfileSettings& settings);
     bool create_page(int width, int height);
     QQuickItem* find(const char* name) const;
@@ -453,6 +492,10 @@ class ReaderPresentationTest : public QObject {
     QQuickItem* page_ = nullptr;
     std::optional<niratan::profiles::ReaderProfileSettings> saved_;
     JsResultReceiver js_receiver_;
+    std::unique_ptr<niratan::ui::ReaderSchemeHandler> book_handler_;
+    std::unique_ptr<QQmlApplicationEngine> book_engine_;
+    QQuickWindow* book_window_ = nullptr;
+    QQuickItem* book_web_ = nullptr;
 };
 
 void ReaderPresentationTest::initTestCase() {
@@ -483,6 +526,16 @@ void ReaderPresentationTest::init() {
 }
 
 void ReaderPresentationTest::cleanup() {
+    if (book_window_ != nullptr) {
+        book_window_->close();
+    }
+    book_web_ = nullptr;
+    book_window_ = nullptr;
+    book_engine_.reset();
+    if (book_handler_) {
+        QWebEngineProfile::defaultProfile()->removeUrlSchemeHandler(book_handler_.get());
+        book_handler_.reset();
+    }
     object_.reset();
     window_.reset();
     page_ = nullptr;
@@ -735,6 +788,9 @@ void ReaderPresentationTest::go_to_highlight_jumps_and_deletes() {
     QList<QQuickItem*> rows;
     QTRY_VERIFY((rows = shown_named(panel, QStringLiteral("goToHighlightRow"))).size() == 1);
     QTRY_VERIFY(shown_texts(rows.first()).contains(QStringLiteral("しす")));
+    const QQuickItem* mark = item_named(rows.first(), QStringLiteral("highlightColor"));
+    QVERIFY(mark != nullptr);
+    QCOMPARE(mark->property("color").value<QColor>(), QColor(239, 209, 56));
     QVERIFY(QMetaObject::invokeMethod(rows.first(), "clicked"));
     QTRY_COMPARE(page_->property("activeTool").toString(), QString());
     if (reader_->restoring()) {
@@ -1508,6 +1564,662 @@ void ReaderPresentationTest::a_nested_step_keeps_the_root_cue_controls() {
     QCOMPARE(cue_audio.size(), 0);
     click(item_named(card, QStringLiteral("lookupCloseButton")));
     QTRY_COMPARE(popup_stack().size(), qsizetype(0));
+}
+
+namespace {
+
+// Several pages of vertical text around `lead`.
+QString long_chapter(const QString& lead) {
+    QString chapter = lead + QStringLiteral("</p>");
+    for (int paragraph = 0; paragraph < 30; ++paragraph) {
+        chapter += QStringLiteral("<p>") + QString(120, QChar(u'あ')) + QStringLiteral("</p>");
+    }
+    return chapter + QStringLiteral("<p id='target'>到達点");
+}
+
+}  // namespace
+
+void ReaderPresentationTest::open_book_window(const QString& first, const QString& second,
+                                              bool vertical) {
+    auto settings = *saved_;
+    settings.vertical_writing = vertical;
+    settings.horizontal_padding = 10;
+    settings.vertical_padding = 15;
+    QVERIFY(apply_settings(settings));
+    const auto source = niratan::storage::data_root() / "window.epub";
+    QVERIFY(niratan::test::write_epub(source,
+                                      std::string("窓の本 ") + QTest::currentTestFunction() +
+                                          (QTest::currentDataTag() ? QTest::currentDataTag() : ""),
+                                      first.toStdString(), second.toStdString()));
+    book_handler_ = std::make_unique<niratan::ui::ReaderSchemeHandler>();
+    book_handler_->set_view_model(reader_);
+    QWebEngineProfile::defaultProfile()->installUrlSchemeHandler(QByteArrayLiteral("reader"),
+                                                                 book_handler_.get());
+    book_engine_ = std::make_unique<QQmlApplicationEngine>();
+    book_window_ = open_reader_window(*book_engine_, source);
+    QVERIFY(book_window_ != nullptr);
+    book_web_ = item_named(book_window_->contentItem(), QStringLiteral("readerWeb"));
+    QVERIFY(book_web_ != nullptr);
+    page_ = book_web_->parentItem();
+    QTRY_VERIFY_WITH_TIMEOUT(!reader_->restoring(), 10000);
+}
+
+void ReaderPresentationTest::click_in_window(QPointF point, Qt::MouseButton button) {
+    QTest::mouseClick(book_window_, button, Qt::NoModifier, point.toPoint());
+}
+
+void ReaderPresentationTest::click_in_window(QQuickItem* item) {
+    QVERIFY(niratan::test::wait_until_clickable(item));
+    click_in_window(item->mapToScene(QPointF(item->width() / 2, item->height() / 2)));
+}
+
+QPointF ReaderPresentationTest::chapter_point(const QString& expression) {
+    const QVariantList point =
+        run_reader_javascript(book_web_,
+                              QStringLiteral("(() => { const r = (%1).getClientRects()[0];"
+                                             " return [r.left + r.width / 2, r.top + r.height / 2];"
+                                             " })()")
+                                  .arg(expression))
+            .toList();
+    return point.size() == 2
+        ? book_web_->mapToScene(QPointF(point.at(0).toDouble(), point.at(1).toDouble()))
+        : QPointF();
+}
+
+void ReaderPresentationTest::press(Qt::Key key, const QString& text) {
+    QTest::sendKeyEvent(QTest::Click, book_window_, key, text, Qt::NoModifier);
+}
+
+int ReaderPresentationTest::chapter_scroll() {
+    return run_reader_javascript(
+               book_web_,
+               QStringLiteral("Math.round(Math.abs(scrollX) + scrollY + document.body.scrollTop"
+                              " + Math.abs(document.body.scrollLeft))"))
+        .toInt();
+}
+
+void ReaderPresentationTest::space_turns_the_page() {
+    QTRY_VERIFY_WITH_TIMEOUT(!reader_->restoring(), 10000);
+    const int before = chapter_scroll();
+    press(Qt::Key_Space, QStringLiteral(" "));
+    QTRY_VERIFY2(chapter_scroll() > before,
+                 qPrintable(QStringLiteral("the keyboard is on %1")
+                                .arg(QDebug::toString(book_window_->activeFocusItem()))));
+}
+
+void ReaderPresentationTest::give_the_chapter_the_keyboard() {
+    click_in_window(QPointF(20, 380));
+    QTRY_VERIFY(page_->property("focusMode").toBool());
+    QVERIFY(book_web_->hasActiveFocus());
+    press(Qt::Key_F, QStringLiteral("f"));
+    QTRY_VERIFY(!page_->property("focusMode").toBool());
+}
+
+// Stands in for the desktop's browser.
+class BrowserStub : public QObject {
+    Q_OBJECT
+
+   public:
+    BrowserStub() { QDesktopServices::setUrlHandler(QStringLiteral("https"), this, "open"); }
+    ~BrowserStub() override { QDesktopServices::unsetUrlHandler(QStringLiteral("https")); }
+    QList<QUrl> opened;
+
+    Q_INVOKABLE void open(const QUrl& url) { opened.append(url); }
+};
+
+void ReaderPresentationTest::links_open_their_target_and_keep_the_book_data() {
+    QTest::addColumn<QString>("href");
+    QTest::addColumn<int>("chapter");
+    QTest::addColumn<QUrl>("browser");
+    QTest::newRow("another chapter") << "second.xhtml" << 1 << QUrl();
+    QTest::newRow("the same chapter") << "first.xhtml#target" << 0 << QUrl();
+    QTest::newRow("a web address")
+        << "https://example.invalid/a" << 0 << QUrl(QStringLiteral("https://example.invalid/a"));
+    QTest::newRow("a missing file") << "gone.xhtml" << 0 << QUrl();
+    QTest::newRow("another chapter in a new window")
+        << "second.xhtml' target='_blank" << 1 << QUrl();
+    QTest::newRow("a web address in a new window")
+        << "https://example.invalid/a' target='_blank" << 0
+        << QUrl(QStringLiteral("https://example.invalid/a"));
+}
+
+// Every link leaves the chapter's document to the reader: a link never loads
+// in the view, and the page still answers to the keyboard afterwards.
+void ReaderPresentationTest::links_open_their_target_and_keep_the_book() {
+    QFETCH(QString, href);
+    QFETCH(int, chapter);
+    QFETCH(QUrl, browser);
+    BrowserStub desktop;
+    const QString text =
+        long_chapter(QStringLiteral("<a id='link' href='%1'>リンク</a>").arg(href));
+    open_book_window(text, text);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    click_in_window(chapter_point(QStringLiteral("document.getElementById('link')")));
+    if (chapter != 0) {
+        QTRY_COMPARE_WITH_TIMEOUT(reader_->chapter_index(), chapter, 5000);
+    } else if (href.contains(QLatin1Char('#'))) {
+        QTRY_VERIFY_WITH_TIMEOUT(reader_->chapter_progress() > 0.5, 5000);
+        return;
+    } else if (!browser.isEmpty()) {
+        QTRY_COMPARE_WITH_TIMEOUT(desktop.opened, QList<QUrl>{browser}, 5000);
+    } else {
+        QTest::qWait(500);
+        QVERIFY(desktop.opened.isEmpty());
+    }
+    QTRY_VERIFY_WITH_TIMEOUT(!reader_->restoring(), 10000);
+    QCOMPARE(run_reader_javascript(book_web_, QStringLiteral("location.pathname")).toString(),
+             QUrl(reader_->chapter_url()).path());
+    QCOMPARE(reader_->chapter_index(), chapter);
+    space_turns_the_page();
+}
+
+void ReaderPresentationTest::a_note_link_jumps_within_the_open_chapter_data() {
+    QTest::addColumn<QString>("href");
+    QTest::addColumn<bool>("continuous");
+    QTest::newRow("paged") << "#target" << false;
+    QTest::newRow("paged, with the file's name") << "first.xhtml#target" << false;
+    QTest::newRow("continuous") << "#target" << true;
+}
+
+// Both spellings of a link into the open chapter, a footnote's as a rule, show
+// its target in the document that is open, save that place and offer the way
+// back, as often as the link is used.
+void ReaderPresentationTest::a_note_link_jumps_within_the_open_chapter() {
+    QFETCH(QString, href);
+    QFETCH(bool, continuous);
+    auto settings = *saved_;
+    settings.continuous_mode = continuous;
+    QVERIFY(apply_settings(settings));
+    open_book_window(long_chapter(QStringLiteral("<a id='link' href='%1'>注</a>").arg(href)),
+                     QStringLiteral("次"));
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    const QString target_shown = QStringLiteral(
+        "(() => { const r = document.getElementById('target').getBoundingClientRect();"
+        " return r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight; })()");
+    for (int use = 0; use < 2; ++use) {
+        QCOMPARE(reader_->back_target(), -1);
+        const QString document = reader_->chapter_url();
+        QVERIFY(run_reader_javascript(book_web_, QStringLiteral("window.stillOpen = 1")).isValid());
+        QVERIFY(!run_reader_javascript(book_web_, target_shown).toBool());
+        click_in_window(chapter_point(QStringLiteral("document.getElementById('link')")));
+        QTRY_VERIFY_WITH_TIMEOUT(reader_->chapter_progress() > 0.5, 5000);
+        QVERIFY(run_reader_javascript(book_web_, target_shown).toBool());
+        QCOMPARE(run_reader_javascript(book_web_, QStringLiteral("window.stillOpen")).toInt(), 1);
+        QCOMPARE(reader_->chapter_url(), document);
+        const auto bookmark = niratan::books::BookStorage(niratan::storage::data_root())
+                                  .load_bookmark(reader_->book_folder().toStdString());
+        QVERIFY(bookmark.has_value());
+        QCOMPARE(bookmark->progress, reader_->chapter_progress());
+
+        QCOMPARE(reader_->back_target(), 0);
+        click_in_window(find("readerBackButton"));
+        QTRY_COMPARE(reader_->chapter_progress(), 0.0);
+        QTRY_VERIFY_WITH_TIMEOUT(!reader_->restoring(), 10000);
+        QTRY_COMPARE(chapter_scroll(), 0);
+    }
+    space_turns_the_page();
+}
+
+void ReaderPresentationTest::a_closed_tool_gives_the_keyboard_back_data() {
+    QTest::addColumn<QString>("tool");
+    QTest::newRow("a search result") << "search";
+    QTest::newRow("jump to") << "jump";
+    QTest::newRow("the gallery") << "gallery";
+    QTest::newRow("a panel's close button") << "close";
+}
+
+void ReaderPresentationTest::a_closed_tool_gives_the_keyboard_back() {
+    QFETCH(QString, tool);
+    open_book_window(long_chapter(QStringLiteral("さがすことば")),
+                     long_chapter(QStringLiteral("終章")));
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    give_the_chapter_the_keyboard();
+    if (tool == QLatin1String("gallery")) {
+        click_in_window(find("readerGalleryButton"));
+        QTRY_COMPARE(page_->property("activeTool").toString(), QStringLiteral("gallery"));
+        press(Qt::Key_Escape, QStringLiteral("\x1b"));
+    } else {
+        click_in_window(find("readerGoToButton"));
+        QTRY_VERIFY(open_panel("readerLeadingPanel") != nullptr);
+        QQuickItem* panel = open_panel("readerLeadingPanel");
+        if (tool == QLatin1String("jump")) {
+            // The dialog returns the keyboard to what held it when it opened, here
+            // a field that is gone with the panel.
+            click_in_window(shown_named(panel, QStringLiteral("inspectorTab")).value(0));
+            click_in_window(item_named(panel, QStringLiteral("goToSearchField")));
+            click_in_window(item_named(panel, QStringLiteral("goToJumpButton")));
+            QQuickItem* field = nullptr;
+            QTRY_VERIFY((field = item_named(book_window_->contentItem(),
+                                            QStringLiteral("goToJumpField"))) != nullptr &&
+                        field->hasActiveFocus());
+            press(Qt::Key_1, QStringLiteral("1"));
+            press(Qt::Key_Return, QStringLiteral("\r"));
+        } else {
+            click_in_window(shown_named(panel, QStringLiteral("inspectorTab")).value(0));
+            QQuickItem* field = item_named(panel, QStringLiteral("goToSearchField"));
+            click_in_window(field);
+            QVERIFY(field->hasActiveFocus());
+            QVERIFY(field->setProperty("text", QStringLiteral("さがす")));
+            press(Qt::Key_Return, QStringLiteral("\r"));
+            QTRY_VERIFY(item_named(panel, QStringLiteral("goToSearchRow")) != nullptr);
+            click_in_window(item_named(panel,
+                                       tool == QLatin1String("close")
+                                           ? QStringLiteral("inspectorCloseButton")
+                                           : QStringLiteral("goToSearchRow")));
+        }
+    }
+    QTRY_COMPARE(page_->property("activeTool").toString(), QString());
+    // Past the panel's and the dialog's exit, which may move the keyboard too.
+    QTest::qWait(600);
+    space_turns_the_page();
+}
+
+void ReaderPresentationTest::open_word_card() {
+    open_book_window(long_chapter(QStringLiteral("<span id='word'>") + kWord +
+                                  QStringLiteral("</span>に行く。")),
+                     QStringLiteral("次"));
+    if (!QTest::currentTestFailed()) {
+        look_up_the_word();
+    }
+}
+
+void ReaderPresentationTest::look_up_the_word() {
+    click_in_window(chapter_point(QStringLiteral("(() => { const range = document.createRange();"
+                                                 " const text = document.getElementById('word')"
+                                                 ".firstChild; range.setStart(text, 0);"
+                                                 " range.setEnd(text, 1); return range; })()")));
+    QQuickItem* surface = find("readerLookupSurface");
+    QTRY_VERIFY_WITH_TIMEOUT(surface->isVisible(), 5000);
+    QTRY_VERIFY(!surface->property("animating").toBool());
+    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(surface), kWord, 10000);
+    click_in_window(surface->mapToScene(QPointF(surface->width() / 2, surface->height() - 12)));
+    QTRY_VERIFY(surface->isAncestorOf(book_window_->activeFocusItem()));
+}
+
+// Escape closes the lookup, then the open tool, then the window, wherever the
+// keyboard is.
+void ReaderPresentationTest::escape_closes_the_topmost_surface() {
+    const QString escape = QStringLiteral("\x1b");
+    open_word_card();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    QQuickItem* surface = find("readerLookupSurface");
+    press(Qt::Key_Escape, escape);
+    QTRY_VERIFY2(!surface->isVisible(), "Escape left the lookup open");
+    QVERIFY(book_window_->isVisible());
+    space_turns_the_page();
+
+    for (const char* button : {"readerStatisticsButton", "readerGalleryButton"}) {
+        give_the_chapter_the_keyboard();
+        click_in_window(find(button));
+        QTRY_VERIFY(!page_->property("activeTool").toString().isEmpty());
+        press(Qt::Key_Escape, escape);
+        QTRY_VERIFY2(page_->property("activeTool").toString().isEmpty(), button);
+        QVERIFY(book_window_->isVisible());
+        QTRY_VERIFY(niratan::test::click_shield_idle(book_window_->contentItem()));
+    }
+
+    press(Qt::Key_Escape, escape);
+    QTRY_VERIFY2(!book_window_->isVisible(), "Escape left the reader open");
+}
+
+void ReaderPresentationTest::a_looked_up_word_is_marked_until_the_card_closes() {
+    auto settings = *saved_;
+    settings.popup_action_bar = true;
+    QVERIFY(apply_settings(settings));
+    open_word_card();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    const auto marked = [this] {
+        return run_reader_javascript(
+                   book_web_,
+                   QStringLiteral("[...(CSS.highlights.get('hoshi-selection') ?? [])]"
+                                  ".map(range => range.toString()).join('|')"))
+            .toString();
+    };
+    QTRY_COMPARE(marked(), kWord);
+
+    // Its own Close gives the keyboard back to the chapter.
+    QQuickItem* surface = find("readerLookupSurface");
+    click_in_window(item_named(surface, QStringLiteral("lookupCloseButton")));
+    QTRY_VERIFY(!surface->isVisible());
+    QTRY_COMPARE(marked(), QString());
+
+    // A closed card held an empty document, which the mouse's Back button must
+    // not bring back into the next one.
+    QTRY_VERIFY(niratan::test::click_shield_idle(book_window_->contentItem()));
+    look_up_the_word();
+    click_in_window(surface->mapToScene(QPointF(surface->width() / 2, surface->height() - 12)),
+                    Qt::BackButton);
+    QTest::qWait(500);
+    QCOMPARE(shown_expression(surface), kWord);
+    press(Qt::Key_Escape, QStringLiteral("\x1b"));
+    QTRY_VERIFY(!surface->isVisible());
+    space_turns_the_page();
+}
+
+// Next on the last page is the only sign that the last page was read, since a
+// page's own progress counts what lies before it. The book reopens there.
+void ReaderPresentationTest::turning_past_the_last_page_finishes_the_book() {
+    open_book_window(QStringLiteral("序"), long_chapter(QStringLiteral("終章")));
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    reader_->goToChapter(1);
+    QTRY_VERIFY_WITH_TIMEOUT(!reader_->restoring(), 10000);
+    int last = -1;
+    for (int page = 0; page < 30 && reader_->progress() < 1.0; ++page) {
+        last = chapter_scroll();
+        press(Qt::Key_Space, QStringLiteral(" "));
+        QTest::qWait(100);
+    }
+    QVERIFY(last > 0);
+    QCOMPARE(reader_->progress(), 1.0);
+    // A late report of the page's own progress does not take the end back.
+    QCOMPARE(chapter_scroll(), last);
+    QTest::qWait(200);
+    QCOMPARE(reader_->progress(), 1.0);
+
+    const QString folder = reader_->book_folder();
+    book_window_->close();
+    reader_->closeBook();
+    const auto bookmark = niratan::books::BookStorage(niratan::storage::data_root())
+                              .load_bookmark(folder.toStdString());
+    QVERIFY(bookmark.has_value());
+    QCOMPARE(bookmark->progress, 1.0);
+    QVERIFY(reader_->openBook(folder));
+    book_window_->show();
+    QVERIFY(QTest::qWaitForWindowExposed(book_window_));
+    QTRY_VERIFY_WITH_TIMEOUT(!reader_->restoring(), 10000);
+    QCOMPARE(chapter_scroll(), last);
+    QCOMPARE(reader_->progress(), 1.0);
+}
+
+void ReaderPresentationTest::closing_the_window_pauses_the_audiobook() {
+    open_book_window(QStringLiteral("あいうえおかきくけこ"), QStringLiteral("次"));
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    SasayakiViewModel* player = nullptr;
+    load_matched_audio(player);
+    QVERIFY(player != nullptr);
+    player->togglePlayback();
+    QTRY_VERIFY_WITH_TIMEOUT(player->playing(), 10000);
+    QTRY_VERIFY(player->position() > 0.2);
+    book_window_->close();
+    QTRY_VERIFY2(!player->playing(), "the audiobook played on without its window");
+
+    // A pause for a lookup ends with the window as well, so closing a later
+    // lookup does not start the audiobook.
+    book_window_->show();
+    QVERIFY(QTest::qWaitForWindowActive(book_window_));
+    player->togglePlayback();
+    QTRY_VERIFY_WITH_TIMEOUT(player->playing(), 10000);
+    open_lookup();
+    QTRY_VERIFY(!player->playing());
+    book_window_->close();
+    book_window_->show();
+    QVERIFY(QTest::qWaitForWindowActive(book_window_));
+    open_lookup();
+    press(Qt::Key_Escape, QStringLiteral("\x1b"));
+    QTRY_VERIFY(!find("readerLookupSurface")->isVisible());
+    QTest::qWait(300);
+    QVERIFY2(!player->playing(), "closing a lookup started the audiobook");
+    book_window_->close();
+    QFile::remove(QString::fromStdString(niratan::storage::data_root().string()) +
+                  QStringLiteral("/Books/") + reader_->book_folder() +
+                  QStringLiteral("/sasayaki_playback.json"));
+}
+
+void ReaderPresentationTest::the_context_menu_acts_on_selected_text_only() {
+    open_book_window(long_chapter(QStringLiteral("序章")), QStringLiteral("次"));
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    const auto menu_items = [this] {
+        QStringList texts;
+        for (QQuickItem* item : niratan::test::visual_items(book_window_->contentItem())) {
+            if (item->inherits("QQuickMenuItem") && shown(item)) {
+                texts.append(item->property("text").toString());
+            }
+        }
+        return texts;
+    };
+    const QPointF paragraph = chapter_point(QStringLiteral("document.querySelectorAll('p')[1]"));
+    click_in_window(paragraph, Qt::RightButton);
+    QTest::qWait(500);
+    QCOMPARE(menu_items(), QStringList());
+
+    QVERIFY(run_reader_javascript(book_web_,
+                                  QStringLiteral("getSelection().selectAllChildren("
+                                                 "document.querySelectorAll('p')[1]); 1"))
+                .isValid());
+    click_in_window(paragraph, Qt::RightButton);
+    QTRY_VERIFY(menu_items().contains(QStringLiteral("Copy")));
+}
+
+// The panel is made anew for every visit; the page keeps where the last one
+// left off until another book opens.
+void ReaderPresentationTest::go_to_reopens_on_its_last_tab_and_search() {
+    open_book_window(long_chapter(QStringLiteral("さがすことば")),
+                     long_chapter(QStringLiteral("終章")));
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    const auto open_go_to = [this]() -> QQuickItem* {
+        QQuickItem* button = find("readerGoToButton");
+        if (!niratan::test::wait_until_clickable(button)) {
+            return nullptr;
+        }
+        click_in_window(button);
+        return QTest::qWaitFor([this] { return open_panel("readerLeadingPanel") != nullptr; })
+            ? open_panel("readerLeadingPanel")
+            : nullptr;
+    };
+    const auto selected_tab = [](QQuickItem* panel) {
+        const auto tabs = shown_named(panel, QStringLiteral("inspectorTab"));
+        return std::ranges::find_if(
+                   tabs, [](QQuickItem* tab) { return tab->property("selected").toBool(); }) -
+            tabs.begin();
+    };
+    QQuickItem* panel = open_go_to();
+    QVERIFY(panel != nullptr);
+    QCOMPARE(selected_tab(panel), 1);
+    click_in_window(shown_named(panel, QStringLiteral("inspectorTab")).value(0));
+    QQuickItem* field = item_named(panel, QStringLiteral("goToSearchField"));
+    click_in_window(field);
+    QVERIFY(field->setProperty("text", QStringLiteral("さがす")));
+    press(Qt::Key_Return, QStringLiteral("\r"));
+    QTRY_VERIFY(item_named(panel, QStringLiteral("goToSearchRow")) != nullptr);
+    click_in_window(item_named(panel, QStringLiteral("goToSearchRow")));
+    QTRY_VERIFY(!find("readerLeadingPanel")->isVisible());
+    QTRY_VERIFY(!reader_->restoring());
+
+    QSignalSpy searches(reader_, &ReaderViewModel::searchChanged);
+    panel = open_go_to();
+    QVERIFY(panel != nullptr);
+    QCOMPARE(selected_tab(panel), 0);
+    QCOMPARE(item_named(panel, QStringLiteral("goToSearchField"))->property("text").toString(),
+             QStringLiteral("さがす"));
+    QTRY_VERIFY(item_named(panel, QStringLiteral("goToSearchRow")) != nullptr);
+    QCOMPARE(searches.size(), 0);
+    press(Qt::Key_Escape, QStringLiteral("\x1b"));
+    QTRY_VERIFY(!find("readerLeadingPanel")->isVisible());
+
+    QVERIFY(reader_->openBook(folder_));
+    complete_restore(*reader_);
+    panel = open_go_to();
+    QVERIFY(panel != nullptr);
+    QCOMPARE(selected_tab(panel), 1);
+    QCOMPARE(item_named(panel, QStringLiteral("goToSearchField"))->property("text").toString(),
+             QString());
+}
+
+void ReaderPresentationTest::wheel(int notches) {
+    static const QElapsedTimer clock = [] {
+        QElapsedTimer started;
+        started.start();
+        return started;
+    }();
+    const QPointF point(400, 380);
+    QWheelEvent event(point, book_window_->mapToGlobal(point), QPoint(), QPoint(0, 120 * notches),
+                      Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+    // Milliseconds of the monotonic clock, as a compositor stamps them.
+    event.setTimestamp(static_cast<quint64>(clock.msecsSinceReference() + clock.elapsed()));
+    QCoreApplication::sendEvent(book_window_, &event);
+}
+
+void ReaderPresentationTest::the_wheel_saves_its_place_and_the_end_data() {
+    QTest::addColumn<bool>("vertical");
+    QTest::newRow("vertical") << true;
+    QTest::newRow("horizontal") << false;
+}
+
+// Quick notches leave the place saved that they ended on, and the notch past
+// the last chapter finishes the book for good, whatever the scrolling before
+// it still reports.
+void ReaderPresentationTest::the_wheel_saves_its_place_and_the_end() {
+    QFETCH(bool, vertical);
+    auto settings = *saved_;
+    settings.continuous_mode = true;
+    QVERIFY(apply_settings(settings));
+    const QString text = long_chapter(QStringLiteral("序章"));
+    open_book_window(text, text, vertical);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    reader_->goToChapter(1);
+    QTRY_VERIFY_WITH_TIMEOUT(!reader_->restoring(), 10000);
+    QTest::qWait(600);
+    for (int notch = 0; notch < 9; ++notch) {
+        wheel(-1);
+        QTest::qWait(60);
+    }
+    QTest::qWait(700);
+    QVERIFY(reader_->chapter_progress() > 0.0);
+    QCOMPARE(run_reader_javascript(book_web_, QStringLiteral("hoshiReader.calculateProgress()"))
+                 .toDouble(),
+             reader_->chapter_progress());
+
+    QTest::qWait(300);
+    for (int notch = 0; notch < 120; ++notch) {
+        wheel(-1);
+        QTest::qWait(20);
+    }
+    QTRY_VERIFY(
+        !run_reader_javascript(book_web_, QStringLiteral("hoshiReader.canScroll(true)")).toBool());
+    QTest::qWait(270);
+    wheel(-1);
+    QTRY_COMPARE(reader_->progress(), 1.0);
+    QTest::qWait(900);
+    QCOMPARE(reader_->progress(), 1.0);
+}
+
+void ReaderPresentationTest::a_continuous_book_reads_through_its_chapters_data() {
+    QTest::addColumn<bool>("vertical");
+    QTest::addColumn<bool>("clicked");
+    QTest::newRow("vertical") << true << false;
+    QTest::newRow("vertical after a click in the text") << true << true;
+    QTest::newRow("horizontal") << false << false;
+    QTest::newRow("horizontal after a click in the text") << false << true;
+}
+
+// Keys and the wheel scroll through a chapter and past its ends, whichever way
+// the text runs, and the book reopens where it was left.
+void ReaderPresentationTest::a_continuous_book_reads_through_its_chapters() {
+    QFETCH(bool, vertical);
+    QFETCH(bool, clicked);
+    auto settings = *saved_;
+    settings.continuous_mode = true;
+    QVERIFY(apply_settings(settings));
+    const QString text = long_chapter(QStringLiteral("序章"));
+    open_book_window(text, text, vertical);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    const auto read_on = [&](auto&& step, int chapter) {
+        int steps = 0;
+        int position = chapter_scroll();
+        while (reader_->chapter_index() != chapter && steps < 60) {
+            step();
+            ++steps;
+            // A step moves the text or, at the chapter's end, the chapter.
+            if (!QTest::qWaitFor(
+                    [&] {
+                        return reader_->chapter_index() == chapter || chapter_scroll() != position;
+                    },
+                    3000)) {
+                return -1;
+            }
+            QTest::qWait(300);
+            position = chapter_scroll();
+        }
+        return QTest::qWaitFor([this] { return !reader_->restoring(); }, 10000) ? steps : -1;
+    };
+    if (clicked) {
+        click_in_window(QPointF(400, 380));
+        QTRY_VERIFY(book_web_->hasActiveFocus());
+    }
+
+    const int pages = read_on([this] { press(Qt::Key_Space, QStringLiteral(" ")); }, 1);
+    QVERIFY2(pages > 2 && pages < 20, qPrintable(QString::number(pages)));
+    QCOMPARE(chapter_scroll(), 0);
+    if (clicked) {
+        click_in_window(QPointF(400, 380));
+        QTRY_VERIFY(book_web_->hasActiveFocus());
+    }
+    QCOMPARE(read_on([this] { press(Qt::Key_PageUp); }, 0), 1);
+    const int end = chapter_scroll();
+    QVERIFY(end > 0);
+
+    // It opens on its last line, a few notches of margin before its end.
+    const int notches = read_on([&] { wheel(-1); }, 1);
+    QVERIFY2(notches >= 1 && notches <= 4, qPrintable(QString::number(notches)));
+    QCOMPARE(read_on([&] { wheel(1); }, 0), 1);
+    QCOMPARE(chapter_scroll(), end);
+    // Notches in quick succession are one movement, which ends with the chapter.
+    wheel(6);
+    QTRY_VERIFY(chapter_scroll() < end);
+    for (int notch = 0; notch < 40; ++notch) {
+        wheel(-1);
+        QTest::qWait(20);
+    }
+    QTest::qWait(400);
+    QCOMPARE(reader_->chapter_index(), 0);
+    QVERIFY(chapter_scroll() >= end);
+    QCOMPARE(run_reader_javascript(book_web_, QStringLiteral("hoshiReader.canScroll(true)")),
+             QVariant(false));
+
+    press(Qt::Key_Left);
+    press(Qt::Key_Left);
+    QTRY_VERIFY(chapter_scroll() < end);
+    QTRY_VERIFY(reader_->chapter_progress() > 0.1 && reader_->chapter_progress() < 0.9);
+    const double progress = reader_->chapter_progress();
+    const QString first_shown =
+        QStringLiteral("[...document.querySelectorAll('p')].findIndex(p => {"
+                       " const rect = p.getBoundingClientRect();"
+                       " return %1; })")
+            .arg(vertical ? QStringLiteral("rect.left < innerWidth - 1")
+                          : QStringLiteral("rect.bottom > 1"));
+    const int paragraph = run_reader_javascript(book_web_, first_shown).toInt();
+    QVERIFY(paragraph > 0);
+    const QString folder = reader_->book_folder();
+    book_window_->close();
+    reader_->closeBook();
+    QVERIFY(reader_->openBook(folder));
+    book_window_->show();
+    QVERIFY(QTest::qWaitForWindowExposed(book_window_));
+    QTRY_VERIFY_WITH_TIMEOUT(!reader_->restoring(), 10000);
+    QCOMPARE(reader_->chapter_progress(), progress);
+    QCOMPARE(run_reader_javascript(book_web_, first_shown).toInt(), paragraph);
 }
 
 int main(int argc, char* argv[]) {

@@ -37,7 +37,11 @@
 //                                         has no colour; the wallpaper's
 //                                         colour when it was last read
 //
-// The interfaceColor keys are Linux-only too, neither synced nor per profile.
+//   mainWindowWidth, mainWindowHeight     int, the main window's normal size
+//                                         when it last closed; no default
+//   mainWindowMaximized                   bool, default false
+//
+// The mainWindow and interfaceColor keys are Linux-only too, neither synced nor per profile.
 //
 // interfaceAnimationSpeed is Linux-only; it is not synced and not per
 // profile. A value that is not a JSON number, or a number outside
@@ -129,6 +133,16 @@ struct InterfaceColorPreferences {
     bool operator==(const InterfaceColorPreferences&) const = default;
 };
 
+// The main window as it last closed: its size while not maximised, 0 when none
+// is stored, and whether it was maximised.
+struct MainWindowState {
+    int width = 0;
+    int height = 0;
+    bool maximized = false;
+
+    bool operator==(const MainWindowState&) const = default;
+};
+
 enum class SyncMode { automatic, manual };
 enum class SyncProvider { gdrive, ttu };
 std::string_view sync_mode_id(SyncMode mode);
@@ -215,6 +229,9 @@ class GlobalSettings {
     // The wallpaper's last colour; nullopt when it had none or was never read.
     std::optional<color::Rgba> interface_wallpaper_color() const;
     StoreError save_interface_wallpaper_color(const std::optional<color::Rgba>& color);
+
+    MainWindowState main_window() const;
+    StoreError save_main_window(const MainWindowState& state);
 
    private:
     StoreError write(const QJsonObject& values);

@@ -27,9 +27,11 @@
 #include "../support/qml_test_app.h"
 
 #include <QGuiApplication>
+#include <QInputMethodEvent>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QQmlApplicationEngine>
+#include <QQmlComponent>
 #include <QQuickItem>
 #include <QQuickStyle>
 #include <QQuickWindow>
@@ -52,8 +54,17 @@ class DictionaryNestedLookupTest : public QObject {
     void a_results_word_opens_the_card_and_a_card_word_looks_up_in_place();
     void a_late_note_button_returns_with_its_step();
     void open_results_follow_a_theme_change();
+    void the_next_word_replaces_the_searched_one();
+    void a_results_word_is_marked_until_escape_closes_the_card();
+    void the_card_shows_its_own_menu_and_audio_error();
+    void escape_closes_the_card_over_the_words_sheet();
 
    private:
+    // A key as the platform delivers it, with its text.
+    void press(Qt::Key key, const QString& text);
+    // The first box `selector` has in the document, in scene coordinates.
+    QPointF element_point(QQuickItem* view, const QString& selector);
+    QStringList menu_items() const;
     bool open_page(bool action_bar);
     bool search(const QString& text);
     QList<QQuickItem*> stack() const;
@@ -419,6 +430,183 @@ void DictionaryNestedLookupTest::open_results_follow_a_theme_change() {
     settings.setInterfaceColorSource(QStringLiteral("Off"));
     QTRY_COMPARE_WITH_TIMEOUT(colors(), before, 10000);
     QCOMPARE(shown_expression(results_), QStringLiteral("星"));
+}
+
+void DictionaryNestedLookupTest::press(Qt::Key key, const QString& text) {
+    QTest::sendKeyEvent(QTest::Click, window_, key, text, Qt::NoModifier);
+}
+
+QPointF DictionaryNestedLookupTest::element_point(QQuickItem* view, const QString& selector) {
+    QJsonArray point;
+    const QString script =
+        QStringLiteral("(() => { const box = document.querySelector('%1')?.getClientRects()[0];"
+                       " return box ? JSON.stringify([box.x + box.width / 2,"
+                       " box.y + box.height / 2]) : ''; })()")
+            .arg(selector);
+    if (!QTest::qWaitFor(
+            [&] {
+                point = QJsonDocument::fromJson(page_value(view, script).toUtf8()).array();
+                return point.size() == 2;
+            },
+            10000)) {
+        return {};
+    }
+    return view->mapToScene(QPointF(point.at(0).toDouble(), point.at(1).toDouble()));
+}
+
+QStringList DictionaryNestedLookupTest::menu_items() const {
+    QStringList texts;
+    for (QQuickItem* item : niratan::test::visual_items(window_->contentItem())) {
+        if (item->inherits("QQuickMenuItem") && shown(item)) {
+            texts.append(item->property("text").toString());
+        }
+    }
+    return texts;
+}
+
+// After a search the keyboard stays in the field with the word selected, so
+// typing the next one replaces it; a word without entries says so; an emptied
+// field brings the search history back, but not while an input method is still
+// composing the next word.
+void DictionaryNestedLookupTest::the_next_word_replaces_the_searched_one() {
+    QVERIFY(open_page(false));
+    QQuickItem* field = find_named(window_->contentItem(), QStringLiteral("field"));
+    QQuickItem* empty = find_named(window_->contentItem(), QStringLiteral("noResults"));
+    QQuickItem* history = find_named(window_->contentItem(), QStringLiteral("searchHistory"));
+    QVERIFY(field != nullptr && history != nullptr);
+    QVERIFY(search(QStringLiteral("星")));
+    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(results_), QStringLiteral("星"), 10000);
+    QVERIFY(field->hasActiveFocus());
+
+    QInputMethodEvent composing(QStringLiteral("そ"), {});
+    QCoreApplication::sendEvent(field, &composing);
+    QVERIFY(model_->property("hasResults").toBool());
+    QInputMethodEvent committed;
+    committed.setCommitString(QStringLiteral("空"));
+    QCoreApplication::sendEvent(field, &committed);
+    QCOMPARE(field->property("text").toString(), QStringLiteral("空"));
+    press(Qt::Key_Return, QStringLiteral("\r"));
+    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(results_), QStringLiteral("空"), 10000);
+
+    press(Qt::Key_Z, QStringLiteral("z"));
+    QCOMPARE(field->property("text").toString(), QStringLiteral("z"));
+    press(Qt::Key_Return, QStringLiteral("\r"));
+    QVERIFY(empty != nullptr);
+    QTRY_VERIFY(shown(empty));
+    QVERIFY(niratan::test::visible_texts(empty).join(QLatin1Char(' ')).contains("“z”"));
+    press(Qt::Key_X, QStringLiteral("x"));
+    QCOMPARE(field->property("text").toString(), QStringLiteral("x"));
+    QVERIFY(!history->isVisible());
+
+    QQuickItem* clear = find_named(window_->contentItem(), QStringLiteral("clearButton"));
+    QTest::mouseClick(window_, Qt::LeftButton, Qt::NoModifier,
+                      scene_rect_of(clear).center().toPoint());
+    QTRY_VERIFY(history->isVisible());
+    QVERIFY(!empty->isVisible());
+    QVERIFY(field->hasActiveFocus());
+}
+
+void DictionaryNestedLookupTest::a_results_word_is_marked_until_escape_closes_the_card() {
+    QVERIFY(open_page(true));
+    QVERIFY(search(QStringLiteral("星")));
+    const auto marked = [this] {
+        return page_value(results_,
+                          QStringLiteral("[...(CSS.highlights.get('hoshi-selection') ?? [])]"
+                                         ".map(range => range.toString()).join('|')"));
+    };
+    QVERIFY(click_word(results_, QStringLiteral("空")));
+    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(1), 10000);
+    QTRY_COMPARE(marked(), QStringLiteral("空"));
+
+    // The card's document takes the keyboard with a click.
+    QQuickItem* card = stack().first();
+    QTRY_VERIFY(!card->property("animating").toBool());
+    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(web_view_in(card)), QStringLiteral("空"), 10000);
+    click_scene(card->mapToScene(QPointF(card->width() / 2, card->height() - 12)));
+    QTRY_VERIFY(card->isAncestorOf(window_->activeFocusItem()));
+    press(Qt::Key_Escape, QStringLiteral("\x1b"));
+    QTRY_VERIFY2(stack().isEmpty(), "Escape left the card open");
+    QTRY_COMPARE(marked(), QString());
+    QVERIFY(model_->property("hasResults").toBool());
+    // The results take the keyboard back, for scrolling on.
+    QTRY_VERIFY(results_->hasActiveFocus());
+}
+
+// The sheet of words to learn shows the same card. Escape closes the card first
+// and the sheet next, also from inside the card's document.
+void DictionaryNestedLookupTest::escape_closes_the_card_over_the_words_sheet() {
+    QVERIFY(open_page(false));
+    QQmlComponent component(engine_.get());
+    component.setData("import QtQuick\nimport QtQuick.Controls\nimport Niratan\n"
+                      "Item { property alias sheet: sheet\n"
+                      "JitenWordsPanel { id: sheet; parent: Overlay.overlay } }",
+                      QUrl());
+    std::unique_ptr<QObject> object(component.beginCreate(engine_->rootContext()));
+    auto* holder = qobject_cast<QQuickItem*>(object.get());
+    QVERIFY2(holder != nullptr, qPrintable(component.errorString()));
+    holder->setParentItem(window_->contentItem());
+    component.completeCreate();
+    auto* sheet = holder->property("sheet").value<QObject*>();
+    QVERIFY(sheet != nullptr && QMetaObject::invokeMethod(sheet, "open"));
+    QTRY_VERIFY(sheet->property("opened").toBool());
+
+    QQuickItem* host = nullptr;
+    for (QQuickItem* item : niratan::test::visual_items(window_->contentItem())) {
+        if (item->property("cardObjectName").toString() == QLatin1String("wordsLookupCard")) {
+            host = item;
+        }
+    }
+    QVERIFY(host != nullptr);
+    QVERIFY(QMetaObject::invokeMethod(host, "lookup", Q_ARG(QString, QStringLiteral("空")),
+                                      Q_ARG(QString, QStringLiteral("空")),
+                                      Q_ARG(QRectF, QRectF(40, 40, 20, 20))));
+    QQuickItem* card = nullptr;
+    QTRY_VERIFY((card = find_named(window_->contentItem(), QStringLiteral("wordsLookupCard"))) &&
+                card->isVisible() && !card->property("animating").toBool());
+    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(web_view_in(card)), QStringLiteral("空"), 10000);
+    click_scene(card->mapToScene(QPointF(card->width() / 2, card->height() - 12)));
+    QTRY_VERIFY(card->isAncestorOf(window_->activeFocusItem()));
+
+    press(Qt::Key_Escape, QStringLiteral("\x1b"));
+    QTRY_VERIFY2(!host->property("open").toBool(), "Escape left the card open");
+    QVERIFY(sheet->property("opened").toBool());
+    press(Qt::Key_Escape, QStringLiteral("\x1b"));
+    QTRY_VERIFY(!sheet->property("opened").toBool());
+}
+
+// The web view's own menu stays away while the speaker's opens, and a word that
+// cannot be played says so in the card for a moment.
+void DictionaryNestedLookupTest::the_card_shows_its_own_menu_and_audio_error() {
+    QVERIFY(open_page(true));
+    QVERIFY(search(QStringLiteral("星")));
+    QVERIFY(click_word(results_, QStringLiteral("空")));
+    QTRY_COMPARE_WITH_TIMEOUT(stack().size(), qsizetype(1), 10000);
+    QQuickItem* card = stack().first();
+    QQuickItem* view = web_view_in(card);
+    QTRY_COMPARE_WITH_TIMEOUT(shown_expression(view), QStringLiteral("空"), 10000);
+    QTRY_VERIFY(!card->property("animating").toBool());
+
+    const QPointF blank = card->mapToScene(QPointF(card->width() / 2, card->height() - 12));
+    QTest::mouseClick(window_, Qt::RightButton, Qt::NoModifier, blank.toPoint());
+    QTest::qWait(500);
+    QCOMPARE(menu_items(), QStringList());
+    const QPointF speaker =
+        element_point(view, QStringLiteral(".button-slot[data-kind=\"audio\"]"));
+    QVERIFY(!speaker.isNull());
+    QTest::mouseClick(window_, Qt::RightButton, Qt::NoModifier, speaker.toPoint());
+    QTRY_VERIFY(!menu_items().isEmpty());
+    press(Qt::Key_Escape, QStringLiteral("\x1b"));
+    QTRY_VERIFY(menu_items().isEmpty());
+    QCOMPARE(stack().size(), qsizetype(1));
+
+    QVERIFY(QMetaObject::invokeMethod(popup_model_of(card), "playWordAudio",
+                                      Q_ARG(QString, QStringLiteral("file:///nothing"))));
+    const auto says_so = [&] {
+        return niratan::test::visible_texts(card).contains(
+            QStringLiteral("Could not play word audio"));
+    };
+    QTRY_VERIFY(says_so());
+    QTRY_VERIFY_WITH_TIMEOUT(!says_so(), 8000);
 }
 
 int main(int argc, char* argv[]) {

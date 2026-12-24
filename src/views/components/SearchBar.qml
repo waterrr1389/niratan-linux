@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // A search field in a capsule. Return submits and, without a submit button,
-// drops focus; the caller reads `text`.
+// drops focus first, so the caller may take it back; the caller reads `text`.
 //
 // The field is objectName "field" by default and the clear control
 // "clearButton", so the QML load test can reach them.
@@ -22,6 +22,9 @@ Item {
     // In a window toolbar the bar takes the toolbar item height so it lines
     // up with the button groups beside it.
     property bool inToolbar: false
+    // Whether an input method is composing, which leaves `text` without the
+    // word being typed.
+    property alias composing: field.inputMethodComposing
     readonly property int verticalInset: Theme.spacingXs
     readonly property int iconSize: 16
 
@@ -29,6 +32,10 @@ Item {
 
     function forceActiveFocus() {
         field.forceActiveFocus()
+    }
+
+    function selectAll() {
+        field.selectAll()
     }
 
     implicitHeight: inToolbar ? Theme.toolbarItemHeight : Math.max(leadingIcon.implicitHeight, field.implicitHeight,
@@ -79,9 +86,9 @@ Item {
                 activeFocusOnTab: true
 
                 onAccepted: {
-                    searchBar.submitted()
                     if (!searchBar.showSubmitButton)
                         focus = false
+                    searchBar.submitted()
                 }
             }
 

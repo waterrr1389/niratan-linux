@@ -31,13 +31,37 @@ import Niratan
 ChromeWindow {
     id: window
 
+    // It opens as large as it last closed. The size is read once: the window's
+    // later sizes are the user's.
+    readonly property size openingSize: MainWindowMemory.size(
+        window, Qt.size(Theme.windowDefaultWidth, Theme.windowDefaultHeight),
+        Qt.size(Theme.windowMinimumWidth, Theme.windowMinimumHeight))
+    readonly property bool openingMaximized: MainWindowMemory.maximized()
+    // Its size while windowed, which a maximised window returns to. A change to
+    // or from maximised reports the state before the size.
+    property size normalSize: window.openingSize
+    property bool lastMaximized: window.openingMaximized
+
     visible: true
-    width: Theme.windowDefaultWidth
-    height: Theme.windowDefaultHeight
+    visibility: window.openingMaximized ? Window.Maximized : Window.Windowed
+    width: window.openingSize.width
+    height: window.openingSize.height
     minimumWidth: Theme.windowMinimumWidth
     minimumHeight: Theme.windowMinimumHeight
     title: window.sectionTitles[window.sectionIndex]
     surfaceColor: Theme.windowBackground
+
+    function keepNormalSize() {
+        if (window.visibility === Window.Windowed)
+            window.normalSize = Qt.size(window.width, window.height)
+    }
+
+    onWidthChanged: window.keepNormalSize()
+    onHeightChanged: window.keepNormalSize()
+    onVisibilityChanged: visibility => {
+        if (visibility === Window.Maximized || visibility === Window.Windowed)
+            window.lastMaximized = visibility === Window.Maximized
+    }
 
     // The sidebar's sections, in its order.
     readonly property int homeSection: 0
@@ -137,6 +161,17 @@ ChromeWindow {
     Component.onCompleted: {
         window.showSettingsIfSelected()
         window.sectionEntrances = true
+    }
+
+    // The reader and the player are windows of their own on the desktop, beside
+    // this one rather than tied above it. The application ends with its last
+    // window, so closing this one closes them, each saving its place.
+    onClosing: {
+        MainWindowMemory.store(window.normalSize, window.lastMaximized)
+        for (const other of [readerLoader.item, videoLoader.item]) {
+            if (other?.visible)
+                other.close()
+        }
     }
 
     function openReader(folder) {
@@ -245,6 +280,12 @@ ChromeWindow {
                 Component.onCompleted: sidebar.forceActiveFocus()
                 onSectionSelected: function (index) {
                     window.sectionIndex = index
+                }
+                // A clicked section shows its own page, not the Statistics
+                // over it, and the Dictionary is there to type in.
+                onSectionClicked: {
+                    (detailLoader.item as SectionStack)?.pop(null);
+                    (detailLoader.item as DictionaryPage)?.focusSearch()
                 }
                 onToggleRequested: window.sidebarVisible = false
             }
@@ -364,6 +405,7 @@ ChromeWindow {
             ReaderWindow {
                 id: readerWindow
 
+                transientParent: null
                 onVisibleChanged: {
                     if (!readerWindow.visible)
                         ++window.readerCloses
@@ -379,6 +421,7 @@ ChromeWindow {
 
         sourceComponent: Component {
             VideoWindow {
+                transientParent: null
                 ownerWindow: window
                 onSubtitleSettingsRequested: section => {
                     window.showSettings(section)

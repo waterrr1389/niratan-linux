@@ -53,6 +53,9 @@ const auto kInterfaceColorSource = QStringLiteral("interfaceColorSource");
 const auto kInterfaceColorStyle = QStringLiteral("interfaceColorStyle");
 const auto kInterfaceColorSeed = QStringLiteral("interfaceColorSeed");
 const auto kInterfaceColorWallpaper = QStringLiteral("interfaceColorWallpaper");
+const auto kMainWindowWidth = QStringLiteral("mainWindowWidth");
+const auto kMainWindowHeight = QStringLiteral("mainWindowHeight");
+const auto kMainWindowMaximized = QStringLiteral("mainWindowMaximized");
 constexpr double kMinimumAnimationSpeed = 0.5;
 constexpr double kMaximumAnimationSpeed = 2;
 constexpr double kAnimationSpeedStep = 0.25;
@@ -532,6 +535,24 @@ std::optional<color::Rgba> GlobalSettings::interface_wallpaper_color() const {
 
 StoreError GlobalSettings::save_interface_wallpaper_color(const std::optional<color::Rgba>& color) {
     return write(QJsonObject{{kInterfaceColorWallpaper, color ? opaque_hex(*color) : QString()}});
+}
+
+MainWindowState GlobalSettings::main_window() const {
+    const QJsonObject object = read_document(file_).object;
+    MainWindowState state;
+    state.width = object.value(kMainWindowWidth).toInt();
+    state.height = object.value(kMainWindowHeight).toInt();
+    if (state.width <= 0 || state.height <= 0) {
+        state.width = state.height = 0;
+    }
+    state.maximized = object.value(kMainWindowMaximized).toBool();
+    return state;
+}
+
+StoreError GlobalSettings::save_main_window(const MainWindowState& state) {
+    return write(QJsonObject{{kMainWindowWidth, state.width},
+                             {kMainWindowHeight, state.height},
+                             {kMainWindowMaximized, state.maximized}});
 }
 
 StoreError GlobalSettings::write(const QJsonObject& values) {

@@ -24,6 +24,7 @@ using niratan::settings::GlobalSettings;
 using niratan::settings::InterfaceColorPreferences;
 using niratan::settings::InterfaceColorSource;
 using niratan::settings::LoadStatus;
+using niratan::settings::MainWindowState;
 using niratan::settings::StatisticsPreferences;
 using niratan::settings::StoreError;
 using niratan::statistics::DailyTargetType;
@@ -735,6 +736,27 @@ class GlobalSettingsTest : public QObject {
         QCOMPARE(settings.save_interface_wallpaper_color(std::nullopt), StoreError::none);
         QVERIFY(!settings.interface_wallpaper_color().has_value());
         QCOMPARE(settings.interface_colors(), chosen);
+    }
+
+    // An absent or unreadable size reads as none, and the maximised state on
+    // its own.
+    void mainWindow_readsAndKeepsOtherKeys() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto path = settings_file(dir);
+        GlobalSettings settings(path);
+        QCOMPARE(settings.main_window(), MainWindowState{});
+
+        write_text(path,
+                   R"({"customCSS":"p{}","mainWindowWidth":"wide",)"
+                   R"("mainWindowHeight":700,"mainWindowMaximized":true})");
+        QCOMPARE(settings.main_window(), (MainWindowState{0, 0, true}));
+
+        const MainWindowState chosen{1280, 800, false};
+        QCOMPARE(settings.save_main_window(chosen), StoreError::none);
+        QCOMPARE(settings.main_window(), chosen);
+        QCOMPARE(read_object(path).value(QStringLiteral("customCSS")).toString(),
+                 QStringLiteral("p{}"));
     }
 };
 

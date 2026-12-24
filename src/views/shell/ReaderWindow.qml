@@ -41,6 +41,8 @@ ChromeWindow {
     }
 
     onClosing: {
+        // First, so the sync below sends the position it stops at.
+        readerPage.pauseAudiobook()
         ReaderViewModel.setReaderActive(false)
         // flushAutoSync: a close after a bookmark write exports through the
         // sync model; prepareForClose consumes the pending export so a later

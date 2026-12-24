@@ -29,6 +29,9 @@
 // wrapped and blurred, and a click reveals it; any other illustration reports
 // its URL through imageTapped, which the host does not handle.
 //
+// In continuous mode a chapter without a doctype gets the standard one, because
+// the scroll reader works on the window's scrolling, which it otherwise lacks.
+//
 // After fonts and images are ready, paginated paragraph mode prepares its
 // layout before highlights and the initial restore expression are applied.
 

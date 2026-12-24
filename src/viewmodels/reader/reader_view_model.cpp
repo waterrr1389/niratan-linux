@@ -443,6 +443,8 @@ void ReaderViewModel::message(const QString& name, const QString& payload) {
         handle_text_selected(data);
     } else if (name == QStringLiteral("tapOutside") && !state_->restoring) {
         emit readerTappedOutside();
+    } else if (name == QStringLiteral("linkActivated") && !state_->restoring) {
+        emit linkActivated(QUrl(data.value(QStringLiteral("url")).toString()));
     } else if (name == QStringLiteral("wheelNavigation")) {
         const QString direction = data.value(QStringLiteral("direction")).toString();
         if (state_->restoring ||

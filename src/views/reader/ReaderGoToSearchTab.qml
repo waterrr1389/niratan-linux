@@ -11,19 +11,24 @@ Item {
 
     signal jumpRequested()
 
+    // The last search, which the reader page keeps while this tab is gone; its
+    // results stay with the reader's model.
     property string submittedQuery: ""
+    signal querySubmitted(string query)
+
+    Component.onCompleted: searchField.text = root.submittedQuery
 
     function runSearch() {
         if (!ReaderViewModel.hasSearchableText(searchField.text)) {
             clearSearch();
             return;
         }
-        root.submittedQuery = searchField.text;
+        root.querySubmitted(searchField.text);
         ReaderViewModel.searchBook(searchField.text);
     }
 
     function clearSearch() {
-        root.submittedQuery = "";
+        root.querySubmitted("");
         ReaderViewModel.clearBookSearch();
     }
 

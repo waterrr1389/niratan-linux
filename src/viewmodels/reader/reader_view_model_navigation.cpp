@@ -365,6 +365,10 @@ void ReaderViewModel::handlePageTurnResult(bool forward, const QVariant& result)
                 persist_bookmark();
                 save_statistics();
                 load_chapter(state_->chapter_index + 1, 0.0);
+            } else {
+                // A page's progress counts what lies before it, so the turn past
+                // the last page is what finishes the book.
+                updateChapterProgress(1.0);
             }
         } else if (state_->chapter_index > 0) {
             emit chapterTransitionStarted();

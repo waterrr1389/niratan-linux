@@ -467,6 +467,8 @@ qt_add_library(niratan_app ${niratan_library_type}
     src/views/dictionary/dictionary_media_scheme_handler.h
     src/views/dictionary/popup_documents.cpp
     src/views/dictionary/popup_documents.h
+    src/views/shell/main_window_memory.cpp
+    src/views/shell/main_window_memory.h
     src/views/shell/web_profile_setup.cpp
     src/views/shell/web_profile_setup.h
     src/views/shell/window_chrome.cpp
@@ -613,6 +615,7 @@ qt_add_qml_module(niratan_app
         src/views/components/UnderlineTabBar.qml
         src/views/components/ValueRow.qml
         src/views/dictionary/AnkiMiningToast.qml
+        src/views/dictionary/AudioErrorLabel.qml
         src/views/dictionary/HostedLookupCard.qml
         src/views/dictionary/DictionaryWebView.qml
         src/views/dictionary/SearchHistoryList.qml

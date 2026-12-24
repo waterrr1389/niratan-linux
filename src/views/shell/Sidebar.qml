@@ -2,7 +2,7 @@
 //
 // Up and Down move the selection one section, clamped to the first and last.
 // The window owns the selection, so a click or key only reports the new
-// section. The selected row stays accent-filled whichever list has the keyboard
+// section; a click also reports itself, on the selected section too. The selected row stays accent-filled whichever list has the keyboard
 // (see SourceListRow).
 pragma ComponentBehavior: Bound
 
@@ -16,6 +16,7 @@ Rectangle {
     readonly property int toolbarHeight: Theme.sourceListToolbarHeight
 
     signal sectionSelected(int index)
+    signal sectionClicked(int index)
     signal toggleRequested()
 
     readonly property var sections: [
@@ -104,6 +105,7 @@ Rectangle {
                 onClicked: {
                     sidebar.forceActiveFocus()
                     sidebar.sectionSelected(index)
+                    sidebar.sectionClicked(index)
                 }
             }
         }

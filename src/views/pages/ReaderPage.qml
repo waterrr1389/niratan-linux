@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // The page owns the single active tool. A click outside an open side panel
-// closes only the panel, so focus mode stays off. Escape closes a side panel
-// even while the chapter has focus; in the gallery it first closes the preview
-// and then the gallery.
+// closes only the panel, so focus mode stays off. Escape closes the topmost
+// surface wherever the keyboard is (handleEscape); whatever closes, the page
+// takes the keyboard back for its own keys.
 //
 // ッツ auto sync runs on book open, 30 s after reading saves a position (the
 // reader's scheduleAutoExport) and on window close through
@@ -39,6 +39,10 @@ Item {
     // at its trailing end: the trailing overlays start below it.
     readonly property real titleBarRoom: (Window.window as ChromeWindow)?.titleBarRoom ?? 0
     property SettingsViewModel appearanceSettingsModel
+    // Where the Go to panel reopens in this book: its tab, Chapters at first,
+    // and its last search.
+    property int goToTab: 1
+    property string goToQuery: ""
     // A QString fragment reaches QML as "" whether the link omitted it or
     // ended with '#', so the page keeps the activated link's own presence.
     property bool linkFragmentPresent: false
@@ -87,8 +91,37 @@ Item {
 
     function dismissLookup(resumePausedPlayback) {
         lookupSurface.dismiss(resumePausedPlayback !== false)
-        lookupModel.clear()
+        page.clearLookup()
         web.runJavaScript("window.hoshiSelection?.clearSelection()")
+    }
+
+    // A closed card takes no keys, so one that held the keyboard returns it.
+    function clearLookup() {
+        const held = page.lookupHasFocus()
+        lookupModel.clear()
+        if (held)
+            page.forceActiveFocus()
+    }
+
+    // Closes the topmost surface, and the reader once none is open.
+    function handleEscape() {
+        if (lookupModel.hasResults) {
+            page.dismissLookup()
+        } else if (page.activeTool === "gallery") {
+            gallery.handleEscape()
+        } else if (page.sidePanelOpen) {
+            page.closeTool()
+        } else {
+            ReaderViewModel.setReaderActive(false)
+            page.backRequested()
+        }
+    }
+
+    // A lookup's own pause ends with the window too.
+    function pauseAudiobook() {
+        page.dismissLookup(false)
+        if (sasayaki.playing)
+            sasayaki.pause()
     }
 
     function createHighlight(color) {
@@ -109,7 +142,8 @@ Item {
             if (url !== ReaderViewModel.chapterUrl)
                 return
             ReaderViewModel.handlePageTurnResult(forward, result)
-            if (url === ReaderViewModel.chapterUrl)
+            // At a limit nothing moved, and the model has set the position.
+            if (result !== "limit" && url === ReaderViewModel.chapterUrl)
                 syncProgress(url)
         })
     }
@@ -122,8 +156,15 @@ Item {
                           })
     }
 
-    // A matched spine link stays in the reader and dismisses a lookup; every
-    // other navigation keeps its normal policy.
+    // Runs after the view has finished refusing the link: opening a chapter
+    // changes the view's url, which it does not survive from inside its own
+    // navigation request. A link to nothing in the book does nothing.
+    function followLink(url) {
+        if (!page.handleLink(url) && /^https?:/i.test(url.toString()))
+            Qt.openUrlExternally(url)
+    }
+
+    // A matched spine link stays in the reader and dismisses a lookup.
     function handleLink(url): bool {
         if (!ReaderViewModel.hasBook)
             return false
@@ -203,6 +244,11 @@ Item {
         if (sidePanelOpen && web.activeFocus)
             page.forceActiveFocus()
     }
+    // The tool's own fields and buttons may have held the keyboard.
+    onActiveToolChanged: {
+        if (page.activeTool === "")
+            page.forceActiveFocus()
+    }
     onReaderWindowActiveChanged: {
         if (readerWindowActive) {
             sasayakiSettings.reload()
@@ -219,6 +265,8 @@ Item {
         target: ReaderViewModel
 
         function onBookChanged() {
+            page.goToTab = 1
+            page.goToQuery = ""
             if (ReaderViewModel.hasBook)
                 SyncSettingsViewModel.syncReaderOpen(ReaderViewModel.bookFolder)
         }
@@ -251,13 +299,13 @@ Item {
         onDecideLater: SyncSettingsViewModel.decideLater()
     }
 
-    // Escape closes an open side panel even while the web view holds focus, and
-    // does not close the reader.
+    // A shortcut, because a web view with the keyboard keeps Escape to itself.
+    // An open dialog or menu blocks it and takes Escape first.
     Shortcut {
         sequence: "Esc"
         context: Qt.WindowShortcut
-        enabled: page.sidePanelOpen
-        onActivated: page.closeTool()
+        enabled: page.visible
+        onActivated: page.handleEscape()
     }
 
     // "f" toggles focus mode; an open panel, lookup or focused text field keeps
@@ -323,19 +371,6 @@ Item {
             ReaderViewModel.toggleTracking()
             event.accepted = true
             return
-        } else if (event.key === Qt.Key_Escape) {
-            if (lookupModel.hasResults) {
-                dismissLookup()
-            } else if (page.activeTool === "gallery") {
-                gallery.handleEscape()
-            } else if (page.sidePanelOpen) {
-                page.closeTool()
-            } else {
-                ReaderViewModel.setReaderActive(false)
-                backRequested()
-            }
-            event.accepted = true
-            return
         } else {
             handled = false
         }
@@ -364,6 +399,9 @@ Item {
             lookupSurface.captureCue()
             mining.setContext(sentence, ReaderViewModel.documentTitle, ReaderViewModel.coverUrl, ReaderViewModel.coverPath)
             lookupModel.lookup(text)
+            if (lookupModel.hasResults)
+                web.runJavaScript("window.hoshiSelection?.highlightSelection("
+                                  + Array.from(lookupModel.matchedText).length + ")")
         }
         function onReaderTappedOutside() {
             if (lookupModel.hasResults)
@@ -371,8 +409,11 @@ Item {
             else
                 page.focusMode = !page.focusMode
         }
+        function onLinkActivated(url) {
+            page.followLink(url)
+        }
         function onChapterUrlChanged() {
-            lookupModel.clear()
+            page.clearLookup()
         }
         function onInternalLinkJumpRequested(fragment) {
             page.jumpWithinChapter(fragment)
@@ -505,14 +546,15 @@ Item {
             }
         }
         onContextMenuRequested: function(request) {
-            if (request.selectedText.length > 0) {
-                request.accepted = true
+            // The web view's own menu offers Back and Reload, which would
+            // leave the chapter chapterUrl names.
+            request.accepted = true
+            if (request.selectedText.length > 0)
                 selectionMenu.popup()
-            }
         }
         // The chapter is the one chapterUrl names: the view's own history (a
         // mouse back button, the web menu) must not load an earlier chapter
-        // under the current restore token. Activated links follow handleLink.
+        // under the current restore token. No activated link loads here.
         onNavigationRequested: function(request) {
             if (request.navigationType === WebEngineView.BackForwardNavigation) {
                 request.reject()
@@ -520,8 +562,14 @@ Item {
             }
             if (request.navigationType !== WebEngineView.LinkClickedNavigation)
                 return
-            if (page.handleLink(request.url))
-                request.reject()
+            const url = request.url
+            request.reject()
+            Qt.callLater(page.followLink, url)
+        }
+        // A link meant for a new window, by its target or a middle click.
+        onNewWindowRequested: function(request) {
+            if (request.userInitiated)
+                Qt.callLater(page.followLink, request.requestedUrl)
         }
         webChannel: WebChannel {
             id: channel
@@ -714,6 +762,10 @@ Item {
 
     component GoToPanel: ReaderGoToPanel {
         anchors.fill: parent
+        selectedTab: page.goToTab
+        query: page.goToQuery
+        onTabActivated: index => page.goToTab = index
+        onQuerySubmitted: query => page.goToQuery = query
         onCloseRequested: page.closeTool()
     }
 

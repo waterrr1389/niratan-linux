@@ -7,6 +7,84 @@
 //
 
 Object.assign(window.hoshiReader, {
+    // How far the chapter is scrolled along its text, and how far it can be.
+    scrollRange() {
+        const scroller = document.scrollingElement;
+        return this.isVertical()
+            ? { position: Math.abs(scroller.scrollLeft), end: scroller.scrollWidth - scroller.clientWidth }
+            : { position: scroller.scrollTop, end: scroller.scrollHeight - scroller.clientHeight };
+    },
+
+    // A fraction of a pixel stays unreachable on scaled screens.
+    canScroll(forward) {
+        const { position, end } = this.scrollRange();
+        return forward ? position < end - 1 : position > 1;
+    },
+
+    // Vertical text runs to the left, where scroll positions are negative. At
+    // once, whatever the book's stylesheet says, so the place can be read after.
+    scrollAlong(position) {
+        const behavior = 'instant';
+        window.scrollTo(this.isVertical() ? { left: -position, behavior } : { top: position, behavior });
+    },
+
+    // Keeps a tenth of the view, so the eye finds the line it was on.
+    paginate(direction) {
+        const forward = direction === 'forward';
+        if (!this.canScroll(forward)) {
+            if (forward) {
+                // The host moves on or finishes the book, which a report of the
+                // scrolling before must not take back.
+                clearTimeout(window.hoshiLateProgressPost);
+            }
+            return 'limit';
+        }
+        const view = this.isVertical() ? window.innerWidth : window.innerHeight;
+        this.scrollAlong(this.scrollRange().position + (forward ? 0.9 : -0.9) * view);
+        return this.calculateProgress();
+    },
+
+    // The wheel scrolls along the text, which the browser only does for
+    // horizontal text. Past an end it turns the chapter when `turnsChapters`,
+    // but only as a new movement: the notches or the swipe that reached the end
+    // stop there. The browser ties a movement without a pause to the document it
+    // began in, so one that turned the chapter is scrolled on here as well.
+    registerWheelNavigation(turnsChapters) {
+        const movementPause = 250;
+        const browserMovementPause = 500;
+        let lastWheel = performance.now();
+        let carriedOver = true;
+        document.addEventListener('wheel', event => {
+            if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
+                Math.abs(event.deltaX) > Math.abs(event.deltaY) || event.deltaY === 0) {
+                return;
+            }
+            const forward = event.deltaY > 0;
+            const pause = event.timeStamp - lastWheel;
+            const fresh = pause > movementPause;
+            carriedOver &&= pause <= browserMovementPause;
+            lastWheel = event.timeStamp;
+            if (!this.canScroll(forward)) {
+                if (fresh && turnsChapters && window.getSelection()?.isCollapsed !== false) {
+                    this.requestPageTurn(forward);
+                }
+                return;
+            }
+            if (!this.isVertical() && !carriedOver) {
+                return;
+            }
+            event.preventDefault();
+            this.scrollAlong(this.scrollRange().position + event.deltaY);
+        }, { passive: false });
+    },
+
+    requestPageTurn(forward) {
+        window.webkit?.messageHandlers?.wheelNavigation?.postMessage({
+            token: window.hoshiReaderRestoreToken,
+            direction: forward ? 'forward' : 'backward'
+        });
+    },
+
     scrollToTarget(target) {
         const rect = this.getRect(target);
         
@@ -154,6 +232,20 @@ Object.assign(window.hoshiReader, {
             requestAnimationFrame(() => this.notifyRestoreComplete(true));
         });
         return true;
+    }
+});
+
+// The browser would scroll by its own steps for these keys, sideways against
+// the direction of vertical text, and not leave the chapter. They turn pages as
+// they do while the reader page holds the keyboard.
+document.addEventListener('keydown', event => {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) {
+        return;
+    }
+    const forward = [' ', 'ArrowRight', 'ArrowDown', 'PageDown'].includes(event.key);
+    if (forward || ['ArrowLeft', 'ArrowUp', 'PageUp'].includes(event.key)) {
+        event.preventDefault();
+        window.hoshiReader.requestPageTurn(forward);
     }
 });
 

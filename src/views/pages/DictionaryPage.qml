@@ -41,10 +41,21 @@ Item {
             searchBar.text = text
         card.close()
         model.lookup(text)
+        page.focusSearch()
     }
 
+    // The next word typed replaces the one in the field.
+    function focusSearch() {
+        searchBar.forceActiveFocus()
+        searchBar.selectAll()
+    }
+
+    // A card that held the keyboard leaves it to the results beneath.
     function closeCard() {
+        const held = card.activeFocus
         card.close()
+        if (held)
+            page.view.forceActiveFocus()
         page.view?.runJavaScript("window.hoshiSelection?.clearSelection()")
     }
 
@@ -126,6 +137,9 @@ Item {
             const origin = page.view.mapToItem(page, rect.x, rect.y)
             card.lookup(String(data.text), String(data.sentence),
                         Qt.rect(origin.x, origin.y, rect.width, rect.height))
+            if (card.open)
+                page.view.runJavaScript("window.hoshiSelection?.highlightSelection("
+                                        + Array.from(card.matchedText).length + ")")
         }
 
         function popupTapped(): void {
@@ -137,12 +151,19 @@ Item {
     SearchBar {
         id: searchBar
 
+        readonly property bool emptied: text === "" && !composing
+
         objectName: "searchBar"
         inToolbar: true
         x: Theme.libraryToolbarInset + page.toolbarInset
         y: Theme.spacingSm
         width: Math.max(0, page.width - x - Theme.libraryToolbarInset - page.toolbarTrailingInset)
         onSubmitted: page.search(searchBar.text)
+        // An emptied field asks for nothing, so the history returns.
+        onEmptiedChanged: {
+            if (emptied && model.lastQuery !== "")
+                page.search("")
+        }
     }
 
     Item {
@@ -186,14 +207,20 @@ Item {
             }
         }
 
-        Label {
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            padding: Theme.spacingSm
+        AudioErrorLabel {
             visible: model.hasResults && model.audioError.length > 0
             text: model.audioError
-            color: Theme.popupDanger
-            background: Rectangle { color: Theme.windowBackground }
+            surfaceColor: Theme.windowBackground
+        }
+
+        UnavailableView {
+            objectName: "noResults"
+            anchors.centerIn: parent
+            width: Math.min(Theme.unavailableWidth, parent.width - 2 * Theme.spacingSm)
+            visible: model.lastQuery !== "" && !model.hasResults && model.error === ""
+            symbol: "magnifyingglass"
+            title: qsTr("No Results")
+            message: qsTr("No results for “%1”.").arg(model.lastQuery)
         }
 
         StyledLabel {

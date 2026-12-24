@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The Video window on a desktop with two screens. A Video window closed
+// The main and the Video window on a desktop with two screens. The main window
+// opens as large as it was when it last closed, if the screen has the room. A Video window closed
 // while maximized comes back maximized, also after a restart, through
 // settings.json's videoWindowMaximized, on the main window's screen.
 //
@@ -11,6 +12,7 @@
 #include "video_window_fixture.h"
 
 #include "services/player/video_settings.h"
+#include "services/settings/global_settings.h"
 #include "services/storage/app_roots.h"
 #include "../support/qml_test_app.h"
 
@@ -61,6 +63,7 @@ class VideoWindowScreensTest : public QObject {
    private slots:
     void initTestCase();
     void maximized_state_survives_a_restart_on_its_screen();
+    void the_main_window_opens_as_large_as_it_closed();
 };
 
 void VideoWindowScreensTest::initTestCase() {
@@ -146,6 +149,50 @@ void VideoWindowScreensTest::maximized_state_survives_a_restart_on_its_screen() 
     QVERIFY(QMetaObject::invokeMethod(video, "close"));
     QTRY_VERIFY(!video->isVisible());
     QTRY_VERIFY(!stored_maximized());
+}
+
+// Each engine stands for a start of the application. The size stored is the
+// normal one, whatever the window was when it closed.
+void VideoWindowScreensTest::the_main_window_opens_as_large_as_it_closed() {
+    niratan::test::TempDataRoot root;
+    QVERIFY(root.isValid());
+    const QSize standard(960, 640);
+    const QSize chosen(1100, 700);
+    {
+        QQmlApplicationEngine engine;
+        auto* window = niratan::test::load_main_window(engine);
+        QVERIFY(window != nullptr && QTest::qWaitForWindowExposed(window));
+        QCOMPARE(window->size(), standard);
+        window->resize(chosen);
+        QTRY_COMPARE(window->contentItem()->size().toSize(), chosen);
+        window->close();
+    }
+    {
+        QQmlApplicationEngine engine;
+        auto* window = niratan::test::load_main_window(engine);
+        QVERIFY(window != nullptr && QTest::qWaitForWindowExposed(window));
+        QCOMPARE(window->size(), chosen);
+        QCOMPARE(window->visibility(), QWindow::Windowed);
+        window->showMaximized();
+        QTRY_COMPARE(window->visibility(), QWindow::Maximized);
+        QTRY_VERIFY(window->contentItem()->width() > chosen.width());
+        window->close();
+    }
+    {
+        QQmlApplicationEngine engine;
+        auto* window = niratan::test::load_main_window(engine);
+        QVERIFY(window != nullptr && QTest::qWaitForWindowExposed(window));
+        QCOMPARE(window->visibility(), QWindow::Maximized);
+        window->close();
+    }
+    // A screen that has since become smaller.
+    niratan::settings::GlobalSettings settings = niratan::settings::GlobalSettings::at_data_root();
+    QCOMPARE(settings.main_window(), (niratan::settings::MainWindowState{1100, 700, true}));
+    QCOMPARE(settings.save_main_window({4000, 700, false}), niratan::settings::StoreError::none);
+    QQmlApplicationEngine engine;
+    auto* window = niratan::test::load_main_window(engine);
+    QVERIFY(window != nullptr && QTest::qWaitForWindowExposed(window));
+    QCOMPARE(window->size(), standard);
 }
 
 int main(int argc, char* argv[]) {
