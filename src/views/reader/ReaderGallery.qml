@@ -487,9 +487,11 @@ Item {
         }
 
         // A click reveals this image only.
-        TapHandler {
-            gesturePolicy: TapHandler.ReleaseWithinBounds
-            onTapped: gallery.revealCurrent()
+        InputShield {
+            onClicked: mouse => {
+                if (mouse.button === Qt.LeftButton)
+                    gallery.revealCurrent()
+            }
         }
 
         // The unread cue carries no input handling, so a tap reaches the reveal above.

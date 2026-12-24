@@ -10,6 +10,7 @@
 #include "data_root.h"
 #include "video_overlay_fixture.h"
 #include "../support/qml_test_app.h"
+#include "../support/title_strip.h"
 
 #include <QDir>
 #include <QFile>
@@ -31,6 +32,7 @@ class VideoLookupFocusTest : public QObject {
 
    private slots:
     void closing_the_lookup_returns_the_keyboard_to_the_player();
+    void the_title_strip_moves_the_window_under_a_lookup();
 };
 
 namespace {
@@ -102,6 +104,19 @@ void VideoLookupFocusTest::closing_the_lookup_returns_the_keyboard_to_the_player
     scene.lookup->closeLookup();
     QTRY_VERIFY(!scene.lookup->has_popup());
     QTRY_VERIFY2(scene.player->hasActiveFocus(), "the player did not get the keyboard back");
+}
+
+// The card's shield over the picture closes the card on a click and leaves the
+// window's title strip to a drag.
+void VideoLookupFocusTest::the_title_strip_moves_the_window_under_a_lookup() {
+    OpenLookup scene;
+    QVERIFY2(scene.open(), "the lookup popup did not open");
+    // Beside the card, short of the window's buttons.
+    const QPoint strip(scene.window->width() * 3 / 5, 15);
+    QVERIFY(niratan::test::drag_moves_window(scene.window, strip));
+    QVERIFY(scene.lookup->has_popup());
+    QTest::mouseClick(scene.window, Qt::LeftButton, Qt::NoModifier, strip);
+    QTRY_VERIFY(!scene.lookup->has_popup());
 }
 
 int main(int argc, char* argv[]) {

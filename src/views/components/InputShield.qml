@@ -12,10 +12,14 @@
 // the search for items beneath it, while the surface's own HoverHandlers
 // still report. A blocking handler would silence those too, wherever it is
 // attached. Disabling the shield lets every kind of input through again.
+//
+// Where it covers the window's title strip, a drag on it still moves the window
+// (WindowDragArea).
 
 import QtQuick
+import Niratan
 
-MouseArea {
+WindowDragArea {
     id: shield
 
     anchors.fill: parent

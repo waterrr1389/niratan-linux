@@ -63,6 +63,8 @@ and the wheel over other content follow [qml-input.md](qml-input.md).
 - Motion that can be reversed midway uses a `Spring`, a one-way fade a
   `Theme.motion…` duration; a page writes no numbers of its own.
 - A closing surface takes no input, and nothing waits for motion to end.
+- The window's top strip moves the window whatever covers the page, except under
+  a control, a menu or a dialog's dim. An open panel stays open while it moves.
 
 ## Focus and shortcuts
 - A click never takes the keyboard. Tab reaches the controls and shows where it

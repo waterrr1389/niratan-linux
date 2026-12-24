@@ -404,7 +404,7 @@ Item {
 
     // While a popup is open, the canvas above the subtitle overlay and below the
     // popup closes it instead of toggling pause or starting another lookup.
-    MouseArea {
+    WindowDragArea {
         anchors.fill: parent
         enabled: playerLookup.hasPopup
         acceptedButtons: Qt.LeftButton

@@ -721,6 +721,7 @@ qt_add_qml_module(niratan_app
         src/views/shell/ChromeWindow.qml
         src/views/shell/NoAnswerWindow.qml
         src/views/shell/TitleBarArea.qml
+        src/views/shell/WindowDragArea.qml
         src/views/shell/ReaderWindow.qml
         src/views/shell/VideoWindow.qml
         src/views/shell/SectionStack.qml
