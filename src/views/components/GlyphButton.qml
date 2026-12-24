@@ -37,6 +37,15 @@ Button {
             radius: width / 2
             fillColor: step.filled ? Theme.inspectorChipBackground : "transparent"
         }
+
+        ContinuousRectangle {
+            anchors.fill: parent
+            visible: step.visualFocus
+            radius: width / 2
+            color: "transparent"
+            border.width: Theme.focusRingWidth
+            border.color: Theme.accent
+        }
     }
 
     contentItem: Item {

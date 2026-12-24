@@ -289,6 +289,7 @@ PanelScaffold {
         FormDivider {}
         ValueStepper {
             label: qsTr("Horizontal Padding")
+            editable: true
             from: 0
             to: 80
             suffix: "%"
@@ -299,6 +300,7 @@ PanelScaffold {
         FormDivider {}
         ValueStepper {
             label: qsTr("Vertical Padding")
+            editable: true
             from: 0
             to: 50
             suffix: "%"
@@ -461,6 +463,15 @@ PanelScaffold {
         title: qsTr("Import Font")
         fileMode: FileDialog.OpenFile
         nameFilters: [qsTr("Font files (*.ttf *.otf *.ttc)")]
-        onAccepted: form.settingsModel.importFont(selectedFile)
+        // The font just imported is the one to read with; it is named after
+        // its file.
+        onAccepted: {
+            if (!form.settingsModel.importFont(selectedFile))
+                return
+            const file = decodeURIComponent(selectedFile.toString().split("/").pop())
+            const name = file.replace(/\.[^.]*$/, "")
+            if (form.importedFontNames.includes(name))
+                form.settingsModel.selectedFont = name
+        }
     }
 }
