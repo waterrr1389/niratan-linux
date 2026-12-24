@@ -1240,7 +1240,7 @@ niratan_add_grouped_test(dictionary_nested_lookup tst_dictionary_nested_lookup
     "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu"
     "a_results_word_opens_the_card_and_a_card_word_looks_up_in_place"
     "a_late_note_button_returns_with_its_step"
-    "open_results_follow_a_theme_change")
+    "open_results_follow_a_theme_change the_next_word_replaces_the_searched_one a_results_word_is_marked_until_escape_closes_the_card the_card_shows_its_own_menu_and_audio_error escape_closes_the_card_over_the_words_sheet")
 
 qt_add_executable(tst_video_embedded_subtitles
     qml/tst_video_embedded_subtitles.cpp
@@ -1359,7 +1359,11 @@ niratan_add_grouped_test(reader_presentation tst_reader_presentation
     "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu"
     "play_cue_from_its_own_start go_to_highlight_jumps_and_deletes statistics_panel_keeps_the_tracking_context"
     "backward_wheel_restores_last_page a_nested_step_keeps_the_root_cue_controls"
-    "reading_progress_ignores_script_and_style the_back_button_keeps_the_chapter history_link_wiring")
+    "reading_progress_ignores_script_and_style the_back_button_keeps_the_chapter history_link_wiring"
+    "links_open_their_target_and_keep_the_book a_note_link_jumps_within_the_open_chapter a_closed_tool_gives_the_keyboard_back go_to_reopens_on_its_last_tab_and_search"
+    "escape_closes_the_topmost_surface a_looked_up_word_is_marked_until_the_card_closes turning_past_the_last_page_finishes_the_book closing_the_window_pauses_the_audiobook the_context_menu_acts_on_selected_text_only"
+    "a_continuous_book_reads_through_its_chapters"
+    "the_wheel_saves_its_place_and_the_end")
 
 qt_add_executable(tst_reader_auto_sync
     qml/tst_reader_auto_sync.cpp

@@ -357,6 +357,9 @@ class ReaderViewModel : public QObject {
     // The selection's normalizedOffset changed, or became -1 without one.
     void lookupOffsetChanged();
     void readerTappedOutside();
+    // A link to a place in the open document, which no navigation request
+    // reports.
+    void linkActivated(const QUrl& url);
     void searchChanged();
     void highlightsChanged();
     void removedHighlightsChanged();

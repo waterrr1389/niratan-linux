@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // A chapter, search result or highlight row closes the panel through
-// jumpRequested; deleting a highlight keeps it open.
+// jumpRequested; deleting a highlight keeps it open. The panel is made anew for
+// every visit, so its page holds the tab and the search it reopens on.
 
 pragma ComponentBehavior: Bound
 
@@ -13,8 +14,11 @@ ColumnLayout {
     id: panel
 
     signal closeRequested()
+    signal tabActivated(int index)
+    signal querySubmitted(string query)
 
-    property int selectedTab: 1
+    required property int selectedTab
+    required property string query
 
     spacing: 0
 
@@ -106,7 +110,7 @@ ColumnLayout {
         ]
         currentIndex: panel.selectedTab
         onTabActivated: index => {
-            panel.selectedTab = index;
+            panel.tabActivated(index);
         }
     }
 
@@ -116,6 +120,8 @@ ColumnLayout {
         currentIndex: panel.selectedTab
 
         ReaderGoToSearchTab {
+            submittedQuery: panel.query
+            onQuerySubmitted: query => panel.querySubmitted(query)
             onJumpRequested: panel.closeRequested()
         }
 

@@ -56,6 +56,7 @@ class ReaderNavigationHistoryTest : public QObject {
     void back_and_forward_restore_the_popped_position();
     void programmatic_restores_do_not_credit_reading();
     void manual_navigation_clears_forward_without_adding_back();
+    void next_on_the_last_page_finishes_the_book();
     void continuous_report_at_the_same_position_clears_forward();
     void synced_bookmarks_keep_forward();
     void deleted_highlights_come_back_as_they_were();
@@ -789,6 +790,27 @@ void ReaderNavigationHistoryTest::manual_navigation_clears_forward_without_addin
     QCOMPARE(reader_->chapter_progress(), 0.3);
     QCOMPARE(reader_->back_target(), -1);
     QCOMPARE(reader_->forward_target(), -1);
+}
+
+// A page's progress counts what lies before it, so only the turn past the last
+// page says that the page itself was read. Previous on the first page is no
+// such sign and keeps the start.
+void ReaderNavigationHistoryTest::next_on_the_last_page_finishes_the_book() {
+    QVERIFY(open_book());
+    reader_->handlePageTurnResult(false, QStringLiteral("limit"));
+    QCOMPARE(reader_->chapter_index(), 0);
+    QCOMPARE(reader_->chapter_progress(), 0.0);
+
+    reader_->goToChapter(2);
+    complete_restore(*reader_);
+    reader_->handlePageTurnResult(true, QVariant(0.7));
+    reader_->handlePageTurnResult(true, QStringLiteral("limit"));
+    QCOMPARE(reader_->chapter_index(), 2);
+    QCOMPARE(reader_->progress(), 1.0);
+    const auto bookmark = stored_bookmark();
+    QVERIFY(bookmark.has_value());
+    QCOMPARE(bookmark->chapter_index, 2);
+    QCOMPARE(bookmark->progress, 1.0);
 }
 
 // Every valid numeric continuous report is a manual navigation, even when

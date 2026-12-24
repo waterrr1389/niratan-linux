@@ -191,6 +191,10 @@ ContinuousRectangle {
         function onNavigationRequested(forward) {
             results.runJavaScript(forward ? "window.navigateForward()" : "window.navigateBack()")
         }
+        function onAudioErrorChanged() {
+            if (surface.popupModel.audioError !== "")
+                audioErrorHold.restart()
+        }
     }
 
     Connections {
@@ -343,6 +347,19 @@ ContinuousRectangle {
             miningModel: surface.miningModel
             popupScale: ReaderViewModel.popupScale
         }
+    }
+
+    AudioErrorLabel {
+        anchors.bottomMargin: surface.border.width
+        surfaceColor: Theme.popupBackground
+        text: surface.popupModel.audioError
+        visible: audioErrorHold.running && text !== ""
+    }
+
+    Timer {
+        id: audioErrorHold
+
+        interval: 4000
     }
 
     // The base DictionaryWebView hands the loaded document is its token.

@@ -47,12 +47,13 @@ Item {
                 spacing: Theme.spacingSm
 
                 Rectangle {
+                    objectName: "highlightColor"
                     Layout.fillHeight: true
                     Layout.topMargin: Theme.readerListSpacing
                     Layout.bottomMargin: Theme.readerListSpacing
                     implicitWidth: Theme.readerHighlightWidth
                     radius: Theme.focusRingWidth
-                    color: Theme.accent
+                    color: Theme.readerHighlightColors[highlightRow.modelData.color]
                 }
 
                 ColumnLayout {

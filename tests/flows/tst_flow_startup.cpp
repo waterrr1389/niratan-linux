@@ -12,6 +12,9 @@
 // runs only once the test sets it. ctest runs each slot in a process of
 // its own (tests/flows/CMakeLists.txt), so the first use before the warm-up
 // also meets an untouched profile.
+//
+// The reader and the player stand beside the shell on the desktop, and closing
+// the shell closes them.
 
 #include "services/books/book_storage.h"
 #include "services/dictionary/dictionary_store.h"
@@ -146,6 +149,8 @@ class FlowStartupTest : public QObject {
     void a_book_opens_and_looks_up_a_word_data();
     void a_book_opens_and_looks_up_a_word();
     void a_first_search_before_the_warm_up_shows_results();
+    void closing_the_shell_closes_its_windows();
+    void a_section_click_returns_to_its_page();
 
    private:
     // Creates the shell on the section; before the warm-up it never warms up on its own,
@@ -354,6 +359,77 @@ void FlowStartupTest::a_first_search_before_the_warm_up_shows_results() {
         15000);
     QVERIFY(handlers_installed());
     QVERIFY2(g_warnings.isEmpty(), qPrintable(g_warnings.join(QLatin1Char('\n'))));
+}
+
+// A window tied to the shell stays above it and is minimised with it. Untied
+// ones would keep the application running, so the shell closes them, and each
+// saves what it closes with.
+void FlowStartupTest::closing_the_shell_closes_its_windows() {
+    QQuickWindow* window = open_shell(true);
+    QVERIFY(window != nullptr);
+    QQuickWindow* reader = child_window(window, "readerWindow");
+    QQuickWindow* video = child_window(window, "videoWindow");
+    QVERIFY(reader != nullptr && video != nullptr);
+    QCOMPARE(reader->transientParent(), nullptr);
+    QCOMPARE(video->transientParent(), nullptr);
+
+    QQuickItem* card = nullptr;
+    QTRY_VERIFY((card = named(window, QStringLiteral("libraryBookCard"))) != nullptr &&
+                card->isVisible());
+    click(window, card);
+    QTRY_VERIFY(reader->isVisible());
+    ReaderViewModel* model = ReaderViewModel::instance();
+    QTRY_VERIFY_WITH_TIMEOUT(!model->restoring(), 15000);
+    model->goToChapter(1);
+    QTRY_VERIFY_WITH_TIMEOUT(!model->restoring(), 15000);
+    video->show();
+    QVERIFY(QTest::qWaitForWindowExposed(video));
+    QSignalSpy video_closed(video, SIGNAL(videoClosed()));
+
+    window->close();
+    QTRY_VERIFY(!window->isVisible());
+    QVERIFY(!reader->isVisible());
+    QVERIFY(!video->isVisible());
+    QCOMPARE(video_closed.size(), 1);
+    const auto bookmark = niratan::books::BookStorage(niratan::storage::data_root())
+                              .load_bookmark(model->book_folder().toStdString());
+    QVERIFY(bookmark.has_value());
+    QCOMPARE(bookmark->chapter_index, 1);
+}
+
+// A click on the selected section leaves the Statistics page over it, and one
+// on Dictionary is followed by typing; the arrow keys walk on.
+void FlowStartupTest::a_section_click_returns_to_its_page() {
+    QQuickWindow* window = open_shell(false, 0);
+    QVERIFY(window != nullptr);
+    const auto section_row = [window](const QString& title) -> QQuickItem* {
+        for (QQuickItem* item : niratan::test::visual_items(window->contentItem())) {
+            if (item->property("title").toString() == title &&
+                item->property("emphasized").toBool()) {
+                return item;
+            }
+        }
+        return nullptr;
+    };
+    QQuickItem* stack =
+        niratan::test::find_type(window->contentItem(), QLatin1StringView("SectionStack"));
+    QVERIFY(stack != nullptr);
+    QVERIFY(QMetaObject::invokeMethod(stack, "pushStatistics"));
+    QTRY_COMPARE(stack->property("depth").toInt(), 2);
+    QTRY_VERIFY(!stack->property("busy").toBool());
+    click(window, section_row(QStringLiteral("Home")));
+    QTRY_COMPARE(stack->property("depth").toInt(), 1);
+
+    click(window, section_row(QStringLiteral("Dictionary")));
+    QTRY_COMPARE(window->property("sectionIndex").toInt(), 2);
+    QTest::keyClick(window, Qt::Key_A);
+    QCOMPARE(named(window, QStringLiteral("field"))->property("text").toString(),
+             QStringLiteral("a"));
+
+    click(window, section_row(QStringLiteral("Bookshelf")));
+    QTest::keyClick(window, Qt::Key_Down);
+    QTest::keyClick(window, Qt::Key_Down);
+    QCOMPARE(window->property("sectionIndex").toInt(), 3);
 }
 
 int main(int argc, char* argv[]) {

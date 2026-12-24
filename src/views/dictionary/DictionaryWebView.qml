@@ -121,7 +121,15 @@ WebEngineView {
         else if (request.url.toString() !== "about:blank")
             request.reject()
     }
+    // The web view's own menu is only there to copy selected text.
+    onContextMenuRequested: function(request) {
+        request.accepted = request.selectedText.length === 0
+    }
     onLoadingChanged: function(loadRequest) {
+        // A mouse's Back button would return to the empty document, which loads
+        // without a navigation request.
+        if (loadRequest.status === WebEngineView.LoadSucceededStatus)
+            view.history.clear()
         if (loadRequest.status === WebEngineView.LoadSucceededStatus && view.visible) {
             view.runJavaScript("document.documentElement.style.zoom = " + view.popupScale
                 + "; window.hoshiMiningRequestBase = " + view.lastMiningRequest

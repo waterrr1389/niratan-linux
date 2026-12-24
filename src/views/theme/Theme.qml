@@ -450,6 +450,15 @@ ThemeMetrics {
     readonly property int audiobookPlayGlyphSize: 20
     readonly property int readerChapterIndent: 14
     readonly property int readerHighlightWidth: 3
+    // The marker colours by a highlight's stored name; the chapter paints the
+    // same ones, more faintly (highlight_colors in reader_css.cpp).
+    readonly property var readerHighlightColors: ({
+        yellow: "#EFD138",
+        green: "#98DC81",
+        blue: "#95B9FF",
+        pink: "#FF9BB4",
+        purple: "#C5AFFB"
+    })
     readonly property color readerRowSelected: Qt.alpha(accent, 0.18)
     readonly property color readerRowSelectedPress: Qt.alpha(accent, 0.26)
     readonly property color readerSearchMatch: Qt.alpha(accent, 0.22)

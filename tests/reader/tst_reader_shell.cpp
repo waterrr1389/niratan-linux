@@ -50,7 +50,25 @@ class ReaderShellTest : public QObject {
     void the_fallback_is_armed_before_the_scripts();
     void paragraph_layout_runs_between_font_readiness_and_restore();
     void the_language_and_lookup_settings_are_passed();
+    void continuous_chapters_are_laid_out_by_the_standard();
 };
+
+// A chapter without a doctype scrolls by other rules, under which its saved
+// place is not found again. Pages keep the layout they always had.
+void ReaderShellTest::continuous_chapters_are_laid_out_by_the_standard() {
+    ShellInput shell = input();
+    const std::string chapter = "<html><head></head><body><p>あ</p></body></html>";
+    QVERIFY(!has(reader_document(chapter, shell, scripts()), "<!DOCTYPE"));
+
+    shell.appearance.continuous = true;
+    QVERIFY(reader_document(chapter, shell, scripts()).starts_with("<!DOCTYPE html><html>"));
+    QVERIFY(reader_document("\xEF\xBB\xBF" + chapter, shell, scripts())
+                .starts_with("\xEF\xBB\xBF<!DOCTYPE html><html>"));
+    const std::string typed =
+        "<?xml version=\"1.0\"?>\n<!doctype html PUBLIC \"-//W3C//DTD XHTML 1.1//EN\">" + chapter;
+    QVERIFY(reader_document(typed, shell, scripts()).starts_with(typed.substr(0, 60)));
+    QVERIFY(!has(reader_document(typed, shell, scripts()), "<!DOCTYPE"));
+}
 
 void ReaderShellTest::empty_xhtml_text_elements_keep_the_following_markup() {
     const std::string document =

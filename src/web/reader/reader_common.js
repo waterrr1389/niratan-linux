@@ -285,3 +285,19 @@ window.hoshiReader = {
         });
     }
 };
+
+// The browser follows a link that only names a place in the open document by
+// itself, without asking the host. The host takes it like every other link, so
+// it can jump by pages, save the place and offer the way back.
+document.addEventListener('click', event => {
+    const link = event.target?.closest?.('a[href]');
+    if (event.defaultPrevented || !link) {
+        return;
+    }
+    const url = new URL(link.getAttribute('href'), document.baseURI).href;
+    if (!url.includes('#') || url.split('#')[0] !== location.href.split('#')[0]) {
+        return;
+    }
+    event.preventDefault();
+    window.hoshiSend('linkActivated', JSON.stringify({ token: window.hoshiReaderRestoreToken, url }));
+});

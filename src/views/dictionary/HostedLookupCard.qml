@@ -13,12 +13,14 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Niratan
 
-Item {
+FocusScope {
     id: host
 
     // The mining model whose command ran last in the card, for a toast.
     property MiningViewModel toastMining: cardMining
     readonly property bool open: cardModel.hasResults
+    // The beginning of the looked-up text that the entries are for.
+    readonly property string matchedText: cardModel.matchedText
     property string cardObjectName: "lookupCard"
     // A lookup needs entries for the whole text, not only for its beginning.
     property alias wholeQuery: cardModel.wholeQuery
@@ -37,7 +39,7 @@ Item {
 
     // A mining command of the card ran.
     signal commandIssued()
-    // The card's close control; the owner closes the card.
+    // The card's close control or Escape; the owner closes the card.
     signal dismissRequested()
 
     // A lookup without entries leaves no card; `open` tells right after it.
@@ -49,6 +51,13 @@ Item {
 
     function close(): void {
         cardModel.clear()
+    }
+
+    // A shortcut, because a web view with the keyboard keeps Escape to itself.
+    Shortcut {
+        sequence: "Esc"
+        enabled: host.open
+        onActivated: host.dismissRequested()
     }
 
     DictionaryPopupModel {

@@ -49,8 +49,8 @@
 // showStatisticsToggle, showReadingSpeed and showReadingTime. All four live in
 // the active profile's reader_settings.json, and the running reader watches
 // that file: an edit reaches an open book without reopening it, and the
-// document's wheel script flag follows the wheel setting (false in continuous
-// mode).
+// document's wheel script flag follows the wheel setting; in continuous mode it
+// decides whether the wheel also leaves the chapter at its ends.
 //
 // The Dictionary section's Lookup card writes Frequency Sorting as one of the
 // raw strings Auto, Ascending and Descending, and Frequency Dictionary as the

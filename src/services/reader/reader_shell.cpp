@@ -191,7 +191,10 @@ new QWebChannel(qt.webChannelTransport, function(channel) {
 });
 )js";
 
-// Posts reading progress while scrolling; emitted only in continuous mode.
+// Posts reading progress while scrolling, at most every 250 ms and once more
+// for where a quick scroll ended; emitted only in continuous mode. Not on
+// scrollend, which a wheel's scroll reports half a second late: by then Next may
+// have finished the book, and the report would take that back.
 constexpr const char* kScrollProgress = R"js(    if (!window.hoshiNativeProgressRegistered) {
         window.hoshiNativeProgressRegistered = true;
         var hoshiNativeProgressFrame = null;
@@ -199,8 +202,13 @@ constexpr const char* kScrollProgress = R"js(    if (!window.hoshiNativeProgress
         const postNativeProgress = () => {
             hoshiNativeProgressFrame = null;
             if (window.hoshiInternalJumpCount > 0) { return; }
+            clearTimeout(window.hoshiLateProgressPost);
             const now = Date.now();
-            if (now - hoshiNativeLastProgressPost < 250) { return; }
+            const wait = 250 - (now - hoshiNativeLastProgressPost);
+            if (wait > 0) {
+                window.hoshiLateProgressPost = setTimeout(postNativeProgress, wait);
+                return;
+            }
             hoshiNativeLastProgressPost = now;
             const progress = window.hoshiReader.calculateProgress?.();
             if (typeof progress === 'number' && Number.isFinite(progress)) {
@@ -248,6 +256,15 @@ std::string reader_document(const std::string& chapter_html, const ShellInput& i
     const std::string script = reader_script_block(input, scripts);
 
     std::string document = expand_empty_text_elements(chapter_html);
+
+    // Without a doctype the body scrolls instead of the window, where the scroll
+    // reader neither restores nor turns pages. The paged reader keeps the layout,
+    // and so the page breaks, such a chapter has.
+    if (input.appearance.continuous && find_ci(document, "<!doctype") == std::string::npos) {
+        constexpr std::string_view kByteOrderMark = "\xEF\xBB\xBF";
+        document.insert(document.starts_with(kByteOrderMark) ? kByteOrderMark.size() : 0,
+                        "<!DOCTYPE html>");
+    }
 
     // The stylesheet belongs in the head. A chapter without markers still gets
     // it, prepended so it applies to everything that follows.
@@ -481,7 +498,7 @@ std::string reader_script_block(const ShellInput& input, const ReaderScripts& sc
         "    window.hoshiReader.horizontalSpreadPageSize = " + number(spread_page_size) + ";\n";
     script += "    window.hoshiReader.registerCopyText?.();\n";
     script += "    window.hoshiReader.registerWheelNavigation?.(";
-    script += input.wheel_page_turn && !appearance.continuous ? "true" : "false";
+    script += input.wheel_page_turn ? "true" : "false";
     script += ");\n";
 
     if (appearance.continuous) {
