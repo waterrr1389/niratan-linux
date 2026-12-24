@@ -50,6 +50,7 @@ ChromeWindow {
     minimumHeight: Theme.windowMinimumHeight
     title: window.sectionTitles[window.sectionIndex]
     surfaceColor: Theme.windowBackground
+    titleBarHeight: window.toolbarHeight
 
     function keepNormalSize() {
         if (window.visibility === Window.Windowed)
@@ -245,7 +246,7 @@ ChromeWindow {
     // The toolbar row's empty space, beneath every page.
     TitleBarArea {
         width: parent.width
-        height: window.toolbarHeight
+        height: window.titleBarHeight
     }
 
     RowLayout {

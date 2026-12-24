@@ -73,6 +73,15 @@ itself, at the moment of the press.
    `acceptedButtons: Qt.NoButton`: one over the video stage kept hover from
    the subtitles and the lookup card. To watch the pointer over content, put
    a `HoverHandler` on the item that holds it.
+   The strip along the window's top (`ChromeWindow.titleBarHeight`) keeps
+   moving the window under every such surface: an `InputShield` drags it
+   there itself (`WindowDragArea`), and a press that stays in place is still
+   the surface's click. So a surface's own click, such as the one that closes
+   it, is the shield's `onClicked`; a `TapHandler`, or a bare `MouseArea` as
+   large as the page, holds the window in place. Where a shield must not take
+   hover, use `WindowDragArea`. Only what is modal covers the strip: a menu or
+   popover, whose first click outside just closes it, and a dialog's dim (a
+   `ModalSheet` lies on shields, so it does not).
 3. An empty `TapHandler` blocks nothing. Do not use one as a guard.
 4. A surface that takes hover as an item (an `InputShield`, a modal
    dialog's dim) clears hover beneath it, both a `HoverHandler`'s `hovered`
@@ -89,6 +98,10 @@ itself, at the moment of the press.
    reacts to clicks, put an `InputShield` under it.
 8. A surface that closes over content that reacts to clicks has a
    `SecondClickShield` in its page, for a double click on its Close.
+9. What hands a press to the window manager goes through
+   `ChromeWindow.startMove` or `startResize`. The button's release may never
+   come back from there, and an item left pressed swallows the window's next
+   click; both end the press.
 
 ## Tests
 

@@ -28,6 +28,9 @@ ApplicationWindow {
     // and not full screen.
     readonly property bool titleBarShown: chromeWindow.customChrome
                                           && chromeWindow.visibility !== Window.FullScreen
+    // The strip along the top that moves the window, also where a surface
+    // covers the page (WindowDragArea).
+    property real titleBarHeight: Theme.windowTitleBarHeight
     // The room the title strip and the window buttons' group take at the top
     // of a window without a toolbar row: overlays in the buttons' corner
     // start below it.
@@ -164,11 +167,14 @@ ApplicationWindow {
     function startMove() {
         chromeWindow.systemMoveRequested()
         chromeWindow.startSystemMove()
+        WindowChrome.releasePress(chromeWindow)
     }
 
     function startResize(edges: int) {
         chromeWindow.systemResizeRequested(edges)
         chromeWindow.startSystemResize(edges)
+        // Later, as the grip takes the press only after its handler.
+        Qt.callLater(WindowChrome.releasePress, chromeWindow)
     }
 
     // One grip of the resize band: a press on it resizes from `edges`. It

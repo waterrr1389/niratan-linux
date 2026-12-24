@@ -3,11 +3,13 @@
 // Keeps the second click of a double click on a surface's Close from what lay
 // beneath the surface. A closing surface takes no input, so when `open` turns
 // false a small spot under the pointer takes clicks for the double-click
-// interval; the wheel passes.
+// interval; the wheel passes. A drag in the window's title strip still moves
+// the window.
 //
 // Declare it in the surface's page, above the surface; it fills its parent.
 // ChromeWindow has one for every dialog.
 import QtQuick
+import Niratan
 
 Item {
     id: guard
@@ -32,11 +34,12 @@ Item {
         parent: guard.parent
     }
 
-    MouseArea {
+    WindowDragArea {
         id: spot
 
         width: 16
         height: 16
+        maximizes: false
         enabled: hold.running
     }
 

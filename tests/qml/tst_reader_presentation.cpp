@@ -100,6 +100,7 @@
 #include "../support/quick_items.h"
 #include "../support/reader_import.h"
 #include "../support/qml_test_app.h"
+#include "../support/title_strip.h"
 
 using niratan::test::AnkiStub;
 using niratan::viewmodels::ReaderViewModel;
@@ -438,8 +439,14 @@ class ReaderPresentationTest : public QObject {
     void a_continuous_book_reads_through_its_chapters();
     void the_wheel_saves_its_place_and_the_end_data();
     void the_wheel_saves_its_place_and_the_end();
+    void the_title_strip_moves_the_window_over_every_tool_data();
+    void the_title_strip_moves_the_window_over_every_tool();
+    void a_drag_without_a_release_leaves_the_next_press_alone();
 
    private:
+    // Shows the shared image book in a real reader window; its chapter never loads.
+    void open_image_book_window();
+
     // Opens a book of these two chapters in a real reader window with the
     // reader:// handler installed; cleanup() closes it. `page_` is its page.
     void open_book_window(const QString& first, const QString& second, bool vertical = true);
@@ -479,7 +486,8 @@ class ReaderPresentationTest : public QObject {
     void load_matched_audio(SasayakiViewModel*& player);
     QVariant run_reader_javascript(QQuickItem* web, const QString& script);
     // Opens the book at source in a real ReaderWindow; the caller installs the
-    // reader:// handler and keeps it alive for the window's lifetime.
+    // reader:// handler and keeps it alive for the window's lifetime. An empty
+    // source shows the book already open.
     QQuickWindow* open_reader_window(QQmlApplicationEngine& engine,
                                      const std::filesystem::path& source);
 
@@ -1122,8 +1130,9 @@ QQuickWindow* ReaderPresentationTest::open_reader_window(QQmlApplicationEngine& 
     engine.loadFromModule(QStringLiteral("Niratan"), QStringLiteral("ReaderWindow"));
     auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().value(0));
     if (window == nullptr ||
-        !niratan::test::import_and_open(
-            *reader_, QUrl::fromLocalFile(QString::fromStdString(source.string())))) {
+        (!source.empty() &&
+         !niratan::test::import_and_open(
+             *reader_, QUrl::fromLocalFile(QString::fromStdString(source.string()))))) {
         return nullptr;
     }
     window->resize(1100, 760);
@@ -2220,6 +2229,72 @@ void ReaderPresentationTest::a_continuous_book_reads_through_its_chapters() {
     QTRY_VERIFY_WITH_TIMEOUT(!reader_->restoring(), 10000);
     QCOMPARE(reader_->chapter_progress(), progress);
     QCOMPARE(run_reader_javascript(book_web_, first_shown).toInt(), paragraph);
+}
+
+void ReaderPresentationTest::open_image_book_window() {
+    book_engine_ = std::make_unique<QQmlApplicationEngine>();
+    book_window_ = open_reader_window(*book_engine_, {});
+    QVERIFY(book_window_ != nullptr);
+    book_web_ = item_named(book_window_->contentItem(), QStringLiteral("readerWeb"));
+    QVERIFY(book_web_ != nullptr);
+    page_ = book_web_->parentItem();
+}
+
+void ReaderPresentationTest::the_title_strip_moves_the_window_over_every_tool_data() {
+    QTest::addColumn<QString>("button");
+    QTest::addColumn<bool>("click_closes");
+    QTest::newRow("beside Appearance") << "readerAppearanceButton" << true;
+    // The strip crosses this panel's own top.
+    QTest::newRow("over Go to") << "readerGoToButton" << false;
+    QTest::newRow("the Gallery") << "readerGalleryButton" << false;
+    QTest::newRow("a Gallery preview") << "galleryThumbnail" << false;
+}
+
+// A drag moves the window and leaves the tool open; a click is still the
+// surface's own.
+void ReaderPresentationTest::the_title_strip_moves_the_window_over_every_tool() {
+    QFETCH(QString, button);
+    QFETCH(bool, click_closes);
+    open_image_book_window();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    const QPoint strip(150, 20);
+    QVERIFY(niratan::test::drag_moves_window(book_window_, strip));
+
+    QQuickItem* gallery = find("readerGallery");
+    if (button == QLatin1String("galleryThumbnail")) {
+        click_in_window(find("readerGalleryButton"));
+        QTRY_VERIFY(!shown_named(gallery, button).isEmpty());
+        click_in_window(shown_named(gallery, button).constFirst());
+        QTRY_COMPARE(gallery->property("previewIndex").toInt(), 0);
+    } else {
+        click_in_window(find(qPrintable(button)));
+    }
+    const QString tool = page_->property("activeTool").toString();
+    QVERIFY(!tool.isEmpty());
+    if (tool == QLatin1String("goTo")) {
+        QVERIFY(niratan::test::wait_until_clickable(
+            item_named(find("readerLeadingPanel"), QStringLiteral("inspectorCloseButton"))));
+    }
+    QVERIFY(niratan::test::drag_moves_window(book_window_, strip));
+    QCOMPARE(page_->property("activeTool").toString(), tool);
+
+    click_in_window(QPointF(strip));
+    QCOMPARE(page_->property("activeTool").toString().isEmpty(), click_closes);
+}
+
+// A window manager may keep the release of the button that dragged the window.
+void ReaderPresentationTest::a_drag_without_a_release_leaves_the_next_press_alone() {
+    open_image_book_window();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    const QPoint strip(150, 20);
+    QVERIFY(niratan::test::drag_moves_window(book_window_, strip, false));
+    QVERIFY(niratan::test::drag_moves_window(book_window_, strip, false));
+    click_in_window(find("readerAppearanceButton"));
+    QCOMPARE(page_->property("activeTool").toString(), QStringLiteral("appearance"));
 }
 
 int main(int argc, char* argv[]) {

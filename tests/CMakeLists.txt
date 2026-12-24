@@ -1371,7 +1371,8 @@ niratan_add_grouped_test(reader_presentation tst_reader_presentation
     "links_open_their_target_and_keep_the_book a_note_link_jumps_within_the_open_chapter a_closed_tool_gives_the_keyboard_back go_to_reopens_on_its_last_tab_and_search"
     "escape_closes_the_topmost_surface a_looked_up_word_is_marked_until_the_card_closes turning_past_the_last_page_finishes_the_book closing_the_window_pauses_the_audiobook the_context_menu_acts_on_selected_text_only"
     "a_continuous_book_reads_through_its_chapters"
-    "the_wheel_saves_its_place_and_the_end")
+    "the_wheel_saves_its_place_and_the_end"
+    "the_title_strip_moves_the_window_over_every_tool a_drag_without_a_release_leaves_the_next_press_alone")
 
 qt_add_executable(tst_reader_auto_sync
     qml/tst_reader_auto_sync.cpp

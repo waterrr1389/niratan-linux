@@ -41,6 +41,8 @@ Dialog {
         Keys.onEscapePressed: dialog.backRequested()
 
         InputShield {
+            // A double click beside the sheet is no more than a click there.
+            maximizes: false
             onClicked: dialog.backRequested()
         }
 
