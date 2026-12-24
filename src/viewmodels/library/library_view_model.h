@@ -156,13 +156,16 @@ class LibraryViewModel : public QObject {
     // A completed export, naming the destination that received the EPUB.
     void bookExported(const QString& destination);
     void importProgressChanged();
+    // An import left out files whose title the library already has; `message`
+    // names the first of them and counts the rest.
+    void importSkipped(const QString& message);
     void searchQueryChanged();
     void displayedBooksChanged();
 
    private:
     // Sets a non-import error message and emits errorChanged.
     void report_error(const QString& message);
-    void show_import_failures();
+    void show_import_results();
     // Rebuilds the views, then emits booksChanged and shelvesChanged.
     void publish_shelves();
 

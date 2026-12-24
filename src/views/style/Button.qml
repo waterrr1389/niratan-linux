@@ -51,6 +51,7 @@ T.Button {
         // A flat button's capsule stays while its tint fades out; it has no
         // fill or stroke of its own then.
         visible: !control.flat || control.filled || control.hovered || control.down || tint.showing
+                 || control.visualFocus
         color: control.filled ? Theme.accent
                               : control.flat ? "transparent" : Theme.controlBackground
         border.width: control.visualFocus ? Theme.focusRingWidth

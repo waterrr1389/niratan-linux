@@ -2,7 +2,7 @@
 //
 // Drag reordering wiring for the bookshelf. Real pointer input drives the
 // page: a custom shelf row moves in small steps, and a book card moves in the
-// main window with a mouse or a touchpad.
+// main window with a mouse or a touchpad, and by one place on a scrolled shelf.
 
 #include "models/books/book.h"
 #include "services/books/book_storage.h"
@@ -32,8 +32,10 @@
 #include <QTest>
 #include <QtWebEngineQuick/QtWebEngineQuick>
 
+#include <algorithm>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -80,6 +82,8 @@ class LibraryDragTest : public QObject {
     void a_shelf_row_drags_in_small_steps();
     void a_book_drags_in_the_main_window_data();
     void a_book_drags_in_the_main_window();
+    void a_book_drags_by_one_place_on_a_scrolled_shelf_data();
+    void a_book_drags_by_one_place_on_a_scrolled_shelf();
 };
 
 void LibraryDragTest::initTestCase() {
@@ -244,6 +248,69 @@ void LibraryDragTest::a_book_drags_in_the_main_window() {
     }
     send(QEvent::MouseButtonRelease, from, Qt::NoButton);
     QTRY_COMPARE(storage.load_book_order(), restored);
+}
+
+// The first move of a drag changes the sort to Manual. Whether that shows the
+// same order or another one, only the dragged book moves, next to the book it
+// was dragged onto.
+void LibraryDragTest::a_book_drags_by_one_place_on_a_scrolled_shelf_data() {
+    QTest::addColumn<bool>("reversed");
+    QTest::newRow("Manual as shown") << false;
+    QTest::newRow("Manual in another order") << true;
+}
+
+void LibraryDragTest::a_book_drags_by_one_place_on_a_scrolled_shelf() {
+    QFETCH(bool, reversed);
+    using niratan::books::BookStorage;
+    niratan::test::TempDataRoot root;
+    QVERIFY(root.isValid());
+    const BookStorage storage(niratan::storage::data_root());
+    std::vector<std::string> order;
+    for (int number = 10; number < 70; ++number) {
+        order.push_back("Book " + std::to_string(number));
+        add_book(storage, order.back());
+    }
+    std::vector<std::string> stored = order;
+    if (reversed) {
+        std::ranges::reverse(stored);
+    }
+    QVERIFY(storage.save_book_order(stored));
+
+    niratan::test::LibraryPageWindow fixture;
+    NIRATAN_SETUP(fixture.create());
+    fixture.model->setSortOption(1);
+    NIRATAN_SETUP(fixture.show());
+    QQuickWindow& window = fixture.window;
+    auto* grid = fixture.page->findChild<QQuickItem*>(QStringLiteral("libraryBookGrid"));
+    QVERIFY(grid);
+    const qreal scrolled = 3 * grid->property("cellHeight").toReal();
+    grid->setProperty("contentY", scrolled);
+
+    // Two neighbours in one row, whole in the view.
+    const int columns = int(grid->width() / grid->property("cellWidth").toReal());
+    QVERIFY(columns > 1);
+    const std::size_t moved = std::size_t(4 * columns);
+    const auto card = [&](std::size_t index) {
+        return item_named(fixture.page, QStringLiteral("libraryBookCard"),
+                          QString::fromStdString(order[index]));
+    };
+    QTRY_VERIFY(card(moved) && card(moved + 1));
+    const QPointF from = center(card(moved));
+    const QPointF to = center(card(moved + 1));
+    QVERIFY(QRectF(grid->mapToScene({}), grid->size()).contains(from));
+
+    QTest::mousePress(&window, Qt::LeftButton, Qt::NoModifier, from.toPoint());
+    for (int step = 1; step <= 40; ++step) {
+        QTest::mouseMove(&window, (from + (to - from) * (step / 40.0)).toPoint());
+        QTest::qWait(5);
+    }
+    QTest::mouseRelease(&window, Qt::LeftButton, Qt::NoModifier, to.toPoint());
+
+    std::iter_swap(std::ranges::find(stored, order[moved]),
+                   std::ranges::find(stored, order[moved + 1]));
+    QTRY_COMPARE(fixture.model->sort_option(), 2);
+    QCOMPARE(storage.load_book_order(), stored);
+    QCOMPARE(grid->property("contentY").toReal(), scrolled);
 }
 
 int main(int argc, char* argv[]) {

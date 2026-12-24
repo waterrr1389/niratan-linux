@@ -91,7 +91,9 @@ T.AbstractButton {
         radius: height / 2
         color: control.prominent ? Theme.accent : Theme.controlBackground
         border.width: control.visualFocus ? Theme.focusRingWidth : Theme.hairlineWidth
-        border.color: control.visualFocus ? Theme.accent : Theme.controlStroke
+        // On the accent fill an accent ring would not show.
+        border.color: !control.visualFocus ? Theme.controlStroke
+                      : control.prominent ? Theme.textPrimary : Theme.accent
 
         StateTint {
             button: control

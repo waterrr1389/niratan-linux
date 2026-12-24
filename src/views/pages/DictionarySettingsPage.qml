@@ -73,6 +73,7 @@ PanelScaffold {
         modal: true
         title: qsTr("Custom CSS")
         onAboutToShow: cssInput.text = preferences.customCSS
+        onVisibleChanged: if (visible) cssInput.forceActiveFocus()
         onClosed: preferences.customCSS = cssInput.text
 
         contentItem: ScrollView {
@@ -243,6 +244,26 @@ PanelScaffold {
     }
 
     FormSection {
+        title: qsTr("Dictionaries")
+        footer: library.dictionaryType === "Term" && library.rows.length > 0
+                ? qsTr("Category for Anki definition fields") : ""
+        headerAccessory: SegmentedPicker {
+            Accessible.name: qsTr("Dictionary Type")
+            model: [qsTr("Term"), qsTr("Frequency"), qsTr("Pitch"), qsTr("Kanji")]
+            currentIndex: page.types.indexOf(library.dictionaryType)
+            onActivated: index => library.selectType(page.types[index])
+        }
+
+        DictionaryLibraryList {
+            width: parent ? parent.width : 0
+            libraryModel: library
+            flickable: page.flickable
+            categories: page.categories
+            enabled: !page.dictionaryBusy
+        }
+    }
+
+    FormSection {
         objectName: "dictionaryUpdatesCard"
         title: qsTr("Updates")
         visible: library.hasUpdatableDictionaries
@@ -397,26 +418,6 @@ PanelScaffold {
             controlName: "pitchDedupeSwitch"
             checked: preferences.deduplicatePitchAccents
             onToggled: value => preferences.deduplicatePitchAccents = value
-        }
-    }
-
-    FormSection {
-        title: qsTr("Dictionaries")
-        footer: library.dictionaryType === "Term" && library.rows.length > 0
-                ? qsTr("Category for Anki definition fields") : ""
-        headerAccessory: SegmentedPicker {
-            Accessible.name: qsTr("Dictionary Type")
-            model: [qsTr("Term"), qsTr("Frequency"), qsTr("Pitch"), qsTr("Kanji")]
-            currentIndex: page.types.indexOf(library.dictionaryType)
-            onActivated: index => library.selectType(page.types[index])
-        }
-
-        DictionaryLibraryList {
-            width: parent ? parent.width : 0
-            libraryModel: library
-            flickable: page.flickable
-            categories: page.categories
-            enabled: !page.dictionaryBusy
         }
     }
 }

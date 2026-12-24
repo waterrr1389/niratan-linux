@@ -472,6 +472,8 @@ qt_add_library(niratan_app ${niratan_library_type}
     src/views/shell/window_chrome.h
     src/views/components/continuous_rectangle.cpp
     src/views/components/continuous_rectangle.h
+    src/views/components/keyboard_focus.cpp
+    src/views/components/keyboard_focus.h
     src/views/shell/window_frame.cpp
     src/views/shell/window_frame.h
     src/views/theme/theme_palette.cpp
@@ -891,7 +893,8 @@ target_link_libraries(niratan_app PUBLIC niratan_core Qt6::Quick Qt6::QuickContr
     Qt6::WebEngineQuick Qt6::WebChannelQuick Qt6::QuickDialogs2 Qt6::OpenGL
     Qt6::Multimedia PkgConfig::MPV)
 # The wheel glide moves Flickable content through Qt's private Flickable API
-# (src/views/motion/wheel_glide.cpp only).
+# (src/views/motion/wheel_glide.cpp), and an item's focus reason is private
+# (src/views/components/keyboard_focus.cpp).
 find_package(Qt6 REQUIRED COMPONENTS QuickPrivate)
 target_link_libraries(niratan_app PRIVATE Qt6::QuickPrivate)
 # The frameless windows' shadow is KWin's (src/views/shell/window_frame.cpp):

@@ -15,6 +15,7 @@
 #include <filesystem>
 #include <fstream>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -74,6 +75,7 @@ class BookStorageTest : public QObject {
     void books_without_metadata_are_skipped();
     void book_directories_must_exist();
     void deleting_a_book_removes_its_folder();
+    void deleting_a_book_keeps_only_its_statistics();
     void sasayaki_sidecars_round_trip();
     void missing_or_undecodable_sasayaki_sidecars_load_as_none();
 };
@@ -290,6 +292,66 @@ void BookStorageTest::deleting_a_book_removes_its_folder() {
     QVERIFY(!storage.delete_book(""));
     QVERIFY(!storage.delete_book("."));
     QVERIFY(std::filesystem::exists(app_dir(directory) / "Books"));
+}
+
+void BookStorageTest::deleting_a_book_keeps_only_its_statistics() {
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const std::filesystem::path source = make_epub(directory, "source.epub", "Title");
+    const auto root = app_dir(directory);
+    const BookStorage storage(root);
+    const auto book = root / "Books" / "Title";
+    const auto kept = root / "DeletedBooks" / "Title";
+    const auto import_again = [&] { return storage.import_book(source.string()).book.has_value(); };
+    const auto files = [](const std::filesystem::path& folder) {
+        std::set<std::string> names;
+        for (const auto& entry : std::filesystem::directory_iterator(folder)) {
+            names.insert(entry.path().filename().string());
+        }
+        return names;
+    };
+    QVERIFY(import_again());
+    std::ofstream(book / "statistics_sessions.json") << "first";
+    std::ofstream(book / "highlights.json") << "[]";
+
+    // A book whose statistics cannot be kept is not deleted.
+    std::ofstream(root / "DeletedBooks") << "a file in the way";
+    QVERIFY(!storage.delete_book("Title"));
+    QVERIFY(std::filesystem::exists(book / "statistics_sessions.json"));
+    std::filesystem::remove(root / "DeletedBooks");
+
+    QVERIFY(storage.delete_book("Title"));
+    QCOMPARE(files(kept), (std::set<std::string>{"metadata.json", "statistics_sessions.json"}));
+    QVERIFY(storage.load_all_books().empty());
+    const auto deleted = storage.load_statistics_books();
+    QCOMPARE(deleted.size(), 1u);
+    QVERIFY(!deleted.front().in_library);
+    QCOMPARE(deleted.front().root, kept);
+
+    QVERIFY(import_again());
+    QVERIFY(std::filesystem::exists(book / "statistics_sessions.json"));
+    QVERIFY(!std::filesystem::exists(book / "highlights.json"));
+    QVERIFY(!std::filesystem::exists(kept));
+
+    // A removal cut off half-way hides no statistics and blocks no title.
+    std::filesystem::create_directories(book / "images" / "locked");
+    std::filesystem::permissions(
+        book / "images", std::filesystem::perms::owner_read | std::filesystem::perms::owner_exec);
+    QVERIFY(storage.delete_book("Title"));
+    QVERIFY(storage.load_all_books().empty());
+    QCOMPARE(storage.load_statistics_books().size(), 1u);
+    for (const auto& left : std::filesystem::directory_iterator(root / "Books")) {
+        std::filesystem::permissions(left.path() / "images", std::filesystem::perms::owner_all);
+    }
+    storage.remove_unfinished_imports();
+    QVERIFY(std::filesystem::is_empty(root / "Books"));
+    QVERIFY(import_again());
+
+    // What an interrupted delete or import left counts only once.
+    std::filesystem::copy(book, kept, std::filesystem::copy_options::recursive);
+    QCOMPARE(storage.load_statistics_books().size(), 1u);
+    QVERIFY(storage.delete_book("Title"));
+    QCOMPARE(files(kept), (std::set<std::string>{"metadata.json", "statistics_sessions.json"}));
 }
 
 void BookStorageTest::sasayaki_sidecars_round_trip() {

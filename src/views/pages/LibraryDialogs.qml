@@ -227,6 +227,7 @@ Item {
         id: deleteDialog
 
         title: qsTr("Delete \"%1\"?").arg(dialogs.bookTitle)
+        message: qsTr("Your place and highlights in this book are deleted too. Your reading statistics are kept.")
         acceptText: qsTr("Delete")
         acceptDestructive: true
         rejectText: qsTr("Cancel")
@@ -237,6 +238,7 @@ Item {
         id: markReadDialog
 
         title: qsTr("Mark \"%1\" as read?").arg(dialogs.bookTitle)
+        message: qsTr("Your place in the book moves to the end.")
         acceptText: qsTr("Mark Read")
         rejectText: qsTr("Cancel")
         onAccepted: dialogs.model.markRead(dialogs.folder)
@@ -315,7 +317,13 @@ Item {
 
         property var folders: []
 
-        title: qsTr("Delete %n book(s)?", "", bulkDeleteDialog.folders.length)
+        readonly property bool single: bulkDeleteDialog.folders.length === 1
+
+        title: single ? qsTr("Delete 1 Book?")
+                      : qsTr("Delete %1 Books?").arg(bulkDeleteDialog.folders.length)
+        message: single
+            ? qsTr("Your place and highlights in this book are deleted too. Your reading statistics are kept.")
+            : qsTr("Your place and highlights in these books are deleted too. Your reading statistics are kept.")
         acceptText: qsTr("Delete")
         acceptDestructive: true
         rejectText: qsTr("Cancel")

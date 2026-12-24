@@ -77,7 +77,8 @@ class SettingsVideoTest : public QObject {
 };
 
 // An edit on the open Settings page reaches an open player without
-// reopening the video, and a mining limit of 0 clears its saved records.
+// reopening the video. The mining limit moves in steps of 25, but the steps down
+// to 0, which clears the saved records, stay single.
 void SettingsVideoTest::video_edits_reach_an_open_player() {
     niratan::test::TempDataRoot data;
     QVERIFY(data.isValid());
@@ -127,7 +128,25 @@ void SettingsVideoTest::video_edits_reach_an_open_player() {
     QQuickItem* limit = nullptr;
     QTRY_VERIFY((limit = find_item(form, QStringLiteral("videoMiningLimit"))) != nullptr);
 
-    QVERIFY(QMetaObject::invokeMethod(limit, "stepped", Q_ARG(double, 0)));
+    auto* stepper = limit->property("trailingItem").value<QQuickItem*>();
+    QVERIFY(stepper != nullptr);
+    window->requestActivate();
+    QVERIFY(QTest::qWaitForWindowActive(window));
+    stepper->forceActiveFocus();
+    const auto stored_limit = [] {
+        return stored_settings().value(QStringLiteral("videoMiningHistoryLimit")).toInt();
+    };
+    QTest::keyClick(window, Qt::Key_Up);
+    QCOMPARE(stored_limit(), 50);
+    QTest::keyClick(window, Qt::Key_Down);
+    QCOMPARE(stored_limit(), 25);
+    QTest::keyClick(window, Qt::Key_Down);
+    QCOMPARE(stored_limit(), 24);
+    QCOMPARE(niratan::player::MiningHistoryStore::at_data_root().load_snapshot().items.size(),
+             std::size_t(1));
+    for (int step = 0; step < 24; ++step) {
+        QTest::keyClick(window, Qt::Key_Down);
+    }
     QTRY_COMPARE(stored_settings().value(QStringLiteral("videoMiningHistoryLimit")).toInt(), 0);
     QTRY_COMPARE(mpv->property("videoSettings")
                      .toMap()

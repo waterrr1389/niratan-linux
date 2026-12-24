@@ -63,10 +63,14 @@ Rectangle {
         rejectText: qsTr("Cancel")
 
         onAboutToShow: shelfDialog.fieldText = qsTr("New Shelf")
-        onAccepted: {
-            const created = column.model.createShelf(shelfDialog.fieldText)
-            if (created.length > 0)
-                column.model.selectedShelf = "shelf:" + created
+        submit: text => {
+            if (text.trim() === "")
+                return qsTr("Enter a name for the shelf.")
+            const created = column.model.createShelf(text)
+            if (created === "")
+                return qsTr("A shelf with this name exists.")
+            column.model.selectedShelf = "shelf:" + created
+            return ""
         }
     }
 
