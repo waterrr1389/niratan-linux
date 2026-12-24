@@ -45,7 +45,7 @@ ColumnLayout {
 
             RoundedImage {
                 anchors.fill: parent
-                source: ReaderViewModel.coverUrl
+                source: ReaderViewModel.coverSource
                 fillMode: Image.PreserveAspectCrop
                 radius: Theme.summaryCoverRadius
             }

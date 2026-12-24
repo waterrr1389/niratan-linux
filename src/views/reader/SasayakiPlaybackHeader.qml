@@ -33,14 +33,14 @@ ColumnLayout {
                 anchors.fill: parent
                 fillMode: Image.PreserveAspectFit
                 source: header.player.audiobookArtworkSource.length > 0
-                        ? header.player.audiobookArtworkSource : ReaderViewModel.coverUrl
+                        ? header.player.audiobookArtworkSource : ReaderViewModel.coverSource
                 visible: source.toString().length > 0
             }
 
             Icon {
                 anchors.centerIn: parent
                 visible: header.player.audiobookArtworkSource.length === 0
-                         && ReaderViewModel.coverUrl.length === 0
+                         && ReaderViewModel.coverSource.length === 0
                 name: "waveform"
                 size: Theme.audiobookCoverGlyphSize
                 color: Theme.textSecondary

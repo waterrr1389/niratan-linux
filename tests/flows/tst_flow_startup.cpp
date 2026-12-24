@@ -16,15 +16,19 @@
 // The reader and the player stand beside the shell on the desktop, and closing
 // the shell closes them.
 
+#include "services/audio/web_audio_download.h"
 #include "services/books/book_storage.h"
 #include "services/dictionary/dictionary_store.h"
 #include "services/profiles/profile_repository.h"
+#include "services/settings/global_settings.h"
 #include "services/storage/app_paths.h"
 #include "viewmodels/reader/reader_view_model.h"
 #include "views/dictionary/audio_scheme_handler.h"
 #include "views/reader/reader_scheme_handler.h"
 
+#include <QColor>
 #include <QGuiApplication>
+#include <QImage>
 #include <QJSEngine>
 #include <QQmlComponent>
 #include <QQmlEngine>
@@ -32,6 +36,7 @@
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QSignalSpy>
+#include <QTcpServer>
 #include <QTest>
 #include <QWebEngineProfile>
 #include <QtWebEngineQuick/QtWebEngineQuick>
@@ -39,6 +44,10 @@
 #include <clocale>
 #include <filesystem>
 #include <memory>
+#include <optional>
+#include <utility>
+
+#include <sqlite3.h>
 
 #include "data_root.h"
 #include "epub_fixture.h"
@@ -151,12 +160,17 @@ class FlowStartupTest : public QObject {
     void a_first_search_before_the_warm_up_shows_results();
     void closing_the_shell_closes_its_windows();
     void a_section_click_returns_to_its_page();
+    void the_reader_shows_the_books_cover();
+    void the_media_port_may_be_taken();
 
    private:
     // Creates the shell on the section; before the warm-up it never warms up on its own,
     // after it the test waits until both deferred windows exist.
     QQuickWindow* open_shell(bool warmed, int section = 1);
     QVariant run_js(QQuickItem* web, const QString& script);
+    // The Go to panel shows each book's own cover, also after the gallery was
+    // opened and after another book is.
+    void check_covers();
 
     std::unique_ptr<QQmlEngine> engine_;
     std::unique_ptr<QObject> shell_;
@@ -430,6 +444,146 @@ void FlowStartupTest::a_section_click_returns_to_its_page() {
     QTest::keyClick(window, Qt::Key_Down);
     QTest::keyClick(window, Qt::Key_Down);
     QCOMPARE(window->property("sectionIndex").toInt(), 3);
+}
+
+namespace {
+
+// A second book, and a plain cover of its own colour for either.
+bool add_cover(const niratan::books::BookStorage& storage, const std::string& folder,
+               Qt::GlobalColor color) {
+    const auto directory = storage.book_directory(folder);
+    auto book = storage.load_metadata(folder);
+    if (!directory || !book) {
+        return false;
+    }
+    QImage image(120, 180, QImage::Format_RGB32);
+    image.fill(color);
+    book->cover = "Books/" + folder + "/cover #1.png";
+    return image.save(QString::fromStdString((*directory / "cover #1.png").string())) &&
+        storage.save_metadata(*book);
+}
+
+}  // namespace
+
+void FlowStartupTest::check_covers() {
+    const auto root = niratan::storage::data_root();
+    const niratan::books::BookStorage storage(root);
+    const auto epub = root / "covers.epub";
+    QVERIFY(niratan::test::write_epub(epub, "別の本", "一章", "二章"));
+    const auto imported = storage.import_book(epub.string());
+    QVERIFY2(imported.book.has_value(), imported.error.c_str());
+    const std::string other = imported.book->folder;
+    std::string first;
+    for (const auto& book : storage.load_all_books()) {
+        if (book.folder != other) {
+            first = book.folder;
+        }
+    }
+    QVERIFY(add_cover(storage, first, Qt::red));
+    QVERIFY(add_cover(storage, other, Qt::blue));
+
+    QQuickWindow* window = open_shell(false);
+    QVERIFY(window != nullptr);
+    ReaderViewModel* model = ReaderViewModel::instance();
+    QQuickWindow* reader = nullptr;
+    const auto open_book = [&](const std::string& folder) {
+        QVERIFY(QMetaObject::invokeMethod(window, "openReader",
+                                          Q_ARG(QVariant, QString::fromStdString(folder))));
+        reader = child_window(window, "readerWindow");
+        QVERIFY(reader != nullptr && QTest::qWaitForWindowExposed(reader));
+        QTRY_VERIFY_WITH_TIMEOUT(!model->restoring(), 15000);
+    };
+    // The cover in the Go to panel, by the colour drawn at its centre.
+    const auto shows = [&](Qt::GlobalColor color) {
+        QObject* page = named(reader, QStringLiteral("readerWeb"))->parentItem();
+        page->setProperty("activeTool", QStringLiteral("goTo"));
+        const bool shown = QTest::qWaitFor([&] {
+            QQuickItem* cover = named(reader, QStringLiteral("goToCover"));
+            return cover != nullptr && cover->isVisible() &&
+                QColor(reader->grabWindow().pixelColor(
+                    center(cover) * reader->devicePixelRatio())) == QColor(color);
+        });
+        page->setProperty("activeTool", QString());
+        return shown;
+    };
+    open_book(first);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    QVERIFY2(shows(Qt::red), "just opened");
+    model->loadGallery();
+    QTRY_VERIFY(!model->gallery_loading());
+    QVERIFY2(shows(Qt::red), "after the gallery");
+    open_book(other);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    QVERIFY2(shows(Qt::blue), "another book");
+}
+
+void FlowStartupTest::the_reader_shows_the_books_cover() {
+    ReaderViewModel::instance(0);
+    check_covers();
+}
+
+// Another program, or a second copy of this one, holds the port the reader's
+// media are served on. The covers show, and the local word audio is still found
+// for the popup and for a card.
+void FlowStartupTest::the_media_port_may_be_taken() {
+    QTcpServer other;
+    QVERIFY(other.listen(QHostAddress::Any, 0));
+    const auto path = niratan::storage::data_root() / "Audio/android.db";
+    QVERIFY(std::filesystem::create_directories(path.parent_path()));
+    sqlite3* handle = nullptr;
+    const int opened = sqlite3_open(path.c_str(), &handle);
+    const std::unique_ptr<sqlite3, decltype(&sqlite3_close)> db(handle, &sqlite3_close);
+    QCOMPARE(opened, SQLITE_OK);
+    QCOMPARE(sqlite3_exec(db.get(),
+                          "CREATE TABLE entries(expression, reading, source, file);"
+                          "CREATE TABLE android(source, file, data);"
+                          "INSERT INTO entries VALUES ('学校', 'がっこう', 'Test', 'word.mp3');"
+                          "INSERT INTO android VALUES ('Test', 'word.mp3', x'494433');",
+                          nullptr, nullptr, nullptr),
+             SQLITE_OK);
+    QCOMPARE(niratan::settings::GlobalSettings::at_data_root().save_enable_local_audio(true),
+             niratan::settings::StoreError::none);
+    ReaderViewModel::instance(other.serverPort());
+    check_covers();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+
+    auto* window = qobject_cast<QQuickWindow*>(shell_.get());
+    window->setProperty("sectionIndex", 2);
+    QQuickItem* field = nullptr;
+    QTRY_VERIFY((field = named(window, QStringLiteral("field"))) != nullptr);
+    window->requestActivate();
+    QVERIFY(QTest::qWaitForWindowActive(window));
+    field->forceActiveFocus();
+    field->setProperty("text", kWord);
+    QTest::keyClick(window, Qt::Key_Return);
+    QQuickItem* results = nullptr;
+    QTRY_VERIFY((results = named(window, QStringLiteral("results"))) != nullptr);
+    QTRY_COMPARE_WITH_TIMEOUT(
+        run_js(results, QStringLiteral("window.lookupEntries?.[0]?.expression")).toString(), kWord,
+        15000);
+    run_js(results,
+           QStringLiteral("window.foundAudio = null; fetchAudioUrl('学校', 'がっこう')"
+                          ".then(url => { window.foundAudio = url ?? 'none'; }); 1"));
+    QString url;
+    QTRY_VERIFY_WITH_TIMEOUT(
+        !(url = run_js(results, QStringLiteral("window.foundAudio")).toString()).isEmpty(), 15000);
+    QVERIFY2(url.startsWith(QStringLiteral("http://localhost:")), qPrintable(url));
+
+    niratan::audio::WebAudioDownload download;
+    std::optional<QByteArray> audio;
+    bool done = false;
+    download.get(QUrl(url), [&](std::optional<QByteArray> data) {
+        audio = std::move(data);
+        done = true;
+    });
+    QTRY_VERIFY(done);
+    QCOMPARE(audio, std::optional(QByteArray("ID3")));
 }
 
 int main(int argc, char* argv[]) {

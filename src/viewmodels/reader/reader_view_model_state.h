@@ -40,17 +40,15 @@ struct ReaderViewModel::State {
         // An empty lookup marks the end of a book and clears both media routes.
         void set_book_images(std::string route, ImageLookup lookup);
         quint16 port() const;
-        quint16 primary_port() const;
         void set_local_audio_enabled(bool enabled);
         bool local_audio_enabled() const;
         quint16 serve_cover(std::optional<QByteArray> bytes);
-        // Installs the popup cue's clip on the primary server and returns its
+        // Installs the popup cue's clip on the server and returns its
         // listening port, or 0 when the server cannot bind.
         quint16 serve_sasayaki_audio(const QByteArray& data);
 
        private:
-        audio::LocalFileServer primary_;
-        std::optional<audio::LocalFileServer> gallery_fallback_;
+        audio::LocalFileServer server_;
         bool local_audio_enabled_ = false;
     };
 

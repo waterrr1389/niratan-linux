@@ -140,6 +140,14 @@ target_link_libraries(tst_interface_palette PRIVATE niratan_core Qt6::Test)
 target_compile_options(tst_interface_palette PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME interface_palette COMMAND tst_interface_palette)
 
+qt_add_executable(tst_running_copy
+    desktop/tst_running_copy.cpp
+)
+target_include_directories(tst_running_copy PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(tst_running_copy PRIVATE niratan_core Qt6::Test Qt6::Network)
+target_compile_options(tst_running_copy PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME running_copy COMMAND tst_running_copy)
+
 qt_add_executable(tst_wallpaper
     desktop/tst_wallpaper.cpp
 )

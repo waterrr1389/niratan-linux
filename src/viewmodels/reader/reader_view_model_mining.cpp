@@ -3,6 +3,7 @@
 #include "reader_view_model_state.h"
 
 #include <QJsonObject>
+#include <QUrl>
 
 #include <cmath>
 #include <limits>
@@ -15,22 +16,22 @@
 namespace niratan::viewmodels {
 
 ReaderViewModel::State::BookMediaServer::BookMediaServer(std::string database, quint16 port)
-    : primary_(std::move(database), port) {
+    : server_(std::move(database), port) {
     set_local_audio_enabled(
         settings::GlobalSettings::at_data_root().audio_settings().enable_local_audio);
 }
 
 void ReaderViewModel::State::BookMediaServer::set_local_audio_enabled(bool enabled) {
     local_audio_enabled_ = enabled;
-    primary_.set_audio_enabled(enabled);
+    server_.set_audio_enabled(enabled);
 }
 
 bool ReaderViewModel::State::BookMediaServer::local_audio_enabled() const {
     return local_audio_enabled_;
 }
 
-quint16 ReaderViewModel::State::BookMediaServer::primary_port() const {
-    return primary_.port();
+quint16 ReaderViewModel::State::BookMediaServer::port() const {
+    return server_.port();
 }
 
 void ReaderViewModel::setLocalAudioEnabled(bool enabled) {
@@ -42,7 +43,7 @@ bool ReaderViewModel::localAudioEnabled() const {
 }
 
 quint16 ReaderViewModel::media_port() const {
-    return state_->gallery_server.primary_port();
+    return state_->gallery_server.port();
 }
 
 QString ReaderViewModel::installSasayakiAudio(const QByteArray& data) {
@@ -56,47 +57,28 @@ QString ReaderViewModel::installSasayakiAudio(const QByteArray& data) {
 void ReaderViewModel::State::BookMediaServer::set_book_images(std::string route,
                                                               ImageLookup lookup) {
     if (!lookup) {
-        primary_.set_book_images({}, {});
-        primary_.clear_media();
-        gallery_fallback_.reset();
+        server_.set_book_images({}, {});
+        server_.clear_media();
         return;
     }
 
-    primary_.set_book_images(route, lookup);
-    if (primary_.is_listening()) {
-        gallery_fallback_.reset();
-        return;
-    }
-
-    primary_.set_book_images({}, {});
-    if (!gallery_fallback_) {
-        gallery_fallback_.emplace(std::string{}, 0);
-    }
-    gallery_fallback_->set_book_images(std::move(route), std::move(lookup));
-}
-
-quint16 ReaderViewModel::State::BookMediaServer::port() const {
-    return gallery_fallback_ ? gallery_fallback_->port() : primary_.port();
+    server_.set_book_images(std::move(route), std::move(lookup));
 }
 
 quint16 ReaderViewModel::State::BookMediaServer::serve_cover(std::optional<QByteArray> bytes) {
-    // Keep published gallery URLs on their listener until the next gallery load.
-    if (gallery_fallback_ && gallery_fallback_->is_listening()) {
-        return 0;
-    }
-    // An unreadable cover still has a URL if the fixed port is available.
+    // An unreadable cover still has a URL.
     // Probe the bind without leaving placeholder bytes on the cover route.
-    primary_.set_cover(bytes ? std::move(*bytes) : QByteArray{});
-    const quint16 port = primary_.port();
+    server_.set_cover(bytes ? std::move(*bytes) : QByteArray{});
+    const quint16 port = server_.port();
     if (!bytes || !port) {
-        primary_.clear_media();
+        server_.clear_media();
     }
     return port;
 }
 
 quint16 ReaderViewModel::State::BookMediaServer::serve_sasayaki_audio(const QByteArray& data) {
-    primary_.set_sasayaki_audio(data);
-    return primary_.port();
+    server_.set_sasayaki_audio(data);
+    return server_.port();
 }
 
 QString ReaderViewModel::document_title() const {
@@ -109,6 +91,11 @@ QString ReaderViewModel::document_title() const {
 QString ReaderViewModel::cover_path() const {
     const auto path = reader::document_cover_path(state_->storage, state_->book);
     return path ? QString::fromStdString(path->string()) : QString{};
+}
+
+QString ReaderViewModel::cover_source() const {
+    const QString path = cover_path();
+    return path.isEmpty() ? QString{} : QUrl::fromLocalFile(path).toString();
 }
 
 QString ReaderViewModel::cover_url() const {

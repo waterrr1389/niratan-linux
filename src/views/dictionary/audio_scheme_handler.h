@@ -4,6 +4,8 @@
 // URL with a 5 second localhost / 4 second other timeout and answers with the
 // body as application/json, whatever the HTTP status. Only http and https targets
 // are fetched, because QNetworkAccessManager would happily read a file URL.
+// The Local source's stored URL names the media server's usual port; it is
+// fetched from the port the server got.
 //
 // register_popup_url_schemes registers the popup's audio:, dict: and popup:
 // schemes and must run before QGuiApplication is created, as Qt requires for

@@ -37,6 +37,9 @@ class ReaderViewModel : public QObject {
     Q_PROPERTY(QString title READ title NOTIFY bookChanged)
     Q_PROPERTY(QString documentTitle READ document_title NOTIFY bookChanged)
     Q_PROPERTY(QString coverPath READ cover_path NOTIFY bookChanged)
+    // The cover file's URL, which the application's own views show.
+    Q_PROPERTY(QString coverSource READ cover_source NOTIFY bookChanged)
+    // The served cover, which a card's text names.
     Q_PROPERTY(QString coverUrl READ cover_url NOTIFY bookChanged)
     Q_PROPERTY(QString chapterTitle READ chapter_title NOTIFY chapterChanged)
     Q_PROPERTY(int chapterIndex READ chapter_index NOTIFY chapterChanged)
@@ -147,8 +150,8 @@ class ReaderViewModel : public QObject {
     QString title() const;
     QString document_title() const;
     QString cover_path() const;
-    // Lazily serves the cover on port 18765. If the gallery falls back to
-    // an ephemeral port the URL is empty but the attachment path remains.
+    QString cover_source() const;
+    // Lazily serves the cover on media_port().
     QString cover_url() const;
     QString chapter_title() const;
     int chapter_index() const;

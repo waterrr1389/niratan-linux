@@ -10,6 +10,8 @@
 #include <QWebEngineUrlScheme>
 
 #include "services/audio/audio_request.h"
+#include "services/audio/local_audio.h"
+#include "viewmodels/reader/reader_view_model.h"
 
 namespace niratan::ui {
 
@@ -42,10 +44,18 @@ void AudioSchemeHandler::requestStarted(QWebEngineUrlRequestJob* job) {
         return;
     }
 
-    const QUrl target(QString::fromStdString(request->url));
+    QUrl target(QString::fromStdString(request->url));
     if (target.scheme() != QStringLiteral("http") && target.scheme() != QStringLiteral("https")) {
         job->fail(QWebEngineUrlRequestJob::UrlInvalid);
         return;
+    }
+
+    if (target.host() == QStringLiteral("localhost") && target.port() == audio::kLocalAudioPort &&
+        target.path().startsWith(QStringLiteral("/localaudio/"))) {
+        const auto* reader = viewmodels::ReaderViewModel::instance();
+        if (reader->localAudioEnabled() && reader->media_port() != 0) {
+            target.setPort(reader->media_port());
+        }
     }
 
     QNetworkRequest network_request(target);

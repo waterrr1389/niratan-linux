@@ -45,7 +45,7 @@ class ReaderMiningContextTest : public QObject {
     void reports_the_lookup_offset();
     void exposes_current_book_context_and_clears_it();
     void serves_cover_and_gallery_on_the_same_port();
-    void keeps_cover_path_when_the_port_is_in_use();
+    void serves_the_book_when_the_port_is_in_use();
 
    private:
     static bool open_book(ReaderViewModel& reader, const QString& folder);
@@ -266,27 +266,26 @@ void ReaderMiningContextTest::serves_cover_and_gallery_on_the_same_port() {
     expect_response(network, image_url, QByteArray("gallery image bytes"));
 }
 
-// A busy port leaves the cover URL empty but preserves the attachment path.
-// The gallery can still use an ephemeral port.
-void ReaderMiningContextTest::keeps_cover_path_when_the_port_is_in_use() {
+// While another program holds the port, the cover, the gallery and the cue clip
+// are served on another one.
+void ReaderMiningContextTest::serves_the_book_when_the_port_is_in_use() {
     QTcpServer other_listener;
     QVERIFY2(other_listener.listen(QHostAddress::Any, 0), qPrintable(other_listener.errorString()));
     ReaderViewModel reader(other_listener.serverPort());
     QVERIFY(open_book(reader, "First"));
-    QVERIFY(reader.cover_url().isEmpty());
+    QNetworkAccessManager network;
+    const QUrl cover_url(reader.cover_url());
+    QVERIFY(cover_url.port() > 0 && cover_url.port() != other_listener.serverPort());
+    expect_response(network, cover_url, QByteArray("cover\0bytes", 11));
 
     reader.loadGallery();
     QTRY_VERIFY(!reader.gallery_loading());
     const auto images = reader.gallery_images();
     QCOMPARE(images.size(), 1);
-    const QUrl image_url = images.at(0).toMap().value("url").toUrl();
-    QVERIFY(image_url.port() > 0);
-    QVERIFY(image_url.port() != other_listener.serverPort());
-    QNetworkAccessManager network;
-    expect_response(network, image_url, QByteArray("gallery image bytes"));
-    const auto cover_path = niratan::storage::data_root() / "Books/First/表紙.PNG";
-    QCOMPARE(reader.cover_path(), QString::fromStdString(cover_path.string()));
-    QVERIFY(reader.cover_url().isEmpty());
+    expect_response(network, images.at(0).toMap().value("url").toUrl(),
+                    QByteArray("gallery image bytes"));
+    expect_response(network, QUrl(reader.installSasayakiAudio("clip")), QByteArray("clip"));
+    QCOMPARE(QUrl(reader.cover_url()), cover_url);
 }
 
 QTEST_GUILESS_MAIN(ReaderMiningContextTest)
