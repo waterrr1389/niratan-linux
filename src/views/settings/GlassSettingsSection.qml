@@ -9,8 +9,6 @@ import QtQuick.Effects
 import Niratan
 
 FormSection {
-    id: section
-
     title: qsTr("Liquid Glass")
     footer: qsTr("For controls over videos and pages. Panels with much text stay tinted. "
                  + "Drop changes the playback bar only.")
@@ -45,9 +43,7 @@ FormSection {
             id: outline
 
             anchors.fill: picture
-            // Concentric with the card.
-            radius: Math.max(Theme.bookCoverRadius,
-                             (section.surface as ContinuousRectangle).radius - Theme.rowPadding)
+            radius: Theme.insetCardRadius
             visible: false
             layer.enabled: picture.layer.enabled
         }
