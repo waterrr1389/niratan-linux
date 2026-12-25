@@ -67,8 +67,9 @@ QtObject {
     readonly property real cardEntranceRise: 8
 
     // Reader and lookup: the lookup card, side panels and the mining toast.
-    readonly property int lookupFadeIn: Math.round(110 * motionScale)
-    readonly property int lookupFadeOut: Math.round(90 * motionScale)
+    // The card enters from popupEnterScale once its entries are drawn, or
+    // after lookupPaintLimit, a wait that the motion factor does not scale.
+    readonly property int lookupPaintLimit: 250
     // The mining toast's success glyph pops from toastCheckPopScale.
     readonly property real toastCheckPopScale: 0.9
     // The reader's top info and bottom controls slide this far toward their

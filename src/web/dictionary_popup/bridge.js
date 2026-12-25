@@ -109,5 +109,11 @@
         if (window.hoshiMiningOptions) Object.assign(window, window.hoshiMiningOptions);
         window.hoshiUseInlineActionButtons = true;
         window.renderPopup();
+        // The second frame starts once the first, with the beginning of the
+        // first entry, is drawn; the rest follows frame by frame.
+        if (bridge.entriesPainted) {
+            requestAnimationFrame(() => requestAnimationFrame(
+                () => bridge.entriesPainted(documentToken)));
+        }
     });
 })();

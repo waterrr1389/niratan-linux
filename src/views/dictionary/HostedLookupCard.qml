@@ -45,8 +45,10 @@ FocusScope {
     // A lookup without entries leaves no card; `open` tells right after it.
     function lookup(text: string, sentence: string, anchor: rect): void {
         cardMining.setContext(sentence, host.documentTitle, "", host.coverPath)
-        host.anchor = anchor
         cardModel.lookup(text)
+        // Without entries an open card closes where it is.
+        if (cardModel.hasResults)
+            host.anchor = anchor
     }
 
     function close(): void {

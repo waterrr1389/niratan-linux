@@ -132,6 +132,9 @@ class ContinuousRectangle : public QQuickItem {
     Q_PROPERTY(niratan::ui::ContinuousBorder* border READ border CONSTANT)
     // Inverted mode fills only the corners outside the outline, without a border.
     Q_PROPERTY(bool inverted READ inverted WRITE setInverted NOTIFY invertedChanged)
+    // The window's device pixels per unit, 1 without a window; it can be a
+    // fraction.
+    Q_PROPERTY(qreal pixelRatio READ pixelRatio NOTIFY pixelRatioChanged)
 
    public:
     explicit ContinuousRectangle(QQuickItem* parent = nullptr);
@@ -143,11 +146,13 @@ class ContinuousRectangle : public QQuickItem {
     ContinuousBorder* border() { return &border_; }
     bool inverted() const { return inverted_; }
     void setInverted(bool inverted);
+    qreal pixelRatio() const;
 
    signals:
     void radiusChanged();
     void colorChanged();
     void invertedChanged();
+    void pixelRatioChanged();
 
    protected:
     QSGNode* updatePaintNode(QSGNode* old_node, UpdatePaintNodeData* data) override;

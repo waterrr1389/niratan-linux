@@ -9,14 +9,22 @@
 // audio loads, so a selection or Back meanwhile does not move it; the reservation
 // outlives the step.
 //
-// The host controls `shown`. The card fades in and out at full size, on one
-// layer all the while, so its text is never drawn at another scale or moved to
-// another surface. Input, reservations and the document token end at close; the
-// old document stays visible through the fade. A lookup during the close enters
-// afresh with its own content; one while the card is open and settled
-// swaps the document in place. A nested step (Back, Forward, a selection in the
-// card) swaps the results without motion: nothing tells QML when the document
-// paints the new entries, so a fade started here would show the old ones.
+// The host controls `shown`. The card waits unseen until its entries are drawn,
+// then grows out of the looked-up word while it fades in, and closes the same way
+// back. Input, reservations and the document token end at close; the old
+// document stays visible through the exit. Every new word enters afresh, also
+// during the close or while the card is open for another. A nested step (Back,
+// Forward, a selection in the card) swaps the results in place, without motion.
+//
+// What keeps the text still:
+// - The card is on one layer while it is visible; leaving the layer would
+//   redraw every edge.
+// - The layer is sampled smoothly while it is scaled. The default picks the
+//   nearest pixel, and each stroke then jumps by up to a pixel on its own.
+// - The card covers whole device pixels (snapped), so the settled text is as
+//   sharp as text drawn directly.
+// - One spring moves the scale and the opacity, so little travel is left once
+//   the text is readable.
 
 pragma ComponentBehavior: Bound
 
@@ -74,42 +82,68 @@ ContinuousRectangle {
     readonly property int gap: 4
     readonly property int borderInset: Theme.lookupBorderInset
 
-    // 0 hidden, 1 shown.
+    // 0 hidden, 1 shown; owned by its spring.
     property real reveal
-    // Set while one fade replaces another, which is no end of the motion.
-    property bool retargeting: false
-    readonly property bool animating: fade.running || retargeting
+    // Whether the card is to be seen; a shown card waits for its entries first.
+    property bool entered: false
+    readonly property bool animating: (shown && !entered) || spring.running
     // The closed card's document waits for the exit to end.
     property bool clearPending: false
     property bool created: false
+    // Whether the page still holds the document that a lookup replaced.
+    property bool stale: false
 
-    // Only a fade, by the owner's choice: the card never scales or slides, and
-    // does not take the panels' motion (RevealTranslate).
-    NumberAnimation {
-        id: fade
-        target: surface
-        property: "reveal"
-        easing.type: Theme.easingStandard
+    Spring on reveal {
+        id: spring
+        to: surface.entered ? 1 : 0
+        preset: Spring.Snappy
+    }
+
+    // A page that never reports its entries still gets its card.
+    Timer {
+        id: paintLimit
+        interval: Theme.lookupPaintLimit
+        onTriggered: surface.entered = surface.shown
     }
 
     visible: shown || animating
     enabled: shown
-    opacity: Math.max(Theme.webViewLeastOpacity, surface.reveal)
+    opacity: Math.max(Theme.webViewLeastOpacity, Math.min(1, surface.reveal))
     layer.enabled: visible
+    layer.smooth: spring.running
 
-    // A lookup during the exit starts with the new document hidden.
-    function enter(): void {
-        surface.reveal = 0
-        surface.fadeTo(1, Theme.lookupFadeIn)
+    // The card grows from, and shrinks to, its point nearest the selection.
+    transform: Scale {
+        readonly property real factor: Theme.popupEnterScale
+            + (1 - Theme.popupEnterScale) * surface.reveal
+
+        origin.x: Math.max(0, Math.min(surface.width, surface.selectionAnchor.x
+                                       + surface.selectionAnchor.width / 2 - surface.x))
+        origin.y: Math.max(0, Math.min(surface.height, surface.selectionAnchor.y
+                                       + surface.selectionAnchor.height / 2 - surface.y))
+        xScale: factor
+        yScale: factor
     }
 
-    function fadeTo(reveal: real, duration: int): void {
-        surface.retargeting = true
-        fade.stop()
-        fade.to = reveal
-        fade.duration = duration
-        fade.start()
-        surface.retargeting = false
+    // `value`, a position in the parent or a length, on a device pixel. Qt draws
+    // a layer one pixel too wide, stretching all in it, unless its item's own
+    // position times the pixel ratio is a whole number to the last digit, so a
+    // pixel that does not survive the division is passed over.
+    function snapped(value: real): real {
+        const ratio = surface.pixelRatio
+        const nearest = Math.round(value * ratio)
+        for (let pixel = nearest; pixel < nearest + 8; ++pixel) {
+            if (pixel / ratio * ratio === pixel)
+                return pixel / ratio
+        }
+        return nearest / ratio
+    }
+
+    // A lookup during the exit or over an open card starts hidden.
+    function enter(): void {
+        surface.entered = false
+        spring.snap()
+        paintLimit.restart()
     }
 
     onShownChanged: {
@@ -120,7 +154,8 @@ ContinuousRectangle {
         if (shown) {
             surface.enter()
         } else {
-            surface.fadeTo(0, Theme.lookupFadeOut)
+            paintLimit.stop()
+            surface.entered = false
             surface.clearResults()
         }
     }
@@ -146,7 +181,7 @@ ContinuousRectangle {
         surface.cancelReservations()
         surface.documentToken = -1
         // A card with nothing on screen has nothing to keep. One that has
-        // just closed still shows, though its fade may not have started.
+        // just closed still shows, though its exit may not have started.
         if (!surface.shown && !surface.animating && surface.reveal <= 0) {
             surface.clearPending = false
             results.clearDocument()
@@ -183,6 +218,9 @@ ContinuousRectangle {
         surface.cancelReservations()
         surface.documentToken = -1
         results.lastMiningRequest += 1
+        if (surface.shown)
+            surface.enter()
+        surface.stale = true
         results.showDocument(html)
     }
 
@@ -226,6 +264,12 @@ ContinuousRectangle {
         objectName: "dictionaryBridge"
         WebChannel.id: "dictionaryBridge"
         signal replyReady(int requestId, var payload)
+
+        // A replaced document's report is ignored.
+        function entriesPainted(documentToken: int): void {
+            if (surface.shown && documentToken === surface.documentToken)
+                surface.entered = true
+        }
 
         function playWordAudio(url: string): void {
             surface.popupModel.playWordAudio(url)
@@ -346,6 +390,7 @@ ContinuousRectangle {
             popupModel: surface.popupModel
             miningModel: surface.miningModel
             popupScale: ReaderViewModel.popupScale
+            opacity: surface.stale ? Theme.webViewLeastOpacity : 1
         }
     }
 
@@ -367,8 +412,10 @@ ContinuousRectangle {
         target: results
         function onLoadingChanged(loadRequest) {
             if (loadRequest.status === WebEngineView.LoadSucceededStatus
-                    && loadRequest.url.toString() !== "about:blank")
+                    && loadRequest.url.toString() !== "about:blank") {
                 surface.documentToken = results.lastMiningRequest
+                surface.stale = false
+            }
         }
     }
 

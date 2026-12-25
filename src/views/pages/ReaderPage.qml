@@ -400,13 +400,15 @@ Item {
             sasayaki.prepareTransition()
         }
         function onLookupRequested(text, sentence, anchor) {
-            lookupSurface.selectionAnchor = anchor
             lookupSurface.captureCue()
             mining.setContext(sentence, ReaderViewModel.documentTitle, ReaderViewModel.coverUrl, ReaderViewModel.coverPath)
             lookupModel.lookup(text)
-            if (lookupModel.hasResults)
+            // Without entries an open card closes where it is.
+            if (lookupModel.hasResults) {
+                lookupSurface.selectionAnchor = anchor
                 web.runJavaScript("window.hoshiSelection?.highlightSelection("
                                   + Array.from(lookupModel.matchedText).length + ")")
+            }
         }
         function onReaderTappedOutside() {
             if (lookupModel.hasResults)

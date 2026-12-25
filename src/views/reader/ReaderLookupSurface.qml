@@ -130,19 +130,22 @@ LookupCard {
     prepareMine: () => surface.activeMining.setSasayakiCue(
         surface.atRoot && surface.popupCue.id !== undefined ? surface.popupCue.id : "")
 
-    width: Math.max(Theme.lookupMinimumExtent, fullWidth ? insetWidth : Math.min(ReaderViewModel.popupWidth, vertical
-                    ? Math.min(parent.width, Math.max(leftSpace, rightSpace) - borderInset) : insetWidth))
-    height: Math.max(Theme.lookupMinimumExtent, Math.min(ReaderViewModel.popupHeight, insetHeight,
-                     vertical || fullWidth ? insetHeight : (placeBelow ? belowSpace : aboveSpace) - borderInset))
-    x: fullWidth ? Math.max(0, (parent.width - width) / 2)
+    width: snapped(Math.max(Theme.lookupMinimumExtent, fullWidth ? insetWidth
+                   : Math.min(ReaderViewModel.popupWidth, vertical
+                              ? Math.min(parent.width, Math.max(leftSpace, rightSpace) - borderInset)
+                              : insetWidth)))
+    height: snapped(Math.max(Theme.lookupMinimumExtent, Math.min(ReaderViewModel.popupHeight, insetHeight,
+                    vertical || fullWidth ? insetHeight
+                                          : (placeBelow ? belowSpace : aboveSpace) - borderInset)))
+    x: snapped(fullWidth ? Math.max(0, (parent.width - width) / 2)
        : vertical ? Math.max(0, Math.min(parent.width - width, placeRight
                              ? anchorRight + gap : selectionAnchor.x - gap - width))
        : Math.max(0, Math.min(parent.width - width, Math.max(borderInset,
-                             Math.min(parent.width - width - borderInset, selectionAnchor.x))))
-    y: Math.max(0, Math.min(parent.height - height, Math.max(borderInset,
+                             Math.min(parent.width - width - borderInset, selectionAnchor.x)))))
+    y: snapped(Math.max(0, Math.min(parent.height - height, Math.max(borderInset,
                 Math.min(parent.height - height - borderInset, fullWidth
                          ? parent.height : vertical ? selectionAnchor.y : placeBelow
-                         ? anchorBottom + gap : selectionAnchor.y - gap - height))))
+                         ? anchorBottom + gap : selectionAnchor.y - gap - height)))))
     // One row above the results; the Sasayaki controls replace the bar and share
     // its row with the chevrons and Close when the action bar is on.
     Item {

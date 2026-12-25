@@ -41,21 +41,24 @@ LookupCard {
     readonly property bool showBelow: surface.spaceBelow >= surface.spaceAbove
         || surface.spaceBelow >= ReaderViewModel.popupHeight
 
-    width: Math.max(Theme.lookupMinimumExtent, Math.min(surface.viewportWidth - Theme.lookupBorderInsets,
-                                ReaderViewModel.popupWidth))
-    height: Math.max(Theme.lookupMinimumExtent, Math.min(Math.max(0, (surface.showBelow ? surface.spaceBelow
-                                                              : surface.spaceAbove)
-                                          - surface.borderInset),
-                                 ReaderViewModel.popupHeight))
-    x: Math.max(surface.borderInset, Math.min(surface.viewportWidth - surface.width
-                                              - surface.borderInset, surface.selectionAnchor.x))
+    width: snapped(Math.max(Theme.lookupMinimumExtent,
+                            Math.min(surface.viewportWidth - Theme.lookupBorderInsets,
+                                     ReaderViewModel.popupWidth)))
+    height: snapped(Math.max(Theme.lookupMinimumExtent,
+                             Math.min(Math.max(0, (surface.showBelow ? surface.spaceBelow
+                                                                     : surface.spaceAbove)
+                                                  - surface.borderInset),
+                                      ReaderViewModel.popupHeight)))
+    x: snapped(Math.max(surface.borderInset,
+                        Math.min(surface.viewportWidth - surface.width - surface.borderInset,
+                                 surface.selectionAnchor.x)))
     y: {
         const top = surface.showBelow
             ? surface.selectionAnchor.y + surface.selectionAnchor.height + surface.gap
             : surface.selectionAnchor.y - surface.gap - surface.height
-        return Math.max(surface.borderInset,
-                        Math.min(surface.viewportHeight - surface.bottomInset
-                                 - surface.borderInset - surface.height, top))
+        return snapped(Math.max(surface.borderInset,
+                                Math.min(surface.viewportHeight - surface.bottomInset
+                                         - surface.borderInset - surface.height, top)))
     }
 
     resultsAnchor: divider

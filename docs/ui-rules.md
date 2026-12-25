@@ -58,7 +58,9 @@ and the wheel over other content follow [qml-input.md](qml-input.md).
 - Side panels build on `SidePanel`; other surfaces that slide use
   `RevealTranslate`. Both move on `Spring.Snappy`, as crisp as the home sidebar,
   with no visible bounce.
-- The lookup window only fades, never scales or slides, and stays solid
+- The lookup window grows out of each new word on `Spring.Snappy` as it fades in,
+  once its entries are drawn, and closes the same way back. A word looked up
+  inside it changes the results in place. Its text stays still and it stays solid
   (`src/views/reader/LookupCard.qml`).
 - Motion that can be reversed midway uses a `Spring`, a one-way fade a
   `Theme.motion…` duration; a page writes no numbers of its own.

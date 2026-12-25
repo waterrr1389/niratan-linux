@@ -362,6 +362,10 @@ void ContinuousRectangle::setInverted(bool inverted) {
     update();
 }
 
+qreal ContinuousRectangle::pixelRatio() const {
+    return window() != nullptr ? window()->effectiveDevicePixelRatio() : 1.0;
+}
+
 void ContinuousRectangle::geometryChange(const QRectF& new_geometry, const QRectF& old_geometry) {
     QQuickItem::geometryChange(new_geometry, old_geometry);
     if (new_geometry.size() != old_geometry.size()) {
@@ -374,6 +378,9 @@ void ContinuousRectangle::itemChange(ItemChange change, const ItemChangeData& va
         update();
     }
     QQuickItem::itemChange(change, value);
+    if (change == ItemDevicePixelRatioHasChanged || change == ItemSceneChange) {
+        emit pixelRatioChanged();
+    }
 }
 
 QSGNode* ContinuousRectangle::updatePaintNode(QSGNode* old_node, UpdatePaintNodeData*) {

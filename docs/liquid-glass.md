@@ -55,7 +55,7 @@ Glass: follows the slider. Tinted: glass that stays near the tinted end.
 | Notices with Undo, the import card | no | Short text to be read at once, often over plain lists or on a glass panel (2, 4) |
 | Tooltips, preview bubbles, combo box lists | no | Small text; more pieces than sparing use allows (2) |
 | Compact player bar | no | Its dark scrim is the dimming layer over video already |
-| Lookup window | no | Read closely; it only fades, by the owner's choice |
+| Lookup window | no | Read closely, so it stays solid |
 | Reader statistics line at the bottom | no | Bare text in the page's own colour, without a surface |
 | Book text, cards, lists, settings, the Gallery's thumbnails and headings | no | Content (1) |
 

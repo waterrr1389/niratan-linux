@@ -557,6 +557,14 @@ void DictionaryNestedLookupTest::escape_closes_the_card_over_the_words_sheet() {
         }
     }
     QVERIFY(host != nullptr);
+    // Closed before its entries are drawn, the card goes without an exit.
+    QVERIFY(QMetaObject::invokeMethod(host, "lookup", Q_ARG(QString, QStringLiteral("座")),
+                                      Q_ARG(QString, QStringLiteral("座")),
+                                      Q_ARG(QRectF, QRectF(40, 40, 20, 20))));
+    QVERIFY(host->property("kept").toBool());
+    QVERIFY(QMetaObject::invokeMethod(host, "close"));
+    QTRY_VERIFY(!host->property("kept").toBool());
+
     QVERIFY(QMetaObject::invokeMethod(host, "lookup", Q_ARG(QString, QStringLiteral("空")),
                                       Q_ARG(QString, QStringLiteral("空")),
                                       Q_ARG(QRectF, QRectF(40, 40, 20, 20))));
