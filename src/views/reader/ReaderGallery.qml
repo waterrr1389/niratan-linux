@@ -5,6 +5,9 @@
 // dismisses the preview first, then the gallery, and browsing never moves the
 // chapter.
 //
+// The images scroll up to the window's top edge, title and headings with them;
+// only Close and the window buttons stay, floating over what passes beneath.
+//
 // Motion: thumbnails in view rise in staggered when the gallery opens with its
 // images or they finish loading; those created by scrolling stay at rest. A
 // preview zooms from its thumbnail (FLIP) and back into the thumbnail of the image
@@ -24,7 +27,7 @@ Item {
     objectName: "readerGallery"
 
     property bool opened: false
-    // Extra room above the header and the preview's close, for the window
+    // Extra room above the title and both Close buttons, for the window
     // buttons over the top trailing corner.
     property real topInset: 0
     property int previewIndex: -1
@@ -40,7 +43,12 @@ Item {
     property real backdrop
     // The thumbnails' entrance waits for the frame that lays them out.
     property bool entrancePending: false
+    // The image whose thumbnail Tab waits for, or -1.
+    property int awaitedIndex: -1
     property var revealed: ({})
+    // What the buttons over the gallery lie on: all of it but the preview's own
+    // controls, opaque from the start.
+    readonly property Item surface: scene
 
     signal closeRequested()
 
@@ -105,19 +113,74 @@ Item {
         });
     }
 
+    // The image's thumbnail, or null when its section is not laid out.
+    function thumbnailAt(index) {
+        let found = null;
+        gallery.forEachThumbnail(thumbnail => {
+            if (thumbnail.modelData.index === index)
+                found = thumbnail;
+        });
+        return found;
+    }
+
     // The painted picture of the image's thumbnail, in the preview image's
     // coordinates, or null when that thumbnail is not in view.
     function thumbnailPicture(index) {
-        let found = null;
-        gallery.forEachThumbnail(thumbnail => {
-            if (thumbnail.modelData.index === index && gallery.inView(thumbnail))
-                found = thumbnail.picture;
-        });
+        const thumbnail = gallery.thumbnailAt(index);
+        const found = thumbnail && gallery.inView(thumbnail) ? thumbnail.picture : null;
         if (!found || found.paintedWidth <= 0)
             return null;
         return found.mapToItem(previewImage, (found.width - found.paintedWidth) / 2,
                                (found.height - found.paintedHeight) / 2,
                                found.paintedWidth, found.paintedHeight);
+    }
+
+    // Moves the keyboard round the gallery's own controls, never to the page
+    // beneath: Close and the thumbnails, or the preview's buttons.
+    function moveFocus(step) {
+        const focused = gallery.Window.activeFocusItem;
+        gallery.awaitedIndex = -1;
+        if (gallery.previewIndex >= 0) {
+            const buttons = [previewClose, previousButton, nextButton].filter(b => b.enabled);
+            const at = buttons.indexOf(focused);
+            const next = at < 0 ? (step > 0 ? 0 : buttons.length - 1)
+                                : (at + step + buttons.length) % buttons.length;
+            buttons[next].forceActiveFocus(Qt.TabFocusReason);
+            return;
+        }
+        // Close stands before image 0.
+        const last = sections.visible ? gallery.imageCount - 1 : -1;
+        let at = focused === header.closeButton ? -1 : step > 0 ? -2 : last + 1;
+        gallery.forEachThumbnail(thumbnail => {
+            if (thumbnail === focused)
+                at = thumbnail.modelData.index;
+        });
+        const target = at + step > last ? -1 : at + step < -1 ? last : at + step;
+        if (target < 0)
+            header.closeButton.forceActiveFocus(Qt.TabFocusReason);
+        else
+            gallery.focusThumbnail(target);
+    }
+
+    // A section that is not laid out yet is brought into view, and its
+    // thumbnail takes the keyboard in the frame that lays it out.
+    function focusThumbnail(index) {
+        const thumbnail = gallery.thumbnailAt(index);
+        gallery.awaitedIndex = thumbnail ? -1 : index;
+        if (!thumbnail) {
+            sections.positionViewAtIndex(sections.model.findIndex(
+                group => group.images.some(image => image.index === index)), ListView.Contain);
+            return;
+        }
+        thumbnail.forceActiveFocus(Qt.TabFocusReason);
+        const top = thumbnail.mapToItem(sections, 0, 0).y;
+        const below = top + thumbnail.height + Theme.galleryInset - sections.height;
+        // Clear of the window buttons above.
+        const above = top - header.y;
+        if (above < 0)
+            sections.contentY = Math.max(sections.originY, sections.contentY + above);
+        else if (below > 0)
+            sections.contentY += Math.min(below, above);
     }
 
     function isRevealed(path) {
@@ -131,6 +194,7 @@ Item {
     function showPreview(index) {
         if (index < 0 || index >= gallery.imageCount)
             return;
+        gallery.awaitedIndex = -1;
         // An opening preview zooms from the thumbnail; a closing one turns
         // around from where it is; Previous and Next keep the zoom at rest.
         if (gallery.previewIndex < 0 && gallery.zoom === 0) {
@@ -172,13 +236,13 @@ Item {
     }
 
     onOpenedChanged: {
+        awaitedIndex = -1;
         if (opened) {
             previewIndex = -1;
             shownIndex = -1;
             zoomSpring.snap();
             backdropSpring.snap();
             revealed = ({});
-            stickyIndex = 0;
             entrancePending = imageCount > 0 && !ReaderViewModel.galleryLoading;
             forceActiveFocus();
         }
@@ -197,10 +261,13 @@ Item {
     // thumbnails, and before that frame is drawn (as in GridEntranceCue).
     Connections {
         target: gallery.Window.window
-        enabled: gallery.entrancePending
+        enabled: gallery.entrancePending || gallery.awaitedIndex >= 0
 
         function onAfterAnimating() {
-            gallery.playEntrance();
+            if (gallery.entrancePending)
+                gallery.playEntrance();
+            if (gallery.awaitedIndex >= 0 && gallery.thumbnailAt(gallery.awaitedIndex))
+                gallery.focusThumbnail(gallery.awaitedIndex);
         }
     }
 
@@ -219,44 +286,76 @@ Item {
         }
     }
 
-    property int stickyIndex: 0
-
     // The Gallery covers the reader: its content takes input first, and the
     // clicks, hover and wheel it does not use stop here instead of reaching
     // the tool buttons and the chapter beneath.
     InputShield {}
 
-    Rectangle {
-        anchors.fill: parent
-        color: ReaderViewModel.hasBook ? ReaderViewModel.pageBackground
-                                       : Theme.windowBackground
+    // Beneath the images, which take their own clicks.
+    TitleBarArea {
+        width: gallery.width
+        height: Theme.windowTitleBarHeight
     }
 
-    ColumnLayout {
+    Shortcut {
+        sequence: "Tab"
+        enabled: gallery.opened
+        onActivated: gallery.moveFocus(1)
+    }
+
+    Shortcut {
+        sequence: "Shift+Tab"
+        enabled: gallery.opened
+        onActivated: gallery.moveFocus(-1)
+    }
+
+    Item {
+        id: scene
+
         anchors.fill: parent
-        spacing: 0
 
         PanelHeader {
-            Layout.fillWidth: true
-            Layout.leftMargin: Theme.spacingMd
-            Layout.rightMargin: Theme.spacingMd
-            Layout.topMargin: Theme.galleryHeaderTopInset + gallery.topInset
+            id: header
+
+            z: 1
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.topMargin: Theme.galleryHeaderTopInset + gallery.topInset
+            anchors.leftMargin: Theme.spacingMd
+            anchors.rightMargin: Theme.spacingMd
+            backdrop: pictures
             title: qsTr("Gallery")
             subtitle: gallery.imageCount > 0
                       ? qsTr("%1 images").arg(gallery.imageCount) : ""
+            titlesScrolled: sections.visible && sections.headerItem
+                            ? sections.contentY - sections.headerItem.y : 0
             onCloseRequested: gallery.closeRequested()
         }
 
+        // What passes beneath Close.
         Item {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
+            id: pictures
 
-            ListStatus {
-                horizontalInset: Theme.galleryInset
-                busy: ReaderViewModel.galleryLoading
-                visible: busy || gallery.imageCount === 0
-                text: busy ? "" : qsTr("No Images")
-                symbol: "photo.on.rectangle"
+            anchors.fill: parent
+
+            Rectangle {
+                anchors.fill: parent
+                color: ReaderViewModel.hasBook ? ReaderViewModel.pageBackground
+                                               : Theme.windowBackground
+            }
+
+            Item {
+                anchors.fill: parent
+                anchors.topMargin: header.y + header.height
+
+                ListStatus {
+                    horizontalInset: Theme.galleryInset
+                    busy: ReaderViewModel.galleryLoading
+                    visible: busy || gallery.imageCount === 0
+                    text: busy ? "" : qsTr("No Images")
+                    symbol: "photo.on.rectangle"
+                }
             }
 
             InspectorList {
@@ -264,7 +363,7 @@ Item {
                 anchors.fill: parent
                 anchors.leftMargin: Theme.galleryInset
                 anchors.rightMargin: Theme.galleryInset
-                anchors.bottomMargin: Theme.galleryInset
+                bottomMargin: Theme.galleryInset
                 enabled: gallery.previewIndex < 0
                 spacing: Theme.gallerySectionSpacing
                 visible: !ReaderViewModel.galleryLoading && gallery.imageCount > 0
@@ -283,11 +382,20 @@ Item {
                     }
                     return groups;
                 }
-                onContentYChanged: {
-                    const index = sections.indexAt(sections.contentX, sections.contentY);
-                    if (index >= 0)
-                        gallery.stickyIndex = index;
+                // The title's room, which scrolls away with it.
+                header: Item {
+                    height: header.y + header.height
+                    // The count, or full screen, changes it; a view at its top
+                    // stays there.
+                    property real heightBefore: 0
+                    onHeightChanged: {
+                        if (sections.contentY <= -heightBefore)
+                            Qt.callLater(sections.positionViewAtBeginning);
+                        heightBefore = height;
+                    }
                 }
+                // Clear of the buttons in the corner.
+                ScrollBar.vertical.topPadding: Theme.scrollBarPadding + header.y + header.height
 
                 delegate: ColumnLayout {
                     id: chapterSection
@@ -373,6 +481,15 @@ Item {
                                 symbol: "eye.slash.fill"
                             }
 
+                            ContinuousRectangle {
+                                anchors.fill: parent
+                                visible: thumbnail.activeFocus && KeyboardFocus.cameByTab(thumbnail)
+                                radius: Theme.galleryThumbnailRadius
+                                color: "transparent"
+                                border.width: Theme.focusRingWidth
+                                border.color: Theme.fills(false).focusRing
+                            }
+
                             TapHandler {
                                 gesturePolicy: TapHandler.ReleaseWithinBounds
                                 onTapped: gallery.showPreview(thumbnail.modelData.index)
@@ -386,27 +503,63 @@ Item {
                     }
                 }
             }
+        }
 
-            // The pinned chapter header stays over the grid while a section
-            // scrolls under it.
+        Item {
+            anchors.fill: parent
+            z: 2 // over Close
+            visible: preview.visible
+
             Rectangle {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                height: pinnedHeader.implicitHeight
-                visible: sections.visible && sections.contentY > 0
+                anchors.fill: parent
+                opacity: Math.min(1, gallery.backdrop)
                 color: ReaderViewModel.hasBook ? ReaderViewModel.pageBackground
                                                : Theme.windowBackground
+            }
 
-                ListSectionHeader {
-                    id: pinnedHeader
-
-                    readonly property var group: sections.model[gallery.stickyIndex]
-                    anchors.fill: parent
-                    anchors.leftMargin: Theme.galleryInset
-                    anchors.rightMargin: Theme.galleryInset
-                    title: group ? group.title : ""
-                    countText: group ? String(group.images.length) : ""
+            Image {
+                id: previewImage
+                readonly property bool unread: preview.visible
+                    && gallery.isUnread(gallery.images[gallery.shownIndex])
+                readonly property bool shaderBlur: GraphicsInfo.api !== GraphicsInfo.Software
+                // The picture's own painted place, where the zoom ends.
+                readonly property real paintedX: (width - paintedWidth) / 2
+                readonly property real paintedY: (height - paintedHeight) / 2
+                // How far the zoom still has to go, and from where.
+                readonly property real away: 1 - Math.min(1, gallery.zoom)
+                readonly property var from: gallery.zoomFrom
+                anchors.fill: parent
+                anchors.margins: Theme.spacingXl
+                sourceSize: unread && !shaderBlur ? Qt.size(32, 32) : Qt.size(4096, 4096)
+                source: preview.visible ? gallery.images[gallery.shownIndex].url : ""
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+                onStatusChanged: gallery.armZoom()
+                // Without a thumbnail to zoom from, the picture fades in place.
+                opacity: from ? 1 : Math.min(1, gallery.zoom)
+                transform: [
+                    Scale {
+                        origin.x: previewImage.paintedX
+                        origin.y: previewImage.paintedY
+                        xScale: previewImage.from && previewImage.paintedWidth > 0
+                                ? 1 + (previewImage.from.width / previewImage.paintedWidth - 1)
+                                  * previewImage.away : 1
+                        yScale: previewImage.from && previewImage.paintedHeight > 0
+                                ? 1 + (previewImage.from.height / previewImage.paintedHeight - 1)
+                                  * previewImage.away : 1
+                    },
+                    Translate {
+                        x: previewImage.from
+                           ? (previewImage.from.x - previewImage.paintedX) * previewImage.away : 0
+                        y: previewImage.from
+                           ? (previewImage.from.y - previewImage.paintedY) * previewImage.away : 0
+                    }
+                ]
+                layer.enabled: unread && shaderBlur
+                layer.effect: MultiEffect {
+                    blurEnabled: true
+                    blurMax: 36
+                    blur: previewImage.unread ? 1 : 0
                 }
             }
         }
@@ -433,59 +586,6 @@ Item {
             gallery.showPreview(target);
         }
 
-        Rectangle {
-            anchors.fill: parent
-            opacity: Math.min(1, gallery.backdrop)
-            color: ReaderViewModel.hasBook ? ReaderViewModel.pageBackground
-                                           : Theme.windowBackground
-        }
-
-        Image {
-            id: previewImage
-            readonly property bool unread: preview.visible
-                && gallery.isUnread(gallery.images[gallery.shownIndex])
-            readonly property bool shaderBlur: GraphicsInfo.api !== GraphicsInfo.Software
-            // The picture's own painted place, where the zoom ends.
-            readonly property real paintedX: (width - paintedWidth) / 2
-            readonly property real paintedY: (height - paintedHeight) / 2
-            // How far the zoom still has to go, and from where.
-            readonly property real away: 1 - Math.min(1, gallery.zoom)
-            readonly property var from: gallery.zoomFrom
-            anchors.fill: parent
-            anchors.margins: Theme.spacingXl
-            sourceSize: unread && !shaderBlur ? Qt.size(32, 32) : Qt.size(4096, 4096)
-            source: preview.visible ? gallery.images[gallery.shownIndex].url : ""
-            fillMode: Image.PreserveAspectFit
-            asynchronous: true
-            onStatusChanged: gallery.armZoom()
-            // Without a thumbnail to zoom from, the picture fades in place.
-            opacity: from ? 1 : Math.min(1, gallery.zoom)
-            transform: [
-                Scale {
-                    origin.x: previewImage.paintedX
-                    origin.y: previewImage.paintedY
-                    xScale: previewImage.from && previewImage.paintedWidth > 0
-                            ? 1 + (previewImage.from.width / previewImage.paintedWidth - 1)
-                              * previewImage.away : 1
-                    yScale: previewImage.from && previewImage.paintedHeight > 0
-                            ? 1 + (previewImage.from.height / previewImage.paintedHeight - 1)
-                              * previewImage.away : 1
-                },
-                Translate {
-                    x: previewImage.from
-                       ? (previewImage.from.x - previewImage.paintedX) * previewImage.away : 0
-                    y: previewImage.from
-                       ? (previewImage.from.y - previewImage.paintedY) * previewImage.away : 0
-                }
-            ]
-            layer.enabled: unread && shaderBlur
-            layer.effect: MultiEffect {
-                blurEnabled: true
-                blurMax: 36
-                blur: previewImage.unread ? 1 : 0
-            }
-        }
-
         // A click reveals this image only.
         InputShield {
             onClicked: mouse => {
@@ -505,8 +605,11 @@ Item {
             Accessible.name: qsTr("Unread Image")
         }
 
-        IconButton {
+        FloatingButton {
+            id: previewClose
+
             objectName: "galleryPreviewClose"
+            backdrop: scene
             opacity: Math.min(1, gallery.backdrop)
             anchors.top: parent.top
             anchors.right: parent.right
@@ -535,9 +638,10 @@ Item {
 
                 InputShield {}
 
-                IconButton {
+                FloatingButton {
                     id: previousButton
 
+                    backdrop: scene
                     objectName: "galleryPrevious"
                     icon: "chevron.left"
                     diameter: Theme.galleryNavigationDiameter
@@ -555,9 +659,10 @@ Item {
 
                 InputShield {}
 
-                IconButton {
+                FloatingButton {
                     id: nextButton
 
+                    backdrop: scene
                     objectName: "galleryNext"
                     icon: "chevron.right"
                     diameter: Theme.galleryNavigationDiameter

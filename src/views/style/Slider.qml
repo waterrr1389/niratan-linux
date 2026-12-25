@@ -35,7 +35,7 @@ T.Slider {
         radius: Math.min(width, height) / 2
         color: Theme.knob
         border.width: control.visualFocus ? Theme.focusRingWidth : Theme.hairlineWidth
-        border.color: control.visualFocus ? Theme.accent : Theme.controlStroke
+        border.color: control.visualFocus ? Theme.fills(Ground.glass).focusRing : Theme.controlStroke
     }
 
     background: Item {
@@ -51,7 +51,7 @@ T.Slider {
         Rectangle {
             anchors.fill: parent
             radius: parent.thickness / 2
-            color: Theme.trackBackground
+            color: Theme.fills(Ground.glass).track
         }
         Rectangle {
             x: control.horizontal && control.mirrored ? parent.width - width : 0

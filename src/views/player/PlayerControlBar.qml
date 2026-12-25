@@ -21,6 +21,7 @@ VideoControlBar {
     }
 
     chapters: engine.chapters
+    picture: engine
     layoutMode: player.compactChrome ? "compactBottom" : "floating"
     videoFileSet: player.videoFile.toString().length > 0
     chromeShown: player.chromeShown

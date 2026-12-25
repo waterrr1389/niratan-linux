@@ -15,6 +15,9 @@ import NiratanStyle
 Item {
     id: notice
 
+    // Solid, also on a glass panel: its Undo has seconds to be read.
+    Ground.glass: false
+
     property int count: 0
     property var describe: null
 

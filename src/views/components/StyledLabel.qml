@@ -21,5 +21,5 @@ Label {
     font.pixelSize: textStyle.pixelSize
     font.weight: weight
     font.features: monospacedDigits ? { "tnum": 1 } : {}
-    color: tertiary ? Theme.textTertiary : secondary ? Theme.textSecondary : Theme.textPrimary
+    color: tertiary ? Theme.textTertiary : secondary ? Theme.fills(Ground.glass).textSecondary : Theme.textPrimary
 }

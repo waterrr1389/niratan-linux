@@ -1369,7 +1369,7 @@ niratan_add_grouped_test(reader_presentation tst_reader_presentation
     "backward_wheel_restores_last_page a_nested_step_keeps_the_root_cue_controls"
     "reading_progress_ignores_script_and_style the_back_button_keeps_the_chapter history_link_wiring"
     "links_open_their_target_and_keep_the_book a_note_link_jumps_within_the_open_chapter a_closed_tool_gives_the_keyboard_back go_to_reopens_on_its_last_tab_and_search"
-    "escape_closes_the_topmost_surface a_looked_up_word_is_marked_until_the_card_closes turning_past_the_last_page_finishes_the_book closing_the_window_pauses_the_audiobook the_context_menu_acts_on_selected_text_only"
+    "escape_closes_the_topmost_surface the_gallery_scrolls_beneath_the_window_buttons tab_stays_in_the_gallery a_looked_up_word_is_marked_until_the_card_closes turning_past_the_last_page_finishes_the_book closing_the_window_pauses_the_audiobook the_context_menu_acts_on_selected_text_only"
     "a_continuous_book_reads_through_its_chapters"
     "the_wheel_saves_its_place_and_the_end"
     "the_title_strip_moves_the_window_over_every_tool a_drag_without_a_release_leaves_the_next_press_alone")
@@ -1477,6 +1477,18 @@ target_compile_options(niratan_demo_seed PRIVATE -Wall -Wextra -Wpedantic -Werro
 # a user action to its result with fixtures (EPUB, dictionary, AnkiConnect).
 # Put them under tests/flows and add them here; scripts/check-wired.sh treats
 # that directory as wiring roots.
+# Images and timings of the glass playback bar on a real GPU; run by hand.
+qt_add_executable(glass_bench EXCLUDE_FROM_ALL bench/glass_bench.cpp)
+target_include_directories(glass_bench PRIVATE ${CMAKE_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(glass_bench PRIVATE niratan_qml Qt6::Test Qt6::OpenGL)
+target_compile_options(glass_bench PRIVATE -Wall -Wextra -Wpedantic -Werror)
+
+# The same for the main window's toolbars and popups over covers.
+qt_add_executable(shell_glass_bench EXCLUDE_FROM_ALL bench/shell_glass_bench.cpp)
+target_include_directories(shell_glass_bench PRIVATE ${CMAKE_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(shell_glass_bench PRIVATE niratan_qml Qt6::Test Qt6::OpenGL)
+target_compile_options(shell_glass_bench PRIVATE -Wall -Wextra -Wpedantic -Werror)
+
 add_subdirectory(flows)
 
 if(niratan_core_pch)

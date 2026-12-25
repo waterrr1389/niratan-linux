@@ -75,6 +75,6 @@ Item {
         visible: row.selected
         name: "checkmark"
         size: Theme.glyphSize
-        color: Theme.accent
+        color: Theme.fills(Ground.glass).chosen
     }
 }

@@ -8,6 +8,12 @@ Item {
 
     property string title
     property string subtitle
+    // What the close button floats over, where it may be glass; see GlassPlate.
+    property Item backdrop: null
+    // How far the titles have scrolled away with the content beneath, for a page
+    // whose close button stays.
+    property real titlesScrolled: 0
+    readonly property Item closeButton: close
     default property alias accessory: accessoryRow.data
 
     signal closeRequested()
@@ -22,7 +28,7 @@ Item {
         id: titles
 
         x: Theme.panelHeaderPaddingHorizontal
-        y: Theme.panelHeaderPaddingTop + (content.height - height) / 2
+        y: Theme.panelHeaderPaddingTop + (content.height - height) / 2 - header.titlesScrolled
         width: Math.max(0, trailing.x - Theme.panelHeaderSpacing - x)
         spacing: Theme.panelHeaderTitleSpacing
 
@@ -71,8 +77,11 @@ Item {
             spacing: Theme.panelHeaderSpacing
         }
 
-        IconButton {
+        FloatingButton {
+            id: close
+
             objectName: "inspectorCloseButton"
+            backdrop: header.backdrop
             anchors.verticalCenter: parent.verticalCenter
             icon: "xmark"
             diameter: Theme.closeButtonDiameter

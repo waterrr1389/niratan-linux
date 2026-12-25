@@ -35,7 +35,7 @@ Button {
         StateTint {
             button: step
             radius: width / 2
-            fillColor: step.filled ? Theme.inspectorChipBackground : "transparent"
+            fillColor: step.filled ? Theme.fills(Ground.glass).chip : "transparent"
         }
 
         ContinuousRectangle {
@@ -44,7 +44,7 @@ Button {
             radius: width / 2
             color: "transparent"
             border.width: Theme.focusRingWidth
-            border.color: Theme.accent
+            border.color: Theme.fills(Ground.glass).focusRing
         }
     }
 

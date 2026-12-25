@@ -12,7 +12,8 @@
 // with. Hidden buttons take no input at once. A row created showing starts
 // at rest, as do buttons coming back from full screen. `framed` sets the row
 // on a glass capsule padded as a ToolbarGroup, so the glyphs read over the
-// chapter or the video. `hoverHeight` is the height of the title bar row
+// chapter or the video; over a `backdrop` the capsule may be glass.
+// `hoverHeight` is the height of the title bar row
 // from the window's top: a passive hover over that band, the full width,
 // takes no input from what lies there. Close calls the window's close(), so
 // its onClosing runs as for any close.
@@ -30,6 +31,10 @@ Item {
 
     property bool shown: true
     property bool framed: false
+    property Item backdrop: null
+    // Keeps the theme's side, beside toolbar groups that do or over a backdrop
+    // that is mostly text; see GlassPlate.
+    property alias textHeavy: plate.textHeavy
     property real hoverHeight: 0
     property real distance: 0
 
@@ -96,9 +101,25 @@ Item {
         enabled: group.showing
     }
 
-    GlassCapsule {
+    GlassPlate {
+        id: plate
+
         anchors.fill: parent
         visible: group.framed
+        backdrop: group.framed ? group.backdrop : null
+        appearing: reveal.progress < 1
+        radius: height / 2
+        color: Theme.cardBackground
+        border.width: Theme.cardBorderWidth
+        border.color: Theme.cardStroke
+    }
+
+    // The capsule around and between the buttons is title bar, not a gap to click
+    // through onto what lies beneath.
+    TitleBarArea {
+        z: -2
+        visible: group.framed
+        anchors.fill: parent
     }
 
     Row {
@@ -113,6 +134,8 @@ Item {
             objectName: "windowMinimizeButton"
             symbol: "window.minimize"
             rowHovered: group.rowHovered
+            onGlass: plate.onGlass
+            ink: plate.ink
             text: qsTr("Minimize")
             edgeHovered: edgeReach.hoveredButton === minimizeButton
             onClicked: group.chrome.showMinimized()
@@ -124,6 +147,8 @@ Item {
             objectName: "windowMaximizeButton"
             symbol: group.maximized ? "window.restore" : "window.maximize"
             rowHovered: group.rowHovered
+            onGlass: plate.onGlass
+            ink: plate.ink
             text: group.maximized ? qsTr("Restore") : qsTr("Maximize")
             edgeHovered: edgeReach.hoveredButton === maximizeButton
             onClicked: group.chrome.toggleMaximized()
@@ -136,6 +161,8 @@ Item {
             symbol: "window.close"
             danger: true
             rowHovered: group.rowHovered
+            onGlass: plate.onGlass
+            ink: plate.ink
             text: qsTr("Close")
             edgeHovered: edgeReach.hoveredButton === closeButton
             onClicked: group.chrome.close()

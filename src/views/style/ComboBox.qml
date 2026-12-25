@@ -90,9 +90,9 @@ T.ComboBox {
         implicitHeight: Theme.controlHeight
         radius: height / 2
         visible: !control.flat || control.down || control.hovered
-        color: control.editable ? Theme.fieldBackground : Theme.controlBackground
+        color: control.editable ? Theme.fills(Ground.glass).field : Theme.fills(Ground.glass).control
         border.width: control.visualFocus ? Theme.focusRingWidth : Theme.hairlineWidth
-        border.color: control.visualFocus ? Theme.accent : Theme.controlStroke
+        border.color: control.visualFocus ? Theme.fills(Ground.glass).focusRing : Theme.fills(Ground.glass).controlStroke
 
         StateTint {
             hovered: control.hovered && !control.editable

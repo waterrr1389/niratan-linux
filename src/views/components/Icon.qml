@@ -30,11 +30,13 @@ Item {
     property string name
     property real size: 16
     property color color: Theme.textPrimary
+    // Draws the heavier glyph of a control that is on, where the map has one.
+    property bool chosen: false
 
     readonly property bool known: IconMap.icons[name] !== undefined
     // The map marks glyphs that are drawn flipped (a trailing sidebar).
     readonly property bool mirrored: icon.known && IconMap.icons[name].mirror === true
-    readonly property url source: IconMap.source(name)
+    readonly property url source: IconMap.source(name, chosen)
 
     implicitWidth: size
     implicitHeight: size

@@ -261,6 +261,7 @@ ChromeWindow {
         anchors.rightMargin: Theme.windowButtonsInset
         y: Theme.windowButtonsInset
         framed: true
+        backdrop: player.cornerPicture
         hoverHeight: videoWindow.titleBarRoom
         shown: !player.playbackReady || player.chromeShown
         distance: -Theme.playerChromeRise

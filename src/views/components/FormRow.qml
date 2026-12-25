@@ -87,7 +87,7 @@ Item {
         radius: Theme.controlRadius
         color: "transparent"
         border.width: Theme.focusRingWidth
-        border.color: Theme.accent
+        border.color: Theme.fills(Ground.glass).focusRing
     }
 
     TapHandler {

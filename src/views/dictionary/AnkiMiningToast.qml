@@ -16,6 +16,8 @@ Item {
     required property string status
     required property string message
     property real topInset: 0
+    // What it comes in over, for the glass.
+    property alias backdrop: plate.backdrop
 
     // Retain the last content while the dismissed toast moves offscreen.
     property string displayedStatus: ""
@@ -101,12 +103,23 @@ Item {
         enterPreset: Spring.Bouncy
     }
 
-    ContinuousRectangle {
+    GlassPlate {
+        id: plate
+
         anchors.fill: parent
+        textHeavy: true
         radius: Theme.toastRadius
         color: Qt.tint(Theme.floatingBackground, Qt.alpha(toast.shownTint, 0.16))
         border.width: Theme.cardBorderWidth
         border.color: Qt.alpha(toast.shownTint, 0.32)
+
+        // The status colour, which glass has no fill to carry.
+        ContinuousRectangle {
+            anchors.fill: parent
+            visible: plate.onGlass
+            radius: plate.radius
+            color: Qt.alpha(toast.shownTint, 0.16)
+        }
     }
 
     RowLayout {

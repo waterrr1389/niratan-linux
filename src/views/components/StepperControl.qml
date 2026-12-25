@@ -139,9 +139,9 @@ Item {
         height: Theme.capsuleHeight
         anchors.verticalCenter: parent.verticalCenter
         radius: Theme.controlRadius
-        color: Theme.controlBackground
+        color: Theme.fills(Ground.glass).control
         border.width: stepper.activeFocus ? Theme.focusRingWidth : Theme.hairlineWidth
-        border.color: stepper.activeFocus ? Theme.accent : Theme.controlStroke
+        border.color: stepper.activeFocus ? Theme.fills(Ground.glass).focusRing : Theme.fills(Ground.glass).controlStroke
 
         Item {
             id: upHalf

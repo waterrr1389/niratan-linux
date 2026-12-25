@@ -86,9 +86,9 @@ Item {
     ContinuousRectangle {
         anchors.fill: parent
         radius: height / 2
-        color: Theme.trackBackground
+        color: Theme.fills(Ground.glass).segmentTrack
         border.width: picker.activeFocus ? Theme.focusRingWidth : 0
-        border.color: Theme.accent
+        border.color: Theme.fills(Ground.glass).focusRing
     }
 
     // The raised capsule of the selected segment, sliding between segments.
@@ -104,9 +104,9 @@ Item {
         // A disabled segment draws at reduced opacity, its capsule with it.
         opacity: picker.segmentEnabled(picker.currentIndex) ? 1 : Theme.disabledOpacity
         radius: height / 2
-        color: Theme.segmentSelected
+        color: Theme.fills(Ground.glass).selected
         border.width: Theme.hairlineWidth
-        border.color: Theme.controlStroke
+        border.color: Theme.fills(Ground.glass).controlStroke
     }
 
     Row {
@@ -135,7 +135,10 @@ Item {
 
                 objectName: "segment"
                 onClicked: picker.choose(segment.index)
-                readonly property real titleWidth: Math.ceil(segmentLabel.implicitWidth)
+                // At the weight of the picked segment, so that picking one moves
+                // no title.
+                readonly property real titleWidth: Math.ceil(Math.max(segmentLabel.implicitWidth,
+                                                                      picked.advanceWidth))
                 readonly property real naturalWidth: Math.max(
                     picker.minimumSegmentWidth,
                     segment.titleWidth + 2 * Theme.segmentPaddingHorizontal)
@@ -152,6 +155,15 @@ Item {
                 Accessible.name: segmentLabel.text
                 Accessible.selected: segment.selected
 
+                TextMetrics {
+                    id: picked
+
+                    text: segment.text
+                    font.family: segmentLabel.font.family
+                    font.pixelSize: segmentLabel.font.pixelSize
+                    font.weight: Theme.fills(picker.Ground.glass).chosenWeight
+                }
+
                 StyledLabel {
                     id: segmentLabel
 
@@ -162,8 +174,9 @@ Item {
                     horizontalAlignment: Text.AlignHCenter
                     text: segment.text
                     textStyle: Theme.calloutFont
-                    weight: Theme.weightSemibold
-                    color: segment.selected ? Theme.textPrimary : Theme.textSecondary
+                    weight: segment.selected ? picked.font.weight : Theme.weightSemibold
+                    color: segment.selected ? Theme.fills(Ground.glass).chosenLabel
+                                            : Theme.fills(Ground.glass).textSecondary
                     elide: Text.ElideRight
 
                     Behavior on color {

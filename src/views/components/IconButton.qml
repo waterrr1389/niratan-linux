@@ -2,6 +2,8 @@
 //
 // The button is keyboard reachable: Tab focuses it and Space, Return or Enter
 // activate it. `accessibleName` names it for screen readers and in its tooltip.
+// `onGlass` leaves out the fill and ring, for a button on a glass plate, whose
+// `ink` it takes.
 
 import QtQuick
 import QtQuick.Controls
@@ -15,6 +17,11 @@ Item {
     property real iconSize: 16
     property string accessibleName
     property bool prominent: false
+    property bool onGlass: false
+    property color ink: Theme.textPrimary
+    // On, or its panel open; shown on glass, by the glyph alone.
+    property bool active: false
+    readonly property bool chosen: iconButton.active && iconButton.onGlass
 
     signal clicked()
 
@@ -68,23 +75,38 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: width / 2
-        color: iconButton.prominent ? Theme.accent : Theme.cardBackground
-        border.width: 1
-        border.color: Qt.rgba(Theme.textPrimary.r, Theme.textPrimary.g, Theme.textPrimary.b, 0.14)
+        color: iconButton.prominent ? Theme.accent
+             : iconButton.onGlass ? "transparent" : Theme.fills(Ground.glass).roundButton
+        border.width: iconButton.onGlass ? 0 : 1
+        border.color: Theme.fills(Ground.glass).roundButtonStroke
 
         StateTint {
             active: !iconButton.prominent
             hovered: iconButton.hovered
             pressed: iconButton.pressed
-            hoverColor: Theme.cardStroke
-            pressColor: Qt.rgba(Theme.textPrimary.r, Theme.textPrimary.g, Theme.textPrimary.b, 0.16)
+            hoverColor: iconButton.onGlass ? Qt.alpha(iconButton.ink, 0.10)
+                                           : Theme.cardStroke
+            pressColor: Qt.alpha(iconButton.ink, 0.16)
         }
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        visible: iconButton.activeFocus && KeyboardFocus.cameByTab(iconButton)
+        radius: width / 2
+        color: "transparent"
+        border.width: Theme.focusRingWidth
+        // On the accent fill an accent ring would not show.
+        border.color: iconButton.prominent ? Theme.textPrimary
+                      : Theme.fills(iconButton.onGlass || iconButton.Ground.glass).focusRing
     }
 
     Icon {
         anchors.centerIn: parent
         name: iconButton.icon
         size: iconButton.iconSize
-        color: iconButton.prominent ? Theme.prominentGlyph : Theme.textPrimary
+        chosen: iconButton.chosen
+        color: iconButton.prominent ? Theme.prominentGlyph
+             : iconButton.chosen ? Theme.fills(true).chosen : iconButton.ink
     }
 }

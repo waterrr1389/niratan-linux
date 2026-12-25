@@ -4,7 +4,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Niratan
 
-ContinuousRectangle {
+GlassPlate {
     id: osd
 
     property string title
@@ -49,6 +49,7 @@ ContinuousRectangle {
     // The show began from fully hidden, so it enters rather than bumps.
     property bool entering: false
 
+    appearing: osd.reveal < 1
     opacity: Math.min(1, osd.reveal)
     visible: osd.shown || osd.reveal > 0
     scale: 1 + osd.pop
@@ -140,12 +141,14 @@ ContinuousRectangle {
             StyledLabel {
                 text: osd.shownTitle
                 textStyle: Theme.headlineFont
+                color: osd.ink
             }
 
             StyledLabel {
                 text: osd.shownValue
                 textStyle: Theme.calloutFont
-                secondary: true
+                color: osd.onGlass ? Qt.alpha(osd.ink, Theme.glassSecondaryOpacity)
+                                   : Theme.textSecondary
                 monospacedDigits: true
             }
         }
@@ -156,6 +159,7 @@ ContinuousRectangle {
             visible: osd.shownMeter >= 0
             width: Theme.osdMeterWidth
             value: osd.shownMeter
+            trackColor: osd.trackColor
         }
     }
 }

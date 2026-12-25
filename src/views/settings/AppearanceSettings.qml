@@ -62,7 +62,7 @@ PanelScaffold {
     }
 
     FormError {
-        text: form.settingsModel.error
+        text: form.settingsModel.error || InterfaceGlass.error
     }
 
     FormSection {
@@ -170,6 +170,8 @@ PanelScaffold {
             onMoved: value => form.settingsModel.interfaceAnimationSpeed = value
         }
     }
+
+    GlassSettingsSection {}
 
     FormSection {
         title: qsTr("Text")

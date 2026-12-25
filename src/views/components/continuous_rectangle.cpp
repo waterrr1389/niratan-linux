@@ -164,6 +164,22 @@ double continuous_corner_span(double radius) {
     return radius * kCircleInset / (1.0 - std::pow(0.5, 1.0 / kContinuousCornerExponent));
 }
 
+ContinuousCorner continuous_corner(const QSizeF& size, double radius) {
+    const QSizeF reach = outline_reach(size, radius);
+    const double half = std::min(size.width(), size.height()) / 2.0;
+    if (half <= 0.0 || radius < half) {
+        const double exponent =
+            reach.width() > 0.0 ? exponent_for(radius, reach.width()) : kContinuousCornerExponent;
+        return {reach, exponent, exponent};
+    }
+    // A capsule's caps curve along the longer side.
+    const bool upright = size.height() > size.width();
+    const double cap = upright ? reach.height() : reach.width();
+    const double exponent = std::max(2.0, 2.0 * cap / half);
+    return upright ? ContinuousCorner{reach, 2.0, exponent}
+                   : ContinuousCorner{reach, exponent, 2.0};
+}
+
 double continuous_corner_depth(double radius, double inset) {
     const double span = continuous_corner_span(radius);
     if (radius <= 0.0 || inset >= span) {

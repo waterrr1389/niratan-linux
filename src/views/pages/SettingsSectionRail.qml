@@ -72,7 +72,6 @@ Rectangle {
                     title: entry.modelData.title
                     symbol: entry.modelData.symbol
                     selected: sidebar.selected === entry.index
-                    tinted: true
                     Accessible.onPressAction: row.clicked()
                     onClicked: {
                         sidebar.forceActiveFocus()

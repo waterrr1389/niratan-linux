@@ -20,6 +20,8 @@
 
 using niratan::sasayaki::SasayakiSettings;
 using niratan::settings::autostart_mode_from_id;
+using niratan::settings::GlassPreferences;
+using niratan::settings::GlassStyle;
 using niratan::settings::GlobalSettings;
 using niratan::settings::InterfaceColorPreferences;
 using niratan::settings::InterfaceColorSource;
@@ -736,6 +738,31 @@ class GlobalSettingsTest : public QObject {
         QCOMPARE(settings.save_interface_wallpaper_color(std::nullopt), StoreError::none);
         QVERIFY(!settings.interface_wallpaper_color().has_value());
         QCOMPARE(settings.interface_colors(), chosen);
+    }
+
+    void interfaceGlass_readsAndKeepsOtherKeys() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto path = settings_file(dir);
+        GlobalSettings settings(path);
+        QCOMPARE(settings.interface_glass(), GlassPreferences{});
+
+        write_text(path,
+                   R"({"customCSS":"p{}","interfaceGlassStyle":"off",)"
+                   R"("interfaceGlassTint":"0.2"})");
+        QCOMPARE(settings.interface_glass(), GlassPreferences{});
+        write_text(path, R"({"customCSS":"p{}","interfaceGlassTint":7})");
+        QCOMPARE(settings.interface_glass(), (GlassPreferences{GlassStyle::glass, 1}));
+
+        for (const auto style : {GlassStyle::off, GlassStyle::glass, GlassStyle::drop}) {
+            const GlassPreferences chosen{style, 0.25};
+            QCOMPARE(settings.save_interface_glass(chosen), StoreError::none);
+            QCOMPARE(settings.interface_glass(), chosen);
+        }
+        const QJsonObject object = read_object(path);
+        QCOMPARE(object.value(QStringLiteral("interfaceGlassStyle")).toString(),
+                 QStringLiteral("Drop"));
+        QCOMPARE(object.value(QStringLiteral("customCSS")).toString(), QStringLiteral("p{}"));
     }
 
     // An absent or unreadable size reads as none, and the maximised state on

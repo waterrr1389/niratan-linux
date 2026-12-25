@@ -15,12 +15,16 @@ Row {
     property bool isPlaying: false
     property bool previousEnabled: false
     property bool nextEnabled: false
+    property bool onGlass: false
+    property color ink: Theme.textPrimary
 
     signal togglePlaybackRequested()
     signal previousRequested()
     signal nextRequested()
 
     ChromeButton {
+        onGlass: transport.onGlass
+        ink: transport.ink
         objectName: "previousButton"
         anchors.verticalCenter: parent.verticalCenter
         tip: qsTr("Previous Episode")
@@ -30,6 +34,8 @@ Row {
     }
 
     ChromeButton {
+        onGlass: transport.onGlass
+        ink: transport.ink
         objectName: "playButton"
         tip: transport.isPlaying ? qsTr("Pause") : qsTr("Play")
         symbol: transport.isPlaying ? "pause.fill" : "play.fill"
@@ -41,6 +47,8 @@ Row {
     }
 
     ChromeButton {
+        onGlass: transport.onGlass
+        ink: transport.ink
         objectName: "nextButton"
         anchors.verticalCenter: parent.verticalCenter
         tip: qsTr("Next Episode")

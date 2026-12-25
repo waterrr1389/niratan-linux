@@ -6,6 +6,9 @@ import Niratan
 T.Popup {
     id: control
 
+    // A surface of its own, also when a glass panel opens it.
+    Ground.glass: false
+
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
                             implicitContentWidth + leftPadding + rightPadding)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,

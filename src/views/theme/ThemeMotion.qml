@@ -84,6 +84,7 @@ QtObject {
     // Player and statistics: the video chrome and the dashboard.
     // How far the playback bar sinks below its place while it hides.
     readonly property real playerChromeRise: 8
+    readonly property int motionGlassInk: Math.round(160 * motionScale)          // the glass bar turning dark or light
     // The OSD grows in from this scale. A repeated value change bumps it with
     // this velocity (scale units per second), a swell of about 3%, and key
     // repeat never swells it past the limit.

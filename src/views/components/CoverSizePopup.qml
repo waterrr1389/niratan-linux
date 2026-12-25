@@ -5,6 +5,7 @@
 import QtQuick
 import QtQuick.Controls
 import Niratan
+import NiratanStyle as Style
 
 Popup {
     id: popup
@@ -21,6 +22,11 @@ Popup {
     // Kept inside the window, as a popover shifts away from the edge.
     margins: Theme.spacingSm
     padding: Theme.popoverPadding
+
+    background: Style.FloatingBackground {
+        radius: Theme.popupRadius
+        overContent: true
+    }
 
     contentItem: CoverSizeSlider {
         id: slider

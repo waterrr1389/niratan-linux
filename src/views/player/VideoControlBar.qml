@@ -50,6 +50,10 @@ Item {
     property bool secondarySubtitleSelected: false
     property bool secondarySubtitleVisible: true
     property var chapters: []
+    // The picture under the floating bar, where it may be glass.
+    property Item picture: null
+    readonly property bool onGlass: surface.onGlass
+    readonly property color ink: surface.ink
 
     readonly property bool compactLayout: bar.layoutMode === "compactBottom"
     readonly property real chromeWidth: bar.compactLayout
@@ -142,13 +146,29 @@ Item {
         onHoveredChanged: bar.barHoverChanged(hovered)
     }
 
-    ContinuousRectangle {
+    GlassPlate {
+        id: surface
+
         anchors.fill: parent
         visible: !bar.compactLayout
+        backdrop: bar.compactLayout ? null : bar.picture
+        mayDrop: true
+        appearing: barReveal.progress < 1
         radius: Theme.chromeFloatingRadius
         color: Theme.floatingBackground
         border.width: Theme.cardBorderWidth
         border.color: Theme.floatingStroke
+
+        // The glass arrives as a drop and settles.
+        Spring on form {
+            to: bar.interactive ? 1 : 0
+            preset: Spring.Bouncy
+        }
+
+        Spring on pressStrength {
+            to: glassPress.active ? 1 : 0
+            preset: glassPress.active ? Spring.Snappy : Spring.Bouncy
+        }
     }
 
     Rectangle {
@@ -191,6 +211,8 @@ Item {
             height: Theme.timelineHitHeight
             showLabels: !bar.compactLayout
             onOverlay: bar.compactLayout
+            onGlass: bar.onGlass
+            ink: bar.ink
             currentTime: bar.currentTime
             duration: bar.duration
             scrubbing: bar.scrubbing
@@ -258,6 +280,8 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: bar.density === "full"
                     onOverlay: bar.compactLayout
+                    onGlass: bar.onGlass
+                    ink: bar.ink
                     isMuted: bar.isMuted
                     volume: bar.volume
                     onToggleMuteRequested: bar.toggleMuteRequested()
@@ -339,6 +363,8 @@ Item {
                     : bar.density === "condensed" ? controlRow.toolSpacing
                                                   : Theme.chromeClusterSpacing
                 isPlaying: bar.isPlaying
+                onGlass: bar.onGlass
+                ink: bar.ink
                 previousEnabled: bar.previousEnabled
                 nextEnabled: bar.nextEnabled
                 onTogglePlaybackRequested: bar.togglePlaybackRequested()
@@ -356,6 +382,9 @@ Item {
 
                 Button {
                     id: speedPill
+
+                    // As a ChromeButton that is active on glass.
+                    readonly property bool chosen: bar.speedPanelOpen && bar.onGlass
 
                     objectName: "speedButton"
                     anchors.verticalCenter: parent.verticalCenter
@@ -378,25 +407,27 @@ Item {
                         textStyle: Theme.calloutFont
                         weight: Theme.weightSemibold
                         monospacedDigits: true
-                        color: bar.compactLayout ? Theme.overlayForeground : Theme.textPrimary
+                        color: bar.compactLayout ? Theme.overlayForeground
+                             : speedPill.chosen ? Theme.chosenInk(bar.ink) : bar.ink
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                     }
 
                     background: ContinuousRectangle {
                         radius: Theme.capsuleRadius(height)
-                        color: bar.speedPanelOpen
-                            ? Theme.cardStroke
-                            : (bar.compactLayout ? Theme.chromeScrimControl : Theme.floatingBackground)
-                        border.width: Theme.cardBorderWidth
-                        border.color: Theme.cardStroke
+                        color: bar.speedPanelOpen && !speedPill.chosen
+                            ? surface.ringColor
+                            : bar.compactLayout ? Theme.chromeScrimControl
+                            : bar.onGlass ? "transparent" : Theme.floatingBackground
+                        border.width: speedPill.chosen ? 0 : Theme.cardBorderWidth
+                        border.color: surface.ringColor
                     }
                 }
 
                 BarButton {
                     objectName: "gapFastForwardButton"
                     tip: qsTr("Fast-forward Subtitle Gaps")
-                    symbol: "forward.fill"
+                    symbol: bar.onGlass ? "forward" : "forward.fill"
                     active: bar.gapFastForwardEnabled
                     visible: bar.density === "full"
                     onClicked: bar.toggleGapFastForwardRequested()
@@ -432,8 +463,26 @@ Item {
         }
     }
 
+    // Over the controls, so that it sees every press before one of them takes
+    // it; a PointHandler only watches.
+    Item {
+        anchors.fill: parent
+        visible: bar.onGlass
+
+        PointHandler {
+            id: glassPress
+
+            onPointChanged: {
+                if (glassPress.active)
+                    surface.press = glassPress.point.position
+            }
+        }
+    }
+
     component BarButton: ChromeButton {
         diameter: Theme.chromeToolDiameter
+        onGlass: bar.onGlass
+        ink: bar.ink
     }
 
     // Rises a few px toward the speed pill and sinks back on close. While it
@@ -442,6 +491,7 @@ Item {
     VideoSpeedPanel {
         id: speedPanel
 
+        backdrop: bar.picture
         opacity: Math.min(1, speedPanelReveal.progress)
         visible: bar.speedPanelOpen || speedPanelReveal.progress > 0
         transform: RevealTranslate {

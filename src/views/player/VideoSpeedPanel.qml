@@ -10,7 +10,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Niratan
 
-ContinuousRectangle {
+GlassPlate {
     id: panel
 
     objectName: "speedPanel"
@@ -22,6 +22,7 @@ ContinuousRectangle {
     readonly property var presets: [0.25, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 5.0]
     readonly property real sliderValue: Math.min(5, Math.max(0.3, panel.normalized(panel.speed)))
 
+    textHeavy: true
     implicitWidth: Theme.speedPanelWidth
     implicitHeight: column.implicitHeight
     color: Theme.floatingBackground
@@ -116,6 +117,7 @@ ContinuousRectangle {
                     required property var modelData
 
                     objectName: "speedPreset"
+                    onGlass: Ground.glass
                     readonly property real speedValue: preset.modelData
 
                     // The row is shared equally, whatever the label's width.

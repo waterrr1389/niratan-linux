@@ -22,6 +22,8 @@ Item {
     // In a window toolbar the bar takes the toolbar item height so it lines
     // up with the button groups beside it.
     property bool inToolbar: false
+    // What the bar floats over, for glass.
+    property alias backdrop: capsule.backdrop
     // Whether an input method is composing, which leaves `text` without the
     // word being typed.
     property alias composing: field.inputMethodComposing
@@ -43,6 +45,8 @@ Item {
                              + 2 * verticalInset
 
     GlassCapsule {
+        id: capsule
+
         color: Theme.toolbarBackground
         anchors.fill: parent
         // A toolbar item starts at its own x, like the button groups beside it.

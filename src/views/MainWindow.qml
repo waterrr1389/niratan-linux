@@ -101,6 +101,10 @@ ChromeWindow {
     // buttons, none while the desktop draws the title bar.
     readonly property real toolbarTrailingInset: window.customChrome
         ? windowButtons.implicitWidth + Theme.libraryToolbarInset + Theme.spacingSm : 0
+    // What scrolls beneath the window buttons on the page that shows.
+    readonly property Item pageBackdrop:
+        ((detailLoader.item as SectionStack)?.currentItem as LibraryPage)?.toolbarBackdrop
+        ?? (detailLoader.item as VideoLibraryPage)?.toolbarBackdrop ?? null
     readonly property var sectionTitles: [
         qsTr("Home"),
         qsTr("Bookshelf"),
@@ -392,7 +396,11 @@ ChromeWindow {
 
         z: 2
         anchors.right: parent.right
-        anchors.rightMargin: Theme.libraryToolbarInset
+        // The glyphs keep their place as the capsule comes and goes.
+        anchors.rightMargin: Theme.libraryToolbarInset - (framed ? Theme.spacingXs : 0)
+        framed: backdrop !== null
+        backdrop: window.pageBackdrop
+        textHeavy: true
         y: (window.toolbarHeight - height) / 2
         hoverHeight: window.toolbarHeight
     }

@@ -30,9 +30,6 @@ class ThemePalette {
     Q_PROPERTY(QColor line MEMBER line)
     Q_PROPERTY(QColor accent MEMBER accent)
     Q_PROPERTY(QColor onAccent MEMBER on_accent)
-    Q_PROPERTY(QColor selection MEMBER selection)
-    Q_PROPERTY(QColor onSelection MEMBER on_selection)
-    Q_PROPERTY(QColor tintedSelection MEMBER tinted_selection)
 
    public:
     ThemePalette() = default;
@@ -53,9 +50,6 @@ class ThemePalette {
     QColor line;
     QColor accent;
     QColor on_accent;
-    QColor selection;
-    QColor on_selection;
-    QColor tinted_selection;
 };
 
 }  // namespace niratan::ui

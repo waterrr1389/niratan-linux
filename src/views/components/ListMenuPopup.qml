@@ -17,6 +17,9 @@ import NiratanStyle as Style
 T.Popup {
     id: popup
 
+    // A surface of its own, also when a glass panel opens it.
+    Ground.glass: false
+
     property var model: []
     property int currentIndex: -1
     property real minimumWidth: 240

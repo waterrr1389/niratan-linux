@@ -53,6 +53,8 @@ const auto kInterfaceColorSource = QStringLiteral("interfaceColorSource");
 const auto kInterfaceColorStyle = QStringLiteral("interfaceColorStyle");
 const auto kInterfaceColorSeed = QStringLiteral("interfaceColorSeed");
 const auto kInterfaceColorWallpaper = QStringLiteral("interfaceColorWallpaper");
+const auto kInterfaceGlassStyle = QStringLiteral("interfaceGlassStyle");
+const auto kInterfaceGlassTint = QStringLiteral("interfaceGlassTint");
 const auto kMainWindowWidth = QStringLiteral("mainWindowWidth");
 const auto kMainWindowHeight = QStringLiteral("mainWindowHeight");
 const auto kMainWindowMaximized = QStringLiteral("mainWindowMaximized");
@@ -535,6 +537,43 @@ std::optional<color::Rgba> GlobalSettings::interface_wallpaper_color() const {
 
 StoreError GlobalSettings::save_interface_wallpaper_color(const std::optional<color::Rgba>& color) {
     return write(QJsonObject{{kInterfaceColorWallpaper, color ? opaque_hex(*color) : QString()}});
+}
+
+std::string_view glass_style_id(GlassStyle style) {
+    switch (style) {
+        case GlassStyle::off:
+            return "Off";
+        case GlassStyle::drop:
+            return "Drop";
+        case GlassStyle::glass:
+            break;
+    }
+    return "Glass";
+}
+
+GlassStyle glass_style_from_id(std::string_view id) {
+    for (const auto style : {GlassStyle::off, GlassStyle::drop}) {
+        if (id == glass_style_id(style)) {
+            return style;
+        }
+    }
+    return GlassStyle::glass;
+}
+
+GlassPreferences GlobalSettings::interface_glass() const {
+    const QJsonObject object = read_document(file_).object;
+    GlassPreferences result;
+    result.style = glass_style_from_id(object.value(kInterfaceGlassStyle).toString().toStdString());
+    result.tint = std::clamp(object.value(kInterfaceGlassTint).toDouble(result.tint), 0.0, 1.0);
+    return result;
+}
+
+StoreError GlobalSettings::save_interface_glass(const GlassPreferences& preferences) {
+    if (!std::isfinite(preferences.tint)) {
+        return StoreError::io_error;
+    }
+    return write(QJsonObject{{kInterfaceGlassStyle, id_text(glass_style_id(preferences.style))},
+                             {kInterfaceGlassTint, std::clamp(preferences.tint, 0.0, 1.0)}});
 }
 
 MainWindowState GlobalSettings::main_window() const {

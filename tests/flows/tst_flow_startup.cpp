@@ -416,10 +416,11 @@ void FlowStartupTest::closing_the_shell_closes_its_windows() {
 void FlowStartupTest::a_section_click_returns_to_its_page() {
     QQuickWindow* window = open_shell(false, 0);
     QVERIFY(window != nullptr);
+    // The main sidebar's rows are the ones with a second line.
     const auto section_row = [window](const QString& title) -> QQuickItem* {
         for (QQuickItem* item : niratan::test::visual_items(window->contentItem())) {
             if (item->property("title").toString() == title &&
-                item->property("emphasized").toBool()) {
+                !item->property("detail").toString().isEmpty()) {
                 return item;
             }
         }

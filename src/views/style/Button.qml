@@ -53,10 +53,10 @@ T.Button {
         visible: !control.flat || control.filled || control.hovered || control.down || tint.showing
                  || control.visualFocus
         color: control.filled ? Theme.accent
-                              : control.flat ? "transparent" : Theme.controlBackground
+                              : control.flat ? "transparent" : Theme.fills(Ground.glass).control
         border.width: control.visualFocus ? Theme.focusRingWidth
                                           : control.flat || control.filled ? 0 : Theme.hairlineWidth
-        border.color: control.visualFocus ? Theme.accent : Theme.controlStroke
+        border.color: control.visualFocus ? Theme.fills(Ground.glass).focusRing : Theme.fills(Ground.glass).controlStroke
 
         StateTint {
             id: tint

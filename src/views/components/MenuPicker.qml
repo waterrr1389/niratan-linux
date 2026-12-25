@@ -70,9 +70,9 @@ T.AbstractButton {
 
     background: ContinuousRectangle {
         radius: height / 2
-        color: Theme.controlBackground
+        color: Theme.fills(Ground.glass).control
         border.width: Theme.hairlineWidth
-        border.color: picker.visualFocus ? Theme.accent : Theme.controlStroke
+        border.color: picker.visualFocus ? Theme.fills(Ground.glass).focusRing : Theme.fills(Ground.glass).controlStroke
 
         StateTint {
             button: picker

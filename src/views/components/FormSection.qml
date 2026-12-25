@@ -85,12 +85,15 @@ Item {
         ContinuousRectangle {
             id: surfaceRect
 
+            readonly property SurfaceFills fills: Theme.fills(Ground.glass)
+
             width: stack.width
             height: body.implicitHeight
-            radius: section.compact ? Theme.compactSectionRadius : Theme.sectionRadius
-            color: section.compact ? Theme.compactSectionBackground : Theme.cardBackground
+            radius: section.compact ? surfaceRect.fills.compactCardRadius : surfaceRect.fills.cardRadius
+            color: section.compact ? surfaceRect.fills.compactCard : surfaceRect.fills.card
             border.width: Theme.hairlineWidth
-            border.color: section.compact ? Theme.compactSectionStroke : Theme.cardStroke
+            border.color: section.compact ? surfaceRect.fills.compactCardStroke
+                                          : surfaceRect.fills.cardStroke
             clip: true
 
             Column {

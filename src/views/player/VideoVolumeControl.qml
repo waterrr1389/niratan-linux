@@ -13,6 +13,8 @@ Row {
     property real volume: 100
     // The compact layout's overlay treatment for the volume track.
     property bool onOverlay: false
+    property bool onGlass: false
+    property color ink: Theme.textPrimary
 
     readonly property string volumeSymbol: {
         if (volumeControl.isMuted || volumeControl.volume <= 0)
@@ -37,6 +39,8 @@ Row {
         symbol: volumeControl.volumeSymbol
         symbolSize: Theme.chromeVolumeGlyphSize
         bordered: true
+        onGlass: volumeControl.onGlass
+        ink: volumeControl.ink
         onClicked: volumeControl.toggleMuteRequested()
     }
 
@@ -45,6 +49,9 @@ Row {
 
         objectName: "volumeTrack"
         onOverlay: volumeControl.onOverlay
+        ink: volumeControl.ink
+        trackColor: volumeControl.onGlass ? Qt.alpha(volumeControl.ink, Theme.glassTrackOpacity)
+                                          : Theme.cardStroke
         anchors.verticalCenter: parent.verticalCenter
         from: 0
         to: 100

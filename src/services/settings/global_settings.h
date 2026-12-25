@@ -36,12 +36,17 @@
 //   interfaceColorWallpaper               "#RRGGBB", or "" when the wallpaper
 //                                         has no colour; the wallpaper's
 //                                         colour when it was last read
+//   interfaceGlassStyle                   "Off" | "Glass" | "Drop", default
+//                                         "Glass"; any other string is "Glass"
+//   interfaceGlassTint                    number, 0 (clear) to 1 (tinted),
+//                                         default 0.5; clamped
 //
 //   mainWindowWidth, mainWindowHeight     int, the main window's normal size
 //                                         when it last closed; no default
 //   mainWindowMaximized                   bool, default false
 //
-// The mainWindow and interfaceColor keys are Linux-only too, neither synced nor per profile.
+// The mainWindow, interfaceColor and interfaceGlass keys are Linux-only too,
+// neither synced nor per profile.
 //
 // interfaceAnimationSpeed is Linux-only; it is not synced and not per
 // profile. A value that is not a JSON number, or a number outside
@@ -131,6 +136,17 @@ struct InterfaceColorPreferences {
     color::Rgba custom_seed{0x42, 0x85, 0xF4};
 
     bool operator==(const InterfaceColorPreferences&) const = default;
+};
+
+enum class GlassStyle { off, glass, drop };
+std::string_view glass_style_id(GlassStyle style);
+GlassStyle glass_style_from_id(std::string_view id);
+
+struct GlassPreferences {
+    GlassStyle style = GlassStyle::glass;
+    double tint = 0.5;
+
+    bool operator==(const GlassPreferences&) const = default;
 };
 
 // The main window as it last closed: its size while not maximised, 0 when none
@@ -229,6 +245,10 @@ class GlobalSettings {
     // The wallpaper's last colour; nullopt when it had none or was never read.
     std::optional<color::Rgba> interface_wallpaper_color() const;
     StoreError save_interface_wallpaper_color(const std::optional<color::Rgba>& color);
+
+    GlassPreferences interface_glass() const;
+    // Clamps the tint; a non-finite one writes nothing and fails.
+    StoreError save_interface_glass(const GlassPreferences& preferences);
 
     MainWindowState main_window() const;
     StoreError save_main_window(const MainWindowState& state);

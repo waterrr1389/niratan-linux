@@ -52,6 +52,11 @@ Item {
     readonly property bool trailingPanelRequested: activeTool === "appearance"
                                                    || activeTool === "statistics"
                                                    || activeTool === "sasayaki"
+    // What the controls and panels are glass over.
+    readonly property Item backdrop: web.visible ? web : null
+    // What the window's own buttons lie over: the chapter, unless the Gallery
+    // covers it.
+    readonly property Item cornerBackdrop: activeTool === "gallery" ? gallery.surface : backdrop
     readonly property bool sidePanelOpen: leadingPanelRequested || trailingPanelRequested
     // Every tool but Statistics covers the reader.
     readonly property bool statisticsContextActive: visible && readerWindowActive
@@ -444,6 +449,7 @@ Item {
     property MiningViewModel toastMining: mining
 
     AnkiMiningToast {
+        backdrop: page.backdrop
         status: page.toastMining.toastStatus
         message: page.toastMining.toastMessage
     }
@@ -599,13 +605,13 @@ Item {
         height: Theme.windowTitleBarHeight
     }
 
-    Menu {
+    GlassMenu {
         id: selectionMenu
         MenuItem {
             text: qsTr("Copy")
             onTriggered: web.triggerWebAction(WebEngineView.Copy)
         }
-        Menu {
+        GlassMenu {
             title: qsTr("Highlights")
             MenuItem { text: qsTr("Yellow"); onTriggered: page.createHighlight("yellow") }
             MenuItem { text: qsTr("Green"); onTriggered: page.createHighlight("green") }
@@ -679,15 +685,18 @@ Item {
     }
 
     ReaderTopInfo {
+        backdrop: page.backdrop
         shown: !page.focusMode && (ReaderViewModel.showTitle
                                      || (ReaderViewModel.showProgressTop
                                          && ReaderViewModel.progressText.length > 0))
     }
 
     ReaderBottomControls {
+        backdrop: page.backdrop
         objectName: "readerBottomControls"
         anchors.fill: parent
         shown: !page.focusMode
+        activeTool: page.activeTool
         player: sasayaki
         sasayakiEnabled: sasayakiSettings.enable
         pausedByLookup: lookupSurface.wasPaused
@@ -697,6 +706,7 @@ Item {
 
     ReaderSidePanel {
         id: leadingPanel
+        backdrop: page.backdrop
         objectName: "readerLeadingPanel"
         edge: Qt.LeftEdge
         width: Theme.readerGoToPanelWidth
@@ -717,6 +727,7 @@ Item {
 
     ReaderSidePanel {
         id: trailingPanel
+        backdrop: page.backdrop
         objectName: "readerTrailingPanel"
         edge: Qt.RightEdge
         width: Theme.readerSidePanelWidth(page.width)

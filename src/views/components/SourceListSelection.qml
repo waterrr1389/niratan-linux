@@ -2,15 +2,13 @@
 //
 // The selection fill of a source list (SourceListRow), drawn once per list and
 // sliding between rows instead of each row filling itself, as a macOS source
-// list moves its selection. It is Theme.selectionFill while the selected row is
-// emphasized, the light accent tint while it is tinted and the grey inactive
-// selection otherwise, in the row's shape.
+// list moves its selection. It is neutral and has the row's shape; the row itself
+// shows the accent.
 //
 // Place one in the list's scrolled content beneath the rows (SourceListColumn
 // carries its own); every SourceListRow finds the nearest one among the
 // children of its ancestors and reports itself while it is selected and
-// visible, so a list only says which row is selected and whether it is
-// emphasized.
+// visible, so a list only says which row is selected.
 //
 // Motion: y and height spring (Snappy) when the selection moves to another
 // row or the selected row moves inside the list; x and width follow the row at
@@ -30,9 +28,6 @@ ContinuousRectangle {
     property bool armed: false
     property real targetY: 0
     property real targetHeight: 0
-    // 1 while the fill is the emphasized one, 0 while it is the grey inactive
-    // selection, fading with the colour; rows tint their text by it.
-    property real accentLevel: target !== null && target.emphasized ? 1 : 0
 
     // The target and its ancestors below the fill's parent, whose geometry
     // places the fill, and the handler connected to them.
@@ -101,9 +96,7 @@ ContinuousRectangle {
 
     visible: target !== null && target.selected && target.visible
     radius: Theme.rowRadius
-    color: target === null ? Theme.inactiveSelection
-           : target.emphasized ? Theme.selectionFill
-           : target.tinted ? Theme.tintedSelection : Theme.inactiveSelection
+    color: Theme.selectionFill
 
     Spring on y {
         to: selection.targetY
@@ -115,22 +108,6 @@ ContinuousRectangle {
         to: selection.targetHeight
         preset: Spring.Snappy
         enabled: selection.armed
-    }
-
-    Behavior on color {
-        enabled: selection.armed
-
-        ColorAnimation {
-            duration: Theme.motionFast
-        }
-    }
-
-    Behavior on accentLevel {
-        enabled: selection.armed
-
-        NumberAnimation {
-            duration: Theme.motionFast
-        }
     }
 
     // Runs on the next pass of the event loop and dies with the fill.

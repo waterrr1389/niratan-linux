@@ -25,6 +25,11 @@ Item {
     // Room the window asks for at the toolbar row's trailing end, where its
     // window buttons sit.
     property real toolbarTrailingInset: 0
+    // Whether the covers scroll beneath the toolbar row, whose groups are then
+    // glass.
+    readonly property bool coversBeneath: InterfaceGlass.style > 0 && grid.visible
+                                          && page.GraphicsInfo.api !== GraphicsInfo.Software
+    readonly property alias toolbarBackdrop: underlay.backdrop
     readonly property int toolbarHeight: Theme.sourceListToolbarHeight
     // Raised by the window each time the reader closes; the shelf then
     // reloads the progress the reader saved.
@@ -152,12 +157,20 @@ Item {
         Item {
             id: toolbar
 
+            z: 1
             width: parent.width
             height: page.toolbarHeight
+
+            ToolbarUnderlay {
+                id: underlay
+
+                view: page.coversBeneath ? grid : null
+            }
 
             // The selection toolbar's Done is a toolbar item like the groups
             // on the trailing side.
             ToolbarGroup {
+                backdrop: underlay.backdrop
                 x: Theme.spacingLg
                 anchors.verticalCenter: parent.verticalCenter
                 visible: page.selecting
@@ -178,11 +191,16 @@ Item {
                 objectName: "librarySearchBar"
                 fieldObjectName: "librarySearchField"
                 inToolbar: true
+                backdrop: underlay.backdrop
                 x: Theme.spacingLg
                 anchors.verticalCenter: parent.verticalCenter
+                // The window buttons' capsule leaves a narrow window less room.
+                readonly property real room: underlay.backdrop
+                    ? pageTools.x - searchBar.x - Theme.spacingSm : Theme.librarySearchMaximumWidth
                 width: Math.min(Theme.librarySearchMaximumWidth,
                                 Math.max(Theme.librarySearchMinimumWidth,
-                                         toolbar.width * Theme.librarySearchShare))
+                                         Math.min(searchBar.room,
+                                                  toolbar.width * Theme.librarySearchShare)))
                 visible: !page.selecting
                 placeholderText: qsTr("Search Books")
                 text: library.searchQuery
@@ -193,6 +211,9 @@ Item {
             }
 
             ToolbarGroup {
+                id: pageTools
+
+                backdrop: underlay.backdrop
                 anchors.right: parent.right
                 anchors.rightMargin: Theme.libraryToolbarInset + page.toolbarTrailingInset
                 anchors.verticalCenter: parent.verticalCenter
@@ -232,6 +253,7 @@ Item {
             }
 
             ToolbarGroup {
+                backdrop: underlay.backdrop
                 anchors.right: parent.right
                 anchors.rightMargin: Theme.libraryToolbarInset + page.toolbarTrailingInset
                 anchors.verticalCenter: parent.verticalCenter
@@ -254,7 +276,7 @@ Item {
             }
         }
 
-        Menu {
+        GlassMenu {
             id: sortMenu
 
             Repeater {
@@ -277,7 +299,7 @@ Item {
             }
         }
 
-        Menu {
+        GlassMenu {
             id: moveMenu
 
             MenuItem {
@@ -323,6 +345,8 @@ Item {
             acceptedButtons: Qt.NoButton
             readonly property int columnSpacing: Theme.shelfGridSpacing
             readonly property int rowSpacing: Theme.shelfGridSpacing
+            // The part of the view beneath the toolbar row.
+            readonly property int underlap: page.coversBeneath ? page.toolbarHeight : 0
             property string dragSource: ""
             property string dragTarget: ""
             readonly property bool reorderEnabled: library.selectedShelf !== "reading"
@@ -336,7 +360,7 @@ Item {
             function bookAt(scenePosition: point, inset: real, excluded: string): string {
                 const position = mapFromItem(null, scenePosition)
                 if (position.x < 0 || position.x >= width
-                        || position.y < 0 || position.y >= height)
+                        || position.y < underlap || position.y >= height)
                     return ""
                 const pos = contentItem.mapFromItem(grid, position)
                 for (let i = 0; i < count; ++i) {
@@ -380,14 +404,14 @@ Item {
                     clearDrag()
             }
 
-            anchors.top: toolbar.bottom
+            anchors.top: page.coversBeneath ? parent.top : toolbar.bottom
             anchors.bottom: parent.bottom
             width: parent.width
             visible: (library.smartCounts["all"] ?? 0) > 0
             clip: true
             leftMargin: Theme.spacingLg
             rightMargin: Theme.spacingLg
-            topMargin: Theme.shelfHeaderTopInset
+            topMargin: grid.underlap + Theme.shelfHeaderTopInset
             bottomMargin: Theme.shelfHeaderTopInset
             cellWidth: library.coverWidth + grid.columnSpacing
             // The card: the framed cover, its progress strip and the title box.
@@ -423,7 +447,9 @@ Item {
                 function onDisplayedBooksChanged() { grid.showBooks() }
             }
 
-            ScrollBar.vertical: ScrollBar {}
+            ScrollBar.vertical: ScrollBar {
+                topPadding: Theme.scrollBarPadding + grid.underlap
+            }
 
             GridEntranceCue {
                 id: gridEntrance
@@ -438,31 +464,39 @@ Item {
             }
 
             // Keep the grab on the view: changing the order replaces its delegates.
-            DragHandler {
-                id: bookDrag
-
+            // Not beneath the toolbar row, whose buttons and title bar would lose
+            // their presses to it.
+            Item {
                 parent: grid
-                target: null
-                enabled: grid.reorderEnabled
-                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                dragThreshold: Theme.bookDragHitInset
-                onActiveChanged: {
-                    if (active) {
-                        grid.dragSource = grid.bookAt(centroid.scenePressPosition, 0, "")
-                        grid.dragTarget = ""
-                        grid.reorderAt(centroid.scenePosition)
+                z: -1
+                anchors.fill: parent
+                anchors.topMargin: grid.underlap
+
+                DragHandler {
+                    id: bookDrag
+
+                    target: null
+                    enabled: grid.reorderEnabled
+                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                    dragThreshold: Theme.bookDragHitInset
+                    onActiveChanged: {
+                        if (active) {
+                            grid.dragSource = grid.bookAt(centroid.scenePressPosition, 0, "")
+                            grid.dragTarget = ""
+                            grid.reorderAt(centroid.scenePosition)
+                        }
                     }
-                }
-                onCentroidChanged: {
-                    if (active)
-                        grid.reorderAt(centroid.scenePosition)
-                }
-                onGrabChanged: (transition, point) => {
-                    if (transition === PointerDevice.UngrabExclusive) {
-                        grid.reorderAt(point.scenePosition)
-                        grid.clearDrag()
-                    } else if (transition === PointerDevice.CancelGrabExclusive) {
-                        grid.clearDrag()
+                    onCentroidChanged: {
+                        if (active)
+                            grid.reorderAt(centroid.scenePosition)
+                    }
+                    onGrabChanged: (transition, point) => {
+                        if (transition === PointerDevice.UngrabExclusive) {
+                            grid.reorderAt(point.scenePosition)
+                            grid.clearDrag()
+                        } else if (transition === PointerDevice.CancelGrabExclusive) {
+                            grid.clearDrag()
+                        }
                     }
                 }
             }

@@ -414,6 +414,8 @@ qt_add_library(niratan_app ${niratan_library_type}
     src/viewmodels/settings/interface_animation_speed.h
     src/viewmodels/settings/interface_colors.cpp
     src/viewmodels/settings/interface_colors.h
+    src/viewmodels/settings/interface_glass.cpp
+    src/viewmodels/settings/interface_glass.h
     src/viewmodels/settings/settings_interface_colors.cpp
     src/viewmodels/settings/settings_dictionary_preferences.cpp
     src/viewmodels/settings/settings_popup_settings.cpp
@@ -461,6 +463,10 @@ qt_add_library(niratan_app ${niratan_library_type}
     src/views/player/mpv_secondary_appearance.cpp
     src/views/player/mpv_renderer.cpp
     src/views/player/mpv_renderer.h
+    src/views/components/liquid_glass.cpp
+    src/views/components/liquid_glass.h
+    src/views/components/ground.cpp
+    src/views/components/ground.h
     src/views/reader/reader_scheme_handler.cpp
     src/views/reader/reader_scheme_handler.h
     src/views/dictionary/audio_scheme_handler.cpp
@@ -554,7 +560,11 @@ qt_add_qml_module(niratan_app
         src/views/components/InlineField.qml
         src/views/components/StepperDisplay.qml
         src/views/components/TrackSlider.qml
+        src/views/components/GlassBackdrop.qml
         src/views/components/GlassCapsule.qml
+        src/views/components/GlassMenu.qml
+        src/views/components/GlassPlate.qml
+        src/views/components/FloatingButton.qml
         src/views/components/GlassSurface.qml
         src/views/components/GridEntrance.qml
         src/views/components/GridEntranceCue.qml
@@ -609,6 +619,7 @@ qt_add_qml_module(niratan_app
         src/views/components/ToggleSwitch.qml
         src/views/components/ToolbarButton.qml
         src/views/components/ToolbarGroup.qml
+        src/views/components/ToolbarUnderlay.qml
         src/views/components/AlertDialog.qml
         src/views/components/SyncConflictDialog.qml
         src/views/components/HeroCard.qml
@@ -642,6 +653,42 @@ qt_add_qml_module(niratan_app
         src/views/icons/phosphor/fill/play-fill.svg
         src/views/icons/phosphor/fill/rewind-fill.svg
         src/views/icons/phosphor/fill/x-circle-fill.svg
+        src/views/icons/phosphor/fill/chart-bar-fill.svg
+        src/views/icons/phosphor/fill/clock-counter-clockwise-fill.svg
+        src/views/icons/phosphor/fill/film-script-fill.svg
+        src/views/icons/phosphor/fill/gear-fill.svg
+        src/views/icons/phosphor/fill/headphones-fill.svg
+        src/views/icons/phosphor/fill/highlighter-fill.svg
+        src/views/icons/phosphor/fill/images-fill.svg
+        src/views/icons/phosphor/fill/palette-fill.svg
+        src/views/icons/phosphor/fill/sidebar-simple-fill.svg
+        src/views/icons/phosphor/fill/squares-four-fill.svg
+        src/views/icons/phosphor/fill/subtitles-fill.svg
+        src/views/icons/phosphor/fill/timer-fill.svg
+        src/views/icons/phosphor/fill/tray-arrow-down-fill.svg
+        src/views/icons/phosphor/bold/list-bullets-bold.svg
+        src/views/icons/phosphor/bold/list-numbers-bold.svg
+        src/views/icons/phosphor/bold/translate-bold.svg
+        src/views/icons/phosphor/bold/waveform-bold.svg
+        src/views/icons/phosphor/bold/magnifying-glass-bold.svg
+        src/views/icons/phosphor/fill/book-fill.svg
+        src/views/icons/phosphor/fill/book-open-text-fill.svg
+        src/views/icons/phosphor/fill/books-fill.svg
+        src/views/icons/phosphor/fill/clock-fill.svg
+        src/views/icons/phosphor/fill/cloud-fill.svg
+        src/views/icons/phosphor/fill/film-strip-fill.svg
+        src/views/icons/phosphor/fill/folder-fill.svg
+        src/views/icons/phosphor/fill/house-fill.svg
+        src/views/icons/phosphor/fill/play-circle-fill.svg
+        src/views/icons/phosphor/fill/stack-fill.svg
+        src/views/icons/phosphor/fill/stack-simple-fill.svg
+        src/views/icons/phosphor/fill/tray-fill.svg
+        src/views/icons/phosphor/fill/user-circle-check-fill.svg
+        src/views/icons/phosphor/fill/warning-fill.svg
+        src/views/icons/phosphor/bold/chart-line-bold.svg
+        src/views/icons/phosphor/bold/circle-dashed-bold.svg
+        src/views/icons/phosphor/bold/list-checks-bold.svg
+        src/views/icons/phosphor/regular/fast-forward.svg
         src/views/icons/phosphor/regular/arrows-in.svg
         src/views/icons/phosphor/regular/arrows-out.svg
         src/views/icons/phosphor/regular/arrow-clockwise.svg
@@ -786,6 +833,7 @@ qt_add_qml_module(niratan_app
         src/views/settings/DictionarySelectionDialog.qml
         src/views/settings/SyncSettings.qml
         src/views/settings/ApiKeySection.qml
+        src/views/settings/GlassSettingsSection.qml
         src/views/settings/JimakuSettings.qml
         src/views/settings/SubdlSettings.qml
         src/views/settings/JitenSettings.qml
@@ -885,6 +933,8 @@ qt_add_qml_module(niratan_app
         src/views/theme/DemoSubtitleTitle.qml
         src/views/theme/SeasonSubtitlesSheet.qml
         src/views/theme/SubtitleSearchSheet.qml
+        src/views/theme/GlassSampleScene.qml
+        src/views/theme/SurfaceFills.qml
         src/views/theme/PlayerChromeSheet.qml
         src/views/theme/Theme.qml
         src/views/theme/ThemeMetrics.qml
@@ -898,6 +948,21 @@ qt_add_resources(niratan_app "interface_font"
     PREFIX "/niratan/fonts"
     BASE third_party/fonts/inter
     FILES third_party/fonts/inter/InterVariable.ttf
+)
+# The glass of GlassPlate. BATCHABLE leaves the plain variant in
+# place beside the one the scene graph's batching picks.
+find_package(Qt6 REQUIRED COMPONENTS ShaderTools)
+qt_add_shaders(niratan_app "glass_shaders"
+    BATCHABLE
+    GLSL "100 es,120,150"
+    PREFIX "/niratan/shaders"
+    BASE src/views/components/shaders
+    FILES
+        src/views/components/shaders/glass_pass.vert
+        src/views/components/shaders/glass_reduce.frag
+        src/views/components/shaders/glass_blur.frag
+        src/views/components/shaders/liquid_glass.vert
+        src/views/components/shaders/liquid_glass.frag
 )
 target_link_libraries(niratan_app PUBLIC niratan_core Qt6::Quick Qt6::QuickControls2
     Qt6::WebEngineQuick Qt6::WebChannelQuick Qt6::QuickDialogs2 Qt6::OpenGL
@@ -939,6 +1004,7 @@ qt_add_qml_module(niratan_style
         src/views/style/ComboBox.qml
         src/views/style/Dialog.qml
         src/views/style/DialogButtonBox.qml
+        src/views/style/FieldBackground.qml
         src/views/style/FloatingBackground.qml
         src/views/style/ItemDelegate.qml
         src/views/style/Label.qml

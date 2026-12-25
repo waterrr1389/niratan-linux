@@ -14,15 +14,25 @@ Item {
     property real toolbarInset: 0
     property real toolbarTrailingInset: 0
 
+    // The list that scrolls beneath the row, whose groups are then glass.
+    property alias view: underlay.view
+    readonly property alias backdrop: underlay.backdrop
+
     signal addFolderRequested()
+
+    ToolbarUnderlay {
+        id: underlay
+    }
 
     SearchBar {
         id: searchBar
 
         objectName: "searchBar"
         inToolbar: true
+        backdrop: underlay.backdrop
         x: Theme.libraryToolbarInset + toolbar.toolbarInset
-        y: Theme.spacingSm
+        // As glass the row lines up with the window buttons' capsule.
+        y: underlay.backdrop ? (toolbar.height - height) / 2 : Theme.spacingSm
         width: Math.min(Theme.librarySearchMaximumWidth,
                        Math.max(Theme.librarySearchMinimumWidth,
                                 toolbar.width * Theme.librarySearchShare))
@@ -35,6 +45,7 @@ Item {
     }
 
     ToolbarGroup {
+        backdrop: underlay.backdrop
         anchors.right: parent.right
         anchors.rightMargin: Theme.libraryToolbarInset + toolbar.toolbarTrailingInset
         anchors.verticalCenter: searchBar.verticalCenter
@@ -94,7 +105,7 @@ Item {
         }
     }
 
-    Menu {
+    GlassMenu {
         id: sortMenu
 
         objectName: "sortMenu"
@@ -120,7 +131,7 @@ Item {
         }
     }
 
-    Menu {
+    GlassMenu {
         id: addMenu
 
         objectName: "addMenu"

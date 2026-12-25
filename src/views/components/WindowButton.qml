@@ -25,6 +25,9 @@ Button {
     property bool danger: false
     property bool rowHovered: false
     property bool edgeHovered: false
+    // On a GlassPlate the glyph and the tints take its ink.
+    property bool onGlass: false
+    property color ink: Theme.textPrimary
 
     readonly property bool engaged: button.hovered || button.down || button.edgeHovered
 
@@ -51,7 +54,9 @@ Button {
             name: button.symbol
             size: Theme.windowButtonGlyph
             color: button.engaged
-                   ? (button.danger ? Theme.overlayForeground : Theme.windowButtonGlyphHover)
+                   ? (button.danger ? Theme.overlayForeground
+                      : button.onGlass ? button.ink : Theme.windowButtonGlyphHover)
+                   : button.onGlass ? Qt.alpha(button.ink, Theme.glassSecondaryOpacity)
                    : button.rowHovered ? Theme.windowButtonGlyphRowHover
                                        : Theme.windowButtonGlyphRest
 
@@ -72,6 +77,8 @@ Button {
         readonly property bool lit: button.hovered || button.edgeHovered
         readonly property bool held: button.down
         readonly property bool danger: button.danger
+        readonly property bool onGlass: button.onGlass
+        readonly property color glassTint: Qt.alpha(button.ink, Theme.glassStrokeOpacity)
 
         radius: height / 2
         color: "transparent"
@@ -79,8 +86,10 @@ Button {
         StateTint {
             hovered: surface.lit
             pressed: surface.held
-            hoverColor: surface.danger ? Theme.popupDanger : Theme.hoverTint
-            pressColor: surface.danger ? Theme.popupDangerLight : Theme.pressTint
+            hoverColor: surface.danger ? Theme.popupDanger
+                      : surface.onGlass ? surface.glassTint : Theme.hoverTint
+            pressColor: surface.danger ? Theme.popupDangerLight
+                      : surface.onGlass ? surface.glassTint : Theme.pressTint
         }
     }
 }

@@ -63,7 +63,8 @@ Item {
                 Row {
                     id: label
 
-                    property color tone: tabItem.selected ? Theme.textPrimary : Theme.textSecondary
+                    property color tone: tabItem.selected ? Theme.fills(Ground.glass).chosenLabel
+                                                         : Theme.fills(Ground.glass).textSecondary
 
                     Behavior on tone {
                         ColorAnimation {
@@ -80,6 +81,7 @@ Item {
                         name: tabItem.icon
                         size: Theme.glyphSize
                         color: label.tone
+                        chosen: tabItem.selected && tabItem.Ground.glass
                     }
 
                     StyledLabel {
@@ -88,7 +90,8 @@ Item {
                                         - Theme.chipGlyphSpacing)
                         text: tabItem.text
                         textStyle: Theme.calloutFont
-                        weight: tabItem.selected ? Theme.weightSemibold : Theme.weightRegular
+                        weight: tabItem.selected ? Theme.fills(tabItem.Ground.glass).chosenWeight
+                                                 : Theme.weightRegular
                         color: label.tone
                         elide: Text.ElideRight
                         maximumLineCount: 1
@@ -107,9 +110,12 @@ Item {
         }
     }
 
-    // The selected tab's accent underline: its edges spring apart and
+    // The selected tab's accent underline, or on glass a capsule beneath it: its edges spring apart and
     // together, so it stretches toward the new tab in flight.
     SlidingSelection {
+        id: selection
+
+        readonly property bool capsule: selection.Ground.glass
         readonly property Item tab: bar.currentIndex >= 0 && bar.currentIndex < tabs.count
                                     ? tabs.itemAt(bar.currentIndex) : null
 
@@ -117,10 +123,11 @@ Item {
         targetX: tab ? row.x + tab.x : 0
         targetWidth: tab ? tab.width : 0
         stretches: true
-        y: tab ? row.y + tab.y + tab.height - height : 0
-        height: Theme.underlineHeight
+        z: -1
+        y: tab ? row.y + tab.y + tab.height - height - (capsule ? Theme.spacingXs : 0) : 0
+        height: capsule && tab ? tab.height - Theme.spacingXs : Theme.underlineHeight
         radius: height / 2
-        color: Theme.accent
+        color: capsule ? Theme.fills(true).selected : Theme.accent
     }
 
     Rectangle {

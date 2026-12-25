@@ -22,6 +22,7 @@ Item {
     property string name
     property real size: 16
     property color color: Theme.textPrimary
+    property bool chosen: false
 
     readonly property bool known: crossfade.incoming.known
     readonly property bool mirrored: crossfade.incoming.mirrored
@@ -75,6 +76,7 @@ Item {
         anchors.fill: parent
         size: crossfade.size
         color: crossfade.color
+        chosen: crossfade.chosen
         visible: slot.isIncoming || crossfade.progress < 1
         opacity: slot.share
         scale: Theme.playerGlyphSwapScale + (1 - Theme.playerGlyphSwapScale) * slot.share

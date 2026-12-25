@@ -29,6 +29,11 @@ Item {
     // Room the window asks for at the toolbar row's trailing end, where its
     // window buttons sit.
     property real toolbarTrailingInset: 0
+    // Whether the posters scroll beneath the toolbar row, whose groups are then
+    // glass; the header then scrolls with them.
+    readonly property bool postersBeneath: InterfaceGlass.style > 0 && content.view.visible
+                                           && page.GraphicsInfo.api !== GraphicsInfo.Software
+    readonly property alias toolbarBackdrop: toolbar.backdrop
     readonly property int toolbarHeight: Theme.sourceListToolbarHeight
 
     // Set by the shell; the page refreshes its history when the Video window
@@ -146,9 +151,10 @@ Item {
         VideoLibraryToolbar {
             id: toolbar
 
-            // Above the content header and the grid, which its cover-size
-            // popover hangs over; the scanning overlay stays above it.
-            z: 1
+            // Above the content header and the grid; the scanning overlay
+            // stays above it.
+            z: 2
+            view: page.postersBeneath ? content.view : null
             width: parent.width
             height: page.toolbarHeight
             model: video
@@ -164,6 +170,8 @@ Item {
             id: contentHeader
 
             anchors.top: toolbar.bottom
+            anchors.topMargin: page.postersBeneath ? -Math.min(content.scrolled, toolbar.height + height) : 0
+            z: 1
             anchors.left: parent.left
             anchors.right: parent.right
             height: Theme.videoContentHeaderHeight
@@ -221,7 +229,7 @@ Item {
                 }
             }
 
-            Menu {
+            GlassMenu {
                 id: modeMenuPopup
 
                 Repeater {
@@ -257,7 +265,9 @@ Item {
         VideoLibraryContent {
             id: content
 
-            anchors.top: contentHeader.visible ? contentHeader.bottom : toolbar.bottom
+            anchors.top: page.postersBeneath ? parent.top
+                         : contentHeader.visible ? contentHeader.bottom : toolbar.bottom
+            topInset: page.postersBeneath ? toolbar.height + contentHeader.height : 0
             anchors.bottom: parent.bottom
             anchors.left: parent.left
             anchors.right: parent.right

@@ -117,7 +117,7 @@ Item {
         filled: false
         Accessible.name: qsTr("Section Actions")
 
-        Menu {
+        GlassMenu {
             id: actionsMenu
 
             width: Theme.libraryMenuWidth

@@ -102,6 +102,12 @@ void ThemeState::update_palette() {
     emit paletteChanged();
 }
 
+QColor ThemeState::withTone(const QColor& color, double tone, bool vivid) const {
+    const auto result =
+        color::with_tone({color.red(), color.green(), color.blue(), 255}, tone, vivid);
+    return QColor(result.red, result.green, result.blue);
+}
+
 double ThemeState::motionScale() const {
     return motion_scale();
 }

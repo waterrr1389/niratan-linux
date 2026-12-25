@@ -26,9 +26,9 @@ ContinuousRectangle {
                    + 2 * Theme.chipPaddingHorizontal
     implicitHeight: Theme.chipHeight
     radius: Theme.chipRadius
-    color: Theme.inspectorFieldBackground
+    color: Theme.fills(Ground.glass).inlineField
     border.width: Theme.hairlineWidth
-    border.color: Theme.controlStroke
+    border.color: Theme.fills(Ground.glass).controlStroke
 
     TextField {
         id: input

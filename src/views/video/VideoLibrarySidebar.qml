@@ -32,7 +32,6 @@ Rectangle {
         title: modelData.title
         badge: sidebar.counts[modelData.mode] ?? 0
         selected: sidebar.model.displayMode === modelData.mode
-        tinted: true
         onClicked: sidebar.model.displayMode = modelData.mode
     }
 

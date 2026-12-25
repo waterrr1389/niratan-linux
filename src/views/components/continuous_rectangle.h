@@ -29,6 +29,16 @@ double continuous_corner_span(double radius);
 // `inset` in from the other. 0 once the corner has met the edge.
 double continuous_corner_depth(double radius, double inset);
 
+// A corner of continuous_rounded_rect as an equation: from the point `reach`
+// in from both edges, (x / reach.width)^exponent_x + (y / reach.height)^exponent_y = 1.
+struct ContinuousCorner {
+    QSizeF reach;
+    double exponent_x = 2;
+    double exponent_y = 2;
+};
+
+ContinuousCorner continuous_corner(const QSizeF& size, double radius);
+
 // The outline of `rect` with continuous corners of `radius`, clockwise from
 // the top edge, as a closed polygon fine enough to read as a curve at any
 // device pixel ratio up to 4.

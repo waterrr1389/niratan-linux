@@ -60,6 +60,6 @@ T.ProgressBar {
         y: (control.height - height) / 2
         height: Theme.progressTrackHeight
         radius: height / 2
-        color: Theme.trackBackground
+        color: Theme.fills(Ground.glass).track
     }
 }

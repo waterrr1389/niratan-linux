@@ -88,7 +88,7 @@ Item {
         radius: Theme.colorWellRadius
         color: "transparent"
         border.width: well.activeFocus ? Theme.focusRingWidth : Theme.hairlineWidth
-        border.color: well.activeFocus ? Theme.accent : Theme.cardStroke
+        border.color: well.activeFocus ? Theme.fills(Ground.glass).focusRing : Theme.cardStroke
     }
 
     TapHandler {

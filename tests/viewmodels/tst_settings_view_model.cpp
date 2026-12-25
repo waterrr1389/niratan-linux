@@ -23,6 +23,7 @@
 #include "viewmodels/settings/settings_view_model.h"
 
 #include "viewmodels/settings/interface_colors.h"
+#include "viewmodels/settings/interface_glass.h"
 
 #include "viewmodels/sasayaki/sasayaki_settings_view_model.h"
 
@@ -130,6 +131,7 @@ class SettingsViewModelTest : public QObject {
     void interface_animation_speed_saves_globally();
     void interface_colors_reach_every_model_and_reject_unknown_values();
     void interface_color_seed_follows_the_source();
+    void interface_glass_outlives_a_restart_and_reports_a_failed_save();
 };
 
 // Line Height is 1.0...2.5, step 0.05.
@@ -581,6 +583,33 @@ void SettingsViewModelTest::interface_colors_reach_every_model_and_reject_unknow
     QCOMPARE(other.interfaceColorSeed(), QColor(0xD6, 0x88, 0x4F));
 }
 
+// A change still waiting to be saved is written when the application closes,
+// and a damaged document is reported and left as it is.
+void SettingsViewModelTest::interface_glass_outlives_a_restart_and_reports_a_failed_save() {
+    using niratan::viewmodels::InterfaceGlass;
+    TempDataRoot data;
+    QVERIFY(data.isValid());
+    {
+        InterfaceGlass glass;
+        QCOMPARE(glass.style(), 1);
+        glass.setStyle(0);
+        glass.setTint(0.25);
+    }
+    InterfaceGlass glass;
+    QCOMPARE(glass.style(), 0);
+    QCOMPARE(glass.tint(), 0.25);
+
+    QFile file(global_settings_file());
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write("{bad json");
+    file.close();
+    glass.setStyle(2);
+    QTRY_VERIFY(!glass.error().isEmpty());
+    QCOMPARE(glass.style(), 2);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    QCOMPARE(file.readAll(), QByteArray("{bad json"));
+}
+
 // Off tints nothing, whatever colours are stored for the other sources.
 void SettingsViewModelTest::interface_color_seed_follows_the_source() {
     using niratan::color::Rgba;
@@ -603,5 +632,5 @@ void SettingsViewModelTest::interface_color_seed_follows_the_source() {
     QVERIFY(!colors.seed().has_value());
 }
 
-QTEST_APPLESS_MAIN(SettingsViewModelTest)
+QTEST_GUILESS_MAIN(SettingsViewModelTest)
 #include "tst_settings_view_model.moc"

@@ -287,6 +287,7 @@ Item {
     }
 
     AnkiMiningToast {
+        backdrop: page.view?.visible ? page.view : null
         objectName: "miningToast"
         status: page.toastMining.toastStatus
         message: page.toastMining.toastMessage

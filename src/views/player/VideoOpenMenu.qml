@@ -4,8 +4,9 @@ pragma ComponentBehavior: Bound
 
 import QtQuick.Controls
 import QtQuick.Dialogs
+import Niratan
 
-Menu {
+GlassMenu {
     id: menu
 
     required property string extensionPattern

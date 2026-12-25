@@ -129,7 +129,7 @@ Item {
     Component {
         id: syncMenuComponent
 
-        Menu {
+        GlassMenu {
             objectName: "bookSyncMenu"
 
             title: qsTr("Sync")
@@ -148,13 +148,13 @@ Item {
         }
     }
 
-    Menu {
+    GlassMenu {
         id: bookMenu
 
         objectName: "bookMenu"
         width: Theme.libraryMenuWidth
 
-        Menu {
+        GlassMenu {
             title: qsTr("Move")
             icon.source: IconMap.source("folder")
 

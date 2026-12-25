@@ -27,6 +27,12 @@ Item {
     property int closingIndex: -1
     property string openingSection: ""
 
+    // The room the page's header and toolbar take over the top of the list.
+    property real topInset: 0
+    readonly property alias view: libraryList
+    // How far the list is scrolled from its top.
+    readonly property real scrolled: libraryList.contentY - libraryList.originY + libraryList.topMargin
+
     signal openRequested(var row, bool fromBeginning)
     signal markWatchedRequested(var row)
     signal clearProgressRequested(var row)
@@ -228,13 +234,15 @@ Item {
         clip: true
         acceptedButtons: Qt.NoButton
         boundsBehavior: Flickable.StopAtBounds
-        topMargin: Theme.spacingXs
+        topMargin: content.topInset + Theme.spacingXs
         bottomMargin: Theme.spacingXl
         currentIndex: -1
         keyNavigationEnabled: false
         cacheBuffer: 0
         model: content.entries(columnCount)
-        ScrollBar.vertical: ScrollBar {}
+        ScrollBar.vertical: ScrollBar {
+            topPadding: Theme.scrollBarPadding + content.topInset
+        }
 
         delegate: Item {
             id: entry
@@ -363,7 +371,7 @@ Item {
         id: contextMenuLoader
 
         active: false
-        sourceComponent: Menu {
+        sourceComponent: GlassMenu {
             id: contextMenu
 
             objectName: "videoContextMenu"

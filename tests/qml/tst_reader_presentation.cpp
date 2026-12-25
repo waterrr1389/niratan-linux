@@ -430,6 +430,8 @@ class ReaderPresentationTest : public QObject {
     void a_closed_tool_gives_the_keyboard_back_data();
     void a_closed_tool_gives_the_keyboard_back();
     void escape_closes_the_topmost_surface();
+    void the_gallery_scrolls_beneath_the_window_buttons();
+    void tab_stays_in_the_gallery();
     void a_looked_up_word_is_marked_until_the_card_closes();
     void turning_past_the_last_page_finishes_the_book();
     void closing_the_window_pauses_the_audiobook();
@@ -448,8 +450,10 @@ class ReaderPresentationTest : public QObject {
     void open_image_book_window();
 
     // Opens a book of these two chapters in a real reader window with the
-    // reader:// handler installed; cleanup() closes it. `page_` is its page.
-    void open_book_window(const QString& first, const QString& second, bool vertical = true);
+    // reader:// handler installed; cleanup() closes it. `page_` is its page. The
+    // book holds `pictures` image files, 0.png on.
+    void open_book_window(const QString& first, const QString& second, bool vertical = true,
+                          int pictures = 0);
     void click_in_window(QPointF point, Qt::MouseButton button = Qt::LeftButton);
     void click_in_window(QQuickItem* item);
     // The centre of the first box `expression` (a Range or an Element) has in
@@ -1589,7 +1593,7 @@ QString long_chapter(const QString& lead) {
 }  // namespace
 
 void ReaderPresentationTest::open_book_window(const QString& first, const QString& second,
-                                              bool vertical) {
+                                              bool vertical, int pictures) {
     auto settings = *saved_;
     settings.vertical_writing = vertical;
     settings.horizontal_padding = 10;
@@ -1600,6 +1604,18 @@ void ReaderPresentationTest::open_book_window(const QString& first, const QStrin
                                       std::string("窓の本 ") + QTest::currentTestFunction() +
                                           (QTest::currentDataTag() ? QTest::currentDataTag() : ""),
                                       first.toStdString(), second.toStdString()));
+    if (pictures > 0) {
+        int error = 0;
+        zip_t* archive = zip_open(source.c_str(), 0, &error);
+        QVERIFY(archive != nullptr);
+        for (int i = 0; i < pictures; ++i) {
+            zip_file_add(archive, (std::to_string(i) + ".png").c_str(),
+                         zip_source_buffer(archive, kPixel.constData(),
+                                           static_cast<zip_uint64_t>(kPixel.size()), 0),
+                         0);
+        }
+        QCOMPARE(zip_close(archive), 0);
+    }
     book_handler_ = std::make_unique<niratan::ui::ReaderSchemeHandler>();
     book_handler_->set_view_model(reader_);
     QWebEngineProfile::defaultProfile()->installUrlSchemeHandler(QByteArrayLiteral("reader"),
@@ -1877,6 +1893,128 @@ void ReaderPresentationTest::escape_closes_the_topmost_surface() {
 
     press(Qt::Key_Escape, escape);
     QTRY_VERIFY2(!book_window_->isVisible(), "Escape left the reader open");
+}
+
+// Only the buttons stay: an image beneath their capsule opens beside it, and a
+// click between two buttons does not reach it.
+void ReaderPresentationTest::the_gallery_scrolls_beneath_the_window_buttons() {
+    constexpr int kPictures = 12;
+    QString images;
+    for (int i = 0; i < kPictures; ++i) {
+        images += QStringLiteral("<img src=\"%1.png\"/>").arg(i);
+    }
+    open_book_window(QStringLiteral("一") + images, QStringLiteral("二") + images, true, kPictures);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    click_in_window(find("readerGalleryButton"));
+    QQuickItem* gallery = find("readerGallery");
+    QTRY_VERIFY(!shown_named(gallery, QStringLiteral("galleryThumbnail")).isEmpty());
+    QVERIFY(niratan::test::wait_until_clickable(
+        item_named(gallery, QStringLiteral("inspectorCloseButton"))));
+    QQuickItem* title = item_named(gallery, QStringLiteral("inspectorTitle"));
+    const double title_at_top = title->mapToScene(QPointF()).y();
+    QVERIFY(title_at_top > 0);
+
+    QQuickItem* minimize =
+        item_named(book_window_->contentItem(), QStringLiteral("windowMinimizeButton"));
+    const QPointF between =
+        minimize->mapToScene(QPointF(minimize->width() + 1, minimize->height() / 2));
+    const QPointF beside = between - QPointF(120, 0);
+    const auto on_one_image = [&] {
+        return std::ranges::any_of(shown_named(gallery, QStringLiteral("galleryThumbnail")),
+                                   [&](QQuickItem* image) {
+                                       return image->contains(image->mapFromScene(between)) &&
+                                           image->contains(image->mapFromScene(beside));
+                                   });
+    };
+    QVERIFY(!on_one_image());
+    wheel(-3);
+    QTRY_VERIFY(on_one_image());
+    QTRY_VERIFY(title->mapToScene(QPointF(0, title->height())).y() < 0);
+
+    const auto preview = [&] { return gallery->property("previewIndex").toInt(); };
+    click_in_window(beside);
+    QVERIFY(preview() >= 0);
+    press(Qt::Key_Escape, QStringLiteral("\x1b"));
+    QCOMPARE(preview(), -1);
+    QTRY_VERIFY(!find("galleryPreview")->isVisible());
+    QVERIFY2(on_one_image(), "the preview moved the images");
+    click_in_window(between);
+    QCOMPARE(preview(), -1);
+
+    wheel(3);
+    QTRY_COMPARE(title->mapToScene(QPointF()).y(), title_at_top);
+
+    // The free top of the page is title bar.
+    QSignalSpy moves(book_window_, SIGNAL(systemMoveRequested()));
+    const QPoint bar(300, 15);
+    QTest::mousePress(book_window_, Qt::LeftButton, Qt::NoModifier, bar);
+    QTest::mouseMove(book_window_, bar + QPoint(40, 20));
+    QTest::mouseRelease(book_window_, Qt::LeftButton, Qt::NoModifier, bar + QPoint(40, 20));
+    QCOMPARE(moves.size(), 1);
+}
+
+// Tab goes round Close and every image, bringing each into view, and never to
+// the page beneath.
+void ReaderPresentationTest::tab_stays_in_the_gallery() {
+    constexpr int kPictures = 12;
+    QString images;
+    for (int i = 0; i < kPictures; ++i) {
+        images += QStringLiteral("<img src=\"%1.png\"/>").arg(i);
+    }
+    open_book_window(QStringLiteral("一") + images, QStringLiteral("二") + images, true, kPictures);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    give_the_chapter_the_keyboard();
+    click_in_window(find("readerGalleryButton"));
+    QQuickItem* gallery = find("readerGallery");
+    QTRY_VERIFY(!shown_named(gallery, QStringLiteral("galleryThumbnail")).isEmpty());
+    QQuickItem* close = item_named(gallery, QStringLiteral("inspectorCloseButton"));
+    QVERIFY(niratan::test::wait_until_clickable(close));
+
+    const auto focused_image = [this] {
+        const QQuickItem* item = book_window_->activeFocusItem();
+        if (item == nullptr || item->objectName() != QLatin1String("galleryThumbnail")) {
+            return -1;
+        }
+        const QVariant data = item->property("modelData");
+        return (data.canConvert<QJSValue>() ? data.value<QJSValue>().toVariant() : data)
+            .toMap()
+            .value(QStringLiteral("index"))
+            .toInt();
+    };
+    const auto in_view = [this] {
+        const QQuickItem* item = book_window_->activeFocusItem();
+        const QRectF box = item->mapRectToScene(item->boundingRect());
+        return box.top() >= 0 && box.bottom() <= book_window_->height();
+    };
+    QTest::keyClick(book_window_, Qt::Key_Tab);
+    QCOMPARE(book_window_->activeFocusItem(), close);
+    for (int i = 0; i < 2 * kPictures; ++i) {
+        QTest::keyClick(book_window_, Qt::Key_Tab);
+        QTRY_COMPARE(focused_image(), i);
+        QTRY_VERIFY2(in_view(), qPrintable(QString::number(i)));
+    }
+    QTest::keyClick(book_window_, Qt::Key_Tab);
+    QCOMPARE(book_window_->activeFocusItem(), close);
+    for (int i = 2 * kPictures - 1; i >= 0; --i) {
+        QTest::keyClick(book_window_, Qt::Key_Backtab, Qt::ShiftModifier);
+        QTRY_COMPARE(focused_image(), i);
+        QTRY_VERIFY2(in_view(), qPrintable(QString::number(i)));
+    }
+
+    press(Qt::Key_Return, QStringLiteral("\r"));
+    QCOMPARE(gallery->property("previewIndex").toInt(), 0);
+    QTest::keyClick(book_window_, Qt::Key_Tab);
+    QCOMPARE(book_window_->activeFocusItem(), find("galleryPreviewClose"));
+    QTest::keyClick(book_window_, Qt::Key_Tab);
+    QCOMPARE(book_window_->activeFocusItem(), find("galleryNext"));
+    press(Qt::Key_Escape, QStringLiteral("\x1b"));
+    press(Qt::Key_Escape, QStringLiteral("\x1b"));
+    QTRY_COMPARE(page_->property("activeTool").toString(), QString());
+    QTRY_COMPARE(book_window_->activeFocusItem(), page_);
 }
 
 void ReaderPresentationTest::a_looked_up_word_is_marked_until_the_card_closes() {

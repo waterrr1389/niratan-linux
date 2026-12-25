@@ -40,12 +40,9 @@ T.TextField {
         renderType: control.renderType
     }
 
-    background: ContinuousRectangle {
+    background: FieldBackground {
         implicitWidth: Theme.textFieldMinimumWidth
         implicitHeight: Theme.controlHeight
-        radius: Theme.fieldRadius
-        color: Theme.fieldBackground
-        border.width: control.activeFocus ? Theme.focusRingWidth : Theme.hairlineWidth
-        border.color: control.activeFocus ? Theme.accent : Theme.controlStroke
+        focused: control.activeFocus
     }
 }

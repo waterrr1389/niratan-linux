@@ -17,8 +17,6 @@ ThemePalette::ThemePalette(const color::InterfacePalette& colors)
       control(qcolor(colors.control)), toolbar(qcolor(colors.toolbar)),
       segment(qcolor(colors.segment)), track(qcolor(colors.track)), text(qcolor(colors.text)),
       text_secondary(qcolor(colors.text_secondary)), line(qcolor(colors.line)),
-      accent(qcolor(colors.accent)), on_accent(qcolor(colors.on_accent)),
-      selection(qcolor(colors.selection)), on_selection(qcolor(colors.on_selection)),
-      tinted_selection(qcolor(colors.tinted_selection)) {}
+      accent(qcolor(colors.accent)), on_accent(qcolor(colors.on_accent)) {}
 
 }  // namespace niratan::ui

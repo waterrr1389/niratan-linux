@@ -64,7 +64,7 @@ ContinuousRectangle {
     }
 
     radius: height / 2
-    color: track.toggle.checked ? Theme.accent : Theme.trackBackground
+    color: track.toggle.checked ? Theme.accent : Theme.fills(Ground.glass).track
 
     Behavior on color {
         ColorAnimation {
@@ -80,7 +80,7 @@ ContinuousRectangle {
         radius: height / 2
         color: "transparent"
         border.width: Theme.focusRingWidth
-        border.color: Theme.accent
+        border.color: Theme.fills(Ground.glass).focusRing
     }
 
     ContinuousRectangle {

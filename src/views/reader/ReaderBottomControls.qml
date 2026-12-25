@@ -7,6 +7,8 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Niratan
 
+// The buttons at either side share one plate while it is glass; without it each
+// button is a solid circle of its own.
 Item {
     id: controls
 
@@ -18,6 +20,10 @@ Item {
     // Whether the page shows the overlay; visibility follows it with the
     // motion.
     property bool shown: true
+    // The page's open panel, by the name toolRequested gives it.
+    property string activeTool
+    // The chapter beneath, for the glass.
+    property Item backdrop: null
 
     signal toolRequested(string tool)
 
@@ -35,6 +41,35 @@ Item {
     readonly property bool showsStatistics: ReaderViewModel.statisticsText.length > 0
     readonly property bool showsProgress: !ReaderViewModel.showProgressTop
                                           && ReaderViewModel.progressText.length > 0
+
+    component GroupPlate: GlassPlate {
+        id: plate
+
+        required property Item group
+
+        x: plate.group.x - Theme.readerToolGroupPadding
+        y: plate.group.y - Theme.readerToolGroupPadding
+        width: plate.group.width + 2 * Theme.readerToolGroupPadding
+        height: plate.group.height + 2 * Theme.readerToolGroupPadding
+        visible: plate.onGlass && plate.group.width > 0
+        backdrop: controls.backdrop
+        // Clear glass would show pieces of the chapter's characters among
+        // the glyphs.
+        textHeavy: true
+        radius: height / 2
+    }
+
+    GroupPlate {
+        id: leadingPlate
+
+        group: leadingTools
+    }
+
+    GroupPlate {
+        id: trailingPlate
+
+        group: trailingTools
+    }
 
     Column {
         id: bottomInfo
@@ -71,6 +106,8 @@ Item {
     }
 
     RowLayout {
+        id: leadingTools
+
         anchors.left: parent.left
         anchors.leftMargin: Theme.readerToolInsetTrailing
         anchors.bottom: parent.bottom
@@ -79,6 +116,8 @@ Item {
 
         ChipButton {
             objectName: "readerBackButton"
+            floating: true
+            onGlass: leadingPlate.onGlass
             visible: ReaderViewModel.backTarget >= 0
             Layout.preferredHeight: Theme.readerToolDiameter
             glyph: "arrow.counterclockwise"
@@ -88,6 +127,8 @@ Item {
     }
 
     RowLayout {
+        id: trailingTools
+
         anchors.right: parent.right
         anchors.rightMargin: Theme.readerToolInsetTrailing
         anchors.bottom: parent.bottom
@@ -96,6 +137,8 @@ Item {
 
         ChipButton {
             objectName: "readerForwardButton"
+            floating: true
+            onGlass: trailingPlate.onGlass
             visible: ReaderViewModel.forwardTarget >= 0
             Layout.preferredHeight: Theme.readerToolDiameter
             glyph: "arrow.clockwise"
@@ -106,6 +149,8 @@ Item {
 
         IconButton {
             objectName: "readerTrackingButton"
+            active: ReaderViewModel.tracking
+            onGlass: trailingPlate.onGlass
             visible: ReaderViewModel.statisticsEnabled && ReaderViewModel.showStatisticsToggle
             icon: ReaderViewModel.tracking ? "timer" : "chart.xyaxis.line"
             diameter: Theme.readerToolDiameter
@@ -117,6 +162,7 @@ Item {
 
         IconButton {
             objectName: "readerPlaybackButton"
+            onGlass: trailingPlate.onGlass
             visible: controls.sasayakiEnabled && ReaderViewModel.showSasayakiToggle
                      && controls.player.hasAudio
             icon: controls.player.playing || controls.pausedByLookup ? "pause.fill" : "waveform"
@@ -129,6 +175,8 @@ Item {
 
         IconButton {
             objectName: "readerGoToButton"
+            active: controls.activeTool === "goTo"
+            onGlass: trailingPlate.onGlass
             icon: "list.bullet"
             diameter: Theme.readerToolDiameter
             iconSize: Theme.readerToolGlyph
@@ -138,6 +186,8 @@ Item {
 
         IconButton {
             objectName: "readerAppearanceButton"
+            active: controls.activeTool === "appearance"
+            onGlass: trailingPlate.onGlass
             icon: "paintpalette"
             diameter: Theme.readerToolDiameter
             iconSize: Theme.readerToolGlyph
@@ -147,6 +197,8 @@ Item {
 
         IconButton {
             objectName: "readerStatisticsButton"
+            active: controls.activeTool === "statistics"
+            onGlass: trailingPlate.onGlass
             visible: ReaderViewModel.statisticsEnabled
             icon: "chart.bar.xaxis"
             diameter: Theme.readerToolDiameter
@@ -157,6 +209,8 @@ Item {
 
         IconButton {
             objectName: "readerGalleryButton"
+            active: controls.activeTool === "gallery"
+            onGlass: trailingPlate.onGlass
             visible: ReaderViewModel.hasBook
             icon: "photo.on.rectangle"
             diameter: Theme.readerToolDiameter
@@ -167,6 +221,8 @@ Item {
 
         IconButton {
             objectName: "readerSasayakiButton"
+            active: controls.activeTool === "sasayaki"
+            onGlass: trailingPlate.onGlass
             visible: controls.sasayakiEnabled && ReaderViewModel.hasBook
             icon: "headphones"
             diameter: Theme.readerToolDiameter

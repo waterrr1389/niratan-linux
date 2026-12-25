@@ -27,6 +27,10 @@ Item {
     // knob use the overlay foreground so they read over the video in both
     // themes.
     property bool onOverlay: false
+    // On a glass surface everything takes the one ink: the secondary colour is
+    // too faint over a moving picture.
+    property bool onGlass: false
+    property color ink: Theme.textPrimary
     property var chapters: []
 
     readonly property real activeTime: strip.scrubbing ? strip.scrubTime : strip.currentTime
@@ -150,7 +154,7 @@ Item {
             width: strip.showLabels ? Theme.timelineLabelWidth : 0
             text: strip.currentText
             textStyle: Theme.captionFont
-            secondary: true
+            color: strip.onGlass ? strip.ink : Theme.textSecondary
             monospacedDigits: true
             horizontalAlignment: Text.AlignLeft
         }
@@ -174,7 +178,8 @@ Item {
                 width: parent.width
                 height: timeline.trackHeight
                 radius: Theme.pixelCapsuleRadius(height)
-                color: strip.onOverlay ? Theme.chromeOverlayTrack : Theme.trackBackground
+                color: strip.onOverlay ? Theme.chromeOverlayTrack
+                    : strip.onGlass ? Qt.alpha(strip.ink, Theme.glassTrackOpacity) : Theme.trackBackground
             }
 
             Rectangle {
@@ -183,7 +188,7 @@ Item {
                 width: timeline.width * strip.progress
                 height: timeline.trackHeight
                 radius: Theme.pixelCapsuleRadius(height)
-                color: strip.onOverlay ? Theme.overlayForeground : Theme.textPrimary
+                color: strip.onOverlay ? Theme.overlayForeground : strip.ink
                 opacity: Theme.trackSliderFillOpacity
             }
 
@@ -201,7 +206,8 @@ Item {
                     width: Theme.timelineMarkerWidth
                     height: Theme.timelineMarkerHeight
                     radius: Theme.capsuleRadius(width)
-                    color: strip.onOverlay ? Theme.overlayForeground : Theme.textSecondary
+                    color: strip.onOverlay ? Theme.overlayForeground
+                        : strip.onGlass ? strip.ink : Theme.textSecondary
                 }
             }
 
@@ -215,7 +221,7 @@ Item {
                 width: Theme.timelineKnob
                 height: Theme.timelineKnob
                 radius: Theme.capsuleRadius(width)
-                color: strip.onOverlay ? Theme.overlayForeground : Theme.textPrimary
+                color: strip.onOverlay ? Theme.overlayForeground : strip.ink
                 visible: timelineMouse.containsMouse || strip.scrubbing
             }
 
@@ -339,7 +345,7 @@ Item {
             width: strip.showLabels ? Theme.timelineLabelWidth : 0
             text: strip.remainingText
             textStyle: Theme.captionFont
-            secondary: true
+            color: strip.onGlass ? strip.ink : Theme.textSecondary
             monospacedDigits: true
             horizontalAlignment: Text.AlignRight
         }

@@ -113,6 +113,9 @@ ThemeControlMetrics {
     readonly property int chromeFloatingHeight: 94
     readonly property int chromeCompactHeight: 88
     readonly property int chromeFloatingRadius: 24
+    readonly property int glassSampleHeight: 128
+    readonly property int glassSampleWidth: 360
+    readonly property int glassSampleBarHeight: 64
     readonly property int chromeFloatingInset: 16
     readonly property int chromeFloatingTopInset: 12
     readonly property int chromeFloatingBottomInset: 8
@@ -281,6 +284,8 @@ ThemeControlMetrics {
     // Every item of a window toolbar row (button groups, the search field, text
     // items such as Done) shares this height.
     readonly property int toolbarItemHeight: 39
+    // How far covers fade at the window's edge beneath a glass toolbar.
+    readonly property real toolbarFadeOpacity: 0.95
     readonly property int toolbarTextPadding: 12
     readonly property int librarySearchMinimumWidth: 140
     readonly property int librarySearchMaximumWidth: 260

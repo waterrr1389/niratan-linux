@@ -63,6 +63,7 @@ VideoInspectorSection {
                             property real speedValue: modelData
 
                             objectName: "inspectorSpeedPreset"
+                            onGlass: Ground.glass
                             Layout.fillWidth: true
                             Layout.preferredWidth: 0
                             implicitHeight: Theme.largeChipHeight

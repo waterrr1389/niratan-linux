@@ -20,7 +20,7 @@ ToolButton {
     // macOS toolbar items do not take focus from the list being used.
     focusPolicy: Qt.TabFocus
     display: button.symbol.length > 0 ? AbstractButton.IconOnly : AbstractButton.TextOnly
-    icon.source: button.symbol.length > 0 ? IconMap.source(button.symbol) : ""
+    icon.source: button.symbol.length > 0 ? IconMap.source(button.symbol, button.chosen) : ""
     icon.width: 17
     icon.height: 17
     // A symbol item presses like the other icon-only buttons; a text item

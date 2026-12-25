@@ -39,16 +39,15 @@ struct InterfacePalette {
     Rgba line;
     Rgba accent;
     Rgba on_accent;
-    // The sidebar's selected row, its text, and the lighter selection of a
-    // list beside the sidebar.
-    Rgba selection;
-    Rgba on_selection;
-    Rgba tinted_selection;
 
     bool operator==(const InterfacePalette&) const = default;
 };
 
 InterfacePalette interface_palette(const Rgba& seed, PaletteStyle style, bool dark);
+
+// `color` at another tone, with its hue and its chroma, or with `vivid` the
+// most chroma the tone can show. A grey stays grey.
+Rgba with_tone(const Rgba& color, double tone, bool vivid);
 
 // The colour that best represents an image, from its 0xAARRGGBB pixels.
 // Pixels that are not opaque are ignored. nullopt for an image without a

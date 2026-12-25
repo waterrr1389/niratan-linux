@@ -21,6 +21,8 @@ T.Slider {
 
     readonly property bool emphasized: hovered || pressed
     property bool onOverlay: false
+    property color ink: Theme.textPrimary
+    property color trackColor: Theme.cardStroke
 
     implicitWidth: Theme.trackSliderWidth
     implicitHeight: Theme.trackSliderHitHeight
@@ -35,7 +37,7 @@ T.Slider {
             width: parent.width
             height: control.emphasized ? Theme.trackSliderEmphasizedHeight : Theme.trackSliderHeight
             radius: height / 2
-            color: control.onOverlay ? Theme.chromeOverlayTrack : Theme.cardStroke
+            color: control.onOverlay ? Theme.chromeOverlayTrack : control.trackColor
         }
 
         Rectangle {
@@ -43,7 +45,7 @@ T.Slider {
             width: Math.max(track.height, control.visualPosition * parent.width)
             height: track.height
             radius: height / 2
-            color: control.onOverlay ? Theme.overlayForeground : Theme.textPrimary
+            color: control.onOverlay ? Theme.overlayForeground : control.ink
             opacity: Theme.trackSliderFillOpacity
         }
     }

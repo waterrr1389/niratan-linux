@@ -27,10 +27,10 @@ T.RadioButton {
                         : control.leftPadding + (control.availableWidth - width) / 2
         y: control.topPadding + (control.availableHeight - height) / 2
         radius: width / 2
-        color: control.checked ? Theme.accent : Theme.fieldBackground
+        color: control.checked ? Theme.accent : Theme.fills(Ground.glass).field
         border.width: control.visualFocus ? Theme.focusRingWidth
                                            : control.checked ? 0 : Theme.hairlineWidth
-        border.color: control.visualFocus ? Theme.accent : Theme.controlStroke
+        border.color: control.visualFocus ? Theme.fills(Ground.glass).focusRing : Theme.controlStroke
 
         Rectangle {
             anchors.centerIn: parent

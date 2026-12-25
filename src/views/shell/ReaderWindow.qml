@@ -35,6 +35,9 @@ ChromeWindow {
         anchors.rightMargin: Theme.windowButtonsInset
         y: Theme.windowButtonsInset
         framed: true
+        backdrop: readerPage.cornerBackdrop
+        // The Gallery holds pictures rather than text.
+        textHeavy: readerPage.activeTool !== "gallery"
         hoverHeight: readerWindow.titleBarRoom
         shown: !readerPage.focusMode
         distance: -Theme.readerChromeSlide

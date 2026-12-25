@@ -12,7 +12,7 @@ Item {
     property real value: 0
     property bool onMedia: false
     property color trackColor: onMedia ? Qt.alpha(Theme.overlayForeground, Theme.mediaTrackOpacity)
-                                       : Theme.trackBackground
+                                       : Theme.fills(Ground.glass).track
     property color fillColor: Theme.accent
 
     readonly property real clampedValue: Math.min(Math.max(value, 0), 1)

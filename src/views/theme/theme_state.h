@@ -43,6 +43,8 @@ class ThemeState : public QObject {
     bool isTinted() const;
     ThemePalette palette() const;
     double motionScale() const;
+    // See color::with_tone.
+    Q_INVOKABLE QColor withTone(const QColor& color, double tone, bool vivid) const;
 
    protected:
     bool eventFilter(QObject* watched, QEvent* event) override;

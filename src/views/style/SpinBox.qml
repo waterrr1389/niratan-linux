@@ -69,12 +69,9 @@ T.SpinBox {
         }
     }
 
-    background: ContinuousRectangle {
+    background: FieldBackground {
         implicitWidth: Theme.spinBoxWidth
         implicitHeight: Theme.controlHeight
-        radius: Theme.fieldRadius
-        color: Theme.fieldBackground
-        border.width: control.activeFocus ? Theme.focusRingWidth : Theme.hairlineWidth
-        border.color: control.activeFocus ? Theme.accent : Theme.controlStroke
+        focused: control.activeFocus
     }
 }

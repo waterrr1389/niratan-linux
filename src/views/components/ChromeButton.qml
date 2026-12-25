@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // `active` draws an accent glyph with a hairline ring; `bordered` keeps the
-// ring at rest. `tip` is the tooltip and the accessible name.
+// ring at rest. `onGlass` leaves out the fill, for a button on a surface the
+// picture shows through. `tip` is the tooltip and the accessible name.
 import QtQuick
 import QtQuick.Controls
 import Niratan
@@ -15,6 +16,13 @@ Button {
     property real diameter: Theme.chromeButtonDiameter
     property bool active: false
     property bool bordered: false
+    property bool onGlass: false
+    // On glass only the glyph tells that the button is active.
+    readonly property bool chosen: button.active && button.onGlass
+    // The glyph's colour, which the ring and the tints follow on glass.
+    property color ink: Theme.textPrimary
+    readonly property color ringColor: button.onGlass ? Qt.alpha(button.ink, Theme.glassStrokeOpacity)
+                                                      : Theme.cardStroke
     // The object name of the glyph, for tests that read it.
     property string glyphName
 
@@ -40,7 +48,9 @@ Button {
         objectName: button.glyphName
         name: button.symbol
         size: button.symbolSize
-        color: button.active ? Theme.accent : Theme.textPrimary
+        chosen: button.chosen
+        color: button.chosen ? Theme.chosenInk(button.ink)
+             : button.active ? Theme.accent : button.ink
     }
 
     background: ContinuousRectangle {
@@ -48,13 +58,13 @@ Button {
 
         // The button's states, read by the tints below, whose own `button`
         // property would shadow the button's id.
-        readonly property bool lit: button.active || button.hovered
+        readonly property bool lit: button.active && !button.chosen || button.hovered
         readonly property bool held: button.down
 
         radius: height / 2
-        color: Theme.floatingBackground
-        border.width: button.active || button.bordered ? Theme.cardBorderWidth : 0
-        border.color: Theme.cardStroke
+        color: button.onGlass ? "transparent" : Theme.floatingBackground
+        border.width: !button.chosen && (button.active || button.bordered) ? Theme.cardBorderWidth : 0
+        border.color: button.ringColor
 
         // The tints are translucent, so they lie over the opaque fill instead
         // of replacing it; otherwise a hovered button shows what is behind
@@ -63,8 +73,8 @@ Button {
         StateTint {
             hovered: surface.lit
             pressed: surface.held
-            hoverColor: Theme.cardStroke
-            pressColor: Theme.cardStroke
+            hoverColor: button.ringColor
+            pressColor: button.ringColor
         }
 
         StateTint {

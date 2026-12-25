@@ -56,6 +56,8 @@ ApplicationWindow {
     // The windows' content lies inside the frame, in the item that plays the
     // open motion.
     default property alias content: frameContent.data
+    // Everything the window shows beneath its popups.
+    readonly property Item surfaceItem: frameSurface
 
     // Whether a dialog (style/Dialog.qml) is open over the window.
     property bool dialogOpen: false

@@ -21,7 +21,7 @@ ContinuousRectangle {
     implicitHeight: 2 * Theme.tabTrackPadding + 2 * Theme.tabItemPaddingVertical
                     + Theme.tabGlyphBox + Theme.tabItemSpacing + caption.height
     radius: Theme.tabTrackRadius
-    color: Theme.inactiveSelection
+    color: Theme.fills(Ground.glass).tabTrack
 
     FontMetrics {
         id: caption
@@ -41,7 +41,7 @@ ContinuousRectangle {
         y: tabRow.y
         height: tab ? tab.height : 0
         radius: Theme.tabItemRadius
-        color: Theme.segmentSelected
+        color: Theme.fills(Ground.glass).selected
     }
 
     Row {
@@ -67,7 +67,7 @@ ContinuousRectangle {
                 readonly property string icon: modelData.icon
                 readonly property bool selected: strip.selectedTab === index
                 // The glyph and caption colour, crossfading with the selection.
-                property color tone: selected ? Theme.accent : Theme.textSecondary
+                property color tone: selected ? Theme.fills(Ground.glass).chosen : Theme.fills(Ground.glass).textSecondary
 
                 Behavior on tone {
                     ColorAnimation {
@@ -97,6 +97,7 @@ ContinuousRectangle {
                             name: tabItem.icon
                             size: Theme.tabGlyphSize
                             color: tabItem.tone
+                            chosen: tabItem.selected && tabItem.Ground.glass
                         }
                     }
 
@@ -104,7 +105,8 @@ ContinuousRectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: tabItem.title
                         textStyle: Theme.captionFont
-                        weight: Theme.weightSemibold
+                        weight: tabItem.selected ? Theme.fills(tabItem.Ground.glass).chosenWeight
+                                                 : Theme.weightSemibold
                         color: tabItem.tone
                     }
                 }

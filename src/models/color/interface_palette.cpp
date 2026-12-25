@@ -22,15 +22,16 @@ constexpr std::uint16_t kQuantizedColors = 128;
 
 struct Chroma {
     double primary;
-    double secondary;
     double neutral;
     double neutral_variant;
 };
 
 // Material Design 3's tonal spot and vibrant variants. 200 is beyond every
 // displayable colour, so each tone gets the most chroma it can show.
-constexpr Chroma kSoft{36, 16, 6, 8};
-constexpr Chroma kVivid{200, 24, 10, 12};
+constexpr Chroma kSoft{36, 6, 8};
+constexpr Chroma kVivid{200, 10, 12};
+// Below this a colour has no hue worth strengthening.
+constexpr double kGreyChroma = 8;
 
 std::uint32_t to_argb(const Rgba& color) {
     return kOpaque | static_cast<std::uint32_t>(color.red) << 16 |
@@ -48,7 +49,6 @@ InterfacePalette interface_palette(const Rgba& seed, PaletteStyle style, bool da
     const double hue = mcu::Hct(to_argb(seed)).get_hue();
     const Chroma& chroma = style == PaletteStyle::vivid ? kVivid : kSoft;
     const mcu::TonalPalette primary(hue, chroma.primary);
-    const mcu::TonalPalette secondary(hue, chroma.secondary);
     const mcu::TonalPalette neutral(hue, chroma.neutral);
     const mcu::TonalPalette variant(hue, chroma.neutral_variant);
     const auto pick = [dark](const mcu::TonalPalette& palette, double light_tone,
@@ -73,10 +73,14 @@ InterfacePalette interface_palette(const Rgba& seed, PaletteStyle style, bool da
     result.line.alpha = kLineAlpha;
     result.accent = pick(primary, 40, 80);
     result.on_accent = pick(primary, 100, 20);
-    result.selection = pick(primary, 84, 30);
-    result.on_selection = pick(primary, 10, 90);
-    result.tinted_selection = pick(secondary, 87, 30);
     return result;
+}
+
+Rgba with_tone(const Rgba& color, double tone, bool vivid) {
+    const mcu::Hct source(to_argb(color));
+    const bool grey = source.get_chroma() < kGreyChroma;
+    const double chroma = vivid && !grey ? kVivid.primary : source.get_chroma();
+    return from_argb(mcu::Hct(source.get_hue(), chroma, tone).ToInt());
 }
 
 std::optional<Rgba> representative_color(std::span<const std::uint32_t> pixels) {

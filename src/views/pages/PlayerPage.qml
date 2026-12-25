@@ -81,6 +81,9 @@ Item {
     property bool speedPanelOpen: false
     property bool speedPanelHovered: false
     property bool studyOpen: false
+    // What the window's own buttons lie over: the picture, unless the study
+    // sidebar has their corner or nothing plays.
+    readonly property Item cornerPicture: page.playbackReady && !page.studyOpen ? mpv : null
     // The window's title strip: the Inspector and the sidebar start below it.
     readonly property real titleBarRoom: (Window.window as ChromeWindow)?.titleBarRoom ?? 0
     property bool inspectorOpen: false
@@ -418,6 +421,7 @@ Item {
     }
 
     AnkiMiningToast {
+        backdrop: mpv
         status: lookupLayer.toastMining.toastStatus
         message: lookupLayer.toastMining.toastMessage
     }
@@ -641,6 +645,7 @@ Item {
     }
 
     PlayerOsd {
+        backdrop: mpv
         anchors.top: stage.top
         anchors.left: stage.left
         title: page.osdTitle
@@ -738,6 +743,7 @@ Item {
     VideoInspectorPanel {
         id: inspectorPanel
 
+        backdrop: mpv
         engine: mpv
         model: inspectorModel
         open: page.inspectorOpen

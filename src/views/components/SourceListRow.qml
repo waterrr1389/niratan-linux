@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// One row of a source list. The selected row is filled with the selection
-// colour (`emphasized`), with a light accent tint (`tinted`) in a list beside the
-// section sidebar, or with the grey inactive selection otherwise. The colour
-// does not follow keyboard focus, so each list always shows what is selected in
-// it. The fill is the list's one SourceListSelection, which the row finds among
-// the children of its ancestors and reports itself to while selected, so the
-// fill slides between rows; the row's text turns to the fill's text colour as
-// far as the emphasized fill covers it. A zero badge is hidden.
+// One row of a source list. The selected row is told by its glyph, in the
+// weight of a chosen one, and its text, both in the accent, on a neutral fill.
+// The look does not follow keyboard focus, so each list always shows what is
+// selected in it. The fill is the list's one SourceListSelection, which the row
+// finds among the children of its ancestors and reports itself to while
+// selected, so the fill slides between rows; the row turns to the accent as far
+// as the fill covers it. A zero badge is hidden.
 //
 // `editing` replaces the title with a plain text field for an inline rename:
 // the glyph stays, the badge hides, and the field takes focus when it appears.
@@ -25,9 +24,6 @@ Item {
     property string detail
     property int badge: 0
     property bool selected: false
-    property bool emphasized: false
-    property bool tinted: false
-    property color symbolColor: Theme.accent
     // Names the badge for a page test; empty leaves it anonymous.
     property string badgeObjectName
     // The inline editor's state and text; see the comment above.
@@ -43,38 +39,37 @@ Item {
     signal editorCancelled()
     signal editorFocusLost()
 
-    // How much of the accent lies under the row's text, 0 to 1: the share of
-    // the row the list's fill covers, times how far the fill has turned to
-    // the accent. A label turns white as the sliding fill reaches it and back
-    // as the fill leaves, and with the fill when the list gains or loses
-    // focus, never on its own.
-    readonly property real accentCover: {
+    // How far the row shows the accent, 0 to 1: the share of it the list's fill
+    // covers. A label turns as the sliding fill reaches it and back as the fill
+    // leaves, never on its own.
+    readonly property real cover: {
         const fill = row.selectionFill
         if (!fill)
-            return row.selected && row.emphasized ? 1 : 0
+            return row.selected ? 1 : 0
         if (!fill.visible || fill.parent === null || row.height <= 0)
             return 0
-        // The fill moves whenever the rows around it do, so its y and height
-        // are what this needs to follow.
-        const top = row.mapToItem(fill.parent, 0, 0).y
+        // Summed rather than mapped, to follow the rows as they are laid out:
+        // the fill need not move with them.
+        let top = 0
+        for (let item = row; item && item !== fill.parent; item = item.parent)
+            top += item.y
         const overlap = Math.min(top + row.height, fill.y + fill.height) - Math.max(top, fill.y)
         // The text sits mid-row, so it turns over the middle of the overlap
-        // (a smoothstep across its middle third) rather than mixing to grey
+        // (a smoothstep across its middle third) rather than mixing colours
         // while the fill only grazes the row.
         const share = Math.max(0, Math.min(1, 3 * overlap / row.height - 1))
-        return fill.accentLevel * share * share * (3 - 2 * share)
+        return share * share * (3 - 2 * share)
     }
-    readonly property color textColor: row.towardAccentText(Theme.textPrimary)
-    readonly property color secondaryColor: row.towardAccentText(Theme.textSecondary)
-    readonly property color glyphColor: row.towardAccentText(row.symbolColor)
+    readonly property color textColor: row.towardChosen(Theme.textPrimary)
+    readonly property color secondaryColor: row.towardChosen(Theme.textSecondary)
 
-    function towardAccentText(normal: color): color {
-        const amount = row.accentCover
-        const onAccent = Theme.textOnSelection
-        return Qt.rgba(normal.r + (onAccent.r - normal.r) * amount,
-                       normal.g + (onAccent.g - normal.g) * amount,
-                       normal.b + (onAccent.b - normal.b) * amount,
-                       normal.a + (onAccent.a - normal.a) * amount)
+    function towardChosen(normal: color): color {
+        const amount = row.cover
+        const chosen = Theme.chosenAccent
+        return Qt.rgba(normal.r + (chosen.r - normal.r) * amount,
+                       normal.g + (chosen.g - normal.g) * amount,
+                       normal.b + (chosen.b - normal.b) * amount,
+                       normal.a + (chosen.a - normal.a) * amount)
     }
 
     // The list's selection fill, found on first use.
@@ -163,7 +158,8 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         size: 16
         name: row.symbol
-        color: row.glyphColor
+        chosen: row.selected
+        color: row.secondaryColor
     }
 
     Column {

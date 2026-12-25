@@ -27,6 +27,8 @@ import Niratan
 // Geometry tokens of the larger pages live in ThemeMetrics, which this
 // singleton extends, so every token is still read as Theme.<name>.
 ThemeMetrics {
+    id: theme
+
     readonly property bool dark: ThemeState.dark
     readonly property bool tinted: ThemeState.tinted
 
@@ -67,6 +69,89 @@ ThemeMetrics {
     readonly property color toolbarBackground: tinted ? ThemeState.palette.toolbar : cardBackground
     readonly property color floatingBackground: cardBackground
     readonly property color floatingStroke: cardStroke
+    // The glass playback bar and its controls, which answer to the picture
+    // beneath rather than to the theme.
+    readonly property color glassLightInk: "#F2FFFFFF"
+    readonly property color glassDarkInk: "#E6000000"
+    readonly property color glassLightTint: "#FFFFFF"
+    readonly property color glassDarkTint: "#1C1C20"
+    // On glass a control that is on or picked is told by its glyph and label
+    // alone. On a panel that is chosenAccent; on a plate that follows the
+    // picture, the shade for its ink.
+    readonly property color glassChosenLightInk: ThemeState.withTone(accent, 82, false)
+    readonly property color glassChosenDarkInk: ThemeState.withTone(accent, 46, true)
+    // The shade beside `ink`, on a plate that follows the picture.
+    function chosenInk(ink: color): color {
+        return ink.hslLightness > 0.5 ? glassChosenLightInk : glassChosenDarkInk
+    }
+    readonly property real glassStrokeOpacity: 0.16
+    readonly property real glassTrackOpacity: 0.26
+    readonly property real glassSecondaryOpacity: 0.78
+    // The fills of controls on a page or a solid panel, and on a panel that
+    // shows glass: there they are flat tones over the one plate, which shows
+    // through, with no surface or border of their own.
+    function fills(glass: bool): SurfaceFills {
+        return glass ? glassFills : solidFills
+    }
+
+    readonly property SurfaceFills solidFills: SurfaceFills {
+        card: theme.cardBackground
+        cardStroke: theme.cardStroke
+        cardRadius: theme.sectionRadius
+        compactCard: theme.compactSectionBackground
+        compactCardStroke: theme.compactSectionStroke
+        compactCardRadius: theme.compactSectionRadius
+        track: theme.trackBackground
+        segmentTrack: theme.trackBackground
+        tabTrack: theme.inactiveSelection
+        selected: theme.segmentSelected
+        chosen: theme.accent
+        chosenLabel: theme.textPrimary
+        chosenChip: theme.accent
+        chosenChipLabel: theme.textOnAccent
+        chosenWeight: theme.weightSemibold
+        control: theme.controlBackground
+        controlStroke: theme.controlStroke
+        chip: theme.inspectorChipBackground
+        roundButton: theme.cardBackground
+        roundButtonStroke: Qt.alpha(theme.textPrimary, 0.14)
+        field: theme.fieldBackground
+        inlineField: theme.inspectorFieldBackground
+        textSecondary: theme.textSecondary
+        focusRing: theme.accent
+    }
+
+    readonly property SurfaceFills glassFills: SurfaceFills {
+        card: theme.dark ? "#17FFFFFF" : "#17000000"
+        cardStroke: "transparent"
+        cardRadius: 22
+        compactCard: card
+        compactCardStroke: "transparent"
+        compactCardRadius: 18
+        track: theme.dark ? "#4D000000" : "#21000000"
+        // A faint bar, and a capsule that sinks into it: darker than the bar in
+        // either theme.
+        segmentTrack: theme.dark ? "#0FFFFFFF" : "#59FFFFFF"
+        tabTrack: segmentTrack
+        selected: theme.dark ? "#8C000000" : "#12000000"
+        chosen: theme.chosenAccent
+        chosenLabel: chosen
+        chosenChip: selected
+        chosenChipLabel: chosen
+        chosenWeight: theme.dark ? theme.weightSemibold : theme.weightBold
+        control: theme.dark ? "#1AFFFFFF" : "#14000000"
+        controlStroke: "transparent"
+        chip: control
+        roundButton: theme.dark ? "#24FFFFFF" : "#8CFFFFFF"
+        roundButtonStroke: theme.dark ? "#3DFFFFFF" : "#B3FFFFFF"
+        field: control
+        inlineField: control
+        textSecondary: theme.dark ? "#B8FFFFFF" : "#A8000000"
+        focusRing: theme.chosenAccent
+    }
+
+    // The least tinted a plate with much text gets.
+    readonly property real glassTextTinting: 0.85
     // The video Inspector: a panel one tone below its grouped cards.
     readonly property color inspectorBackground: tinted ? ThemeState.palette.inspector
                                                : dark ? "#242426" : "#F2F2F4"
@@ -134,15 +219,12 @@ ThemeMetrics {
     readonly property color inactiveSelection: dark ? "#1FFFFFFF" : "#14000000"
     // The glyph of a round button filled with the accent.
     readonly property color prominentGlyph: tinted ? ThemeState.palette.onAccent : popupText
-    // The main sidebar's selected row and its text: the solid accent, or a
-    // softer fill of the same hue in a tinted interface.
-    readonly property color selectionFill: tinted ? ThemeState.palette.selection : accent
-    readonly property color textOnSelection: tinted ? ThemeState.palette.onSelection : textOnAccent
-    // The selection of a list beside the section sidebar (shelves, settings
-    // rail, video modes): a light accent fill that reads as chosen whichever
-    // list has the keyboard, under the sidebar's solid accent.
-    readonly property color tintedSelection: tinted ? ThemeState.palette.tintedSelection
-                                           : Qt.alpha(accent, dark ? 0.3 : 0.18)
+    // The selected row of a sidebar or of a list beside it: a neutral fill darker
+    // than the column, and the accent for the row's glyph and text. In light the
+    // accent is a vivid shade, dark enough for about 3.5:1 but no darker, as it
+    // must be told from black by its colour.
+    readonly property color selectionFill: dark ? "#8C000000" : "#12000000"
+    readonly property color chosenAccent: ThemeState.withTone(accent, dark ? 74 : 46, !dark)
     readonly property color shelfProgressTrack: dark ? "#1AFFFFFF" : "#17000000"
     readonly property color shelfProgressFill: dark ? "#3BFFFFFF" : "#36000000"
     // The checked segment of a segmented control, raised above its track.
@@ -385,6 +467,7 @@ ThemeMetrics {
     readonly property int readerToolDiameter: 34
     readonly property int readerToolGlyph: 16
     readonly property int readerToolSpacing: 8
+    readonly property int readerToolGroupPadding: 6
     readonly property int readerToolInsetTrailing: 32
     readonly property int readerToolInsetBottom: 18
     readonly property int readerInfoLineSpacing: 2

@@ -64,8 +64,6 @@ class InterfacePaletteTest : public QObject {
                             QVERIFY2(contrast(colors.text, colors.segment) >= 4.5, seed);
                             QVERIFY2(contrast(colors.text_secondary, colors.track) >= 4.5, seed);
                             QVERIFY2(contrast(colors.on_accent, colors.accent) >= 4.5, seed);
-                            QVERIFY2(contrast(colors.on_selection, colors.selection) >= 4.5, seed);
-                            QVERIFY2(contrast(colors.text, colors.tinted_selection) >= 4.5, seed);
                             // The chosen segment is raised above its track.
                             QVERIFY2(luminance(colors.segment) > luminance(colors.track), seed);
                         }

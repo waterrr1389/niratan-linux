@@ -2,17 +2,20 @@
 //
 // A rounded panel floating at the side of a page. While `open` turns true it
 // slides in from beyond its edge and fades in; it leaves the same way. Its
-// owner places it and gives it its size, colour, corner radius and stroke.
+// owner places it and gives it its size, colour, corner radius and stroke, and
+// the `backdrop` it is glass over, where it has one.
 
 pragma ComponentBehavior: Bound
 
 import QtQuick
 import Niratan
 
-ContinuousRectangle {
+GlassPlate {
     id: panel
 
     default property alias content: contentItem.data
+
+    textHeavy: true
 
     // Whether the page shows this panel now.
     property bool open: false

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Drawn on a solid capsule because bare text would sit directly on vertical body
+// Drawn on a capsule because bare text would sit directly on vertical body
 // text. It is text only, so it never takes a tap from the chapter.
 
 pragma ComponentBehavior: Bound
@@ -16,6 +16,8 @@ Item {
     // Whether the page shows the overlay; visibility follows it with the
     // motion.
     property bool shown: true
+    // The chapter beneath, for the glass.
+    property alias backdrop: plate.backdrop
 
     readonly property bool showsProgress: ReaderViewModel.showProgressTop
                                           && ReaderViewModel.progressText.length > 0
@@ -40,8 +42,15 @@ Item {
         distance: -Theme.readerChromeSlide
     }
 
-    GlassCapsule {
+    GlassPlate {
+        id: plate
+
         anchors.fill: parent
+        textHeavy: true
+        radius: height / 2
+        color: Theme.cardBackground
+        border.width: Theme.cardBorderWidth
+        border.color: Theme.cardStroke
     }
 
     Column {

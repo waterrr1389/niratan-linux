@@ -200,7 +200,6 @@ Rectangle {
                 title: modelData.title
                 badge: column.model.smartCounts[modelData.key] ?? 0
                 selected: column.model.selectedShelf === modelData.key
-                tinted: true
                 onClicked: {
                     column.forceActiveFocus()
                     column.model.selectedShelf = modelData.key
@@ -229,7 +228,6 @@ Rectangle {
                 title: modelData.name
                 badge: modelData.count
                 selected: column.model.selectedShelf === "shelf:" + modelData.name
-                tinted: true
                 editing: column.editingShelf === modelData.name
                 editorObjectName: "libraryShelfNameField"
                 editorPlaceholderText: qsTr("Shelf name")

@@ -39,12 +39,9 @@ T.TextArea {
         renderType: control.renderType
     }
 
-    background: ContinuousRectangle {
+    background: FieldBackground {
         implicitWidth: Theme.textAreaMinimumWidth
         implicitHeight: Theme.textAreaMinimumHeight
-        radius: Theme.fieldRadius
-        color: Theme.fieldBackground
-        border.width: control.activeFocus ? Theme.focusRingWidth : Theme.hairlineWidth
-        border.color: control.activeFocus ? Theme.accent : Theme.controlStroke
+        focused: control.activeFocus
     }
 }
